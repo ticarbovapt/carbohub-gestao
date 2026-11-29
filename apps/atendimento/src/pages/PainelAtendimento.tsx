@@ -192,7 +192,7 @@ function Painel() {
             <Indicadores p={p} ver={ver} />
 
             <Tabs value={aba} onValueChange={(v) => setAba(v)} className="space-y-3">
-              <TabsList className="w-full justify-start sm:w-auto">
+              <TabsList className="h-auto flex-wrap w-full justify-start sm:w-auto">
                 {ABAS.map((a) => (
                   <TabsTrigger key={a.id} value={a.id} className="gap-1.5">
                     {a.rotulo}

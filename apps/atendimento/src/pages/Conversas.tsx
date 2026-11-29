@@ -1512,7 +1512,7 @@ function GerenciadorDeRespostas({ lista, aoUsar }: {
       {aberto && (
         /* `bottom-10`: o painel abre para CIMA. O campo de resposta fica no pé
            da tela, e para baixo ele sairia da janela. */
-        <div className="absolute bottom-10 left-0 z-30 w-[min(20rem,calc(100vw-2rem))] rounded-xl border bg-background p-3 shadow-xl sm:left-auto sm:right-0">
+        <div className="fixed inset-x-4 bottom-24 z-30 rounded-xl border bg-background p-3 shadow-xl sm:absolute sm:inset-x-auto sm:bottom-10 sm:right-0 sm:w-80">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-xs font-semibold">Respostas rápidas</p>
             <Button size="sm" variant="outline" className="h-6 gap-1 px-2 text-[10px]"
