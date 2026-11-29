@@ -42,6 +42,10 @@ import {
 } from "../_shared/metaTemplate.ts";
 import { lerPorIdsSemTeto } from "../_shared/lerTudo.ts";
 import {
+  cacheDeModelos, modeloCabe, modeloDaMeta, ehFaltaDePermissao, COMO_DAR_A_CONTA,
+  type ModeloDaMeta,
+} from "../_shared/waModelos.ts";
+import {
   comercialPausado, conferirTemplate, lerQualidade,
   type TemplateMeta, type TemplateNosso,
 } from "../_shared/metaQualidade.ts";
@@ -65,8 +69,38 @@ const TOKEN    = Deno.env.get("WHATSAPP_ACCESS_TOKEN") ?? "";
 // existe para acabar.
 const PHONE_ID_SERVICO = Deno.env.get("WHATSAPP_PHONE_NUMBER_ID") ?? "1255756280958635";
 const VERSAO   = Deno.env.get("WHATSAPP_API_VERSION") ?? "v25.0";
-// A conta (WABA) onde os modelos moram — só a conferência a usa.
+// A conta (WABA) dos números SEM conta no cadastro. Desde 29/11/2026 cada
+// número tem a sua (`carbo_wa_numeros.waba_id`): CarboZé e Carboflix.
 const WABA_ID  = Deno.env.get("WHATSAPP_WABA_ID") ?? "1777955220017913";
+
+/** A conta de cada número do cadastro. Falhou ⇒ mapa vazio (vale a reserva). */
+async function contasDosNumeros(): Promise<Map<string, string>> {
+  const m = new Map<string, string>();
+  const { data, error } = await supabase.from("carbo_wa_numeros").select("phone_number_id, waba_id");
+  if (error) { console.error("[whatsapp-meta] contas dos números ilegíveis:", error.message); return m; }
+  for (const n of data ?? []) if (n.waba_id) m.set(String(n.phone_number_id), String(n.waba_id));
+  return m;
+}
+
+/** Todos os modelos de uma conta, seguindo a paginação da Meta. */
+async function lerModelosDaConta(waba: string): Promise<{ ok: true; modelos: ModeloDaMeta[] } | { ok: false; erro: string; codigo: unknown; mensagem: unknown }> {
+  const modelos: ModeloDaMeta[] = [];
+  let caminho: string | null = `${waba}/message_templates?fields=id,name,status,language,category,components&limit=100`;
+  for (let pagina = 0; caminho && pagina < 50; pagina++) {
+    const r = await graphGet(caminho);
+    if (!r.ok) {
+      return { ok: false, erro: `meta ${r.json?.error?.code ?? r.status}: ${r.json?.error?.message ?? "sem resposta"}`,
+               codigo: r.json?.error?.code, mensagem: r.json?.error?.message };
+    }
+    for (const m of r.json?.data ?? []) { const x = modeloDaMeta(m); if (x) modelos.push(x); }
+    const depois = r.json?.paging?.cursors?.after;
+    caminho = r.json?.paging?.next && depois
+      ? `${waba}/message_templates?fields=id,name,status,language,category,components&limit=100&after=${encodeURIComponent(depois)}`
+      : null;
+  }
+  if (caminho) return { ok: false, erro: "mais de 50 páginas de modelos — leitura interrompida", codigo: null, mensagem: null };
+  return { ok: true, modelos };
+}
 /** De quanto em quanto tempo se relê a nota de cada número na Meta. */
 const QUALIDADE_MIN = 15;
 
@@ -253,11 +287,15 @@ Deno.serve(async (req: Request) => {
     if (eTpl) return json({ error: `templates: ${eTpl.message}` }, 500);
 
     const modelos = [];
+    const contas = await contasDosNumeros();
     for (const t of tpls ?? []) {
       let meta: TemplateMeta | null = null;
       let erroMeta: string | null = null;
+      // ⚠️ O modelo é procurado na conta do NÚMERO da etapa — com duas contas,
+      // procurar sempre na CarboZé diria "não existe" para modelo da Carboflix.
+      const waba = contas.get(String(t.numero_id || PHONE_ID_SERVICO)) ?? WABA_ID;
       if (t.meta_template_nome) {
-        const r = await graphGet(`${WABA_ID}/message_templates?name=${encodeURIComponent(t.meta_template_nome)}`
+        const r = await graphGet(`${waba}/message_templates?name=${encodeURIComponent(t.meta_template_nome)}`
           + "&fields=name,status,language,category,parameter_format,quality_score,components&limit=50");
         if (!r.ok) erroMeta = `meta ${r.json?.error?.code ?? r.status}: ${r.json?.error?.message ?? "sem resposta"}`;
         meta = ((r.json?.data ?? []) as TemplateMeta[]).find((m) =>
@@ -265,6 +303,10 @@ Deno.serve(async (req: Request) => {
       }
       const c = conferirTemplate(t as TemplateNosso, meta);
       if (erroMeta) { c.problemas.unshift(`não consegui ler o modelo na Meta (${erroMeta})`); c.ok = false; }
+      if (t.meta_template_nome) {
+        const fora = await modeloCabe(supabase, String(t.numero_id || PHONE_ID_SERVICO), t.meta_template_nome);
+        if (fora) { c.problemas.unshift(fora); c.ok = false; }
+      }
       // A régua de recompra precisa do link: sem ele a fila SEGURA (nunca sai
       // sem link), e isso tem de aparecer aqui, não no dia do envio.
       if (t.etapa.startsWith("recompra_")) {
@@ -273,7 +315,7 @@ Deno.serve(async (req: Request) => {
         if (m.faltando.length) { c.problemas.push(`sem valor para ${m.faltando.join(", ")} (cadastre o link)`); c.ok = false; }
         else c.avisos.push(`sai com o link ${m.valores.link_checkout}`);
       }
-      modelos.push({ ativo: t.ativo, numero_id: t.numero_id, ...c });
+      modelos.push({ ativo: t.ativo, numero_id: t.numero_id, conta: waba, ...c });
     }
     const numeros = await estadoDosNumeros(true);
     return json({
@@ -283,6 +325,37 @@ Deno.serve(async (req: Request) => {
       numeros: Object.fromEntries(numeros),
       detalhe: modelos,
     });
+  }
+
+  // ── `?modelos=1` — relê da Meta os modelos de CADA conta do cadastro ────
+  //
+  // É o que mantém `carbo_wa_modelos_meta` (que modelo existe em que conta)
+  // em dia: modelo novo criado na Meta só pode sair depois desta leitura. A
+  // conta só é regravada se foi lida INTEIRA — leitura pela metade apagaria do
+  // catálogo modelo que existe. Não envia nada.
+  if (url.searchParams.get("modelos") === "1") {
+    if (!TOKEN) return json({ error: "Falta o secret WHATSAPP_ACCESS_TOKEN." }, 500);
+    const contas = [...new Set([...(await contasDosNumeros()).values()])];
+    if (!contas.length) contas.push(WABA_ID);
+    const resultado: Record<string, unknown> = {};
+    let tudoOk = true;
+    for (const waba of contas) {
+      const lido = await lerModelosDaConta(waba);
+      if (!lido.ok) {
+        tudoOk = false;
+        resultado[waba] = { ok: false, erro: lido.erro,
+          ...(ehFaltaDePermissao(lido.codigo, lido.mensagem) ? { como_resolver: COMO_DAR_A_CONTA } : {}) };
+        continue;
+      }
+      const { data, error } = await supabase.rpc("carbo_wa_modelos_meta_gravar", {
+        p_waba: waba,
+        p_modelos: lido.modelos.map((m) => ({ ...m, componentes: m.componentes })),
+      });
+      if (error) { tudoOk = false; resultado[waba] = { ok: false, erro: `gravar: ${error.message}` }; continue; }
+      resultado[waba] = { ok: true, ...data,
+        modelos: lido.modelos.map((m) => `${m.nome} (${m.idioma}, ${m.categoria ?? "?"}, ${m.status ?? "?"})`) };
+    }
+    return json({ ok: tudoOk, contas: resultado }, tudoOk ? 200 : 502);
   }
 
   const teste = url.searchParams.get("teste");
@@ -321,6 +394,85 @@ Deno.serve(async (req: Request) => {
     // `carbo_msg_templates` E está `APPROVED`. Mesmo com o segredo em mãos, o
     // mais que se consegue é mandar uma mensagem NOSSA, já aprovada, para um
     // número por vez — nunca texto livre, nunca template arbitrário.
+    // ── `&modelo=<nome>` — um modelo da CONTA do número, por nome ────────
+    //
+    // Para número que não tem etapa nenhuma (o Grupo Carbo, 29/11/2026): manda
+    // o modelo `<nome>` pelo `&numero_id=` (obrigatório) para UM celular, e a
+    // resposta de quem recebe cai na caixa daquele número em Conversas.
+    //
+    // ⚠️ O modelo é LIDO da Meta na conta do número antes de sair — é isso que
+    // prova que o token alcança a conta (erro de permissão volta com o
+    // remédio) e que dá o texto do balão. E passa pela MESMA regra do envio de
+    // verdade (`carbo_wa_modelo_cabe`): modelo de outra conta é recusado.
+    // ⚠️ Só modelo SEM variável: o teste não inventa valor para o cliente ler.
+    const modeloTeste = url.searchParams.get("modelo");
+    if (modeloTeste) {
+      const numeroId = url.searchParams.get("numero_id");
+      if (!numeroId) return json({ error: "&modelo= exige &numero_id= (por qual número sai)" }, 400);
+      const { data: cad, error: eCad } = await supabase.from("carbo_wa_numeros")
+        .select("phone_number_id, rotulo, ativo, waba_id").eq("phone_number_id", numeroId).maybeSingle();
+      if (eCad) return json({ error: `cadastro de números: ${eCad.message}` }, 500);
+      if (!cad) return json({ error: `o número ${numeroId} não está em carbo_wa_numeros` }, 400);
+      const waba = String(cad.waba_id || WABA_ID);
+
+      const r = await graphGet(`${waba}/message_templates?name=${encodeURIComponent(modeloTeste)}`
+        + "&fields=id,name,status,language,category,components&limit=50");
+      if (!r.ok) {
+        return json({
+          error: `não consegui ler o modelo na conta ${waba}`,
+          meta: `${r.json?.error?.code ?? r.status}: ${r.json?.error?.message ?? "sem resposta"}`,
+          ...(ehFaltaDePermissao(r.json?.error?.code, r.json?.error?.message) ? { como_resolver: COMO_DAR_A_CONTA } : {}),
+        }, 502);
+      }
+      const achados = ((r.json?.data ?? []) as unknown[]).map(modeloDaMeta)
+        .filter((x): x is ModeloDaMeta => !!x && x.nome === modeloTeste);
+      const idiomaPedido = url.searchParams.get("idioma");
+      const mod = achados.find((x) => !idiomaPedido || x.idioma === idiomaPedido) ?? null;
+      if (!mod) {
+        const fora = await modeloCabe(supabase, numeroId, modeloTeste);
+        return json({ error: `o modelo ${modeloTeste} não existe na conta ${waba} (${cad.rotulo})`, detalhe: fora }, 400);
+      }
+      // O catálogo aprende o que acabou de ler (status e texto atuais).
+      const { error: eCat } = await supabase.from("carbo_wa_modelos_meta").upsert({
+        waba_id: waba, nome: mod.nome, idioma: mod.idioma, categoria: mod.categoria, status: mod.status,
+        meta_template_id: mod.id, texto: mod.texto, tem_variaveis: mod.tem_variaveis,
+        componentes: mod.componentes, origem: "meta", lido_em: new Date().toISOString(),
+      }, { onConflict: "waba_id,nome,idioma" });
+      if (eCat) console.error("[whatsapp-meta] catálogo não atualizado:", eCat.message);
+
+      if (mod.status !== "APPROVED") return json({ error: `o modelo ${mod.nome} está ${mod.status ?? "sem status"} na Meta` }, 400);
+      if (mod.tem_variaveis) return json({ error: `o modelo ${mod.nome} tem variáveis — o teste por nome só manda modelo sem variável` }, 400);
+      const fora = await modeloCabe(supabase, numeroId, mod.nome);
+      if (fora) return json({ error: "modelo de outra conta", detalhe: fora }, 400);
+
+      const corpo = {
+        messaging_product: "whatsapp", recipient_type: "individual",
+        to: numero, type: "template",
+        template: { name: mod.nome, language: { code: mod.idioma } },
+      };
+      const rr = await enviar(corpo, numeroId);
+      const okk = rr.status >= 200 && rr.status < 300;
+      const wamid = rr.json?.messages?.[0]?.id ?? null;
+      const waId = rr.json?.contacts?.[0]?.wa_id ?? numero;
+      let gravado: string | null = null;
+      if (okk && wamid) {
+        const { error: erroMsg } = await supabase.from("carbo_wa_mensagens").upsert({
+          wamid, wa_id: waId, numero_id: numeroId, direcao: "saida", tipo: "template",
+          texto: mod.texto || `[modelo ${mod.nome}]`,
+          ocorrido_em: new Date().toISOString(), payload: corpo,
+        }, { onConflict: "wamid" });
+        if (erroMsg) gravado = `a mensagem FOI enviada, mas não entrou na conversa: ${erroMsg.message}`;
+      }
+      return json({
+        ok: okk && !gravado, modo: "modelo por nome, para um número",
+        numero: `${cad.rotulo} (${numeroId})`, conta: waba, modelo: mod.nome, idioma: mod.idioma,
+        para: numero, status: rr.status, wamid, wa_id: rr.json?.contacts?.[0]?.wa_id ?? null,
+        erro: okk ? gravado : detalheDoErro(rr.json),
+        ...(!okk && ehFaltaDePermissao(rr.json?.error?.code, rr.json?.error?.message) ? { como_resolver: COMO_DAR_A_CONTA } : {}),
+        nota: okk ? `A conversa já aparece na caixa ${cad.rotulo}. Responda do celular: a resposta entra lá e abre a janela de 24 h.` : null,
+      }, okk ? 200 : 502);
+    }
+
     const etapaTeste = url.searchParams.get("etapa");
     if (etapaTeste) {
       const { data: tpl } = await supabase.from("carbo_msg_templates")
@@ -384,6 +536,8 @@ Deno.serve(async (req: Request) => {
       // ⚠️ O número sai do CADASTRO da etapa, não do `&numero_id=`: a mensagem
       // de teste tem de chegar pelo MESMO número por onde a de verdade vai
       // chegar, senão o treinamento acontece numa caixa e a operação em outra.
+      const fora = await modeloCabe(supabase, String(tpl.numero_id || phoneTeste), tpl.meta_template_nome);
+      if (fora) return json({ error: "modelo de outra conta", detalhe: fora }, 400);
       const rr = await enviar(m.body, tpl.numero_id || phoneTeste);
       const okk = rr.status >= 200 && rr.status < 300;
       const wamidTeste = rr.json?.messages?.[0]?.id ?? null;
@@ -691,6 +845,36 @@ Deno.serve(async (req: Request) => {
   }
   let naoContatados = 0;
   let pausadosQualidade = 0;
+  // Uma pergunta ao banco por par (número, modelo), não por linha.
+  // ⚠️ Modelo que o catálogo AINDA não conhece (criado na Meta depois da
+  // última leitura) é procurado na conta do número UMA vez e entra no
+  // catálogo; só então a pergunta é refeita. Sem isto, todo modelo novo
+  // ficaria preso até alguém rodar `?modelos=1`.
+  const perguntar = cacheDeModelos(supabase);
+  const contasDaRodada = await contasDosNumeros();
+  const procurados = new Map<string, Promise<string | null>>();
+  const cabeNoNumero = (numeroId: string, nome: string): Promise<string | null> => {
+    const k = `${numeroId}|${nome}`;
+    if (!procurados.has(k)) procurados.set(k, (async () => {
+      const fora = await perguntar(numeroId, nome);
+      if (!fora || !fora.includes("não está no catálogo")) return fora;
+      const waba = contasDaRodada.get(numeroId);
+      if (!waba || !TOKEN) return fora;
+      const r = await graphGet(`${waba}/message_templates?name=${encodeURIComponent(nome)}`
+        + "&fields=id,name,status,language,category,components&limit=50");
+      const achados = r.ok ? ((r.json?.data ?? []) as unknown[]).map(modeloDaMeta)
+        .filter((x): x is ModeloDaMeta => !!x && x.nome === nome) : [];
+      if (!achados.length) return fora;
+      const { error } = await supabase.from("carbo_wa_modelos_meta").upsert(achados.map((m) => ({
+        waba_id: waba, nome: m.nome, idioma: m.idioma, categoria: m.categoria, status: m.status,
+        meta_template_id: m.id, texto: m.texto, tem_variaveis: m.tem_variaveis,
+        componentes: m.componentes, origem: "meta", lido_em: new Date().toISOString(),
+      })), { onConflict: "waba_id,nome,idioma" });
+      if (error) { console.error("[whatsapp-meta] catálogo não atualizado:", error.message); return fora; }
+      return await modeloCabe(supabase, numeroId, nome);
+    })());
+    return procurados.get(k)!;
+  };
 
   for (const l of fila as LinhaFila[]) {
     if (tentativas >= TETO) break;
@@ -771,6 +955,28 @@ Deno.serve(async (req: Request) => {
       resultados.push({ bling_id: l.bling_id, etapa: l.etapa,
                         decisao: "esperaria", faltando: montado.faltando });
       continue;
+    }
+
+    // ── O modelo é da CONTA do número? (20261207) ───────────────────────────
+    //
+    // ⚠️ Modelo pertence à conta (WABA). Etapa apontando para número de outra
+    // conta a Meta recusaria com "template não encontrado", e `falhou` tiraria
+    // a linha da fila para sempre. Aqui ela ESPERA (`pendente`), com o motivo
+    // dito: corrigir o cadastro da etapa a solta na rodada seguinte.
+    {
+      const fora = await cabeNoNumero(String((l as any).numero_id || PHONE_ID_SERVICO), String(l.meta_template_nome ?? ""));
+      if (fora) {
+        segurados++;
+        const motivo = `modelo de outra conta: ${fora}`.slice(0, 500);
+        if (!ensaio && jaSeguradas.get(`${l.bling_id}:${l.etapa}`) !== motivo) {
+          await supabase.from("carbo_msg_envios").upsert({
+            bling_id: l.bling_id, etapa: l.etapa, status: "pendente", canal: "meta",
+            numero_id: (l as any).numero_id ?? null, motivo, telefone: normalizado,
+          });
+        }
+        resultados.push({ bling_id: l.bling_id, etapa: l.etapa, decisao: "esperaria — " + motivo });
+        continue;
+      }
     }
 
     // ── O atraso do template (pós-entrega são 180 min) ──────────────────────

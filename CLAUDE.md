@@ -6395,6 +6395,40 @@ apps/atendimento … useNumeros()        o seletor
    estou vendo?" e "quais caixas existem?" são a mesma pergunta para quem
    atende. A cor vem do cadastro, não de um mapa na tela.
 
+### QUATRO números e DUAS contas: o Grupo Carbo (29/11/2026, `20261207`)
+`973490422516674` · (11) 4000-2112 · "Grupo Carbo" · `funcao = 'descarbonizacao'`
+(agendamento, confirmação e pós-atendimento) · WABA **865968932866347**
+(Carboflix), compartilhada com o portfólio Carbozé. Mesmo app, token e webhook.
+```
+carbo_wa_numeros.waba_id      a conta de cada número (os três antigos: 1777955220017913)
+carbo_wa_modelos_meta         que modelo existe em que conta (o CATÁLOGO)
+carbo_wa_modelo_cabe(n, m)    nulo = pode; texto = por que não
+whatsapp-meta?modelos=1       relê da Meta os modelos de cada conta
+whatsapp-meta?teste=&modelo=&numero_id=   manda um modelo SEM variável por nome
+supabase/consultas/numero_grupo_carbo_teste.sql
+```
+1. ⚠️ **Modelo pertence à CONTA**: os 11 da Carboflix (confirm, pos, promo1…)
+   só saem pelo Grupo Carbo; os da CarboZé (pedido_*, carboze_recompra_*,
+   carrinho_lembrete_*, retomada_atendimento) só pelos outros três. A fila,
+   o teste e o "retomar atendimento" perguntam ao banco ANTES da Meta: na fila
+   o errado fica `pendente` com "modelo de outra conta: …" (corrigir o cadastro
+   da etapa o solta), no `whatsapp-responder` é 409 `modelo_de_outra_conta`.
+2. ⚠️ **Conta com catálogo é ESTRITA; conta vazia não é julgada.** O catálogo
+   nasceu com os 11 e com o que o sistema JÁ usava da CarboZé (etapas,
+   retomada, `hello_world` en_US). Modelo que o catálogo não conhece é
+   procurado na Meta UMA vez pela fila e entra sozinho — modelo novo não fica
+   preso esperando o `?modelos=1`.
+3. ⚠️ **`hello_world` existe nas DUAS contas**: o status de modelo do webhook
+   passou a valer pela conta do evento (`entry.id` →
+   `carbo_wa_modelo_status`), nunca só pelo nome.
+4. O webhook já separava por `metadata.phone_number_id`: o número novo ganha
+   caixa própria em Conversas (barra lateral) por estar ATIVO no cadastro, e
+   nenhuma etapa automática aponta para ele.
+5. ⚠️ Erro de permissão do token na conta nova (code 200/10, "does not have
+   permission", "Object … does not exist") volta com `como_resolver`: atribuir
+   a WABA ao usuário do sistema no portfólio Carbozé (Adicionar ativos →
+   Contas do WhatsApp). Não é token novo.
+
 ### A recompra pela Meta — o que segura, e o que o número REALMENTE é
 `recompra` saiu da Evolution e passou a sair pela Cloud API, pelo Clube, com o
 `recompra_lembrete` (MARKETING, aprovado, variável `primeiro_nome`).

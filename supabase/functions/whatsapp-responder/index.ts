@@ -32,6 +32,7 @@ import { detalheDoErro, ehTransitorio, montarPayload, chaveDoFone, type VarTempl
 import { ehTimeInterno } from "../_shared/interfacesInternas.ts";
 import { alvoDaConversa, comCitacao, corpoDaReacao, emojiValido } from "../_shared/waCitacao.ts";
 import { cors } from "../_shared/cors.ts";
+import { modeloCabe } from "../_shared/waModelos.ts";
 // deno-lint-ignore-file no-explicit-any
 
 
@@ -99,6 +100,12 @@ Deno.serve(async (req: Request) => {
       .eq("codigo", modelo).eq("ativo", true).maybeSingle();
     if (erroM) return json({ error: "Não consegui ler o modelo.", detalhe: erroM.message }, 500);
     if (!m) return json({ error: "modelo_inexistente", detalhe: `Modelo "${modelo}" não existe ou está desligado.` }, 400);
+
+    // ⚠️ Modelo pertence à CONTA (WABA) do número (20261207): o "retomar" da
+    // CarboZé não sai pelo Grupo Carbo, que é de outra conta. Recusar aqui diz
+    // por quê; deixar a Meta recusar devolveria "template não encontrado".
+    const fora = await modeloCabe(supabase, numeroId, m.meta_template_nome);
+    if (fora) return json({ error: "modelo_de_outra_conta", detalhe: `Este modelo não sai por este número: ${fora}.` }, 409);
 
     // ⚠️ Comercial (MARKETING na Meta) respeita "Não contatar". A chave é a
     // MESMA do `whatsapp-meta` (DDD + 8 últimos dígitos).

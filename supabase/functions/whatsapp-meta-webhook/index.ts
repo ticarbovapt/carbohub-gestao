@@ -121,6 +121,9 @@ Deno.serve(async (req: Request) => {
   const falhas: Array<{ chave: string; motivo: string }> = [];
 
   for (const entry of payload?.entry ?? []) {
+    // A CONTA (WABA) do evento: o modelo pertence a ela, e o mesmo nome
+    // (`hello_world`) existe nas duas contas desde 29/11/2026.
+    const wabaDoEvento: string | null = entry?.id ? String(entry.id) : null;
     for (const change of entry?.changes ?? []) {
       // ── POR QUAL NÚMERO NOSSO isto chegou ──────────────────────────────
       //
@@ -218,11 +221,24 @@ Deno.serve(async (req: Request) => {
             // Evento desconhecido não vira status inventado: o CHECK recusaria
             // e a rodada falharia por causa de um nome novo da Meta.
             if (novo) {
-              const { error: e3 } = await supabase.from("carbo_msg_templates").update({
-                meta_status: novo, meta_status_em: new Date().toISOString(),
-                meta_motivo_recusa: acao.motivo,
-              }).eq("meta_template_nome", acao.nome);
-              if (e3) throw new Error(`template ${acao.nome}: ${e3.message}`);
+              // ⚠️ Pela CONTA do evento (20261207): atualizar só pelo nome
+              // mudaria o modelo homônimo da outra conta. Sem a função (front
+              // antes do SQL) ou sem a conta no evento, o caminho antigo.
+              let feito = false;
+              if (wabaDoEvento) {
+                const { error: eR } = await supabase.rpc("carbo_wa_modelo_status", {
+                  p_waba: wabaDoEvento, p_nome: acao.nome, p_status: novo, p_motivo: acao.motivo,
+                });
+                if (!eR) feito = true;
+                else if (eR.code !== "PGRST202" && eR.code !== "42883") throw new Error(`template ${acao.nome}: ${eR.message}`);
+              }
+              if (!feito) {
+                const { error: e3 } = await supabase.from("carbo_msg_templates").update({
+                  meta_status: novo, meta_status_em: new Date().toISOString(),
+                  meta_motivo_recusa: acao.motivo,
+                }).eq("meta_template_nome", acao.nome);
+                if (e3) throw new Error(`template ${acao.nome}: ${e3.message}`);
+              }
               templates++;
               console.log(`[webhook] template ${acao.nome} → ${novo}`);
             }
