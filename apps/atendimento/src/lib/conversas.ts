@@ -971,29 +971,48 @@ export interface ConversasParadas {
   semEncerrar: number;
   /** Desde quando a mais antiga sem resposta espera (ISO), ou nulo. */
   maisAntigaSemResposta: string | null;
+  /** As três que esperam há mais tempo — o aviso as NOMEIA (número solto não
+   *  pede ação de ninguém; "Paulo, há 12 dias" pede). */
+  maisAntigas: { wa_id: string; nome: string; desde: string }[];
+}
+
+/** De quanto em quanto tempo o aviso volta para a MESMA pessoa no MESMO número
+ *  (pedido do dono do processo, 29/11/2026: aparecia a cada troca de aba e
+ *  virou clique em "Ciente" sem ler). */
+export const AVISO_PARADAS_INTERVALO_MS = 3_600_000;
+
+/** O aviso pode aparecer agora? Nulo = nunca apareceu para esta pessoa aqui. */
+export function avisoParadasPodeVoltar(ultimoEm: string | number | null | undefined, agora: number = Date.now()): boolean {
+  if (ultimoEm === null || ultimoEm === undefined || ultimoEm === "") return true;
+  const t = typeof ultimoEm === "number" ? ultimoEm : new Date(ultimoEm).getTime();
+  if (!Number.isFinite(t)) return true;
+  return agora - t >= AVISO_PARADAS_INTERVALO_MS;
 }
 
 export function conversasParadas(
-  lista: Pick<Conversa, "status" | "aguardando_desde" | "ultima_em">[],
+  lista: (Pick<Conversa, "status" | "aguardando_desde" | "ultima_em">
+          & Partial<Pick<Conversa, "wa_id" | "cliente" | "nome_whatsapp">>)[],
   agora: number = Date.now(),
 ): ConversasParadas {
   let semResposta = 0;
   let semEncerrar = 0;
-  let maisAntiga: number | null = null;
+  const esperando: { wa_id: string; nome: string; t: number }[] = [];
   for (const c of lista) {
     if (c.status === "aberto" && c.aguardando_desde) {
       const desde = new Date(c.aguardando_desde).getTime();
       if (agora - desde > PARADA_SEM_RESPOSTA_MS) {
         semResposta++;
-        if (maisAntiga === null || desde < maisAntiga) maisAntiga = desde;
+        esperando.push({ wa_id: c.wa_id ?? "", nome: c.cliente || c.nome_whatsapp || c.wa_id || "Sem nome", t: desde });
       }
     } else if (c.status === "em_atendimento") {
       if (agora - new Date(c.ultima_em).getTime() > PARADA_SEM_ENCERRAR_MS) semEncerrar++;
     }
   }
+  esperando.sort((a, b) => a.t - b.t);
   return {
     semResposta,
     semEncerrar,
-    maisAntigaSemResposta: maisAntiga === null ? null : new Date(maisAntiga).toISOString(),
+    maisAntigaSemResposta: esperando.length ? new Date(esperando[0].t).toISOString() : null,
+    maisAntigas: esperando.slice(0, 3).map((e) => ({ wa_id: e.wa_id, nome: e.nome, desde: new Date(e.t).toISOString() })),
   };
 }

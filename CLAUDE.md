@@ -3208,11 +3208,18 @@ webhook com log cru e reprocessamento.
      "Não respondidas" quando havia pendência).
    - **Aviso ao abrir o número** (`conversasParadas` em `lib/conversas.ts`,
      testado): sem resposta há > 24 h ou "em atendimento" parada há > 2 dias ⇒
-     diálogo com "Ver" (abre filtrado, mais antiga primeiro) e "Ciente";
-     fechar por qualquer caminho conta como ciente, e fica em
-     `carbo_wa_aviso_ciente` (quem, quando, quantas, o que fez). Volta a cada
-     abertura do número enquanto houver parada. "Aguardando" fica fora (foi
-     decisão de alguém).
+     diálogo com os dois números (clicáveis), as TRÊS que esperam há mais tempo
+     (clicar abre a conversa), o "Para manter a caixa limpa" (Resolvida ·
+     Aguardando · a mais antiga primeiro) e "Agora não" / "Ver as N sem
+     resposta". Tudo fica em `carbo_wa_aviso_ciente` (quem, quando, quantas,
+     o que fez; "Agora não" e o X gravam `ciente`).
+     ⚠️ **No MÁXIMO 1× POR HORA por pessoa e número** (29/11/2026, dono do
+     processo: aparecia a cada troca de aba e virava clique sem ler).
+     `avisoParadasPodeVoltar` decide pela marca do navegador
+     (`localStorage`, `carbo:conversas:aviso-paradas:<user>:<número>`) e pelo
+     último registro dela no banco (`ultimoAvisoParadas`, vale entre
+     aparelhos); leitura do banco que falha decide só pela marca local.
+     "Aguardando" fica fora (foi decisão de alguém).
    - **Limpeza** (`carbo_wa_resolver_antigas(corte, ensaio)`, só SQL Editor,
      `supabase/consultas/conversas_limpeza_antigas.sql`): resolve o que parou
      antes do corte e a tela ainda mostra como trabalho. ⚠️ No histórico vai
