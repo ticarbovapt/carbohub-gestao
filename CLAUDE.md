@@ -1679,6 +1679,12 @@ Marketing → TI → Pré-Vendas. ✅ **Os oito concluídos em 29/11/2026.**
    `<CaixaTabela className="overflow-x-auto">`. ⚠️ FICAM DE FORA, de propósito:
    as visões Tabela e Timeline dos Quadros do Marketing (planilha editável e
    Gantt, largas por desenho).
+3. **Campo sem zoom**: bloco "Campo sem zoom no celular" nos OITO `index.css`
+   — no toque e abaixo de 768 px todo campo digitável vai a 16 px (o iPhone
+   amplia abaixo disso; o `maximum-scale=1` não segura em todo navegador).
+4. `/vender` (os oito): o aviso "Editando o orçamento…" era `flex` com o texto
+   solto — cada pedaço virava uma coluna e no celular a frase saía espremida,
+   e o "Sair" passava 4 px da borda. Hoje o texto vai num `<span>` só.
 5. **Rolam de lado POR DESENHO** (não é defeito, o medidor acusa e se ignora):
    faixa de chips do celular (`-mx-4 flex overflow-x-auto`, canais do
    e-commerce, filtros das Demandas e dos Funis), carrossel de KPIs com
@@ -1690,12 +1696,6 @@ Marketing → TI → Pré-Vendas. ✅ **Os oito concluídos em 29/11/2026.**
    com texto longo): use `minmax(0,1fr)`. Foi o `/vender` CarboVAPT a 1024.
    Popover ancorado num botão de coluna estreita (cartão do Marketing) vira
    `fixed` com `left-3 right-3` até `lg:`, não só no celular.
-3. **Campo sem zoom**: bloco "Campo sem zoom no celular" nos OITO `index.css`
-   — no toque e abaixo de 768 px todo campo digitável vai a 16 px (o iPhone
-   amplia abaixo disso; o `maximum-scale=1` não segura em todo navegador).
-4. `/vender` (os oito): o aviso "Editando o orçamento…" era `flex` com o texto
-   solto — cada pedaço virava uma coluna e no celular a frase saía espremida,
-   e o "Sair" passava 4 px da borda. Hoje o texto vai num `<span>` só.
 
 ### Tooltip de gráfico no tema escuro — corrigido no `index.css`, não no gráfico
 As variáveis de cor são TRIPLETOS HSL; `background: var(--background)` (em ~20
