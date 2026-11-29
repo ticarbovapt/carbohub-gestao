@@ -37,14 +37,15 @@ select net.http_post(
           from cron.job where jobname = 'bling2-sync-incremental' limit 1) s
  where s.segredo is not null;
 
--- O resultado (espere uns 10 s). ESPERADO: "ok": true nas duas contas.
--- Se a conta 865968932866347 vier com `como_resolver`, é a permissão do
--- usuário do sistema (ver a mensagem) — o resto do teste não vai funcionar.
+-- O resultado (espere uns 10 s). ⚠️ TROQUE 0 pelo `request_id` que o bloco
+-- acima devolveu — procurar por texto ("contas") pega também a resposta de
+-- outras funções (a renovação do token do ML tem a mesma palavra).
+-- ESPERADO: "ok": true nas duas contas. Se a conta 865968932866347 vier com
+-- `como_resolver`, é a permissão do usuário do sistema (ver a mensagem).
 select status_code, jsonb_pretty(content::jsonb -> 'contas') as contas,
        to_char(created at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI:SS') as em
   from net._http_response
- where content like '%"contas"%'
- order by created desc limit 1;
+ where id = 0;
 
 
 -- BLOCO 4 — TESTE de verdade: manda o modelo `confirm` pelo Grupo Carbo para

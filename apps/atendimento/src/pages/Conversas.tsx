@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { CHAVE_PENDENTES_POR_NUMERO, registrarAvisoCiente } from "@/hooks/usePendentesPorNumero";
+import { CHAVE_PENDENTES_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas } from "@/hooks/usePendentesPorNumero";
 import { useParamUrl, confirmar } from "@carbo/shell";
 import {
   MessagesSquare, Send, Loader2, AlertTriangle, ArrowDown, Clock, ArrowLeft, Lock, Paperclip,
@@ -55,6 +55,7 @@ import {
 import {
   conversaAvulsa, reacoesDoCliente, resumoDaCitada, podeCitar, podeReagir, REACOES,
   conversasParadas,
+  avisoParadasPodeVoltar,
 } from "@/lib/conversas";
 import { prepararImagem, ehImagem } from "@/lib/imagemParaEnvio";
 
@@ -4078,24 +4079,42 @@ export default function Conversas() {
       (antes) => ({ ...(antes ?? {}), [numeroId]: contagens.pendentes }));
   }, [qc, numeroId, isLoading, caixa, contagens.pendentes]);
 
-  /* ── O AVISO das conversas PARADAS (27/11/2026) ─────────────────────────
+  /* ── O AVISO das conversas PARADAS (27/11/2026; revisto em 29/11) ─────────
      Ao abrir um número com conversa sem resposta há mais de 24 h, ou
-     respondida e não encerrada há mais de 2 dias, a tela pede para tratar e a
-     pessoa marca "Ciente" (fica registrado). Uma vez por abertura do número —
-     F5 e voltar ao número contam como abrir de novo, de propósito. */
+     respondida e não encerrada há mais de 2 dias, a tela pede para tratar.
+     ⚠️ No MÁXIMO 1× POR HORA, por pessoa e número (dono do processo, 29/11:
+     aparecia a cada troca de aba e virava clique em "Ciente" sem ler). A marca
+     é dupla: o navegador (`localStorage`, vale entre abas e F5 na hora) e o
+     banco (`carbo_wa_aviso_ciente`, vale entre aparelhos). Leitura do banco
+     que falha ⇒ decide só pela marca local. */
   const [avisoParadas, setAvisoParadas] = useState<
-    { numero: string; semResposta: number; semEncerrar: number; desde: string | null } | null>(null);
+    ({ numero: string } & ReturnType<typeof conversasParadas>) | null>(null);
   const avisado = useRef<string | null>(null);
+  const chaveAviso = (numero: string) => `carbo:conversas:aviso-paradas:${meuId ?? "anon"}:${numero}`;
   useEffect(() => {
     if (!numeroId || isLoading || !caixa || avisado.current === numeroId) return;
     avisado.current = numeroId;
     const p = conversasParadas(lista);
     if (p.semResposta + p.semEncerrar === 0) return;
-    setAvisoParadas({ numero: numeroId, semResposta: p.semResposta,
-                      semEncerrar: p.semEncerrar, desde: p.maisAntigaSemResposta });
-  }, [numeroId, isLoading, caixa, lista]);
-  const fecharAviso = (acao: "ciente" | "ver_sem_resposta" | "ver_sem_resolver") => {
+    let local: string | null = null;
+    try { local = localStorage.getItem(chaveAviso(numeroId)); } catch { /* sem storage */ }
+    if (!avisoParadasPodeVoltar(local ? Number(local) : null)) return;
+    let vivo = true;
+    const numero = numeroId;
+    void (meuId ? ultimoAvisoParadas(numero, meuId) : Promise.resolve(undefined)).then((ultimo) => {
+      if (!vivo) return;
+      if (ultimo && !avisoParadasPodeVoltar(ultimo)) {
+        try { localStorage.setItem(chaveAviso(numero), String(new Date(ultimo).getTime())); } catch { /* */ }
+        return;
+      }
+      setAvisoParadas({ numero, ...p });
+    });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [numeroId, isLoading, caixa, lista, meuId]);
+  const fecharAviso = (acao: "ciente" | "ver_sem_resposta" | "ver_sem_resolver", abrirWaId?: string) => {
     if (!avisoParadas) return;
+    try { localStorage.setItem(chaveAviso(avisoParadas.numero), String(Date.now())); } catch { /* */ }
     void registrarAvisoCiente({
       numero_id: avisoParadas.numero, sem_resposta: avisoParadas.semResposta,
       sem_resolver: avisoParadas.semEncerrar, acao,
@@ -4110,6 +4129,7 @@ export default function Conversas() {
       p.delete("aba"); p.set("status", "em_atendimento");
     }
     p.set("ordem", "antigas");
+    if (abrirWaId) p.set("de", abrirWaId);
     setParams(p, { replace: true });
   };
 
@@ -4270,52 +4290,98 @@ export default function Conversas() {
       {verQuemRecebe && <QuemRecebe aoFechar={() => setVerQuemRecebe(false)} />}
 
       {/* O aviso das conversas paradas. Fechar por qualquer caminho conta como
-          "Ciente"; clicar fora não fecha. */}
+          "Agora não" (acao 'ciente'); clicar fora não fecha. Volta em 1 h. */}
       <Dialog open={!!avisoParadas} onOpenChange={(o) => { if (!o) fecharAviso("ciente"); }}>
-        <DialogContent className="max-w-md" onInteractOutside={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
-              Conversas paradas{numeroAtual ? ` · ${numeroAtual.rotulo}` : ""}
-            </DialogTitle>
-          </DialogHeader>
-          {avisoParadas && (
-            <div className="space-y-2">
-              {avisoParadas.semResposta > 0 && (
-                <div className="flex items-center gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium tabular-nums">
-                      {avisoParadas.semResposta} sem resposta há mais de 24 h
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Responda ou marque como resolvida
-                      {avisoParadas.desde && <> · a mais antiga desde {new Date(avisoParadas.desde)
-                        .toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}</>}
-                    </p>
+        <DialogContent className="max-w-lg gap-0 p-0" onInteractOutside={(e) => e.preventDefault()}>
+          {avisoParadas && (() => {
+            const a = avisoParadas;
+            const total = a.semResposta + a.semEncerrar;
+            const dia = (iso: string) => {
+              const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+              return d <= 1 ? "há 1 dia" : `há ${d} dias`;
+            };
+            return (
+              <>
+                <DialogHeader className="space-y-1 border-b px-5 pb-4 pt-5 text-left">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-500/15">
+                      <AlertTriangle className="h-4 w-4 text-amber-500" />
+                    </span>
+                    <div className="min-w-0">
+                      <DialogTitle className="text-base">
+                        {total} {total === 1 ? "conversa parada" : "conversas paradas"}
+                      </DialogTitle>
+                      {numeroAtual && <p className="truncate text-xs text-muted-foreground">{numeroAtual.rotulo}</p>}
+                    </div>
                   </div>
-                  <Button size="sm" variant="outline" className="shrink-0"
-                          onClick={() => fecharAviso("ver_sem_resposta")}>Ver</Button>
-                </div>
-              )}
-              {avisoParadas.semEncerrar > 0 && (
-                <div className="flex items-center gap-3 rounded-lg border border-sky-500/30 bg-sky-500/5 p-3">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium tabular-nums">
-                      {avisoParadas.semEncerrar} respondidas e não encerradas há mais de 2 dias
-                    </p>
-                    <p className="text-xs text-muted-foreground">Marque como resolvida</p>
+                </DialogHeader>
+
+                <div className="space-y-4 px-5 py-4">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" disabled={!a.semResposta}
+                            onClick={() => fecharAviso("ver_sem_resposta")}
+                            className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-left transition-colors hover:bg-amber-500/10 disabled:opacity-50">
+                      <p className="text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">{a.semResposta}</p>
+                      <p className="text-xs leading-snug text-muted-foreground">sem resposta há mais de 24 h</p>
+                    </button>
+                    <button type="button" disabled={!a.semEncerrar}
+                            onClick={() => fecharAviso("ver_sem_resolver")}
+                            className="rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 text-left transition-colors hover:bg-sky-500/10 disabled:opacity-50">
+                      <p className="text-2xl font-semibold tabular-nums text-sky-600 dark:text-sky-400">{a.semEncerrar}</p>
+                      <p className="text-xs leading-snug text-muted-foreground">respondidas e abertas há mais de 2 dias</p>
+                    </button>
                   </div>
-                  <Button size="sm" variant="outline" className="shrink-0"
-                          onClick={() => fecharAviso("ver_sem_resolver")}>Ver</Button>
+
+                  {a.maisAntigas.length > 0 && (
+                    <div>
+                      <p className="mb-1.5 text-xs font-medium text-muted-foreground">Esperando há mais tempo</p>
+                      <ul className="divide-y rounded-lg border">
+                        {a.maisAntigas.map((c) => (
+                          <li key={c.wa_id}>
+                            <button type="button" onClick={() => fecharAviso("ver_sem_resposta", c.wa_id)}
+                                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/50">
+                              <User className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                              <span className="min-w-0 flex-1 truncate">{c.nome}</span>
+                              <span className="shrink-0 text-xs tabular-nums text-amber-600 dark:text-amber-400">{dia(c.desde)}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  <div className="rounded-lg bg-muted/50 p-3">
+                    <p className="mb-2 text-xs font-medium">Para manter a caixa limpa</p>
+                    <ul className="space-y-2 text-xs text-muted-foreground">
+                      <li className="flex gap-2">
+                        <CheckCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                        <span><b className="font-medium text-foreground">Acabou o atendimento?</b> Marque <b className="font-medium text-foreground">Resolvida</b>. Se o cliente escrever de novo, ela volta sozinha.</span>
+                      </li>
+                      <li className="flex gap-2">
+                        <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" />
+                        <span><b className="font-medium text-foreground">Esperando o cliente</b> (foto, comprovante, endereço)? Marque <b className="font-medium text-foreground">Aguardando</b>. Sai da fila e volta quando ele responder.</span>
+                      </li>
+                      <li className="flex gap-2">
+                        <ArrowDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                        <span><b className="font-medium text-foreground">Comece pela mais antiga.</b> Quem espera há mais tempo é quem mais reclama.</span>
+                      </li>
+                    </ul>
+                  </div>
                 </div>
-              )}
-              <div className="flex justify-end pt-1">
-                <Button size="sm" onClick={() => fecharAviso("ciente")}>
-                  <Check className="mr-1.5 h-3.5 w-3.5" /> Ciente
-                </Button>
-              </div>
-            </div>
-          )}
+
+                <div className="flex flex-col-reverse gap-2 border-t px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-center text-[11px] text-muted-foreground sm:text-left">Lembramos de novo em 1 hora</p>
+                  <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                    <Button size="sm" variant="ghost" onClick={() => fecharAviso("ciente")}>Agora não</Button>
+                    <Button size="sm" onClick={() => fecharAviso(a.semResposta ? "ver_sem_resposta" : "ver_sem_resolver")}>
+                      {a.semResposta ? `Ver as ${a.semResposta} sem resposta` : `Ver as ${a.semEncerrar} abertas`}
+                    </Button>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </DialogContent>
       </Dialog>
 

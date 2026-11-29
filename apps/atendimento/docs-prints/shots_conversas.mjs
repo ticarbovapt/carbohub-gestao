@@ -235,10 +235,12 @@ export const SHOTS = [
       await p.waitForTimeout(2500);
     },
     clip: (p) => p.locator('[role="dialog"]'), marcas: [
-    [1, (p) => p.locator('[role="dialog"]').getByText(/sem resposta há mais de 24 h/).locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]")],
-    [2, (p) => p.locator('[role="dialog"]').getByText(/não encerradas há mais de 2 dias/).locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]")],
-    [3, (p) => p.locator('[role="dialog"]').getByRole("button", { name: "Ver" }).first()],
-    [4, (p) => p.locator('[role="dialog"]').getByRole("button", { name: "Ciente" })],
+    [1, (p) => p.locator('[role="dialog"]').getByRole("button", { name: /sem resposta há mais de 24 h/ })],
+    [2, (p) => p.locator('[role="dialog"]').getByRole("button", { name: /abertas há mais de 2 dias/ })],
+    [3, (p) => p.locator('[role="dialog"]').getByText("Esperando há mais tempo")],
+    [4, (p) => p.locator('[role="dialog"]').getByText("Para manter a caixa limpa").locator("xpath=..")],
+    [5, (p) => p.locator('[role="dialog"]').getByRole("button", { name: "Agora não" })],
+    [6, (p) => p.locator('[role="dialog"]').getByRole("button", { name: /^Ver as / })],
   ] },
   // ── Quem recebe o aviso ──
   { chave: "quem-recebe", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: TELA, pad: 6,

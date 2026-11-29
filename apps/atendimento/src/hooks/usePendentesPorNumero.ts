@@ -42,3 +42,16 @@ export async function registrarAvisoCiente(r: {
   const { error } = await (supabase as any).from("carbo_wa_aviso_ciente").insert(r);
   if (error) console.warn("[conversas] não registrou o 'ciente':", error.message);
 }
+
+/**
+ * Quando ESTA pessoa viu o aviso de conversas paradas neste número pela última
+ * vez (`carbo_wa_aviso_ciente`). O aviso volta no máximo de hora em hora.
+ * ⚠️ Falha ⇒ `undefined` (quem chama decide pela marca local do navegador).
+ */
+export async function ultimoAvisoParadas(numeroId: string, userId: string): Promise<string | null | undefined> {
+  const { data, error } = await (supabase as any).from("carbo_wa_aviso_ciente")
+    .select("em").eq("numero_id", numeroId).eq("user_id", userId)
+    .order("em", { ascending: false }).limit(1);
+  if (error) { console.warn("[conversas] último aviso ilegível:", error.message); return undefined; }
+  return data?.[0]?.em ?? null;
+}
