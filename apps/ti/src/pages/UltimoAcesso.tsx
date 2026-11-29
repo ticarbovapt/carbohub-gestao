@@ -1,4 +1,4 @@
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -286,7 +286,7 @@ function InternalSection({ rows }: { rows: LoginRow[] }) {
       </div>
 
       <div className="rounded-xl border border-border overflow-hidden bg-card">
-        <div className="overflow-x-auto">
+        <CaixaTabela className="overflow-x-auto">
           <table className="w-full min-w-[620px] text-sm">
             <thead><tr className="border-b border-border bg-secondary/30">
               <th className={th}>Pessoa</th><th className={th}>Função</th>
@@ -318,7 +318,7 @@ function InternalSection({ rows }: { rows: LoginRow[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </CaixaTabela>
         <Rodape pg={pg} rotulo="usuário(s)" />
       </div>
     </div>
@@ -351,7 +351,7 @@ function LicenseesSection({ rows }: { rows: LoginRow[] }) {
         </Select>
       </div>
       <div className="rounded-xl border border-border overflow-hidden bg-card">
-        <div className="overflow-x-auto">
+        <CaixaTabela className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-sm">
             <thead><tr className="border-b border-border bg-secondary/30">
               <th className={th}>Licenciado</th>
@@ -372,7 +372,7 @@ function LicenseesSection({ rows }: { rows: LoginRow[] }) {
               })}
             </tbody>
           </table>
-        </div>
+        </CaixaTabela>
         <Rodape pg={pg} rotulo="licenciado(s)" />
       </div>
     </div>
@@ -410,7 +410,7 @@ function LojasSection({ rows }: { rows: LoginRow[] }) {
         </Select>
       </div>
       <div className="rounded-xl border border-border overflow-hidden bg-card">
-        <div className="overflow-x-auto">
+        <CaixaTabela className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <thead><tr className="border-b border-border bg-secondary/30">
               <th className={th}>Loja</th>
@@ -427,7 +427,7 @@ function LojasSection({ rows }: { rows: LoginRow[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </CaixaTabela>
         <Rodape pg={pg} rotulo="loja(s)" />
       </div>
     </div>
@@ -477,7 +477,7 @@ function BloqueadosSection({ rows, error }: { rows: Bloqueado[]; error: unknown 
         <Input placeholder="Buscar por nome..." className="pl-9" value={search} onChange={(e) => { setSearch(e.target.value); pg.ir(1); }} />
       </div>
       <div className="rounded-xl border border-border overflow-hidden bg-card">
-        <div className="overflow-x-auto">
+        <CaixaTabela className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
             <thead><tr className="border-b border-border bg-secondary/30">
               <th className={th}>Nome</th><th className={th}>Bloqueado em</th><th className={th}>Tentou entrar depois</th>
@@ -552,7 +552,7 @@ function BloqueadosSection({ rows, error }: { rows: Bloqueado[]; error: unknown 
               })}
             </tbody>
           </table>
-        </div>
+        </CaixaTabela>
         <Rodape pg={pg} rotulo="bloqueado(s) · tentativas feitas pelo Hub e pelos apps depois do bloqueio" />
       </div>
     </div>
@@ -648,16 +648,16 @@ export default function UltimoAcesso() {
               </TabsTrigger>
             </TabsList>
             <TabsContent value="internos" className="mt-4">
-              {isLoading ? <div className="rounded-xl border border-border overflow-hidden"><table className="w-full"><tbody><SkeletonRows cols={6} /></tbody></table></div> : <InternalSection rows={internal} />}
+              {isLoading ? <CaixaTabela className="rounded-xl border border-border overflow-x-auto"><table className="w-full"><tbody><SkeletonRows cols={6} /></tbody></table></CaixaTabela> : <InternalSection rows={internal} />}
             </TabsContent>
             <TabsContent value="licenciados" className="mt-4">
-              {isLoading ? <div className="rounded-xl border border-border overflow-hidden"><table className="w-full"><tbody><SkeletonRows cols={5} /></tbody></table></div> : <LicenseesSection rows={licensees} />}
+              {isLoading ? <CaixaTabela className="rounded-xl border border-border overflow-x-auto"><table className="w-full"><tbody><SkeletonRows cols={5} /></tbody></table></CaixaTabela> : <LicenseesSection rows={licensees} />}
             </TabsContent>
             <TabsContent value="lojas" className="mt-4">
-              {isLoading ? <div className="rounded-xl border border-border overflow-hidden"><table className="w-full"><tbody><SkeletonRows cols={5} /></tbody></table></div> : <LojasSection rows={lojas} />}
+              {isLoading ? <CaixaTabela className="rounded-xl border border-border overflow-x-auto"><table className="w-full"><tbody><SkeletonRows cols={5} /></tbody></table></CaixaTabela> : <LojasSection rows={lojas} />}
             </TabsContent>
             <TabsContent value="bloqueados" className="mt-4">
-              {bloqueadosQ.isLoading ? <div className="rounded-xl border border-border overflow-hidden"><table className="w-full"><tbody><SkeletonRows cols={5} /></tbody></table></div> : <BloqueadosSection rows={bloqueados} error={bloqueadosQ.error} />}
+              {bloqueadosQ.isLoading ? <CaixaTabela className="rounded-xl border border-border overflow-x-auto"><table className="w-full"><tbody><SkeletonRows cols={5} /></tbody></table></CaixaTabela> : <BloqueadosSection rows={bloqueados} error={bloqueadosQ.error} />}
             </TabsContent>
           </Tabs>
         </>

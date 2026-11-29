@@ -1,3 +1,4 @@
+import { CaixaTabela } from "@carbo/shell";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
@@ -90,7 +91,7 @@ export function VendaDetailsDialog({ vendaId, open, onOpenChange }: Props) {
               {itens.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Sem itens.</p>
               ) : (
-                <div className="rounded-lg border overflow-x-auto">
+                <CaixaTabela className="rounded-lg border overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/40 text-muted-foreground text-xs">
                       <tr><th className="text-left p-2 font-medium">Produto</th><th className="text-right p-2 font-medium">Qtd</th><th className="text-right p-2 font-medium">Preço un.</th><th className="text-right p-2 font-medium">Bonif.</th><th className="text-right p-2 font-medium">Subtotal</th></tr>
@@ -110,7 +111,7 @@ export function VendaDetailsDialog({ vendaId, open, onOpenChange }: Props) {
                       <tr className="border-t bg-muted/20 font-semibold"><td className="p-2" colSpan={4}>Total</td><td className="p-2 text-right tabular-nums">{fmtBRL(Number(v.total) || 0)}</td></tr>
                     </tfoot>
                   </table>
-                </div>
+                </CaixaTabela>
               )}
             </section>
 

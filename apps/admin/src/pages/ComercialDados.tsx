@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import {
   Database, AlertTriangle, Search, Download, ShoppingCart, DollarSign, Target, EyeOff,
   Users, Building2, ListOrdered, Globe, FileText, ArrowUp, ArrowDown, ChevronsUpDown, Layers, Loader2, CheckCircle2, UserPlus, Pencil, Wrench,
@@ -783,7 +783,7 @@ export default function ComercialDados() {
               servicoRows.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-10 text-center">Nenhuma nota de serviço para os filtros atuais.</p>
               ) : (
-              <table className="w-full min-w-[860px] text-sm">
+              <CaixaTabela className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
                 <thead className="sticky top-0 bg-board-surface">
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <SortTh col="nota"     label="Nota"     sort={servSort} onSort={toggleServSort} />
@@ -828,13 +828,13 @@ export default function ComercialDados() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></CaixaTabela>
               )
             ) : lista === "pedidos" ? (
               rows.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-10 text-center">Nenhuma linha para os filtros atuais.</p>
               ) : (
-              <table className="w-full min-w-[860px] text-sm">
+              <CaixaTabela className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
                 <thead className="sticky top-0 bg-board-surface">
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="pl-3 pr-1 py-2 w-8">
@@ -919,13 +919,13 @@ export default function ComercialDados() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></CaixaTabela>
               )
             ) : (
               rowsSorted.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-10 text-center">Nenhum cliente para os filtros atuais.</p>
               ) : (
-              <table className="w-full min-w-[860px] text-sm">
+              <CaixaTabela className="overflow-x-auto"><table className="w-full min-w-[860px] text-sm">
                 <thead className="sticky top-0 bg-board-surface">
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <SortTh col="cnpj" label={agrupado ? "CNPJ(s)" : "CNPJ / CPF"} sort={sort} onSort={toggleSort} />
@@ -964,7 +964,7 @@ export default function ComercialDados() {
                     );
                   })}
                 </tbody>
-              </table>
+              </table></CaixaTabela>
               )
             )}
           </CarboCardContent>
@@ -1060,7 +1060,7 @@ export default function ComercialDados() {
                 )}
 
                 {/* Pedidos (com CNPJ por linha — dá pra ver os documentos diferentes). */}
-                <div className="rounded-lg border overflow-hidden overflow-x-auto">
+                <CaixaTabela className="rounded-lg border overflow-x-auto">
                   <table className="w-full min-w-[520px] text-sm">
                     <thead>
                       <tr className="border-b text-left text-xs text-muted-foreground bg-muted/30">
@@ -1083,7 +1083,7 @@ export default function ComercialDados() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </CaixaTabela>
               </>
             );
           })()}

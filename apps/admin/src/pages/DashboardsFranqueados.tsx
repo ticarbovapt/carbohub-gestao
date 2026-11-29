@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtBRL, fmtBRLc, delta } from "@/lib/dash-format";
 import { PeriodoFiltro } from "@/components/ui/PeriodoFiltro";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import { usePeriodoUrl } from "@/hooks/usePeriodoUrl";
 import {
   useFranqueadosKpis, useFranqueadosKpisPrev,
@@ -390,7 +390,7 @@ export default function DashboardsFranqueados() {
               ) : lojas.length === 0 ? (
                 <p className="px-5 py-8 text-center text-sm text-muted-foreground">Nenhuma loja ativa.</p>
               ) : (
-                <table className="w-full min-w-[520px] text-sm">
+                <CaixaTabela className="overflow-x-auto"><table className="w-full min-w-[520px] text-sm">
                   <thead className="bg-secondary/30">
                     <tr>
                       <th scope="col" className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground">Loja</th>
@@ -413,7 +413,7 @@ export default function DashboardsFranqueados() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </table></CaixaTabela>
               )}
             </div>
             {lojas.length > LOJAS_POR_PAGINA && (

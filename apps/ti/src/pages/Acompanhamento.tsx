@@ -20,7 +20,7 @@ import {
 import { useVendedoresDir } from "@/hooks/useVendedoresDir";
 import { LeadPainel } from "@/components/comercial/LeadPainel";
 import { funilNome, etapaNome } from "@/lib/funis";
-import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela } from "@carbo/shell";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 
 // Período = PAR de datas (`?de=&ate=`, pontas inclusivas — é o que a RPC
@@ -238,7 +238,7 @@ export default function Acompanhamento() {
                 {data.por_pessoa.length === 0 ? (
                   <Vazio texto="Nenhum lead em aberto." />
                 ) : (
-                  <div className="overflow-x-auto">
+                  <CaixaTabela className="overflow-x-auto">
                     <table className="w-full min-w-[640px] text-xs">
                       <thead className="text-muted-foreground">
                         <tr className="border-b">
@@ -270,7 +270,7 @@ export default function Acompanhamento() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </CaixaTabela>
                 )}
               </CarboCardContent>
             </CarboCard>
@@ -282,7 +282,7 @@ export default function Acompanhamento() {
                 {data.por_etapa.length === 0 ? (
                   <Vazio texto="Nenhum lead em aberto." />
                 ) : (
-                  <div className="overflow-x-auto">
+                  <CaixaTabela className="overflow-x-auto">
                     <table className="w-full min-w-[600px] text-xs">
                       <thead className="text-muted-foreground">
                         <tr className="border-b">
@@ -320,7 +320,7 @@ export default function Acompanhamento() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </CaixaTabela>
                 )}
               </CarboCardContent>
             </CarboCard>
@@ -339,7 +339,7 @@ export default function Acompanhamento() {
                     </span>
                   )}
                 </div>
-                <div className="overflow-x-auto">
+                <CaixaTabela className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-xs">
                     <thead className="text-muted-foreground">
                       <tr className="border-b">
@@ -367,7 +367,7 @@ export default function Acompanhamento() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </CaixaTabela>
                 <p className="text-[11px] text-muted-foreground mt-2">
                   "Sem qualif." = repassado sem volume, dor, decisor ou prazo.
                 </p>

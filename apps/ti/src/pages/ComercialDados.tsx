@@ -1,3 +1,4 @@
+import { CaixaTabela } from "@carbo/shell";
 import { useEffect, useMemo, useState } from "react";
 import {
   Database, AlertTriangle, Search, Download, ShoppingCart, DollarSign, Target, EyeOff,
@@ -592,7 +593,7 @@ export default function ComercialDados() {
               rows.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-10 text-center">Nenhuma linha para os filtros atuais.</p>
               ) : (
-              <table className="w-full text-sm">
+              <CaixaTabela className="overflow-x-auto"><table className="w-full text-sm">
                 <thead className="sticky top-0 bg-board-surface">
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <th className="pl-3 pr-1 py-2 w-8">
@@ -677,13 +678,13 @@ export default function ComercialDados() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></CaixaTabela>
               )
             ) : (
               rowsSorted.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-10 text-center">Nenhum cliente para os filtros atuais.</p>
               ) : (
-              <table className="w-full text-sm">
+              <CaixaTabela className="overflow-x-auto"><table className="w-full text-sm">
                 <thead className="sticky top-0 bg-board-surface">
                   <tr className="border-b text-left text-xs text-muted-foreground">
                     <SortTh col="cnpj" label={agrupado ? "CNPJ(s)" : "CNPJ / CPF"} sort={sort} onSort={toggleSort} />
@@ -722,7 +723,7 @@ export default function ComercialDados() {
                     );
                   })}
                 </tbody>
-              </table>
+              </table></CaixaTabela>
               )
             )}
           </CarboCardContent>
@@ -819,7 +820,7 @@ export default function ComercialDados() {
                 )}
 
                 {/* Pedidos (com CNPJ por linha — dá pra ver os documentos diferentes). */}
-                <div className="rounded-lg border overflow-hidden">
+                <CaixaTabela className="rounded-lg border overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b text-left text-xs text-muted-foreground bg-muted/30">
@@ -842,7 +843,7 @@ export default function ComercialDados() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </CaixaTabela>
               </>
             );
           })()}

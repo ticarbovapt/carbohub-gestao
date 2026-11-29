@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle, BarChart3, ChevronLeft, ChevronRight, Loader2, MessageSquareWarning, PackageSearch } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import { cn } from "@/lib/utils";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Button } from "@/components/ui/button";
@@ -202,7 +202,7 @@ export default function PosVendaPainel() {
             <div className="grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <Secao titulo="Casos por tipo e como foram resolvidos">
                 {!per.por_tipo.length ? <Vazio>Nenhum caso no período.</Vazio> : (
-                  <div className="overflow-x-auto">
+                  <CaixaTabela className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="text-left text-xs text-muted-foreground">
                         <tr>
@@ -241,7 +241,7 @@ export default function PosVendaPainel() {
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </CaixaTabela>
                 )}
               </Secao>
 
@@ -337,7 +337,7 @@ export default function PosVendaPainel() {
 
               <Secao titulo="Quem tratou">
                 {!per.pessoas.length ? <Vazio>Ninguém mexeu em caso no período.</Vazio> : (
-                  <table className="w-full text-sm">
+                  <CaixaTabela className="overflow-x-auto"><table className="w-full text-sm">
                     <thead className="text-left text-xs text-muted-foreground">
                       <tr>
                         <th className="py-1.5 pr-3 font-medium">Pessoa</th>
@@ -356,7 +356,7 @@ export default function PosVendaPainel() {
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></CaixaTabela>
                 )}
               </Secao>
             </div>

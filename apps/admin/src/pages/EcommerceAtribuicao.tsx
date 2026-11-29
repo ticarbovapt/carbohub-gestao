@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho, type AtalhoPeriodo, type Periodo } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, type AtalhoPeriodo, type Periodo, CaixaTabela } from "@carbo/shell";
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
@@ -369,7 +369,7 @@ export default function EcommerceAtribuicao() {
               <CardTitle className="text-base">Campanhas</CardTitle>
             </CardHeader>
             <CardContent className="px-0">
-              <div className="overflow-x-auto">
+              <CaixaTabela className="overflow-x-auto">
                 <table className="w-full min-w-[60rem] text-sm">
                   <thead className="text-xs text-muted-foreground">
                     <tr>
@@ -404,7 +404,7 @@ export default function EcommerceAtribuicao() {
                     </tr>
                   </tfoot>
                 </table>
-              </div>
+              </CaixaTabela>
             </CardContent>
           </Card>
 
