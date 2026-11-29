@@ -68,6 +68,7 @@ export const SECOES_RASTREIO: Secao[] = [
           { n: 3, titulo: "Número do pedido", texto: "O número da venda (começa com V). É o mesmo que aparece em Vendas e no rodapé da nota fiscal." },
           { n: 4, titulo: "Data da venda", texto: "Quando o pedido foi lançado." },
           { n: 5, titulo: "Vendedor", texto: "Quem vendeu. Só aparece para o gestor — o vendedor já sabe que o pedido é dele.", papel: "gestor" },
+          { n: 6, titulo: "Nota interna", texto: "O que foi escrito em “Notas internas” na venda (até 3 linhas). Some quando o pedido é entregue ou cancelado. A linha de dados estratégicos fica só no detalhe. Nunca vai ao cliente." },
           { titulo: "E a nota fiscal?", texto: "O card não mostra selo de nota. A coluna já diz em que ponto o pedido está (Gerar Nota Fiscal → Emitir Etiqueta), e o número da nota aparece ao abrir o card." },
         ],
       },
@@ -95,6 +96,7 @@ export const SECOES_RASTREIO: Secao[] = [
           { n: 8, titulo: "Dados fiscais e pagamento", texto: "CNPJ ou CPF, inscrição estadual, forma de pagamento e tipo de frete. Confira aqui quando o cliente ligar perguntando de boleto ou de nota." },
           { n: 9, titulo: "Prazos", texto: "A entrega combinada com o cliente e os prazos internos: Fabricar até (PPF) e Expedir até (PPE). Use para saber se a data que você prometeu ainda está de pé." },
           { n: 10, titulo: "Observações", texto: "O que foi anotado no pedido na hora da venda." },
+          { n: 11, titulo: "Notas internas", texto: "O texto inteiro das “Notas internas” da venda, inclusive os dados estratégicos. É o mesmo que a produção vê no Rastreio do Ops. Não mostre ao cliente." },
         ],
       },
       {
