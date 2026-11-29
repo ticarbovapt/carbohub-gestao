@@ -168,6 +168,7 @@ const avulsos: Ped[] = [
     shipment_volumes: 3, shipment_weight_kg: 38.4, shipment_carrier: "Jadlog", shipment_quote_value: 214.9,
     customer_email: "financeiro@postobeirario.com.br", customer_ie: "24.098.765-1", payment_terms: "Boleto 28 dias",
     notes: "Descarregar pela lateral do posto, antes das 10h.",
+    internal_notes: "Cliente pediu para faturar só quando for enviar.\n[Estratégico] Tipo de ponto: Posto · Diesel: sim · Frotas: não",
     agreed_delivery_date: dia(3), ppf_date: dia(-3), ppe_date: dia(1), vendedor_id: U.colab.id, vendedor_name: U.colab.full_name }),
   ped({ id: "pv-agreste", order_number: "V2026100033", created_at: atras(14), stage_changed_at: atras(2), fulfillment_stage: "em_transporte",
     customer_name: "Distribuidora Agreste", cnpj: "70123456000177", customer_phone: "(81) 98765-4321",

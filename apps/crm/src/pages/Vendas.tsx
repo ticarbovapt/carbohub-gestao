@@ -3,7 +3,7 @@ import { useState, useMemo, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -1296,7 +1296,7 @@ export default function Vendas() {
             })}
           </div>
           <CarboCard padding="none" className="hidden md:block">
-            <div className="overflow-x-auto">
+            <CaixaTabela className="overflow-x-auto">
               <table className="w-full min-w-[820px] min-[1800px]:min-w-[960px] text-sm">
                 <thead>
                   <tr className="border-b bg-muted/30">
@@ -1459,7 +1459,7 @@ export default function Vendas() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </CaixaTabela>
           </CarboCard>
           </>
         )}

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import { Tags, AlertTriangle, Search, Check, Plus, Eye, EyeOff, Gift } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -220,7 +220,7 @@ export default function ProdutosPrecos() {
       ) : (
         <CarboCard>
           <CarboCardContent className="p-0 overflow-x-auto">
-            <table className="w-full min-w-[720px] text-sm">
+            <CaixaTabela className="overflow-x-auto"><table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Produto</th>
@@ -249,7 +249,7 @@ export default function ProdutosPrecos() {
                   </Fragment>
                 ))}
               </tbody>
-            </table>
+            </table></CaixaTabela>
           </CarboCardContent>
         </CarboCard>
       )}

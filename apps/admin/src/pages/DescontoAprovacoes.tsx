@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import {
   BadgePercent, AlertTriangle, CheckCircle2, XCircle, Clock, Plus, Trash2, Save, Factory, CalendarClock,
 } from "lucide-react";
@@ -92,7 +92,7 @@ function Fila() {
       ) : (
         <CarboCard>
           <CarboCardContent className="p-0 overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
+            <CaixaTabela className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Pedido</th>
@@ -142,7 +142,7 @@ function Fila() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></CaixaTabela>
           </CarboCardContent>
         </CarboCard>
       )}
@@ -314,7 +314,7 @@ function FilaFabricacao() {
       ) : (
         <CarboCard>
           <CarboCardContent className="p-0 overflow-x-auto">
-            <table className="w-full min-w-[900px] text-sm">
+            <CaixaTabela className="overflow-x-auto"><table className="w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="px-4 py-2 font-medium">Pedido</th>
@@ -362,7 +362,7 @@ function FilaFabricacao() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></CaixaTabela>
           </CarboCardContent>
         </CarboCard>
       )}

@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { format, startOfMonth } from "date-fns";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo, CaixaTabela } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import {
   BarChart3, Send, CheckCircle2, Percent, TrendingUp, Timer,
@@ -305,7 +305,7 @@ export default function Resultados() {
           </Secao>
 
           <Secao titulo="Repasses" direita={<span className="text-xs tabular-nums text-muted-foreground">{r.total}</span>}>
-            <div className="overflow-x-auto">
+            <CaixaTabela className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="border-b">
                   <tr className="text-left">
@@ -359,7 +359,7 @@ export default function Resultados() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </CaixaTabela>
           </Secao>
         </>
       )}
@@ -375,7 +375,7 @@ function TabelaResumo({ linhas, rotulo, rotuloTotal, rodape }: {
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <CaixaTabela className="overflow-x-auto"><table className="w-full text-sm">
         <thead className="border-b">
           <tr className="text-left">
             <th className={th}>{rotulo}</th>
@@ -398,7 +398,7 @@ function TabelaResumo({ linhas, rotulo, rotuloTotal, rodape }: {
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></CaixaTabela>
       {rodape && <p className="border-t px-5 py-2.5 text-xs text-amber-500">{rodape}</p>}
     </div>
   );

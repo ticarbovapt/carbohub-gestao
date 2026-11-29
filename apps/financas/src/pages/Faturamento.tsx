@@ -599,7 +599,7 @@ export default function Faturamento() {
 
         {/* Abas: sistema vs Bling vs vínculo de NFs vs todas as NFs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="max-w-full justify-start overflow-x-auto">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="sistema" className="gap-2"><Building2 className="h-4 w-4" /> Vendas do sistema ({sistema.length})</TabsTrigger>
             <TabsTrigger value="bling" className="gap-2"><Store className="h-4 w-4" /> Do Bling ({bling.length})</TabsTrigger>
             <TabsTrigger value="online" className="gap-2"><Globe className="h-4 w-4" /> NF Online ({online.length})</TabsTrigger>

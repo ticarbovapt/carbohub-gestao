@@ -76,6 +76,7 @@ export const SHOTS = [
       [9, (p) => pv("Posto Beira Rio")(p).getByRole("button", { name: /Emitir etiqueta/ })],
       [10, (p) => pv("Posto Beira Rio")(p).getByText("Rafael Costa").locator("../..")],
       [11, (p) => pv("Posto Beira Rio")(p).getByRole("combobox")],
+      [12, (p) => pv("Posto Beira Rio")(p).getByText("Nota interna").locator("..")],
     ] },
   { chave: "rastreio-sem-nf", papel: "colaborador", url: "/rastreio", viewport: QUADRO,
     antes: ver(pv("Distribuidora Agreste")), clip: pv("Distribuidora Agreste"), pad: 22, marcas: [
@@ -159,6 +160,7 @@ export const SHOTS = [
       [10, (p) => dlg(p).getByText("Itens", { exact: true }).locator("..")],
       [11, (p) => dlg(p).getByText("Total", { exact: true }).locator("../..")],
       [12, (p) => dlg(p).getByText("Observações:").locator("..")],
+      [13, (p) => dlg(p).getByText(/Notas internas/).locator("..")],
     ] },
 
   // ══ Vendas de Recorrência ══════════════════════════════════════════════════

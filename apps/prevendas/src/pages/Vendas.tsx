@@ -2,7 +2,7 @@ import { useState, useMemo, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -784,7 +784,7 @@ export default function Vendas() {
           <CarboCard><CarboCardContent className="py-16 text-center space-y-3"><TrendingUp className="h-12 w-12 mx-auto text-muted-foreground/30" /><p className="text-muted-foreground">{buscaAtiva ? "Nada encontrado no histórico para essa busca." : "Nenhum registro encontrado neste período."}</p></CarboCardContent></CarboCard>
         ) : (
           <CarboCard padding="none">
-            <div className="overflow-x-auto">
+            <CaixaTabela className="overflow-x-auto">
               <table className="w-full min-w-[960px] text-sm">
                 <thead>
                   <tr className="border-b bg-muted/30">
@@ -1211,7 +1211,7 @@ export default function Vendas() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </CaixaTabela>
           </CarboCard>
         )}
       </div>

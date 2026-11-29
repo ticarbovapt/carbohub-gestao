@@ -63,7 +63,7 @@ export default function Compras() {
         }
       />
 
-      <nav className="flex gap-1 overflow-x-auto rounded-lg bg-muted/50 p-1" aria-label="Etapas da compra">
+      <nav className="flex flex-wrap gap-1 rounded-lg bg-muted/50 p-1" aria-label="Etapas da compra">
         {ABAS.map(({ key, label, icon: Icon }) => (
           <Link
             key={key}

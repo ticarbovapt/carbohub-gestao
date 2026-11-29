@@ -1,3 +1,4 @@
+import { CaixaTabela } from "@carbo/shell";
 import { createContext, useContext, useMemo, useState } from "react";
 import { ImageOff, Users, Info } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -112,7 +113,7 @@ function Tabela({ linhas, moeda, extra }: {
   // a cor de "bom", e a linha diz por quê — senão ele é o primeiro que se lê.
   const irrisorio = (spend: number) => spend < max * 0.01;
   return (
-    <div className="overflow-x-auto">
+    <CaixaTabela className="overflow-x-auto">
       <table className="w-full min-w-[40rem] text-sm">
         <thead className="text-xs text-muted-foreground">
           <tr>
@@ -159,7 +160,7 @@ function Tabela({ linhas, moeda, extra }: {
           })}
         </tbody>
       </table>
-    </div>
+    </CaixaTabela>
   );
 }
 

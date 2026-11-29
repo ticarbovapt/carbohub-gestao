@@ -60,7 +60,7 @@ function Listas({ d, ver, numeros, meta }: { d: Detalhe; ver: Ver; numeros: Map<
 
   return (
     <Tabs defaultValue={d.fechadas_sem_resposta.length ? "fechadas" : "respondidas"}>
-      <TabsList className="w-full justify-start">
+      <TabsList className="h-auto flex-wrap w-full justify-start">
         <TabsTrigger value="respondidas">Respondidas · {d.respondidas.length}</TabsTrigger>
         <TabsTrigger value="fechadas" className={cn(d.fechadas_sem_resposta.length > 0 && "text-orange-700 dark:text-orange-400")}>
           Fechadas sem resposta · {d.fechadas_sem_resposta.length}

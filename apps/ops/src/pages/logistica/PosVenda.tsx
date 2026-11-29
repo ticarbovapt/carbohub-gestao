@@ -4,7 +4,7 @@ import {
   DragOverlay, type DragStartEvent, type DragEndEvent,
 } from "@dnd-kit/core";
 import { toast } from "sonner";
-import { ShoppingBag, Loader2, User, Calendar, MapPin, Phone, Mail, Package, FileText, CreditCard, Truck, Boxes, Weight, Tag, Pencil, CheckCircle2, Gift, Download, FileWarning } from "lucide-react";
+import { ShoppingBag, Loader2, User, Calendar, MapPin, Phone, Mail, Package, FileText, CreditCard, Truck, Boxes, Weight, Tag, Pencil, CheckCircle2, Gift, Download, FileWarning, Lock } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -41,6 +41,16 @@ const parsePesoKg = (p: string): number | null => { const s = p.trim().replace("
 const parseCotacao = (v: string): number | null => { const s = v.trim().replace(/\./g, "").replace(",", "."); if (s === "") return null; const n = Number(s); return Number.isFinite(n) && n >= 0 ? n : null; };
 const fmtBRLopt = (v: number | null | undefined) =>
   v == null ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/**
+ * A nota interna que interessa à PRODUÇÃO: o texto que o vendedor escreveu em
+ * "Notas internas" no `/vender`. A linha "[Estratégico] …" (tipo de ponto,
+ * volume, diesel…) é dado COMERCIAL que a mesma coluna carrega
+ * (`buildInternalNotes`), e no card só ocuparia espaço — ela fica no detalhe.
+ */
+function notaParaProducao(t: string | null | undefined): string {
+  return (t ?? "").split("\n").filter((l) => !l.trim().startsWith("[Estratégico]")).join("\n").trim();
+}
 
 /** "CarboZé 100ml × 100" — o essencial do pedido em uma linha. */
 function resumoItens(items: PosVendaOrder["items"] | null | undefined): string {
@@ -386,6 +396,19 @@ const CorpoDoCard = memo(function CorpoDoCard({ o, op, onStage, onEtiqueta }: {
               {b.nome} × {b.qtd}
             </p>
           ))}
+        </div>
+      )}
+      {/* Nota interna da venda — para a produção ver sem abrir o pedido
+          (ex.: "faturar só quando for enviar"). Nunca vai ao cliente. */}
+      {!finalizado && notaParaProducao(o.internal_notes) && (
+        <div className="rounded-md border border-sky-500/40 bg-sky-500/5 px-2 py-1"
+             title={notaParaProducao(o.internal_notes)}>
+          <p className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-1">
+            <Lock className="h-3 w-3 shrink-0" /> Nota interna
+          </p>
+          <p className="text-[11px] text-foreground/80 whitespace-pre-line line-clamp-3">
+            {notaParaProducao(o.internal_notes)}
+          </p>
         </div>
       )}
       {/* ⚠️ VERMELHO, não âmbar: o de cima é procedimento
@@ -1390,6 +1413,15 @@ export default function PosVenda() {
                       <p className="text-muted-foreground mb-0.5">Expedir até (PPE)</p>
                       <p className="font-medium">{fmtDay(detail.ppe_date)}</p>
                     </div>
+                  </div>
+                )}
+
+                {detail.internal_notes?.trim() && (
+                  <div className="space-y-1 rounded-lg border border-amber-500/25 bg-amber-500/5 p-3">
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-500 uppercase tracking-wide flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" /> Notas internas — não mostrar ao cliente
+                    </p>
+                    <p className="text-xs whitespace-pre-line">{detail.internal_notes.trim()}</p>
                   </div>
                 )}
 

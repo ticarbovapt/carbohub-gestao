@@ -1657,7 +1657,7 @@ monitor de 1920. Medido no navegador (Supabase falso), app a app.
 Pedido do dono do processo: todas as telas em qualquer tamanho, sem a tela
 "lotada" no celular e sem o zoom ao tocar em campo — app por app, no molde do
 que foi feito no Sales. Ordem: **Ops ✅** → Finanças → Admin → Atendimento →
-Marketing → TI → Pré-Vendas.
+Marketing → TI → Pré-Vendas. ✅ **Os oito concluídos em 29/11/2026.**
 1. **Medidor**: o harness `docs-prints` de cada app, com Playwright, em
    360/390/768/1024/1280/1366/1536/1920 com a barra ABERTA — rolagem do
    `<main>`, do documento e de toda caixa que rola de lado (o `QuadroRolavel`
@@ -1672,14 +1672,30 @@ Marketing → TI → Pré-Vendas.
    (já em todos). ⚠️ Coluna escondida pela tela (`hidden md:table-cell`) segue
    escondida; célula só de botões não leva rótulo; linha com `colSpan` vira
    cartão inteiro. ⚠️ Ordenar pelo cabeçalho só existe no modo tabela.
-   ⚠️ `ui/table.tsx` DIVERGE entre os apps durante a rodada (o do app ainda
-   não revisado é o antigo) — ao terminar os sete, os oito voltam iguais.
+   ✅ `ui/table.tsx` está IGUAL nos oito (md5 conferido em 29/11). Os
+   `carbo-table.tsx` usados (Ops, Finanças, Sales, Admin) também usam
+   `CaixaTabela` — o do Admin mantém o seu ajuste de alinhamento do cabeçalho.
+   Tabela crua (`<table>` fora do `ui/`) troca o `div overflow-x-auto` por
+   `<CaixaTabela className="overflow-x-auto">`. ⚠️ FICAM DE FORA, de propósito:
+   as visões Tabela e Timeline dos Quadros do Marketing (planilha editável e
+   Gantt, largas por desenho).
 3. **Campo sem zoom**: bloco "Campo sem zoom no celular" nos OITO `index.css`
    — no toque e abaixo de 768 px todo campo digitável vai a 16 px (o iPhone
    amplia abaixo disso; o `maximum-scale=1` não segura em todo navegador).
 4. `/vender` (os oito): o aviso "Editando o orçamento…" era `flex` com o texto
    solto — cada pedaço virava uma coluna e no celular a frase saía espremida,
    e o "Sair" passava 4 px da borda. Hoje o texto vai num `<span>` só.
+5. **Rolam de lado POR DESENHO** (não é defeito, o medidor acusa e se ignora):
+   faixa de chips do celular (`-mx-4 flex overflow-x-auto`, canais do
+   e-commerce, filtros das Demandas e dos Funis), carrossel de KPIs com
+   `snap-mandatory` do Sales, a barra de etapas do card aberto (Funis,
+   Demandas), o mapa de calor dia × hora do Painel do atendimento. Barra de
+   ABAS e de etapas de tela NÃO rola: quebra linha (`h-auto flex-wrap` no
+   `TabsList`) — rolar escondia a última aba atrás da borda.
+6. ⚠️ Grade de colunas com `1fr` não encolhe abaixo do conteúdo (um `<Select>`
+   com texto longo): use `minmax(0,1fr)`. Foi o `/vender` CarboVAPT a 1024.
+   Popover ancorado num botão de coluna estreita (cartão do Marketing) vira
+   `fixed` com `left-3 right-3` até `lg:`, não só no celular.
 
 ### Tooltip de gráfico no tema escuro — corrigido no `index.css`, não no gráfico
 As variáveis de cor são TRIPLETOS HSL; `background: var(--background)` (em ~20
@@ -5035,6 +5051,13 @@ duas decisões, em vez de dois que podem discordar. O sufixo fica como rede.
    está vinculada: despachar assim manda a caixa sem documento.
    ⚠️ O código de barras da etiqueta continua sendo o da nota de **venda** — a
    etiqueta identifica a carga faturada, a bonificação viaja junto.
+6. **As NOTAS INTERNAS da venda aparecem no Rastreio do Ops** (29/11/2026,
+   pedido do dono do processo: "para o pessoal da produção ver"). No card, o
+   texto das "Notas internas" do `/vender` (quadro azul, até 3 linhas); a linha
+   `[Estratégico] …` (dado comercial que a MESMA coluna `internal_notes` leva)
+   fica só no detalhe, que mostra tudo em âmbar ("não mostrar ao cliente").
+   ⚠️ `internal_notes` entrou na lista ESCRITA À MÃO do `usePosVenda` —
+   coluna fora dela chega vazia, calada.
 
 ### REMESSA de entrega futura — e o CATÁLOGO, que é a parte que importa
 Achado em 01/10/2026 olhando um card parado da Brisanet, e o pedido do dono do

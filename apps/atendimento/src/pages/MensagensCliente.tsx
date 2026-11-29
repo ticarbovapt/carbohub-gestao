@@ -382,11 +382,11 @@ export default function MensagensCliente() {
             <div className="max-h-80 space-y-1 overflow-y-auto">
               {envios.map((e) => (
                 <div key={`${e.bling_id}-${e.etapa}`}
-                     className="flex items-center gap-2 border-b border-border/40 py-1.5 text-xs last:border-0">
+                     className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/40 py-1.5 text-xs last:border-0">
                   {ICONE_STATUS[e.status]}
                   <span className="shrink-0 font-medium">{NOME_ETAPA[e.etapa as EtapaMsg] ?? e.etapa}</span>
                   <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{e.telefone ?? "—"}</span>
-                  <span className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+                  <span className="order-last w-full min-w-0 truncate text-[11px] text-muted-foreground sm:order-none sm:w-auto sm:flex-1">
                     {e.motivo ?? e.mensagem?.split("\n")[0] ?? ""}
                   </span>
                   <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">

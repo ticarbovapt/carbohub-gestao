@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { useAuth } from "@/contexts/AuthContext";
-import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela } from "@carbo/shell";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { useAllProfiles } from "@/hooks/useBugReports";
 
@@ -198,7 +198,7 @@ export function RankingTI() {
               </p>
             )}
 
-            <div className="overflow-x-auto">
+            <CaixaTabela className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="text-[11px] uppercase tracking-wide text-muted-foreground border-b">
@@ -269,7 +269,7 @@ export function RankingTI() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </CaixaTabela>
 
             {formando.length > 0 && (
               <p className="text-[11px] text-muted-foreground border-t pt-2.5 flex items-start gap-1.5">

@@ -12,10 +12,10 @@ const VIEWS: { key: string; label: string; path: (id: string) => string }[] = [
 
 export function ViewSwitcher({ boardId, current }: { boardId: string; current: string }) {
   return (
-    // No celular as seis vistas não cabem: o seletor rola de lado em vez de
-    // empurrar a página (ou ficar cortado na borda).
-    <div className="max-w-full overflow-x-auto md:shrink-0 max-md:min-w-0">
-      <div className="mkt-segmented w-max">
+    // No celular as seis vistas não cabem numa linha: o seletor QUEBRA em duas
+    // (rolar de lado escondia "Dashboard" e "Mapa" atrás da borda).
+    <div className="max-w-full md:shrink-0 max-md:min-w-0">
+      <div className="mkt-segmented max-md:flex-wrap md:w-max">
         {VIEWS.map((v) => (
           <Link key={v.key} to={v.path(boardId)}
             data-active={current === v.key}

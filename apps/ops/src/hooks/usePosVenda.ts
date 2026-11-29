@@ -180,6 +180,9 @@ export interface PosVendaOrder {
   discount: number;
   total: number;
   notes: string | null;
+  /** Notas internas da venda (`/vender` → "Notas internas"). Mostradas à
+   *  PRODUÇÃO no Rastreio (pedido do dono do processo, 29/11/2026). */
+  internal_notes: string | null;
   items: PosVendaItem[];
   created_at: string;
   updated_at: string | null;
@@ -234,7 +237,7 @@ const SELECT_BASE =
   "id, order_number, customer_name, customer_email, customer_phone, cnpj, customer_ie, payment_terms, " +
   "freight_type, agreed_delivery_date, ppf_date, ppe_date, delivery_address, delivery_city, " +
   "delivery_state, delivery_zip, vendedor_name, vendedor_id, subtotal, shipping_cost, discount, total, " +
-  "notes, items, created_at, updated_at, stage_changed_at, fulfillment_stage, linha, bling_nf_id, invoice_number, " +
+  "notes, internal_notes, items, created_at, updated_at, stage_changed_at, fulfillment_stage, linha, bling_nf_id, invoice_number, " +
   "shipment_volumes, shipment_weight_kg, shipment_carrier, shipment_quote_value, status, " +
   "nf_access_key, scheduled_month, recurrence_index, recurrence_total, " +
   // ⚠️ A lista é escrita À MÃO: coluna que não estiver aqui simplesmente não

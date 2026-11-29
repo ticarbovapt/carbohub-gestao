@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import {
   UserPlus, Loader2, Copy, CheckCircle2, KeyRound, Users as UsersIcon, Pencil, Search, Crown,
   Lock,
@@ -315,7 +315,7 @@ export default function Users() {
           ) : (
             <>
               {/* Desktop: tabela refinada */}
-              <div className="hidden md:block overflow-x-auto">
+              <CaixaTabela className="hidden md:block overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-[11px] uppercase tracking-wide text-muted-foreground bg-muted/40">
                     <tr>
@@ -377,7 +377,7 @@ export default function Users() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </CaixaTabela>
 
               {/* Mobile: cartões */}
               <div className="md:hidden divide-y">

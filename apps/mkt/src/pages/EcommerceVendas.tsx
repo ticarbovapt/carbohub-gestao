@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, CaixaTabela } from "@carbo/shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Badge } from "@/components/ui/badge";
@@ -452,7 +452,7 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
               <p className="text-sm font-semibold flex items-center gap-1.5">
                 <History className="h-3.5 w-3.5" /> Histórico de taxas
               </p>
-              <div className="rounded-xl border overflow-hidden overflow-x-auto">
+              <CaixaTabela className="rounded-xl border overflow-x-auto">
                 <table className="w-full min-w-[420px] text-sm">
                   <thead>
                     <tr className="bg-muted/30 border-b text-xs text-muted-foreground">
@@ -471,7 +471,7 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </CaixaTabela>
             </div>
           )}
         </DialogContent>
@@ -555,7 +555,7 @@ function ReconciliacaoPanel({
             cartões acima mostram — é a divergência entre os dois que importa. */}
       </CardHeader>
       <CardContent className="p-0 pb-4">
-        <div className="overflow-x-auto">
+        <CaixaTabela className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
             <thead>
               <tr className="border-y border-border/50 bg-muted/30 text-muted-foreground text-xs">
@@ -578,7 +578,7 @@ function ReconciliacaoPanel({
               ))}
             </tbody>
           </table>
-        </div>
+        </CaixaTabela>
       </CardContent>
     </Card>
   );
@@ -772,7 +772,7 @@ function PlatformView({ platform, period, custom }: { platform: EcommercePlatfor
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0 pb-2">
-          <div className="overflow-x-auto">
+          <CaixaTabela className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-y border-border/50 text-muted-foreground text-xs bg-muted/30">
@@ -840,7 +840,7 @@ function PlatformView({ platform, period, custom }: { platform: EcommercePlatfor
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </CaixaTabela>
         </CardContent>
       </Card>
 
@@ -1051,7 +1051,7 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
           <CardTitle className="text-sm font-semibold">Resumo Comparativo</CardTitle>
         </CardHeader>
         <CardContent className="p-0 pb-2">
-          <div className="overflow-x-auto">
+          <CaixaTabela className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
                 <tr className="border-y border-border/50 bg-muted/30 text-muted-foreground text-xs">
@@ -1180,7 +1180,7 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </CaixaTabela>
         </CardContent>
       </Card>
 
@@ -1433,7 +1433,7 @@ function HistoricoMensalView() {
             {/* Date range */}
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Período</p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Select value={fromMonth} onValueChange={v => { setFromMonth(v); if (v > toMonth) setToMonth(v); }}>
                   <SelectTrigger className="w-[118px] h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -1550,7 +1550,7 @@ function HistoricoMensalView() {
                       <span className={cn("text-sm font-bold flex items-center gap-1.5 whitespace-nowrap", cfg.textClass)}>
                         <span>{cfg.emoji}</span>{cfg.label}
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {mom !== null && (
                           <span className={cn("text-xs font-semibold whitespace-nowrap", mom >= 0 ? "text-green-500" : "text-red-500")}>
                             {mom >= 0 ? "▲" : "▼"}{Math.abs(mom).toFixed(1)}% último mês
@@ -1702,7 +1702,7 @@ function HistoricoMensalView() {
               <p className="text-xs text-muted-foreground">{allMonths.length} meses · {selected.length} plataforma{selected.length > 1 ? "s" : ""}</p>
             </CardHeader>
             <CardContent className="p-0 pb-3">
-              <div className="overflow-x-auto">
+              <CaixaTabela className="overflow-x-auto">
                 <table className="w-full min-w-[720px] text-sm">
                   <thead>
                     <tr className="border-y border-border/50 bg-muted/30 text-muted-foreground text-xs">
@@ -1766,7 +1766,7 @@ function HistoricoMensalView() {
                     </tr>
                   </tfoot>
                 </table>
-              </div>
+              </CaixaTabela>
             </CardContent>
           </Card>
 

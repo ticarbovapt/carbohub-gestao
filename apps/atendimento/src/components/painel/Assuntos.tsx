@@ -1,3 +1,4 @@
+import { CaixaTabela } from "@carbo/shell";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, ChevronRight, Loader2, ShieldAlert } from "lucide-react";
@@ -174,7 +175,7 @@ function Ranking({ a, grupo, onAbrir, carregando }: { a: PainelAssuntos; grupo: 
         </span>
       }
     >
-      <div className="overflow-x-auto">
+      <CaixaTabela className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-left text-xs text-muted-foreground">
@@ -208,7 +209,7 @@ function Ranking({ a, grupo, onAbrir, carregando }: { a: PainelAssuntos; grupo: 
             })}
           </tbody>
         </table>
-      </div>
+      </CaixaTabela>
     </Secao>
   );
 }
