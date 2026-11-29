@@ -53,6 +53,9 @@ export interface PosVendaOrder {
   discount: number;
   total: number;
   notes: string | null;
+  /** Notas internas da venda (`/vender` → "Notas internas"). Nunca vão ao
+   *  cliente. ⚠️ Coluna fora do SELECT_COLS chega vazia, calada. */
+  internal_notes: string | null;
   items: PosVendaItem[];
   created_at: string;
   updated_at: string | null;
@@ -74,7 +77,7 @@ const SELECT_COLS =
   "id, order_number, customer_name, customer_email, customer_phone, cnpj, customer_ie, payment_terms, " +
   "freight_type, agreed_delivery_date, ppf_date, ppe_date, delivery_address, delivery_city, " +
   "delivery_state, delivery_zip, vendedor_id, vendedor_name, subtotal, shipping_cost, discount, total, " +
-  "notes, items, created_at, updated_at, stage_changed_at, fulfillment_stage, status, linha, " +
+  "notes, internal_notes, items, created_at, updated_at, stage_changed_at, fulfillment_stage, status, linha, " +
   "bling_nf_id, invoice_number, shipment_volumes, shipment_weight_kg, shipment_carrier, shipment_quote_value";
 
 interface Params {

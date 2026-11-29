@@ -5058,6 +5058,9 @@ duas decisões, em vez de dois que podem discordar. O sufixo fica como rede.
    fica só no detalhe, que mostra tudo em âmbar ("não mostrar ao cliente").
    ⚠️ `internal_notes` entrou na lista ESCRITA À MÃO do `usePosVenda` —
    coluna fora dela chega vazia, calada.
+   O Rastreio do **Sales** (`apps/crm/src/pages/PosVenda.tsx`) mostra o mesmo
+   (29/11/2026): quadro azul no card, texto inteiro no detalhe. O `SELECT_COLS`
+   do `usePosVenda` do crm é OUTRA lista escrita à mão — mudou uma, confira a outra.
 
 ### REMESSA de entrega futura — e o CATÁLOGO, que é a parte que importa
 Achado em 01/10/2026 olhando um card parado da Brisanet, e o pedido do dono do

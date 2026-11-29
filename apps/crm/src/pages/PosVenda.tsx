@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ShoppingBag, Loader2, Calendar, MapPin, Phone, Mail, Package, User, Users, FileText, CreditCard, Truck, Boxes, Weight } from "lucide-react";
+import { ShoppingBag, Loader2, Calendar, MapPin, Phone, Mail, Package, User, Users, FileText, CreditCard, Truck, Boxes, Weight, Lock } from "lucide-react";
 import { QuadroRolavel, useParamUrl } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,6 +8,15 @@ import { CarboBadge } from "@/components/ui/carbo-badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVendedoresDir } from "@/hooks/useVendas";
 import { usePosVendaOrders, POSVENDA_STAGES, colunaDaEtapa, type FulfillmentStage, type PosVendaOrder } from "@/hooks/usePosVenda";
+
+/**
+ * A nota interna que vai no CARD: o texto das "Notas internas" do `/vender`.
+ * A linha "[Estratégico] …" é dado comercial que a mesma coluna carrega
+ * (`buildInternalNotes`) e fica só no detalhe. Mesma regra do Rastreio do Ops.
+ */
+function notaDoCard(t: string | null | undefined): string {
+  return (t ?? "").split("\n").filter((l) => !l.trim().startsWith("[Estratégico]")).join("\n").trim();
+}
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 const fmtDate = (s: string) => new Date(s).toLocaleDateString("pt-BR");
@@ -134,6 +143,14 @@ export default function PosVenda() {
                               <User className="h-3 w-3 shrink-0" /> {o.vendedor_name}
                             </p>
                           )}
+                          {o.fulfillment_stage !== "entregue" && o.fulfillment_stage !== "cancelado" && notaDoCard(o.internal_notes) && (
+                            <div className="rounded-md border border-sky-500/40 bg-sky-500/5 px-2 py-1" title={notaDoCard(o.internal_notes)}>
+                              <p className="text-[11px] font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-1">
+                                <Lock className="h-3 w-3 shrink-0" /> Nota interna
+                              </p>
+                              <p className="text-[11px] text-foreground/80 whitespace-pre-line line-clamp-3">{notaDoCard(o.internal_notes)}</p>
+                            </div>
+                          )}
                         </div>
                       ))
                     )}
@@ -179,6 +196,15 @@ export default function PosVenda() {
                       {detail.delivery_city && <>{detail.delivery_address ? " · " : ""}{detail.delivery_city}{detail.delivery_state ? `/${detail.delivery_state}` : ""}</>}
                       {detail.delivery_zip && <> · CEP {detail.delivery_zip}</>}
                     </span>
+                  </div>
+                )}
+
+                {detail.internal_notes?.trim() && (
+                  <div className="space-y-1 rounded-lg border border-amber-500/25 bg-amber-500/5 p-3">
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-500 uppercase tracking-wide flex items-center gap-1.5">
+                      <Lock className="h-3 w-3" /> Notas internas — não mostrar ao cliente
+                    </p>
+                    <p className="text-xs whitespace-pre-line">{detail.internal_notes.trim()}</p>
                   </div>
                 )}
 

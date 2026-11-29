@@ -21,6 +21,7 @@ export const SHOTS = [
     [3, (p) => pv("Posto Três Irmãos")(p).locator("p.font-mono")],
     [4, (p) => pv("Posto Três Irmãos")(p).locator("p").nth(1)],
     [5, (p) => pv("Posto Três Irmãos")(p).getByText("Ana Souza")],
+    [6, (p) => pv("Posto Três Irmãos")(p).locator("div.border-sky-500\\/40")],
   ] },
   { chave: "rastreio-gestor", papel: "gestor", url: "/rastreio", viewport: { width: 1600, height: 900 }, espera: 1200, marcas: [
     [1, (p) => p.locator("main h1").first()],
@@ -41,6 +42,7 @@ export const SHOTS = [
       [8, bloco("CNPJ / CPF")],
       [9, bloco("Entrega combinada")],
       [10, (p) => dlg(p).getByText("Observações:").locator("..")],
+      [11, (p) => dlg(p).getByText("Notas internas — não mostrar ao cliente").locator("..")],
     ] },
   { chave: "rastreio-expedicao", papel: "colaborador", url: "/rastreio", viewport: { width: 1440, height: 1100 },
     antes: async (p) => { await pv("Posto Beira Rio")(p).click(); },
