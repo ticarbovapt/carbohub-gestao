@@ -194,7 +194,7 @@ export function SubscriptionsList() {
         )}
       </div>
 
-      <div className="rounded-lg border border-border overflow-x-auto">
+      <div className="rounded-lg border border-border">
         <Table>
           <TableHeader>
             <TableRow>

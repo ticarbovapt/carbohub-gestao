@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, XCircle, Send, PackagePlus, Ban, Search, MessageSquare } from "lucide-react";
-import { useParamUrl, confirmar, pedirTexto } from "@carbo/shell";
+import { useParamUrl, confirmar, pedirTexto, CaixaTabela } from "@carbo/shell";
 import { toast } from "sonner";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -491,7 +491,7 @@ export function PurchaseRequestsList({ showNewForm, onCloseForm }: PurchaseReque
               {sel.items?.length > 0 && (
                 <div>
                   <p className="text-sm text-muted-foreground mb-2">Itens</p>
-                  <div className="border border-border rounded-lg overflow-x-auto">
+                  <CaixaTabela className="border border-border rounded-lg overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="bg-muted/50">
                         <tr>
@@ -512,7 +512,7 @@ export function PurchaseRequestsList({ showNewForm, onCloseForm }: PurchaseReque
                         ))}
                       </tbody>
                     </table>
-                  </div>
+                  </CaixaTabela>
                 </div>
               )}
               {sel.items?.length > 0 && (

@@ -79,7 +79,7 @@ export function PaymentMethodsList() {
           </Button>
         )}
       </div>
-        <div className="rounded-lg border border-border overflow-x-auto">
+        <div className="rounded-lg border border-border">
           <Table>
             <TableHeader>
               <TableRow>

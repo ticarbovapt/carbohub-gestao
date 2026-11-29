@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ShoppingCart, Ban, Search } from "lucide-react";
-import { useParamUrl, confirmar } from "@carbo/shell";
+import { useParamUrl, confirmar, CaixaTabela } from "@carbo/shell";
 import { RegistrarCompraDialog } from "./OCActionsDialogs";
 import { usePaymentMethods, labelPaymentMethod } from "@/hooks/usePaymentMethods";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -178,7 +178,7 @@ export function PurchaseOrdersList() {
                 )}
               </div>
               {selectedOC.items?.length > 0 && (
-                <div className="border border-border rounded-lg overflow-x-auto">
+                <CaixaTabela className="border border-border rounded-lg overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead className="bg-muted/50">
                       <tr>
@@ -199,7 +199,7 @@ export function PurchaseOrdersList() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </CaixaTabela>
               )}
             </div>
           )}
