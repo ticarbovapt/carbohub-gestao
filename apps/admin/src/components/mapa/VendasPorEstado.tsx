@@ -365,16 +365,16 @@ export default function VendasPorEstado({ de, ate, rotuloPeriodo, uf, setUf }: {
                 <p className="p-4 text-sm text-muted-foreground">Nenhum produto no período.</p>
               ) : (
                 <>
-                  <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_4.5rem_4.5rem_5rem_4.5rem] gap-x-3 border-b px-4 py-1.5 text-[11px] text-muted-foreground">
-                    <span>Produto</span><span>Embalagem</span>
+                  <div className="grid grid-cols-5 sm:grid-cols-[minmax(0,1fr)_5.5rem_4.5rem_4.5rem_5rem_4.5rem] gap-x-3 border-b px-4 py-1.5 text-[11px] text-muted-foreground">
+                    <span className="col-span-5 sm:col-span-1">Produto</span><span>Embalagem</span>
                     <span className="text-right">Pedidos</span><span className="text-right">Vendidos</span>
                     <span className="text-right">Unidades</span><span className="text-right">% un.</span>
                   </div>
                   <div className="divide-y">
                     {produtos.itens.map((p) => (
                       <div key={`${p.chave}|${p.pack}`}
-                           className="grid grid-cols-[minmax(0,1fr)_5.5rem_4.5rem_4.5rem_5rem_4.5rem] items-center gap-x-3 px-4 py-1.5 text-sm">
-                        <span className="min-w-0">
+                           className="grid grid-cols-5 sm:grid-cols-[minmax(0,1fr)_5.5rem_4.5rem_4.5rem_5rem_4.5rem] items-center gap-x-3 gap-y-0.5 px-4 py-1.5 text-sm">
+                        <span className="col-span-5 min-w-0 sm:col-span-1">
                           <span className="block truncate" title={p.codigo ? `Código ${p.codigo}` : undefined}>{p.produto}</span>
                           {!p.conhecido && <Badge variant="outline" className="mt-0.5 border-amber-500/50 text-[10px] text-amber-600 dark:text-amber-400">sem cadastro{p.codigo ? ` · ${p.codigo}` : ""}</Badge>}
                           {canal === "todos" && p.b2b > 0 && p.online > 0 && (

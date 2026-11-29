@@ -71,7 +71,7 @@ export default function AcademyAcessos() {
       />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1">
+        <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-xl bg-muted p-1">
           {ABAS.map((a) => (
             <button
               key={a.valor}

@@ -1433,7 +1433,7 @@ function HistoricoMensalView() {
             {/* Date range */}
             <div>
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Período</p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Select value={fromMonth} onValueChange={v => { setFromMonth(v); if (v > toMonth) setToMonth(v); }}>
                   <SelectTrigger className="w-[118px] h-9 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>
@@ -1550,7 +1550,7 @@ function HistoricoMensalView() {
                       <span className={cn("text-sm font-bold flex items-center gap-1.5 whitespace-nowrap", cfg.textClass)}>
                         <span>{cfg.emoji}</span>{cfg.label}
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         {mom !== null && (
                           <span className={cn("text-xs font-semibold whitespace-nowrap", mom >= 0 ? "text-green-500" : "text-red-500")}>
                             {mom >= 0 ? "▲" : "▼"}{Math.abs(mom).toFixed(1)}% último mês

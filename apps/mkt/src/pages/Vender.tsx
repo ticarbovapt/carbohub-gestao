@@ -1638,7 +1638,7 @@ export default function Vender() {
                     )}
                   </p>
                 )}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_90px_120px_auto] gap-3 items-end">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_90px_120px_auto] gap-3 items-end">
                   <div className="space-y-1.5">
                     <Label>Produto</Label>
                     <Select value={r.productId} onValueChange={(v) => onProduct(r.id, v)}>
@@ -1926,7 +1926,7 @@ export default function Vender() {
             const line = computeLineDiscount(bruto, { type: s.discType, value: s.discValue });
             return (
               <div key={s.id} className="rounded-xl border p-3 space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_90px_120px_auto] gap-3 items-end">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_90px_120px_auto] gap-3 items-end">
                   <div className="space-y-1.5">
                     <Label>Categoria</Label>
                     {/* Duas categorias desde 09/10/2026 (ver `descarb.ts`).

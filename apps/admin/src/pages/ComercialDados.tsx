@@ -652,7 +652,7 @@ export default function ComercialDados() {
 
         {/* Modo de visão */}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex max-w-full gap-1 overflow-x-auto rounded-lg border p-1">
+          <div className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border p-1">
             {([
               ["pedidos",         "Pedidos internos",  ListOrdered],
               ["pedidos-online",  "Pedidos online",    Globe],

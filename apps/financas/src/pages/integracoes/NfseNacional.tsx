@@ -429,7 +429,7 @@ export default function NfseNacional() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Tabs value={papel} onValueChange={(v) => troca("papel", v)} className="min-w-0 max-w-full">
-          <TabsList className="max-w-full justify-start overflow-x-auto">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="emitida">Emitidas · receita</TabsTrigger>
             <TabsTrigger value="recebida">Recebidas · despesa</TabsTrigger>
             <TabsTrigger value="todas">Todas</TabsTrigger>
@@ -437,7 +437,7 @@ export default function NfseNacional() {
         </Tabs>
 
         <Tabs value={situacao} onValueChange={(v) => troca("situacao", v)} className="min-w-0 max-w-full">
-          <TabsList className="max-w-full justify-start overflow-x-auto">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="todas">Todas</TabsTrigger>
             <TabsTrigger value="validas">Só válidas</TabsTrigger>
             <TabsTrigger value="canceladas">Canceladas</TabsTrigger>
@@ -445,7 +445,7 @@ export default function NfseNacional() {
         </Tabs>
 
         <Tabs value={ano} onValueChange={(v) => troca("ano", v)} className="min-w-0 max-w-full">
-          <TabsList className="max-w-full justify-start overflow-x-auto">
+          <TabsList className="h-auto max-w-full flex-wrap justify-start">
             <TabsTrigger value="todos">Todos os anos</TabsTrigger>
             {anos.map((a) => <TabsTrigger key={a} value={a}>{a}</TabsTrigger>)}
           </TabsList>

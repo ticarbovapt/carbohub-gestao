@@ -186,8 +186,8 @@ function WeeklyPanel({ entries, elapsedDays, canSeeValues }: {
           {/* Bar chart */}
           <div className="flex-1 min-w-0 p-4">
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mb-3">Desempenho da Semana</p>
-            <div className="overflow-x-auto pb-1">
-              <div className="flex gap-3 items-end px-1">
+            <div className="pb-1">
+              <div className="flex flex-wrap gap-x-3 gap-y-4 items-end px-1">
                 {alphabetical.map((entry) => {
                   const attainPct = entry.pct;
                   const projPct = attainPct != null && elapsedDays > 0 ? Math.round((attainPct / elapsedDays) * 7) : null;
