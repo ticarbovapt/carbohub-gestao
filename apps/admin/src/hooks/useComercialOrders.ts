@@ -12,6 +12,8 @@ export interface ComercialOrderRow {
   id: string;
   order_number: string | null;
   created_at: string | null;
+  /** Dia da venda (YYYY-MM-DD) — o que o Painel usa para o mês. */
+  data_efetiva: string | null;
   customer_name: string | null;
   cnpj: string | null;
   vendedor_name: string | null;
@@ -61,14 +63,11 @@ export function useComercialOrders(filters: ComercialFonteFilters = {}) {
       const data = await lerTudo<any>((de, ate) =>
         db
           .from("carbo_vendas_metrica")
-          .select("id, order_number, created_at, customer_name, cnpj, vendedor_name, vendedor_id, segmento, status, total, excluir_metricas, external_ref, origem_override, bling_nf_id, nf_numero, nf_situacao, nf_valida, conta_metrica, motivo_fora")
+          .select("id, order_number, created_at, customer_name, cnpj, vendedor_name, vendedor_id, segmento, status, total, excluir_metricas, external_ref, origem_override, bling_nf_id, nf_numero, nf_situacao, nf_valida, conta_metrica, motivo_fora, data_efetiva")
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .range(de, ate),
       );
-
-      const fromTs = from ? new Date(from + "T00:00:00").getTime() : null;
-      const toTs = to ? new Date(to + "T23:59:59").getTime() : null;
 
       const rows: ComercialOrderRow[] = ((data ?? []) as any[])
         .filter((o) => {
@@ -76,15 +75,24 @@ export function useComercialOrders(filters: ComercialFonteFilters = {}) {
           if (segmento && segmento !== "all") {
             if (segmento === "none" ? o.segmento != null : o.segmento !== segmento) return false;
           }
-          if (fromTs || toTs) {
-            const t = new Date(o.created_at ?? "").getTime();
-            if (fromTs && t < fromTs) return false;
-            if (toTs && t > toTs) return false;
+          // ⚠️ O período é o da DATA DA VENDA (`data_efetiva`), a MESMA do
+          // Painel. Recortar por `created_at` abria "Ver pedidos →" num
+          // conjunto diferente: pedido faturado num mês e criado em outro, e
+          // todo pedido do Bling 1 (gravado às 00:00 UTC = 21h do dia anterior)
+          // caía no mês de antes. `data_efetiva` é DATE: compara como texto.
+          if (from || to) {
+            const dia = String(o.data_efetiva ?? o.created_at ?? "").slice(0, 10);
+            if (from && dia < from) return false;
+            if (to && dia > to) return false;
           }
           return true;
         })
         .map((o) => {
           const contaPedido = isPedido(o.status);
+          // ⚠️ A view NÃO olha `excluir_metricas` em `conta_metrica` (20261138):
+          // quem soma tem de filtrar os dois. Sem isto os pedidos marcados à mão
+          // (e os 20 de brinde) somavam aqui e saíam do Sales e da comissão.
+          const excluido = o.excluir_metricas === true;
           return {
             ...o,
             // conta_metrica vem da VIEW — é a fonte única. Recalcular aqui
@@ -92,10 +100,10 @@ export function useComercialOrders(filters: ComercialFonteFilters = {}) {
             nf_numero: o.nf_numero ?? null,
             nf_situacao: o.nf_situacao ?? null,
             nf_valida: o.nf_valida === true,
-            motivoFora: o.motivo_fora ?? null,
+            motivoFora: excluido && o.conta_metrica === true ? "excluido_manualmente" : (o.motivo_fora ?? null),
             total: Number(o.total) || 0,
             contaPedido,
-            contaMetrica: o.conta_metrica === true,
+            contaMetrica: o.conta_metrica === true && !excluido,
           } as ComercialOrderRow;
         });
 

@@ -34,12 +34,25 @@ import { lerTudo } from "@/lib/lerTudo";
 // mais. Código novo que apareça cai em "outros" e FICA VISÍVEL.
 const COD_DESCARBONIZACAO = "140101";
 
+// ⚠️ O dia é o de BRASÍLIA. `emitida_em` é timestamptz e chega em UTC, então
+// `slice(0, 10)` jogava a nota emitida depois das 21h no dia seguinte — e, no
+// último dia do mês, no mês seguinte (cartão, série e clientes).
+const FMT_DIA = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" });
+export const diaDeBrasilia = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso.slice(0, 10) : FMT_DIA.format(d);
+};
+
 export interface ServicoMes {
   mes: string;               // YYYY-MM — a MESMA chave do `mesIso` do Bling
   descarbonizacao: number;
   outros: number;
   notas: number;
+  notasDescarbonizacao: number;
 }
+
+/** Uma nota válida por dia, SEM o recorte de período — para o "mês a mês". */
+export interface ServicoDia { dia: string; valor: number; descarbonizacao: boolean }
 
 // Uma NFS-e como LINHA, para a tela de fonte (`/dados-comerciais`).
 // ⚠️ Os campos são os da NOTA, não os de um pedido. Não existe `vendedor_id`,
@@ -97,6 +110,7 @@ export interface ServicosNfse {
   // ausência de serviço. Sem dizer isso, o gráfico afirma que a
   // descarbonização começou em janeiro.
   primeiroMes: string | null;
+  diario: ServicoDia[];
 }
 
 interface Linha {
@@ -152,18 +166,19 @@ export function useServicosNfse(filtros: ServicosFiltro = {}) {
         const doc = (l.toma_doc ?? "").replace(/\D/g, "");
         const id = doc ? `doc:${doc}` : `nome:${(l.toma_nome ?? "").trim().toLocaleLowerCase("pt-BR")}`;
         if (id === "nome:") continue;
-        const mes = l.emitida_em.slice(0, 7);
+        const mes = diaDeBrasilia(l.emitida_em).slice(0, 7);
         const atual = primeiroMesDoCliente.get(id);
         if (!atual || mes < atual) primeiroMesDoCliente.set(id, mes);
       }
       const ativosPorMes = new Map<string, Set<string>>();
       const novosPorMes = new Map<string, number>();
+      const diario: ServicoDia[] = [];
 
       for (const l of linhas) {
         // A LISTA mostra a nota cancelada; o TOTAL não a soma. Escondê-la
         // faria o número fechar e a conferência ficar impossível — mesma razão
         // de o usuário bloqueado não sumir da tela de Usuários.
-        if (l.papel === "emitida" && l.emitida_em && dentro(l.emitida_em.slice(0, 10))) {
+        if (l.papel === "emitida" && l.emitida_em && dentro(diaDeBrasilia(l.emitida_em))) {
           listagem.push({
             nsu: l.nsu,
             chave: l.chave_acesso,
@@ -185,15 +200,16 @@ export function useServicosNfse(filtros: ServicosFiltro = {}) {
         if (l.cancelada) continue;
         if (!l.emitida_em) continue;
 
-        const dia = l.emitida_em.slice(0, 10);
+        const dia = diaDeBrasilia(l.emitida_em);
+        const v = Number(l.valor_liquido) || 0;
+        const eDescarb = (l.serv_cod_nacional ?? "").replace(/\D/g, "") === COD_DESCARBONIZACAO;
+        diario.push({ dia, valor: v, descarbonizacao: eDescarb });
         if (!dentro(dia)) continue;
 
         const mes = dia.slice(0, 7);
-        const v = Number(l.valor_liquido) || 0;
-        const eDescarb = (l.serv_cod_nacional ?? "").replace(/\D/g, "") === COD_DESCARBONIZACAO;
 
-        const atual = porMes.get(mes) ?? { mes, descarbonizacao: 0, outros: 0, notas: 0 };
-        if (eDescarb) { atual.descarbonizacao += v; descarbonizacao += v; notasDescarbonizacao++; }
+        const atual = porMes.get(mes) ?? { mes, descarbonizacao: 0, outros: 0, notas: 0, notasDescarbonizacao: 0 };
+        if (eDescarb) { atual.descarbonizacao += v; descarbonizacao += v; notasDescarbonizacao++; atual.notasDescarbonizacao++; }
         else { atual.outros += v; outros += v; }
         atual.notas++;
         porMes.set(mes, atual);
@@ -246,6 +262,7 @@ export function useServicosNfse(filtros: ServicosFiltro = {}) {
         linhas: listagem,
         clientesPorMes,
         primeiroMes,
+        diario,
       };
     },
   });

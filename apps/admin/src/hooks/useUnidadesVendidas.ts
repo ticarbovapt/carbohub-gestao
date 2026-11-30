@@ -260,10 +260,10 @@ export function useUnidadesVendidas(filtros: UnidadesFiltro = {}) {
       // ⚠️ `segmento !== 'online'`: o corte é o MESMO do resto do dashboard —
       // venda de marketplace já foi contada no lado de cima, e contá-la de
       // novo aqui duplicaria o produto dentro da própria seção.
-      const pedidos = await lerTudo<{ id: string; conta_metrica: boolean | null; segmento: string | null; data_efetiva: string | null; items: ItemVenda[] | null; total: number | null; motivo_fora: string | null }>(
+      const lidos = await lerTudo<{ id: string; conta_metrica: boolean | null; excluir_metricas: boolean | null; segmento: string | null; data_efetiva: string | null; items: ItemVenda[] | null; total: number | null; motivo_fora: string | null }>(
         (de, ate) => {
           let q = db.from("carbo_vendas_metrica")
-            .select("id, conta_metrica, segmento, data_efetiva, items, total, motivo_fora")
+            .select("id, conta_metrica, excluir_metricas, segmento, data_efetiva, items, total, motivo_fora")
             .order("data_efetiva", { ascending: false })
             .order("id", { ascending: false });
           if (from) q = q.gte("data_efetiva", from);
@@ -271,6 +271,10 @@ export function useUnidadesVendidas(filtros: UnidadesFiltro = {}) {
           return q.range(de, ate);
         },
       );
+      // ⚠️ `conta_metrica` da view NÃO olha `excluir_metricas` (20261138): o
+      // pedido marcado à mão (e os de brinde) sai daqui inteiro, igual no
+      // resto do Painel, no Sales e na comissão.
+      const pedidos = lidos.filter((p) => p.excluir_metricas !== true);
       const comItens = pedidos.filter((p) => p.conta_metrica === true && p.segmento !== "online");
 
       // ── Cobertura: quanto do que DEVERIA contar realmente conta ───────────
@@ -294,7 +298,9 @@ export function useUnidadesVendidas(filtros: UnidadesFiltro = {}) {
       // O corte é por DATA, não por `status = 'agendado'`: a data responde "já
       // aconteceu?", que é a pergunta certa, e não depende do vocabulário de
       // status (há agendamento gravado como `pending` também — medido).
-      const hoje = new Date().toISOString().slice(0, 10);
+      // Dia LOCAL: `toISOString()` é UTC e, depois das 21h, já é "amanhã".
+      const agora = new Date();
+      const hoje = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}-${String(agora.getDate()).padStart(2, "0")}`;
       const AUSENCIA_DE_NOTA = new Set(["aguardando_nf", "nf_invalida"]);
       const futuro = (p: { data_efetiva: string | null }) => (p.data_efetiva ?? "") > hoje;
       const internos = pedidos.filter((p) => p.segmento !== "online" && !futuro(p));

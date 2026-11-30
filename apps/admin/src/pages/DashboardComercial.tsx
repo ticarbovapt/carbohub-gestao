@@ -211,7 +211,7 @@ function UnidadeCard({ nome, codigo, mapeado, numero, rotulo, detalhe, aviso }: 
   );
 }
 
-const CANAL_CARDS: { key: CanalKey | "naoClassificado" | "descarbonizacao"; label: string; accent: string; bar: string; text: string }[] = [
+const CANAL_CARDS: { key: CanalKey | "naoClassificado" | "descarbonizacao" | "outrosServicos"; label: string; accent: string; bar: string; text: string }[] = [
   { key: "consumo", label: "Consumo (B2B)", accent: "border-l-blue-500", bar: "bg-blue-500", text: "text-blue-400" },
   { key: "revenda", label: "Revenda (PDV)", accent: "border-l-amber-400", bar: "bg-amber-400", text: "text-amber-500" },
   { key: "online", label: "On-line", accent: "border-l-green-500", bar: "bg-green-500", text: "text-green-500" },
@@ -220,6 +220,10 @@ const CANAL_CARDS: { key: CanalKey | "naoClassificado" | "descarbonizacao"; labe
   // `useServicosNfse` e a série mensal sem erro de compilação. Mesma regra do
   // "Comercial Expansão", cuja chave continua `equipe` / `naoOnline`.
   { key: "descarbonizacao", label: "CarboVAPT", accent: "border-l-cyan-500", bar: "bg-cyan-500", text: "text-cyan-500" },
+  // Notas de serviço que NÃO são descarbonização (ex.: 170101, comissão). Entram
+  // no faturamento total, então precisam de linha própria para os percentuais
+  // fecharem — e só aparecem quando existem.
+  { key: "outrosServicos", label: "Outros serviços", accent: "border-l-teal-300", bar: "bg-teal-300", text: "text-teal-500" },
   { key: "naoClassificado", label: "Não classificado", accent: "border-l-slate-400", bar: "bg-slate-400", text: "text-board-muted" },
 ];
 const META_CARDS: { key: CanalKey; title: string; color: string }[] = [
@@ -311,9 +315,16 @@ export default function DashboardComercial() {
   // 24/09: zero pedidos com item de serviço contando no Bling — ou seja, somar
   // as duas NÃO duplica nada. A conferência veio primeiro porque um total
   // inflado é plausível e ninguém desconfia de número que só cresce.
-  const { data: servicos } = useServicosNfse({ from: filters.from, to: filters.to });
-  const { data: canais } = useComercialCanais({ vendedorId, from: filters.from, to: filters.to });
-  const year = canais?.year ?? new Date().getFullYear();
+  const { data: servicosBrutos } = useServicosNfse({ from: filters.from, to: filters.to });
+  // ⚠️ A NFS-e não tem vendedor nem canal. Com Vendedor ou Canal escolhido no
+  // topo, somar o CarboVAPT da empresa inteira ao recorte inflava o total, o
+  // ticket e a "maior venda" de quem foi filtrado. Fora do filtro, o serviço
+  // sai de TODA a tela, e o cartão diz por quê.
+  const servicoForaDoFiltro = vendedorId ? "vendedor" : filters.segmento !== "all" ? "canal" : null;
+  const servicos = servicoForaDoFiltro ? undefined : servicosBrutos;
+  const anoRef = filters.to ? Number(filters.to.slice(0, 4)) : new Date().getFullYear();
+  const { data: canais } = useComercialCanais({ vendedorId, from: filters.from, to: filters.to, segmento: filters.segmento, ano: anoRef });
+  const year = canais?.year ?? anoRef;
   const { data: canalMetas } = useCanalMetas(year);
   // Unidades vendidas por produto — o mesmo recorte de período do resto da tela.
   const { data: unidades, error: erroUnidades } = useUnidadesVendidas({ from: filters.from, to: filters.to });
@@ -355,8 +366,9 @@ export default function DashboardComercial() {
       Array.from({ length: 12 }, (_, i) => {
         const mes = i + 1;
         const stored = (metas as any)[canal]?.[mes];
-        let meta: number | null = stored != null ? Number(stored) : null;
-        if (meta == null && canal === "consumo") { const prev = real.consumo[mes - 1]; meta = mes > 1 && prev > 0 ? Math.round(prev * 1.15) : null; }
+        // ⚠️ Sem meta cadastrada, NÃO há meta. Antes a tela desenhava 115% do
+        // mês anterior para o Consumo — um número inventado com cara de dado.
+        const meta: number | null = stored != null ? Number(stored) : null;
         return { mes: mesLbl(year, mes), real: real[canal][mes], meta };
       });
     return { consumo: build("consumo"), revenda: build("revenda"), online: build("online") };
@@ -428,6 +440,10 @@ export default function DashboardComercial() {
     const qtd = (data?.totalVendas ?? 0) + (servicos?.notas ?? 0);
     return qtd > 0 ? valor / qtd : 0;
   })();
+  // Ticket do CarboVAPT = descarbonização ÷ notas de descarbonização (a régua
+  // do cartão do topo). O `ticketMedio` do hook mistura as notas de comissão.
+  const ticketDescarb = (servicos?.notasDescarbonizacao ?? 0) > 0
+    ? (servicos?.descarbonizacao ?? 0) / (servicos?.notasDescarbonizacao ?? 1) : 0;
   // ⚠️ A junção é pelo `mesIso` (YYYY-MM), nunca pelo rótulo "set/26". Casar
   // por rótulo é frágil de um jeito silencioso: bastaria alguém mudar a
   // abreviação para os dois lados deixarem de se encontrar, e o gráfico
@@ -443,9 +459,12 @@ export default function DashboardComercial() {
     return monthly.map((m) => {
       const sv = porIso.get(m.mesIso);
       const descFat = sv?.descarbonizacao ?? 0;
-      const descQtd = sv?.notas ?? 0;
+      // ⚠️ Só as notas de DESCARBONIZAÇÃO. Contar todas (com as de comissão)
+      // dividia o faturamento de uma coisa pela quantidade de outra no ticket.
+      const descQtd = sv?.notasDescarbonizacao ?? 0;
+      const outrasQtd = (sv?.notas ?? 0) - descQtd;
       const totalFat = m.faturado + descFat + (sv?.outros ?? 0);
-      const totalQtd = m.pedidos + descQtd;
+      const totalQtd = m.pedidos + descQtd + outrasQtd;
       return {
         mes: m.mes,
         // Total
@@ -464,36 +483,74 @@ export default function DashboardComercial() {
     });
   })();
 
-  // Crescimento mês a mês, por ORIGEM. ⚠️ Sem mês anterior não existe
-  // crescimento — devolve `null` em vez de 0%, que se leria como "ficou igual".
+  // Crescimento mês a mês, por ORIGEM — o mês do FIM do período contra o
+  // anterior, nos MESMOS DIAS.
+  // ⚠️ Antes era o mês corrente (pela metade) contra o anterior fechado: no
+  // dia 5 todo cartão mostrava −80%. Hoje, com o mês de referência ainda em
+  // curso, os dois lados vão do dia 1 ao dia de hoje (ou ao `ate` do filtro).
+  // E a comparação lê a base SEM o recorte de período — com "outubro" no
+  // filtro o mês anterior ficava de fora e virava 0.
+  // ⚠️ IIFE, não `useMemo`: fica depois do `if (!canAdmin) return` (React #310).
   const mom = (() => {
-    const n = serie.length;
-    if (n < 2) return null;
-    const cur = serie[n - 1], prev = serie[n - 2];
+    if (!data) return null;
+    const hoje = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })();
+    const fim = filters.to && filters.to < hoje ? filters.to : hoje;
+    const y = Number(fim.slice(0, 4)), m = Number(fim.slice(5, 7)), diaFim = Number(fim.slice(8, 10));
+    const ultimoDia = (yy: number, mm: number) => new Date(yy, mm, 0).getDate();
+    const fechado = diaFim === ultimoDia(y, m);
+    const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1;
+    const corte = fechado ? ultimoDia(py, pm) : Math.min(diaFim, ultimoDia(py, pm));
+    const pre = (yy: number, mm: number) => `${yy}-${String(mm).padStart(2, "0")}-`;
+    const curIni = `${pre(y, m)}01`, curFim = fim;
+    const prevIni = `${pre(py, pm)}01`, prevFim = `${pre(py, pm)}${String(corte).padStart(2, "0")}`;
+    const no = (d: string, a: string, b: string) => d >= a && d <= b;
+
+    const somar = (a: string, b: string) => {
+      const r = { onFat: 0, onQtd: 0, eqFat: 0, eqQtd: 0, dsFat: 0, dsQtd: 0, svFat: 0, svQtd: 0 };
+      for (const p of data.diario) {
+        if (!no(p.dia, a, b)) continue;
+        if (p.online) { r.onFat += p.total; r.onQtd++; } else { r.eqFat += p.total; r.eqQtd++; }
+      }
+      for (const n of servicos?.diario ?? []) {
+        if (!no(n.dia, a, b)) continue;
+        r.svFat += n.valor; r.svQtd++;
+        if (n.descarbonizacao) { r.dsFat += n.valor; r.dsQtd++; }
+      }
+      return r;
+    };
+    const cur = somar(curIni, curFim), prev = somar(prevIni, prevFim);
     const p = (a: number, b: number) => (b > 0 ? ((a - b) / b) * 100 : null);
     // ⚠️ O valor ANTERIOR viaja junto do percentual. Percentual sozinho engana
     // em base pequena — +300% sobre R$ 400 e +300% sobre R$ 400 mil têm a mesma
     // cara, e é a linha de referência que separa as duas.
     const par = (a: number, b: number, qa: number, qb: number) =>
       ({ valor: a, valorAnterior: b, pct: p(a, b), qtd: qa, qtdAnterior: qb, qtdPct: p(qa, qb) });
+    const rot = (yy: number, mm: number) => mesLbl(yy, mm);
+    const faixa = (d: number) => (fechado ? "" : ` (1–${d})`);
     return {
-      curLabel: cur.mes, prevLabel: prev.mes,
+      curLabel: `${rot(y, m)}${faixa(diaFim)}`, prevLabel: `${rot(py, pm)}${faixa(corte)}`,
       online: par(cur.onFat, prev.onFat, cur.onQtd, prev.onQtd),
       equipe: par(cur.eqFat, prev.eqFat, cur.eqQtd, prev.eqQtd),
       descarb: par(cur.dsFat, prev.dsFat, cur.dsQtd, prev.dsQtd),
-      total: par(cur.totalFat, prev.totalFat, cur.totalQtd, prev.totalQtd),
+      total: par(cur.onFat + cur.eqFat + cur.svFat, prev.onFat + prev.eqFat + prev.svFat,
+                 cur.onQtd + cur.eqQtd + cur.svQtd, prev.onQtd + prev.eqQtd + prev.svQtd),
     };
   })();
 
-  // Crescimento Anual passa a somar o serviço. ⚠️ A meta NÃO muda: ela foi
-  // configurada contra o faturamento de produto, e mexer nela aqui mudaria o
-  // alvo de quem a definiu sem ninguém decidir isso.
+  // Crescimento Anual: o ANO INTEIRO (o do fim do período), produto + serviço,
+  // sem o recorte de período. ⚠️ A meta NÃO muda: ela foi configurada contra o
+  // faturamento de produto, e mexer nela aqui mudaria o alvo de quem a definiu
+  // sem ninguém decidir isso.
   const annualGrowth = (() => {
-    const porRotulo = new Map(serie.map((x) => [x.mes, x] as const));
-    return (data?.annualGrowth ?? []).map((pt) => {
-      const x = porRotulo.get(pt.label);
-      const real = x ? x.totalFat : pt.real;
-      return { ...pt, real: real && real > 0 ? real : null };
+    const servicoDoMes = new Map<number, number>();
+    for (const n of servicos?.diario ?? []) {
+      if (Number(n.dia.slice(0, 4)) !== (data?.ano ?? anoRef)) continue;
+      const mes = Number(n.dia.slice(5, 7));
+      servicoDoMes.set(mes, (servicoDoMes.get(mes) ?? 0) + n.valor);
+    }
+    return (data?.annualGrowth ?? []).map((pt, i) => {
+      const real = (pt.real ?? 0) + (servicoDoMes.get(i + 1) ?? 0);
+      return { ...pt, real: real > 0 ? real : null };
     });
   })();
 
@@ -519,7 +576,7 @@ export default function DashboardComercial() {
     return "todo o histórico";
   })();
 
-  const hasData = (monthly.reduce((s, m) => s + m.pedidos, 0)) > 0;
+  const hasData = serie.some((m) => m.totalQtd > 0);
 
   return (
     <main className="p-3 sm:p-4 lg:p-6 board-fade-in">
@@ -561,8 +618,10 @@ export default function DashboardComercial() {
                    quebra={<QuebraVendaFrete venda={data?.vendaNaoOnline ?? 0} frete={data?.freteNaoOnline ?? 0} barra="bg-green-500" />}
                    sub={`${data?.qtdNaoOnline ?? 0} pedidos`}
                    Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
-          <KpiCard title="CarboVAPT" value={fmtK(servicos?.descarbonizacao ?? 0)}
-                   sub={`${servicos?.notasDescarbonizacao ?? 0} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`}
+          <KpiCard title="CarboVAPT" value={servicoForaDoFiltro ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
+                   sub={servicoForaDoFiltro === "vendedor" ? "A NFS-e não tem vendedor"
+                     : servicoForaDoFiltro === "canal" ? "Fora do canal escolhido"
+                     : `${servicos?.notasDescarbonizacao ?? 0} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`}
                    Icon={Wrench} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
           {/* ⚠️ CarboVAPT entra INTEIRO como venda: é serviço, não tem frete.
               Por isso só o produto contribui para a parcela de frete aqui. */}
@@ -591,7 +650,7 @@ export default function DashboardComercial() {
               320 daquilo são documentos de outra natureza. */}
           <KpiCard title="Total de Vendas"
                    value={String((k?.totalVendas ?? 0) + (servicos?.notas ?? 0))}
-                   sub={`${data?.qtdOnline ?? 0} on-line · ${data?.qtdNaoOnline ?? 0} Comercial Expansão · ${servicos?.notas ?? 0} serviço`}
+                   sub={`${data?.qtdOnline ?? 0} on-line · ${data?.qtdNaoOnline ?? 0} Comercial Expansão${servicoForaDoFiltro ? "" : ` · ${servicos?.notas ?? 0} serviço`}`}
                    Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
           {/* O card "R$ Vendido (produto)" saiu: on-line e equipe já estão nos
               cards de ORIGEM acima, e quem quiser o produto sozinho soma os
@@ -623,7 +682,7 @@ export default function DashboardComercial() {
                        ticket de venda {fmtK(data?.ticketVenda ?? 0)} <span className="opacity-70">(sem frete)</span>
                      </p>
                    ) : undefined}
-                   sub={`on-line ${fmtK(data?.ticketOnline ?? 0)} · Comercial Expansão ${fmtK(data?.ticketNaoOnline ?? 0)} · CarboVAPT ${fmtK(servicos?.ticketMedio ?? 0)}`}
+                   sub={`on-line ${fmtK(data?.ticketOnline ?? 0)} · Comercial Expansão ${fmtK(data?.ticketNaoOnline ?? 0)}${servicoForaDoFiltro ? "" : ` · CarboVAPT ${fmtK(ticketDescarb)}`}`}
                    Icon={TrendingUp} accent="border-l-violet-400" iconBg="bg-violet-400/10 text-violet-500" />
         </div>
 
@@ -667,7 +726,7 @@ export default function DashboardComercial() {
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
             <div>
               <h2 className="text-base font-bold text-board-text flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /> Evolução Mensal de Vendas</h2>
-              <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-board-text">{k?.totalVendas ?? 0} pedidos</span> · <span className="font-semibold text-green-500">{brl(k?.totalBRL ?? 0)} acumulado</span></p>
+              <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-board-text">{(k?.totalVendas ?? 0) + (servicos?.notas ?? 0)} vendas</span> · <span className="font-semibold text-green-500">{brl((k?.totalBRL ?? 0) + (servicos?.total ?? 0))} acumulado</span></p>
             </div>
             <Link to={verPedidos} className="text-xs font-semibold text-primary hover:underline shrink-0">Ver pedidos →</Link>
           </div>
@@ -744,7 +803,7 @@ export default function DashboardComercial() {
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
               <div>
                 <h2 className="text-base font-bold text-board-text flex items-center gap-2"><TrendingUp className="h-4 w-4 text-violet-500" /> Evolução do Ticket Médio</h2>
-                <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-violet-500">{fmtK(k?.ticketMedio ?? 0)} média geral</span></p>
+                <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-violet-500">{fmtK(ticketGeral)} média geral</span></p>
               </div>
             </div>
             <div className="px-4 pt-4 pb-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -758,7 +817,8 @@ export default function DashboardComercial() {
                            cor="#3b82f6" dados={serie} campo="onTicket" />
               <SerieMensal titulo="Ticket · Comercial Expansão" acumulado={fmtK(data?.ticketNaoOnline ?? 0)}
                            cor="#22c55e" dados={serie} campo="eqTicket" />
-              <SerieMensal titulo="Ticket · CarboVAPT" acumulado={fmtK(servicos?.ticketMedio ?? 0)}
+              <SerieMensal titulo="Ticket · CarboVAPT"
+                           acumulado={fmtK(ticketDescarb)}
                            cor="#06b6d4" dados={serie} campo="dsTicket" />
             </div>
           </div>
@@ -788,9 +848,14 @@ export default function DashboardComercial() {
                   o serviço ficava de fora — acrescentar o card sem mexer na
                   base faria a tela exibir cinco fatias somando ~160%. */}
               {seg && CANAL_CARDS.map((c) => {
+                // ⚠️ CarboVAPT = só descarbonização (140101), como o cartão do
+                // topo. As notas de comissão (170101) têm linha própria.
                 const b = c.key === "descarbonizacao"
-                  ? { qtd: servicos?.notas ?? 0, brl: servicos?.total ?? 0 }
-                  : (seg as any)[c.key] as { qtd: number; brl: number };
+                  ? { qtd: servicos?.notasDescarbonizacao ?? 0, brl: servicos?.descarbonizacao ?? 0 }
+                  : c.key === "outrosServicos"
+                    ? { qtd: (servicos?.notas ?? 0) - (servicos?.notasDescarbonizacao ?? 0), brl: servicos?.outros ?? 0 }
+                    : (seg as any)[c.key] as { qtd: number; brl: number };
+                if (c.key === "outrosServicos" && b.brl <= 0) return null;
                 const baseTotal = seg.totalBRL + (servicos?.total ?? 0);
                 const p = baseTotal > 0 ? (b.brl / baseTotal) * 100 : 0;
                 return (
@@ -806,7 +871,7 @@ export default function DashboardComercial() {
                     <div className="text-right shrink-0">
                       <p className="text-lg font-bold text-board-text tabular-nums leading-none">{fmtK(b.brl)}</p>
                       <p className="mt-0.5 text-[11px] text-board-muted tabular-nums">
-                        {b.qtd} {c.key === "descarbonizacao" ? "nota(s)" : "pedido(s)"}
+                        {b.qtd} {c.key === "descarbonizacao" || c.key === "outrosServicos" ? "nota(s)" : "pedido(s)"}
                       </p>
                     </div>
                     <span className={`w-10 text-right text-sm font-bold tabular-nums shrink-0 ${c.text}`}>{p.toFixed(0)}%</span>
