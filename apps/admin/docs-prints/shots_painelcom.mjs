@@ -44,6 +44,15 @@ export const SHOTS = [
     [13, kpi("Ticket Médio")],
     [14, mom("Total")],
     [15, mom("CarboVAPT")],
+    [16, (p) => p.locator("main [role=tablist]").first()],
+  ] },
+  { chave: "pc-dash-setor", papel: "gestor", url: D + "?setor=expansao", viewport: ALTO, espera: 1500,
+    clip: (p) => [p.locator("main [role=tablist]").first(), mom("Comercial Expansão")(p), largura(p)], marcas: [
+    [1, (p) => p.getByRole("tab", { name: /Comercial Expansão/ })],
+    [2, kpi("Comercial Expansão")],
+    [3, kpi("Pedidos")],
+    [4, kpi("Ticket Médio")],
+    [5, mom("Comercial Expansão")],
   ] },
   { chave: "pc-dash-evolucao", papel: "gestor", url: D, viewport: ALTO, espera: 1500,
     clip: (p) => painel("Evolução Mensal de Vendas")(p), marcas: [
