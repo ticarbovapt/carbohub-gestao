@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   Globe, Target,
   Store, Building2, LineChart, Trophy, BarChart3, BadgePercent, Tags, MessagesSquare,
-  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen,
+  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset,
 } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -63,6 +63,9 @@ export function Layout() {
         { to: "/ecommerce/esteira", label: "Esteira do On-line", icon: Truck },
         { to: "/ecommerce/metas", label: "Acompanhamento de Metas", icon: Target },
         { to: "/ecommerce/anuncios", label: "Anúncios da Meta", icon: Megaphone },
+    ] },
+    { label: "Atendimento", items: [
+        { to: "/atendimento/equipe", label: "Equipe", icon: Headset },
     ] },
     { label: "Configurações", items: [
         { to: "/configurar-metas", label: "Configurar Metas", icon: Target },

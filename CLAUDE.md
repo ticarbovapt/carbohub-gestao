@@ -3289,6 +3289,23 @@ uma mensagem padrão com o link do SAC (`carbo_wa_redirecionamento`, texto com
    `marca = false` (molde da limpeza): não conta no Painel como "fechada sem
    resposta" nem tira reclamação do Pós-venda. Escreveu de novo no dia ⇒ reabre.
 
+### Célula de atendimento e pós-venda — PLANO VIVO em `docs/atendimento-celula/PLANO.md` (30/11/2026)
+O dono do processo virou líder da célula (1 atendente, mais vindo). Etapas 0–6
+(aviso do número dos disparos → SAC, equipe, distribuição, monitoria, painel,
+ML Full, Shopee), com o que foi feito, como, e o que falta: **leia e atualize
+o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
+1. **Gestão mora no ADMIN** (`carbo_atend_gestao_pode()` = flag `carbo_admin`);
+   o trabalho do atendente mora no Atendimento. O Painel do atendimento que já
+   existe no Atendimento NÃO muda (tudo é aditivo).
+2. **Pronto para 50 atendentes**: tabelas `carbo_atend_*` com RLS e SEM
+   policy; a tela só fala com funções `jsonb` paginadas no banco; filas são
+   CADASTRO (`carbo_atend_filas`; ML Full e Shopee entram com INSERT).
+3. ⚠️ "Pode receber agora" é UMA regra: `carbo_atend_disponivel` (ativo, sem
+   pausa, sem ausência hoje em Brasília). A situação da tela
+   (`carbo_atend_equipe`) a espelha — mudou uma, mude a outra.
+4. ⚠️ `distribuicao_ativa` nasce FALSE; o aviso "fale com o SAC" (Etapa 0)
+   continua DESLIGADO até o dono do processo ligar.
+
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada
 mensagem mas o cara não aparece aqui quando pesquisa"* (Deividi Rodrigues: NF
