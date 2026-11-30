@@ -11,6 +11,12 @@
 --    view `carbo_vendas_metrica` (Painel, Sales, Dados Comerciais, Mapa…) E
 --    para o Placar e a comissão, que calculam a mesma data por conta própria:
 --    trocar só a view faria os três discordarem no pedido das 22h.
+--    ⚠️ MEDIDO ANTES (30/11): converter TUDO para Brasília mudava o dia de
+--    1.419 pedidos (31 de mês, R$ 8.420,66) — quase todos importados do Bling
+--    1, que grava a DATA do Bling às 00:00:00 UTC exatas. Ali o dia UTC é o
+--    dia certo, e convertê-lo jogaria o pedido do dia 1º no mês anterior. A
+--    regra mora em `carbo_dia_da_venda`: 00:00:00 UTC exato = data pura (fica
+--    como está); qualquer outro horário = instante, vira o dia de Brasília.
 --
 -- 2. `conta_metrica` deixa de contar pedido com NF CANCELADA. O ramo
 --    "status faturado/enviado/entregue" (que existe para o ML Full, que fatura
@@ -64,6 +70,24 @@ alter table public.carbo_migracao_log enable row level security;
 revoke all on public.carbo_migracao_log from anon, authenticated;
 
 
+-- ─── A regra do dia, num lugar só ──────────────────────────────────────────
+create or replace function public.carbo_dia_da_venda(p_sale_date date, p_created_at timestamptz)
+returns date language sql immutable parallel safe as $f$
+  select coalesce(
+    p_sale_date,
+    case
+      -- data pura gravada como meia-noite UTC (o Bling 1): o dia UTC é o dia certo
+      when (p_created_at at time zone 'UTC')::time = '00:00:00'::time
+        then (p_created_at at time zone 'UTC')::date
+      -- instante de verdade: o dia de Brasília
+      else (p_created_at at time zone 'America/Sao_Paulo')::date
+    end)
+$f$;
+comment on function public.carbo_dia_da_venda(date, timestamptz) is
+  'Dia da venda: sale_date; senão created_at no dia de Brasília — exceto 00:00:00 UTC exato, que é data pura (Bling 1) e fica no dia UTC. Usada pela carbo_vendas_metrica, pelo Placar e pela comissão (20261209).';
+grant execute on function public.carbo_dia_da_venda(date, timestamptz) to anon, authenticated, service_role;
+
+
 -- ─── 1 e 2. A view ─────────────────────────────────────────────────────────
 do $$
 declare
@@ -84,9 +108,9 @@ begin
     v_novo := v_def;
 
     -- (1) data_efetiva em Brasília
-    if v_def ~ 'America/Sao_Paulo' then
+    if v_def ~ 'carbo_dia_da_venda' then
       insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-      values ('20261209000000', 'carbo_vendas_metrica.data_efetiva', true, 'já estava em Brasília');
+      values ('20261209000000', 'carbo_vendas_metrica.data_efetiva', true, 'já usava carbo_dia_da_venda');
     elsif v_tipo <> 'timestamp with time zone' then
       insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
       values ('20261209000000', 'carbo_vendas_metrica.data_efetiva', false, 'created_at não é timestamptz: ' || coalesce(v_tipo, 'nulo'));
@@ -97,7 +121,7 @@ begin
         values ('20261209000000', 'carbo_vendas_metrica.data_efetiva', false, v_n || ' ocorrências do coalesce(sale_date, created_at::date) (esperado 1)');
       else
         v_novo := regexp_replace(v_novo, v_dia,
-          'COALESCE(o.sale_date, (o.created_at AT TIME ZONE ''America/Sao_Paulo''::text)::date)');
+          'public.carbo_dia_da_venda(o.sale_date, o.created_at)');
       end if;
     end if;
 
@@ -160,12 +184,12 @@ begin
 
       -- o dia da venda em Brasília (todas as ocorrências)
       select count(*) into v_n from regexp_matches(v_novo, v_dia, 'gi');
-      if v_n = 0 and v_novo !~ 'America/Sao_Paulo' then
+      if v_n = 0 and v_novo !~ 'carbo_dia_da_venda' then
         insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
         values ('20261209000000', v_fn || '.dia', false, 'sem coalesce(sale_date, created_at::date)');
       elsif v_n > 0 then
         v_novo := regexp_replace(v_novo, v_dia,
-          'coalesce(\1.sale_date, (\1.created_at at time zone ''America/Sao_Paulo'')::date)', 'gi');
+          'public.carbo_dia_da_venda(\1.sale_date, \1.created_at)', 'gi');
       end if;
 
       -- só o Placar: as regras da comissão (bonificação e NF inválida)
