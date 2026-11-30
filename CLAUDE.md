@@ -4895,6 +4895,12 @@ de gastos e o banco de teste de cada PR rodaria as 715 migrações do zero e fal
    `carbo_migracao_log` e segue; a conferência (`supabase/consultas/
    regras_faturamento_conferencia.sql`) é que lê. Depois de mergear migração,
    olhe o check do Supabase no commit (`gh api repos/<repo>/commits/<sha>/check-runs`).
+7c. ⚠️ **"failed to bundle function" no check do Supabase** (30/11/2026, PR #960,
+   que não tocava edge function nenhuma): a integração também empacota as
+   funções, e a falha dela NÃO diz se a migração entrou. Confira no banco
+   (`schema_migrations` / `carbo_migracao_log`) antes de concluir; um commit
+   novo na `main` faz a integração rodar de novo (pelo proxy não dá para
+   pedir a reexecução do check).
 8. ⚠️ **SQL Editor NÃO deixa rastro no histórico de migrações** — só o que passa pelo fluxo de
    migração entra lá. Quem cola SQL no painel desfaz, calado, o que o deploy espera. Por isso
    o banco anota TODA mudança de ESTRUTURA (`20261161`: gatilhos de evento
