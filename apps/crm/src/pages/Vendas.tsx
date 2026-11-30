@@ -15,8 +15,9 @@ import {
   Search, ShoppingBag, TrendingUp,
   Package, Users, ArrowRightCircle, X, Trash2, Loader2, FileDown,
   ChevronDown, Pencil, FileText, Lock, Ban, Gift,
-  Store, Factory, Globe, HelpCircle, Repeat, Package2, Wrench, Blend,
+  Store, Factory, Globe, HelpCircle, Repeat, Package2, Wrench, Blend, FileSpreadsheet,
 } from "lucide-react";
+import { baixarPlanilha } from "@/lib/planilha";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
@@ -501,6 +502,74 @@ export default function Vendas() {
       setSelectedIds(new Set());
     } catch { /* toast no hook */ } finally {
       setAssigning(false);
+    }
+  }
+
+  // ── Exportar os pedidos MARCADOS para Excel ────────────────────────────────
+  // Pedido do gestor comercial (30/11/2026): planilha genérica do que ele
+  // marcar — não entregues, de um vendedor, o que for. Duas abas: uma linha
+  // por pedido e uma por item. A seleção pode ter pedido que já saiu da lista
+  // (filtro de "Vendas do mês"), por isso procura nas duas leituras.
+  const [exportando, setExportando] = useState(false);
+  async function exportarSelecionados() {
+    const porId = new Map<string, CarbozeVendaRow>();
+    for (const v of [...vendidasCriadas, ...rows]) porId.set(v.id, v);
+    const pedidos = [...selectedIds].map((id) => porId.get(id)).filter((v): v is CarbozeVendaRow => !!v)
+      .sort((a, b) => (effectiveDate(b) > effectiveDate(a) ? 1 : -1));
+    if (pedidos.length === 0) return;
+    setExportando(true);
+    try {
+      const dataBr = (iso: string | null | undefined) => (iso ? fmtDate(iso.slice(0, 10)) : "");
+      const diaVendaBr = (v: CarbozeVendaRow) =>
+        fmtDate(new Date(v.created_at).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }));
+      const n2 = (x: unknown) => Math.round((Number(x) || 0) * 100) / 100;
+      const vendedorDe = (v: CarbozeVendaRow) => (v.vendedor_id && nomeById[v.vendedor_id]) || v.vendedor_name || "";
+      const linhasPedido = pedidos.map((v) => ({
+        "Pedido": v.order_number ?? "",
+        "Data da venda": diaVendaBr(v),
+        "Data efetiva": dataBr(effectiveDate(v)),
+        "Status": statusBadge(v).label,
+        "Faturado": v.conta_metrica ? "Sim" : "Não",
+        "NF": v.invoice_number || v.invoice2_number || "",
+        "Cliente": v.customer_name ?? "",
+        "Nome fantasia": fantasiaDiferente(v) ?? "",
+        "CNPJ/CPF": v.customer_doc ?? "",
+        "Cidade": v.delivery_city ?? "",
+        "UF": v.delivery_state ?? "",
+        "Unidade de negócio": SEGMENTOS.find((s) => s.id === segmentoDe(v))?.label ?? "",
+        "Tipo": TIPOS.find((t) => t.id === tipoDoPedido(v))?.label ?? "",
+        "Vendedor": vendedorDe(v),
+        "Criado por": criadoPorId[v.id] ?? "",
+        "Pagamento": v.payment_terms ?? "",
+        "Subtotal": n2(v.subtotal ?? v.total),
+        "Desconto": n2(v.discount ?? 0),
+        "Total": n2(v.total),
+        "Itens": v.items.map((it) => `${Number(it.quantity) || 0}x ${it.name}`).join("; "),
+        "Observações": v.notes ?? "",
+      }));
+      const linhasItem = pedidos.flatMap((v) => v.items.map((it) => ({
+        "Pedido": v.order_number ?? "",
+        "Data efetiva": dataBr(effectiveDate(v)),
+        "Cliente": v.customer_name ?? "",
+        "Vendedor": vendedorDe(v),
+        "Produto": it.name ?? "",
+        "Código": it.product_code ?? "",
+        "Quantidade": Number(it.quantity) || 0,
+        "Preço unitário": n2(it.unit_price),
+        "Desconto": n2(it.discount_amount ?? 0),
+        "Total": n2(it.total),
+        "Bonificação": (it as { is_bonificacao?: boolean }).is_bonificacao ? "Sim" : "Não",
+      })));
+      const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+      await baixarPlanilha(`pedidos-${hoje}.xlsx`, [
+        { nome: "Pedidos", linhas: linhasPedido },
+        ...(linhasItem.length ? [{ nome: "Itens", linhas: linhasItem }] : []),
+      ]);
+      toast.success(`${pedidos.length} pedido(s) exportado(s)`);
+    } catch (e) {
+      toast.error("Erro ao exportar: " + (e instanceof Error ? e.message : "tente de novo"));
+    } finally {
+      setExportando(false);
     }
   }
 
@@ -1538,6 +1607,11 @@ export default function Vendas() {
               ))}
             </SelectContent>
           </Select>
+          <button className="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg text-sm font-medium bg-carbo-green/10 text-carbo-green border border-carbo-green/30 hover:bg-carbo-green/20 transition-colors disabled:opacity-60"
+                  onClick={exportarSelecionados} disabled={exportando}>
+            {exportando ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="h-3.5 w-3.5" />}
+            <span>Exportar Excel</span>
+          </button>
           <button className="h-8 px-3 rounded-lg text-sm text-muted-foreground hover:text-foreground border border-border transition-colors" onClick={() => setSelectedIds(new Set())}>Cancelar</button>
         </div>
       )}
