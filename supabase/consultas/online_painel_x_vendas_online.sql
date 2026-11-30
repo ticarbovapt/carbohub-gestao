@@ -199,3 +199,73 @@ select to_char(data_venda, 'YYYY-MM') as mes, count(*) as pedidos, round(sum(tot
   from public.carbo_online_cancelar_pela_plataforma(false)
  where antes_do_marco
  group by 1 order by 1;
+
+-- ╔═══════════════════════════════════════════════════════════════════╗
+-- ║ BLOCO 8 — venda PAGA na plataforma que NÃO está no Painel: por quê ║
+-- ╚═══════════════════════════════════════════════════════════════════╝
+-- Uma linha por compra. `situacao` diz onde ela parou:
+--   1. sem pedido no Bling            o Bling ainda não trouxe — espera
+--   2. no Bling, situação N, sem NF   falta faturar (emitir a nota)
+--   3. NF <situação>                  a nota existe e não vale (cancelada…)
+--   4. pedido CANCELADO no sistema    pago na loja e cancelado aqui — CONFERIR
+--   5. conta em outro mês             faturado em outubro/dezembro
+with params as (select timestamptz '2026-11-01 00:00:00-03' as de,
+                       timestamptz '2026-11-30 23:59:59.999-03' as ate,
+                       date '2026-11-01' as dia_de, date '2026-11-30' as dia_ate),
+linhas as (
+  select platform, order_id, platform_order_number as pon, status, total, ordered_at,
+         split_part(order_id, '-', 1) as tx
+    from public.ecommerce_orders, params p
+   where ordered_at between p.de and p.ate
+), compras as (
+  select platform,
+         case when platform = 'payt' then pon
+              else public.ecommerce_pedido_raiz(platform, order_id) end  as pedido,
+         max(pon) as pon, array_agg(distinct tx) as txs, min(ordered_at) as pago_em,
+         string_agg(distinct status, ', ') as status_loja,
+         sum(total) filter (where public.ecommerce_status_e_venda(status)) as valor
+    from linhas group by 1, 2
+  having bool_or(public.ecommerce_status_e_venda(status))
+), b as (
+  select 'bling2-' || bling_id as ref, bling_id, 2 as conta, numero_loja, situacao_id::text as situacao_bling,
+         nf_bling_id
+    from public.bling2_orders where numero_loja is not null
+  union all
+  select 'bling-' || bling_id, bling_id, 1, numero_loja, raw_data -> 'situacao' ->> 'id', null::bigint
+    from public.bling_orders where numero_loja is not null
+), casado as (
+  select c.*, x.ref, x.conta, x.situacao_bling, x.nf_bling_id
+    from compras c
+    left join lateral (
+      select b.* from b
+       where (c.platform <> 'payt' and b.numero_loja = c.pon)
+          or (c.platform = 'payt' and b.numero_loja like 'PAYT\_%'
+              and split_part(b.numero_loja, '_', 3) = any (c.txs))
+       limit 1) x on true
+)
+select c.platform, coalesce(c.pon, c.pedido) as pedido_loja, c.pago_em::date as pago_em,
+       round(c.valor, 2) as valor, c.status_loja,
+       case
+         when c.ref is null then '1. sem pedido no Bling'
+         when v.external_ref is null then
+              '2. no Bling (situação ' || coalesce(c.situacao_bling, '?') || '), ainda não faturado'
+         when v.status::text = 'cancelled' then
+              '4. pedido CANCELADO no sistema' ||
+              coalesce(' · NF ' || coalesce(n2.situacao, n1.situacao), ' · sem NF')
+         when coalesce(n2.situacao, n1.situacao) is not null
+              and public.carbo_nf_invalida(coalesce(n2.situacao, n1.situacao)) then
+              '3. NF ' || coalesce(n2.situacao, n1.situacao)
+         when not v.conta_metrica then '5. não conta: ' || coalesce(v.motivo_fora, '?')
+         when v.data_efetiva not between (select dia_de from params) and (select dia_ate from params) then
+              '5. conta em ' || to_char(v.data_efetiva, 'MM/YYYY')
+         else 'ok — está no Painel'
+       end as situacao,
+       v.order_number as pedido_sistema
+  from casado c
+  left join public.carbo_vendas_metrica v on v.external_ref = c.ref
+  left join public.bling2_nfe n2 on c.conta = 2 and n2.bling_id = v.bling2_nf_id
+  left join public.bling_nfe  n1 on c.conta = 1 and n1.bling_id = v.bling_nf_id
+ where not (v.external_ref is not null and v.conta_metrica and v.status::text <> 'cancelled'
+            and v.segmento = 'online' and not coalesce(v.excluir_metricas, false)
+            and v.data_efetiva between (select dia_de from params) and (select dia_ate from params))
+ order by situacao, c.pago_em;
