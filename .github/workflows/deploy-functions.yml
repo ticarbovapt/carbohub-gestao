@@ -250,3 +250,16 @@ jobs:
           dep nuvemshop-fulfill --no-verify-jwt
           dep ai-chat
           dep text-enhancer
+          # Auditoria de segurança 30/11/2026: funções corrigidas que estavam no
+          # ar sem passar pelo deploy (o config.toml já desliga o verify_jwt).
+          # ⚠️ Os webhooks da Vindi, do Chatwoot e dos leads da Meta e o
+          # vindi-sync NÃO entram aqui ainda: a versão nova RECUSA tudo sem o
+          # segredo (VINDI_WEBHOOK_SECRET, CHATWOOT_WEBHOOK_SECRET,
+          # META_LEADS_APP_SECRET + META_VERIFY_TOKEN). Criou o segredo, acrescente.
+          dep intelligence-engine --no-verify-jwt
+          dep forecast-engine --no-verify-jwt
+          dep licensee-ai-recommendations --no-verify-jwt
+          dep crm-bling-bridge --no-verify-jwt
+          dep calculate-licensee-gamification --no-verify-jwt
+          dep amazon-auth --no-verify-jwt
+          dep vindi-auth --no-verify-jwt
