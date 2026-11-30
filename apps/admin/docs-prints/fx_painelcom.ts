@@ -156,6 +156,11 @@ function gerarPedidos(): Pedido[] {
   // Um pedido que ainda não teve o canal classificado.
   const semCanal = out.find((p) => p.segmento === "consumo" && p.conta_metrica && String(p.data_efetiva) < diaIso(new Date(HOJE.getFullYear(), HOJE.getMonth() - 1, 1)));
   if (semCanal) semCanal.segmento = null;
+  // Vendidos no mês passado e faturados neste ("Veio de meses anteriores").
+  const mesAtual = diaIso(new Date(HOJE.getFullYear(), HOJE.getMonth(), 1));
+  for (const p of out.filter((p) => (p.segmento === "consumo" || p.segmento === "revenda") && p.conta_metrica && String(p.data_efetiva) >= mesAtual).slice(0, 2)) {
+    const c = new Date(String(p.created_at)); c.setDate(c.getDate() - 35); p.created_at = c.toISOString();
+  }
   // Dois nomes para o MESMO CNPJ (o aviso "2 nomes diferentes no mesmo doc").
   const alvo = out.find((p) => p.customer_name === "Posto Rota 101" && p.conta_metrica);
   if (alvo) alvo.customer_name = "Posto Rota 101 Combustíveis";

@@ -22,6 +22,7 @@ import { ComercialFilterBar } from "@/components/comercial/ComercialFilterBar";
 import { useFiltrosComerciaisUrl, queryDoRecorte } from "@/hooks/useFiltrosComerciaisUrl";
 import { ComercialTabs } from "@/components/comercial/ComercialTabs";
 import { CanalMetasDialog } from "@/components/comercial/CanalMetasDialog";
+import { VendasDoSetor } from "@/components/comercial/VendasDoSetor";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -750,6 +751,9 @@ export default function DashboardComercial() {
             <KpiCard title="Ticket Médio" value={fmtK(data?.ticketNaoOnline ?? 0)}
                      Icon={TrendingUp} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
           </div>
+        )}
+        {setor === "expansao" && (
+          <VendasDoSetor from={filters.from} to={filters.to} vendedorId={vendedorId} segmento={filters.segmento} />
         )}
         {setor === "carbovapt" && (
           <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3">
