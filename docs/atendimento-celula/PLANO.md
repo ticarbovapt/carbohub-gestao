@@ -59,7 +59,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   BLOCO 2 de `supabase/consultas/carboze_redireciona_sac.sql`. Ligar marca o
   início da operação real da célula.
 
-### Etapa 1 — Equipe da célula (Admin) ✅ (PR da Etapa 1)
+### Etapa 1 — Equipe da célula (Admin) ✅ (PR #974, 30/11)
 - **O que faz**: Admin → Atendimento → Equipe. Quem é da célula, em quais
   FILAS atende, papel (atendente/líder), limite de conversas abertas,
   pausa manual e AUSÊNCIAS com período (folga, férias, atestado).
@@ -140,6 +140,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
-- 30/11 — Etapa 1 pronta (migração `20261215000000`, tela `/atendimento/equipe`).
+- 30/11 — Etapa 1 no ar (PR #974; migração `20261215000000`, tela `/atendimento/equipe`). Check do Supabase veio `skipped`: conferir no banco com o bloco do chat.
+- PRÓXIMO: Etapa 2 (distribuição + Minha fila). Antes de codar, decidir com o dono do processo o que acontece com o que está aberto de quem entra em ausência.
 - 30/11 — Plano escrito. Decisões: Etapa 0 desligada; Painel do atendimento
   fica; gestão no Admin; começar pela Etapa 1.
