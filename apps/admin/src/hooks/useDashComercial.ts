@@ -155,6 +155,16 @@ export interface ComercialFilters { from?: string; to?: string; segmento?: strin
 // cancelled→cancelado, demais→pedido. "pedido" ⇔ status NOT IN (quote,cancelled).
 const isPedido = (s: string | null) => s !== "quote" && s !== "cancelled";
 
+/** O VALOR que o Painel soma: a VENDA, sem o frete (30/11/2026, decisão do
+ *  dono do processo). O total da nota inclui o frete pago pelo cliente — no
+ *  on-line de nov/26, R$ 38 mil de R$ 383 mil —, e as telas do e-commerce
+ *  (que leem a plataforma) somam só o produto: as duas não fechavam por isso.
+ *  ⚠️ Metas, Placar e comissão continuam sobre o total da nota. O frete
+ *  aparece à parte nos cartões (`freteOnline`, `freteNaoOnline`).
+ *  `valor_venda` nulo (view antiga) cai no total — nunca em zero. */
+export const valorDaVenda = (v: { valor_venda?: number | null; total?: number | null }) =>
+  Number(v.valor_venda ?? v.total) || 0;
+
 type MetaRow = { vendedor_id: string; mes: number; target_amount: number };
 
 /** KPIs + séries mensais + crescimento anual (real vs meta), portado do CRM. */
@@ -277,7 +287,7 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
         const d = dataDaVenda(v);
         const key = `${d.getFullYear()}-${d.getMonth()}`;
         const b = buckets.get(key) ?? { faturado: 0, pedidos: 0, fatOn: 0, pedOn: 0 };
-        const t = Number(v.total) || 0;
+        const t = valorDaVenda(v);
         b.faturado += t;
         b.pedidos += 1;
         // Equipe/balcão é o COMPLEMENTO do on-line, calculado por subtração —
@@ -320,34 +330,36 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
         const dia = diaIso(v);
         if (Number(dia.slice(0, 4)) !== year) continue;
         const m = Number(dia.slice(5, 7));
-        realDoAno.set(m, (realDoAno.get(m) ?? 0) + (Number(v.total) || 0));
+        realDoAno.set(m, (realDoAno.get(m) ?? 0) + valorDaVenda(v));
       }
       const diario: PedidoDia[] = semPeriodo.map((v) => ({
-        dia: diaIso(v), total: Number(v.total) || 0, online: v.segmento === "online",
+        dia: diaIso(v), total: valorDaVenda(v), online: v.segmento === "online",
       }));
 
       // ── KPIs (sobre o conjunto de pedidos). Verbatim CRM.
-      const totalBRL = pedidos.reduce((s, v) => s + (Number(v.total) || 0), 0);
+      const totalBRL = pedidos.reduce((s, v) => s + valorDaVenda(v), 0);
       // `segmento = 'online'` é o canal DECLARADO na ponte do Bling. ⚠️ Não é a
       // soma das plataformas de e-commerce: aquelas vêm de `ecommerce_orders` e
-      // já discordam desta base hoje (os pedidos do ML Full sem NF). Aqui vale
-      // o do Bling, porque é ele que faz o total fechar.
+      // diferem desta base pelo MÊS (compra × faturamento) e pelo que ainda não
+      // virou pedido no Bling. Aqui vale o do Bling, porque é ele que faz o
+      // total fechar. O VALOR é o da venda, sem frete (`valorDaVenda`): é o que
+      // a plataforma soma (medido em nov/26: R$ 344,3 mil × R$ 346,7 mil).
       const totalOnline = pedidos
         .filter((v) => v.segmento === "online")
-        .reduce((s, v) => s + (Number(v.total) || 0), 0);
+        .reduce((s, v) => s + valorDaVenda(v), 0);
       const totalNaoOnline = totalBRL - totalOnline;
       const qtdOnline = pedidos.filter((v) => v.segmento === "online").length;
       const qtdNaoOnline = pedidos.length - qtdOnline;
 
       // ── Venda × frete, por canal ────────────────────────────────────────
-      // ⚠️ `total` NÃO muda: segue sendo o bruto, e é ele que alimenta metas,
-      // Crescimento Anual, Evolução Mensal e Vendas por Canal. Estas somas são
-      // ACRÉSCIMO — a quebra de quanto do bruto é produto e quanto é frete.
+      // Desde 30/11/2026 os totais acima JÁ são a venda (sem frete). O frete
+      // fica aqui, à parte, para o cartão mostrar quanto as notas cobraram a
+      // mais. `venda` repete a regra do `valorDaVenda` — nunca zero por nulo.
       const onlineRows = pedidos.filter((v) => v.segmento === "online");
       const naoOnlineRows = pedidos.filter((v) => v.segmento !== "online");
       const soma = (lista: CarbozeOrderRow[], f: (r: CarbozeOrderRow) => number) =>
         lista.reduce((s, r) => s + f(r), 0);
-      const venda = (r: CarbozeOrderRow) => Number(r.valor_venda) || 0;
+      const venda = (r: CarbozeOrderRow) => valorDaVenda(r);
       const frete = (r: CarbozeOrderRow) => Number(r.valor_frete) || 0;
 
       const vendaOnline = soma(onlineRows, venda);
@@ -368,7 +380,7 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
       const byCliente = new Map<string, number>();
       const porCliente = new Map<string, { nome: string; qtd: number }>();
       for (const v of pedidos) {
-        const t = Number(v.total) || 0;
+        const t = valorDaVenda(v);
         if (t > maiorVenda) { maiorVenda = t; maiorCliente = v.customer_name || "—"; }
         const c = v.customer_name || "—";
         byCliente.set(c, (byCliente.get(c) ?? 0) + 1);

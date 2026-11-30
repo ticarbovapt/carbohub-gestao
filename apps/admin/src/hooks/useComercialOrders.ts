@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { lerTudo } from "@/lib/lerTudo";
+import { valorDaVenda } from "@/hooks/useDashComercial";
 
 const db = supabase as unknown as { from: (t: string) => any };
 
@@ -20,7 +21,11 @@ export interface ComercialOrderRow {
   vendedor_id: string | null;
   segmento: string | null;
   status: string | null;
+  /** A VENDA, sem frete — o valor que o Painel soma (`valorDaVenda`). */
   total: number | null;
+  /** O total da NOTA (venda + frete). */
+  total_nota: number;
+  frete: number;
   excluir_metricas: boolean | null;
   external_ref: string | null;
   origem_override: string | null;
@@ -63,7 +68,7 @@ export function useComercialOrders(filters: ComercialFonteFilters = {}) {
       const data = await lerTudo<any>((de, ate) =>
         db
           .from("carbo_vendas_metrica")
-          .select("id, order_number, created_at, customer_name, cnpj, vendedor_name, vendedor_id, segmento, status, total, excluir_metricas, external_ref, origem_override, bling_nf_id, nf_numero, nf_situacao, nf_valida, conta_metrica, motivo_fora, data_efetiva")
+          .select("id, order_number, created_at, customer_name, cnpj, vendedor_name, vendedor_id, segmento, status, total, valor_venda, valor_frete, excluir_metricas, external_ref, origem_override, bling_nf_id, nf_numero, nf_situacao, nf_valida, conta_metrica, motivo_fora, data_efetiva")
           .order("created_at", { ascending: false })
           .order("id", { ascending: false })
           .range(de, ate),
@@ -101,7 +106,11 @@ export function useComercialOrders(filters: ComercialFonteFilters = {}) {
             nf_situacao: o.nf_situacao ?? null,
             nf_valida: o.nf_valida === true,
             motivoFora: excluido && o.conta_metrica === true ? "excluido_manualmente" : (o.motivo_fora ?? null),
-            total: Number(o.total) || 0,
+            // ⚠️ `total` aqui é a VENDA (sem frete), o MESMO valor do Painel:
+            // "Ver pedidos" tem de fechar com o número de onde se veio.
+            total: valorDaVenda(o),
+            total_nota: Number(o.total) || 0,
+            frete: Number(o.valor_frete) || 0,
             contaPedido,
             contaMetrica: o.conta_metrica === true && !excluido,
           } as ComercialOrderRow;

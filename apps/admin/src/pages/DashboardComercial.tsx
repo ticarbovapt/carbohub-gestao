@@ -87,44 +87,24 @@ function RestrictedNotice() {
 
 // ── KPI card ──────────────────────────────────────────────────────────────────
 /**
- * A quebra venda × frete dentro do card.
+ * O frete das notas, À PARTE, abaixo do número grande.
  *
- * ⚠️ Fica ABAIXO do número grande, não no lugar dele. O `total` continua sendo
- * o principal porque é o bruto do pedido/NF — é ele que concilia com o Bling e
- * com as metas. O que faltava era dizer quanto desse bruto é produto e quanto
- * é o frete que o cliente pagou: no on-line de out/2026, R$ 24k dos R$ 210k.
- *
- * A barra usa a cor do próprio card para a venda e um cinza neutro para o
- * frete — frete não é conquista comercial, não deve disputar atenção.
+ * ⚠️ Desde 30/11/2026 o número grande é a VENDA, sem frete (decisão do dono do
+ * processo): é o que as telas do e-commerce somam, e com o frete dentro o
+ * on-line de nov/26 dava R$ 383 mil aqui contra R$ 347 mil lá. O frete que o
+ * cliente pagou continua visível, mas fora da soma. `venda`/`barra` ficaram na
+ * assinatura para as chamadas não mudarem.
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function QuebraVendaFrete({ venda, frete, barra }: { venda: number; frete: number; barra: string }) {
-  const total = venda + frete;
-  if (total <= 0) return null;
-  const pctFrete = (frete / total) * 100;
-
-  // Sem frete não há o que quebrar — a linha sairia como "Frete R$ 0 (0%)",
-  // ruído puro nos canais que não cobram entrega.
-  if (frete <= 0) {
-    return (
-      <p className="mt-1 text-[11px] text-board-muted">
-        Venda {fmtK(venda)} · <span className="opacity-70">sem frete</span>
-      </p>
-    );
-  }
-
+  if (frete <= 0) return null;
   return (
-    <div className="mt-1.5">
-      <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-board-muted/20" role="presentation">
-        <div className={barra} style={{ width: `${100 - pctFrete}%` }} />
-        <div className="bg-board-muted/50" style={{ width: `${pctFrete}%` }} />
-      </div>
-      <p
-        className="mt-1 text-[11px] text-board-muted"
-        title={`Venda ${venda.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} · Frete ${frete.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`}
-      >
-        Venda {fmtK(venda)} · Frete {fmtK(frete)} ({pctFrete.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}%)
-      </p>
-    </div>
+    <p
+      className="mt-1 text-[11px] text-board-muted"
+      title={frete.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+    >
+      + frete {fmtK(frete)}
+    </p>
   );
 }
 
@@ -677,17 +657,8 @@ export default function DashboardComercial() {
           {/* ⚠️ O ticket GERAL não é a média das três médias — é o total
               dividido pelo total. Média de médias daria peso igual a um canal
               de 320 notas e a outro de 1.100 pedidos. */}
-          {/* ⚠️ O ticket de cima é o de SEMPRE (sobre o bruto) e não muda — é
-              o que compara com o histórico. O "de venda" é o mesmo cálculo sem
-              o frete no numerador: no on-line de out/2026 dá ~R$ 113 contra
-              R$ 127, e a diferença é exatamente o frete que o ticket vinha
-              contando como receita de produto. */}
+          {/* O ticket é sobre a VENDA (sem frete), como os totais acima. */}
           <KpiCard title="Ticket Médio" value={fmtK(ticketGeral)}
-                   quebra={(data?.freteBRL ?? 0) > 0 ? (
-                     <p className="mt-1 text-[11px] text-board-muted">
-                       ticket de venda {fmtK(data?.ticketVenda ?? 0)} <span className="opacity-70">(sem frete)</span>
-                     </p>
-                   ) : undefined}
                    sub={`on-line ${fmtK(data?.ticketOnline ?? 0)} · Comercial Expansão ${fmtK(data?.ticketNaoOnline ?? 0)}${servicoForaDoFiltro ? "" : ` · CarboVAPT ${fmtK(ticketDescarb)}`}`}
                    Icon={TrendingUp} accent="border-l-violet-400" iconBg="bg-violet-400/10 text-violet-500" />
         </div>

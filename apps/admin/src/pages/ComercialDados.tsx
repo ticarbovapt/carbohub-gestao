@@ -606,13 +606,13 @@ export default function ComercialDados() {
       download("comercial-clientes.csv", head, lines);
       return;
     }
-    const head = ["pedido", "data", "cliente", "cnpj_cpf", "vendedor", "canal", "status", "nf", "nf_situacao", "total", "conta_pedido", "conta_metrica", "origem"];
+    const head = ["pedido", "data", "cliente", "cnpj_cpf", "vendedor", "canal", "status", "nf", "nf_situacao", "venda", "frete", "total_nota", "conta_pedido", "conta_metrica", "origem"];
     // Exporta na ordem que está na tela — CSV em ordem diferente da
     // exibida faz quem conferiu na tela conferir de novo no Excel.
     const lines = rowsOrdenadas.map((o: ComercialOrderRow) => [
       o.order_number, diaDaVenda(o), o.customer_name, o.cnpj ? fmtDoc(o.cnpj) : "", o.vendedor_name,
       o.segmento ? (CANAL_LABEL[o.segmento] ?? o.segmento) : "",
-      STATUS_LABEL[o.status ?? ""] ?? o.status ?? "", o.nf_numero ?? "", o.nf_situacao ?? "", o.total,
+      STATUS_LABEL[o.status ?? ""] ?? o.status ?? "", o.nf_numero ?? "", o.nf_situacao ?? "", o.total, o.frete, o.total_nota,
       o.contaPedido ? "sim" : "não", o.contaMetrica ? "sim" : "não",
       origemLabel(o).toLowerCase(),
     ].map(esc).join(","));
@@ -650,7 +650,7 @@ export default function ComercialDados() {
           ) : (
             <>
               <Tile icon={ShoppingCart} label={canal === "online" ? "Pedidos online (contam)" : "Pedidos internos (contam)"} value={String(kpis.totalPedidos)} tone="text-blue-500" />
-              <Tile icon={DollarSign} label="R$ Total (pedidos)" value={brl(kpis.totalBRL)} tone="text-carbo-green" />
+              <Tile icon={DollarSign} label="R$ Vendas" value={brl(kpis.totalBRL)} tone="text-carbo-green" />
               <Tile icon={Target} label="Ticket médio" value={brl(kpis.ticketMedio)} tone="text-violet-500" />
               <Tile icon={EyeOff} label="Excluídos das métricas" value={String(kpis.excluidos)} tone="text-amber-500" />
             </>
@@ -860,7 +860,7 @@ export default function ComercialDados() {
                     <SortTh col="vendedor" label="Vendedor" sort={pedSort} onSort={togglePedSort} />
                     <SortTh col="canal"    label="Canal"    sort={pedSort} onSort={togglePedSort} />
                     <SortTh col="status"   label="Status"   sort={pedSort} onSort={togglePedSort} />
-                    <SortTh col="total"    label="Total"    sort={pedSort} onSort={togglePedSort} align="right" />
+                    <SortTh col="total"    label="Venda"    sort={pedSort} onSort={togglePedSort} align="right" />
                     <SortTh col="conta"    label="Conta?"   sort={pedSort} onSort={togglePedSort} align="center" />
                     <SortTh col="origem"   label="Origem"   sort={pedSort} onSort={togglePedSort} />
                     <th className="px-3 py-2 font-medium text-center">Editar</th>
@@ -910,7 +910,8 @@ export default function ComercialDados() {
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 text-right tabular-nums font-medium">{brl(o.total || 0)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums font-medium"
+                          title={o.frete > 0 ? `Nota ${brl(o.total_nota)} · frete ${brl(o.frete)}` : undefined}>{brl(o.total || 0)}</td>
                       <td className="px-3 py-2 text-center">
                         {o.contaMetrica
                           ? <CarboBadge variant="success">Conta</CarboBadge>
@@ -1084,7 +1085,8 @@ export default function ComercialDados() {
                           <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{o.order_number || "—"}{i === 0 && <span className="ml-1 text-[9px] font-semibold text-carbo-green">último</span>}</td>
                           <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground" title={`Criado em ${fmtDateTime(o.created_at)}`}>{fmtDia(diaDaVenda(o))}</td>
                           {multiCnpj && <td className="px-3 py-2 font-mono text-[11px] whitespace-nowrap">{o.cnpj ? fmtDoc(o.cnpj) : "—"}</td>}
-                          <td className="px-3 py-2 text-right tabular-nums font-medium">{brl(o.total || 0)}</td>
+                          <td className="px-3 py-2 text-right tabular-nums font-medium"
+                          title={o.frete > 0 ? `Nota ${brl(o.total_nota)} · frete ${brl(o.frete)}` : undefined}>{brl(o.total || 0)}</td>
                           <td className="px-3 py-2 text-xs">{o.status || "—"}</td>
                         </tr>
                       ))}

@@ -173,3 +173,29 @@ select c.platform,
   left join public.carbo_vendas_metrica v on v.external_ref = c.ref
  group by 1, 2
  order by 1, 2;
+
+-- ╔═══════════════════════════════════════════════════════════════════╗
+-- ║ BLOCO 6 — venda cancelada na loja: as NOTAS a cancelar no Bling     ║
+-- ╚═══════════════════════════════════════════════════════════════════╝
+-- O sistema já tirou estes pedidos do faturamento (20261211). A nota de cada
+-- um continua válida no Bling até alguém cancelá-la lá.
+select c.cancelado_em::date as cancelado_em, c.order_number, c.numero_loja, c.status_plataforma,
+       c.total, c.data_venda,
+       case c.conta_bling when 2 then 'filial (Bling 2)' else 'matriz (Bling 1)' end as conta,
+       coalesce(n2.numero, n1.numero)     as nf_numero,
+       coalesce(n2.situacao, n1.situacao) as nf_situacao_hoje
+  from public.carbo_online_cancelado_na_loja c
+  left join public.bling2_nfe n2 on c.conta_bling = 2 and n2.bling_id = c.nf_bling_id
+  left join public.bling_nfe  n1 on c.conta_bling = 1 and n1.bling_id = c.nf_bling_id
+ where not public.carbo_nf_invalida(coalesce(n2.situacao, n1.situacao))
+ order by c.data_venda desc;
+
+-- ╔═══════════════════════════════════════════════════════════════════╗
+-- ║ BLOCO 7 — ENSAIO: o que a regra pegaria ANTES de 01/11 (não aplica) ║
+-- ╚═══════════════════════════════════════════════════════════════════╝
+-- Mês fechado não muda. Isto só mostra o tamanho, para decidir se o marco
+-- (carbo_online_cancelado_config.a_partir_de) volta no tempo.
+select to_char(data_venda, 'YYYY-MM') as mes, count(*) as pedidos, round(sum(total), 2) as valor
+  from public.carbo_online_cancelar_pela_plataforma(false)
+ where antes_do_marco
+ group by 1 order by 1;

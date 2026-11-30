@@ -1506,6 +1506,26 @@ navegador), o botão de ponte do `Bling.tsx` do Finanças (regrava status dos
 1.000 mais recentes) e as RPCs `setof` que crescem (`carbo_demanda_counts`,
 `carbo_pdv_pedidos`, `crm_comissao_detalhe`, `carbo_all_profiles`).
 
+### Painel Comercial soma a VENDA, sem frete — e on-line cancelado na loja sai (30/11/2026)
+Queixa do dono do processo: o on-line de nov/26 dava R$ 383 mil no Painel e
+menos de R$ 350 mil nas telas do e-commerce. Medido
+(`supabase/consultas/online_painel_x_vendas_online.sql`): R$ 38,4 mil eram o
+FRETE que a nota cobra (o Painel somava o total da nota; o e-commerce soma o
+produto); sem frete, R$ 344,3 mil × R$ 346,7 mil, e o resto é mês de compra ×
+mês de faturamento. Nenhuma compra contada duas vezes.
+1. **O Painel, o "Ver pedidos" (Dados Comerciais) e a Análise por canal somam
+   `valorDaVenda` (`valor_venda` da view, nulo cai no `total`)**, exportado de
+   `useDashComercial.ts` — regra num lugar só. O frete aparece "+ frete" sob o
+   cartão. ⚠️ Metas, Placar e comissão continuam sobre o total da nota.
+2. **Venda on-line cancelada, devolvida ou estornada (chargeback) na
+   plataforma vira `cancelled`** (`20261211`,
+   `carbo_online_cancelar_pela_plataforma`, cron `carbo-online-cancelado-30min`):
+   sai do faturamento, do Placar e da comissão mesmo com a NF válida, e entra
+   em `carbo_online_cancelado_na_loja` — a lista das notas a cancelar no Bling
+   (BLOCO 6 da consulta). ⚠️ Só quando TODAS as linhas da compra estão na lista
+   explícita; na PayT a compra é o CARRINHO (bump pago segura). ⚠️ Marco
+   01/11/2026: mês fechado não muda. Só cancela, nunca reabre.
+
 ### ⚠️ Consulta SEM `.limit()` não devolve tudo — devolve 1.000 e não avisa
 O Dashboard Comercial (`/comercial/dashboard`) mostrava **865 pedidos de 1.170**,
 com **out/25 até jun/26 zerados**, e parecia que o histórico da empresa tinha
