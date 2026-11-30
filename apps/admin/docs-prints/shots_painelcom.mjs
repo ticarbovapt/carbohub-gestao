@@ -22,7 +22,6 @@ const ALTO = { width: 1440, height: 5600 };
 const MEDIO = { width: 1440, height: 1600 };
 const LARGO = { width: 1680, height: 1600 };
 const D = "/painel-comercial";
-const MES = (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}-01`; })();
 const abrirLinha = (n, c = 1) => async (p) => { await p.locator("tbody tr").nth(n).locator("td").nth(c).click(); await p.waitForTimeout(600); };
 const clicar = (...ts) => async (p) => { for (const t of ts) { await p.getByRole("button", { name: t }).first().click(); await p.waitForTimeout(500); } };
 
@@ -55,20 +54,22 @@ export const SHOTS = [
     [4, kpi("Ticket Médio")],
     [5, mom("Comercial Expansão")],
   ] },
-  { chave: "pc-dash-vendas-fat", papel: "gestor", url: `${D}?setor=expansao&de=${MES}`, viewport: ALTO, espera: 2000,
+  { chave: "pc-dash-vendas-fat", papel: "gestor", url: `${D}?setor=expansao`, viewport: ALTO, espera: 2000,
     clip: (p) => painel("Vendas e Orçamentos")(p), marcas: [
-    [1, (p) => p.getByRole("button", { name: "Pelo faturamento" }).locator("..")],
-    [2, (p) => painel("Vendas e Orçamentos")(p).locator("div.rounded-xl").nth(0)],
-    [3, (p) => painel("Vendas e Orçamentos")(p).locator("div.rounded-xl").nth(1)],
-    [4, (p) => painel("Vendas e Orçamentos")(p).locator("div.rounded-xl").nth(2)],
-    [5, (p) => painel("Vendas e Orçamentos")(p).locator("div.rounded-xl").nth(3)],
-    [6, (p) => painel("Vendas e Orçamentos")(p).locator("div.rounded-xl").nth(4)],
-    [7, (p) => painel("Vendas e Orçamentos")(p).locator("div.rounded-xl").nth(5)],
+    [1, (p) => painel("Vendas e Orçamentos")(p).locator("button[role=combobox]").nth(0)],
+    [2, (p) => painel("Vendas e Orçamentos")(p).locator("button[role=combobox]").nth(1)],
+    [3, (p) => p.getByRole("button", { name: "Pelo faturamento" }).locator("..")],
+    [4, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(0)],
+    [5, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(1)],
+    [6, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(2)],
+    [7, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(3)],
+    [8, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(4)],
+    [9, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(5)],
   ] },
-  { chave: "pc-dash-vendas-venda", papel: "gestor", url: `${D}?setor=expansao&de=${MES}&visao=venda`, viewport: ALTO, espera: 2000,
+  { chave: "pc-dash-vendas-venda", papel: "gestor", url: `${D}?setor=expansao&visao=venda`, viewport: ALTO, espera: 2000,
     clip: (p) => painel("Vendas e Orçamentos")(p), marcas: [
     [1, (p) => p.getByRole("button", { name: "Pela data da venda" })],
-    [2, (p) => painel("Vendas e Orçamentos")(p).locator("div.rounded-xl").nth(0).locator("div.text-center").first()],
+    [2, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(0).locator("div.text-center").first()],
     [3, (p) => painel("Vendas e Orçamentos")(p).getByText("Total faturado", { exact: true }).locator("..")],
     [4, (p) => painel("Vendas e Orçamentos")(p).getByText("Aguardando faturamento", { exact: true }).locator("..")],
   ] },

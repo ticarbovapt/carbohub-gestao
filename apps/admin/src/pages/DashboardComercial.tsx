@@ -237,6 +237,13 @@ const CANAIS_DO_SETOR: Record<Setor, string[] | null | undefined> = {
 };
 const canalCabe = (setor: Setor, canal: string) =>
   canal === "all" || setor === "tudo" || (CANAIS_DO_SETOR[setor] ?? []).includes(canal);
+// Os cartões de "mês contra o anterior", na ordem dos gráficos.
+const MOM_CARDS = [
+  { k: "total",   rotulo: "Total",              borda: "border-amber-400/20", barra: "bg-amber-400", chip: "bg-amber-400/10 text-amber-500", un: "vendas"  },
+  { k: "online",  rotulo: "On-line",            borda: "border-blue-500/20",  barra: "bg-blue-500",  chip: "bg-blue-500/10 text-blue-500",   un: "pedidos" },
+  { k: "equipe",  rotulo: "Comercial Expansão", borda: "border-green-500/20", barra: "bg-green-500", chip: "bg-green-500/10 text-green-600", un: "pedidos" },
+  { k: "descarb", rotulo: "CarboVAPT",          borda: "border-cyan-500/20",  barra: "bg-cyan-500",  chip: "bg-cyan-500/10 text-cyan-500",   un: "notas"   },
+] as const;
 // O cartão de crescimento (`mom`) de cada setor.
 const MOM_DO_SETOR: Record<Exclude<Setor, "tudo">, "online" | "equipe" | "descarb"> = {
   expansao: "equipe", online: "online", carbovapt: "descarb",
@@ -615,6 +622,30 @@ export default function DashboardComercial() {
 
   const hasData = serie.some((m) => m.totalQtd > 0);
 
+  // Um cartão de "mês contra o anterior". Em Tudo vêm os quatro numa linha; no
+  // setor, o dele vai na MESMA linha dos cartões do setor.
+  const cartaoMom = (c: (typeof MOM_CARDS)[number], extra = "") => {
+    if (!mom) return null;
+    const d = mom[c.k];
+    return (
+      <div key={c.k} className={`rounded-xl border overflow-hidden bg-board-surface ${c.borda} ${extra}`}>
+        <div className={`h-1 w-full ${c.barra}`} />
+        <div className="px-4 pt-3 pb-2 border-b border-border/50">
+          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${c.chip}`}>{c.rotulo}</span>
+          <p className="text-[11px] text-board-muted mt-0.5 font-medium">{mom.curLabel} vs {mom.prevLabel}</p>
+        </div>
+        <div className="grid grid-cols-2 divide-x divide-border/50">
+          <GrowthSub label="Faturamento" pct={d.pct} value={fmtK(d.valor)}
+                     refLine={`${mom.prevLabel}: ${fmtK(d.valorAnterior)}`} />
+          <GrowthSub label="Volume" pct={d.qtdPct} value={`${d.qtd} ${c.un}`}
+                     refLine={`${mom.prevLabel}: ${d.qtdAnterior} ${c.un}`} />
+        </div>
+      </div>
+    );
+  };
+  const momDoSetor = setor === "tudo" ? null
+    : cartaoMom(MOM_CARDS.find((c) => c.k === MOM_DO_SETOR[setor])!, "col-span-2 lg:col-span-2");
+
   return (
     <main className="p-3 sm:p-4 lg:p-6 board-fade-in">
       <div className="space-y-3 max-w-[1600px] mx-auto">
@@ -729,7 +760,7 @@ export default function DashboardComercial() {
         </>)}
 
         {setor === "online" && (
-          <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-5 items-stretch">
             <KpiCard title="CarboZé on-line" value={fmtK(data?.totalOnline ?? 0)}
                      quebra={<QuebraVendaFrete venda={data?.vendaOnline ?? 0} frete={data?.freteOnline ?? 0} barra="bg-blue-500" />}
                      sub={`${data?.qtdOnline ?? 0} pedidos`}
@@ -738,10 +769,11 @@ export default function DashboardComercial() {
                      Icon={ShoppingCart} accent="border-l-blue-500" iconBg="bg-blue-500/10 text-blue-500" />
             <KpiCard title="Ticket Médio" value={fmtK(data?.ticketOnline ?? 0)}
                      Icon={TrendingUp} accent="border-l-blue-500" iconBg="bg-blue-500/10 text-blue-500" />
+            {momDoSetor}
           </div>
         )}
         {setor === "expansao" && (
-          <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-5 items-stretch">
             <KpiCard title="Comercial Expansão" value={fmtK(data?.totalNaoOnline ?? 0)}
                      quebra={<QuebraVendaFrete venda={data?.vendaNaoOnline ?? 0} frete={data?.freteNaoOnline ?? 0} barra="bg-green-500" />}
                      sub={`${data?.qtdNaoOnline ?? 0} pedidos`}
@@ -750,13 +782,14 @@ export default function DashboardComercial() {
                      Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
             <KpiCard title="Ticket Médio" value={fmtK(data?.ticketNaoOnline ?? 0)}
                      Icon={TrendingUp} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
+            {momDoSetor}
           </div>
         )}
         {setor === "expansao" && (
-          <VendasDoSetor from={filters.from} to={filters.to} vendedorId={vendedorId} segmento={filters.segmento} />
+          <VendasDoSetor />
         )}
         {setor === "carbovapt" && (
-          <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-5 items-stretch">
             <KpiCard title="CarboVAPT" value={servicoForaDoFiltro ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
                      sub={servicoForaDoFiltro === "vendedor" ? "A NFS-e não tem vendedor"
                        : `${servicos?.notasDescarbonizacao ?? 0} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`}
@@ -765,6 +798,7 @@ export default function DashboardComercial() {
                      Icon={ShoppingCart} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
             <KpiCard title="Ticket Médio" value={servicoForaDoFiltro ? "—" : fmtK(ticketDescarb)}
                      Icon={TrendingUp} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
+            {momDoSetor}
           </div>
         )}
         {setor === "carbovapt" && servicos && servicos.primeiroMes && (
@@ -780,31 +814,9 @@ export default function DashboardComercial() {
             A ordem é a MESMA dos gráficos abaixo (total · on-line · Comercial
             Expansão · CarboVAPT) — ordem diferente entre blocos do mesmo painel é
             o que faz comparar a caixa errada. */}
-        {mom && (
-          <div className={`grid grid-cols-1 md:grid-cols-2 gap-3 items-start ${setor === "tudo" ? "xl:grid-cols-4" : ""}`}>
-            {([
-              { k: "total",   rotulo: "Total",            borda: "border-amber-400/20", barra: "bg-amber-400", chip: "bg-amber-400/10 text-amber-500", un: "vendas"  },
-              { k: "online",  rotulo: "On-line",          borda: "border-blue-500/20",  barra: "bg-blue-500",  chip: "bg-blue-500/10 text-blue-500",   un: "pedidos" },
-              { k: "equipe",  rotulo: "Comercial Expansão", borda: "border-green-500/20", barra: "bg-green-500", chip: "bg-green-500/10 text-green-600", un: "pedidos" },
-              { k: "descarb", rotulo: "CarboVAPT",          borda: "border-cyan-500/20",  barra: "bg-cyan-500",  chip: "bg-cyan-500/10 text-cyan-500",   un: "notas"   },
-            ] as const).filter((c) => setor === "tudo" || c.k === MOM_DO_SETOR[setor]).map((c) => {
-              const d = mom[c.k];
-              return (
-                <div key={c.k} className={`rounded-xl border overflow-hidden bg-board-surface ${c.borda}`}>
-                  <div className={`h-1 w-full ${c.barra}`} />
-                  <div className="px-4 pt-3 pb-2 border-b border-border/50">
-                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${c.chip}`}>{c.rotulo}</span>
-                    <p className="text-[11px] text-board-muted mt-0.5 font-medium">{mom.curLabel} vs {mom.prevLabel}</p>
-                  </div>
-                  <div className="grid grid-cols-2 divide-x divide-border/50">
-                    <GrowthSub label="Faturamento" pct={d.pct} value={fmtK(d.valor)}
-                               refLine={`${mom.prevLabel}: ${fmtK(d.valorAnterior)}`} />
-                    <GrowthSub label="Volume" pct={d.qtdPct} value={`${d.qtd} ${c.un}`}
-                               refLine={`${mom.prevLabel}: ${d.qtdAnterior} ${c.un}`} />
-                  </div>
-                </div>
-              );
-            })}
+        {setor === "tudo" && mom && (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
+            {MOM_CARDS.map((c) => cartaoMom(c))}
           </div>
         )}
 
