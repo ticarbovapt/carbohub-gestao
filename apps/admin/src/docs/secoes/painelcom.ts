@@ -79,7 +79,7 @@ export const SECOES_PAINELCOM: Secao[] = [
         titulo: "Vendas e Orçamentos (Comercial Expansão)",
         print: { chave: "pc-dash-vendas-fat", legenda: "Pelo faturamento: os cartões da tela Vendas do Carbo Sales, com filtro próprio." },
         itens: [
-          { n: 1, titulo: "Período do quadro", texto: "É só deste quadro: o Período do topo do Painel não mexe aqui. Abre no mês corrente, como a tela Vendas do Sales." },
+          { n: 1, titulo: "Período do quadro", texto: "Fica na faixa dentro do quadro e vale só para ele: o Período do topo (o da barra com os setores) vale para o resto da tela e não mexe aqui. Abre no mês corrente, como a tela Vendas do Sales; “Todo o período” mostra o histórico inteiro." },
           { n: 2, titulo: "Vendedor do quadro", texto: "Também só deste quadro. Todos os vendedores, ou um só." },
           { n: 3, titulo: "Pelo faturamento / Pela data da venda", texto: "Pelo faturamento (o padrão) é a conta da tela Vendas do Sales: a venda entra no mês da nota fiscal. Pela data da venda, ela entra no dia em que foi vendida, não importa quando foi faturada. Período, vendedor e a forma de ver ficam no endereço da página." },
           { n: 4, titulo: "Total vendido", texto: "Faturado + aguardando faturamento, no período. Orçamento e venda cancelada ficam fora." },
