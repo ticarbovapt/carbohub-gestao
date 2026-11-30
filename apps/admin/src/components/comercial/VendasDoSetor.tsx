@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { intervaloDoAtalho, type Periodo } from "@carbo/shell";
-import { User } from "lucide-react";
+import { User, CalendarDays } from "lucide-react";
 import { Loader2, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lerTudo } from "@/lib/lerTudo";
@@ -116,17 +116,22 @@ export function VendasDoSetor() {
     for (const [k, v] of Object.entries(mudar)) (v ? p.set(k, v) : p.delete(k));
     setParams(p, { replace: true });
   };
+  // Padrão = o mês corrente inteiro (o do Sales). "Todo o período" é o par
+  // VAZIO, e par vazio na URL seria "sem nada" = o padrão: por isso ele tem
+  // marca própria (`vendas_periodo=todo`).
   const padrao = intervaloDoAtalho("mes");
-  const periodo: Periodo = {
+  const todo = params.get("vendas_periodo") === "todo";
+  const periodo: Periodo = todo ? { from: "", to: "" } : {
     from: params.get("vendas_de") ?? padrao.from,
     to: params.get("vendas_ate") ?? padrao.to,
   };
   const mudarPeriodo = (p: Periodo) => {
+    if (!p.from && !p.to) return grava({ vendas_periodo: "todo", vendas_de: null, vendas_ate: null });
     const ehPadrao = p.from === padrao.from && p.to === padrao.to;
-    grava({ vendas_de: ehPadrao ? null : p.from || "", vendas_ate: ehPadrao ? null : p.to || "" });
+    grava({ vendas_periodo: null, vendas_de: ehPadrao ? null : p.from, vendas_ate: ehPadrao ? null : p.to });
   };
   const vendedorId = params.get("vendas_vendedor");
-  const visao: "faturamento" | "venda" = params.get("visao") === "venda" ? "venda" : "faturamento";
+  const visao: "faturamento" | "venda" = params.get("vendas_visao") === "venda" ? "venda" : "faturamento";
   const { from, to } = periodo;
 
   const base = (data ?? []).filter((v) => {
@@ -149,27 +154,34 @@ export function VendasDoSetor() {
 
   return (
     <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border px-4 sm:px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6 pt-3 pb-2">
         <h2 className="text-base font-bold text-board-text">Vendas e Orçamentos</h2>
-        <div className="flex w-full lg:w-auto flex-wrap items-center gap-2">
-          <PeriodoFiltro comTodo value={periodo} onChange={mudarPeriodo} className="w-full sm:w-auto" />
-          <Select value={vendedorId ?? "all"} onValueChange={(v) => grava({ vendas_vendedor: v === "all" ? null : v })}>
-            <SelectTrigger className="h-9 sm:h-8 w-full sm:w-48 text-xs">
-              <span className="flex items-center gap-1.5 truncate"><User className="h-3.5 w-3.5 shrink-0" /><SelectValue /></span>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos vendedores</SelectItem>
-              {vendedores.map((v) => <SelectItem key={v.id} value={v.id}>{v.full_name || "—"}</SelectItem>)}
-            </SelectContent>
-          </Select>
         <div role="group" className="inline-flex rounded-lg border border-border overflow-hidden text-xs">
           {([["faturamento", "Pelo faturamento"], ["venda", "Pela data da venda"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => grava({ visao: k === "faturamento" ? null : k })} aria-pressed={visao === k}
+            <button key={k} onClick={() => grava({ vendas_visao: k === "faturamento" ? null : k })} aria-pressed={visao === k}
                     className={`px-3 py-1.5 font-medium transition-colors ${visao === k ? "bg-primary text-primary-foreground" : "text-board-muted hover:bg-muted/50"}`}>
               {l}
             </button>
           ))}
         </div>
+      </div>
+      {/* Filtros DESTE quadro: numa faixa dentro dele, para não se confundirem
+          com os do topo, que valem para a tela inteira. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-border bg-muted/30 px-4 sm:px-6 py-2">
+        <div className="flex w-full sm:w-auto items-center gap-2">
+          <span className="flex w-20 sm:w-auto shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" /> Período:</span>
+          <PeriodoFiltro comTodo value={periodo} onChange={mudarPeriodo} atalhoInicial={todo || params.get("vendas_de") ? undefined : "mes"}
+                         className="min-w-0 flex-1 sm:flex-none" />
+        </div>
+        <div className="flex w-full sm:w-auto items-center gap-2">
+          <span className="flex w-20 sm:w-auto shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground"><User className="h-3.5 w-3.5" /> Vendedor:</span>
+          <Select value={vendedorId ?? "all"} onValueChange={(v) => grava({ vendas_vendedor: v === "all" ? null : v })}>
+            <SelectTrigger className="h-9 min-w-0 flex-1 sm:flex-none sm:w-48 text-xs"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos vendedores</SelectItem>
+              {vendedores.map((v) => <SelectItem key={v.id} value={v.id}>{v.full_name || "—"}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 

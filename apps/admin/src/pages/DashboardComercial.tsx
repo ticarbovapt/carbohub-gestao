@@ -664,31 +664,29 @@ export default function DashboardComercial() {
         )}
 
         {/* 1. Header + filtros */}
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <CarboPageHeader icon={TrendingUp} title="Dashboard — Comercial" />
-          <div className="flex w-full sm:w-auto min-w-0 flex-col items-end gap-2">
-            <ComercialTabs />
-            <ComercialFilterBar filters={filters} onChange={setFilters} canais={CANAIS_DO_SETOR[setor]} />
-          </div>
+          <ComercialTabs />
         </div>
 
-        <div className="-mx-3 px-3 sm:mx-0 sm:px-0 overflow-x-auto">
-          <div role="tablist" className="inline-flex gap-1 rounded-xl border border-border bg-board-surface p-1">
-            {SETORES.map((st) => (
-              <button key={st.k} role="tab" aria-selected={setor === st.k} onClick={() => trocarSetor(st.k)}
-                      className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-                        setor === st.k ? "bg-primary text-primary-foreground" : "text-board-muted hover:bg-muted/50"}`}>
-                <span className={`h-2 w-2 rounded-full ${setor === st.k ? "bg-primary-foreground" : st.cor}`} /> {st.rotulo}
-              </button>
-            ))}
+        {/* O setor e os filtros da TELA INTEIRA numa barra só. Quadro com
+            filtro próprio (Vendas e Orçamentos) o mostra DENTRO dele. */}
+        <div className="flex flex-col min-[1800px]:flex-row min-[1800px]:items-center min-[1800px]:justify-between gap-2 rounded-xl border border-border bg-board-surface p-2">
+          <div className="-mx-2 px-2 overflow-x-auto min-[1800px]:mx-0 min-[1800px]:px-0">
+            <div role="tablist" className="inline-flex gap-1">
+              {SETORES.map((st) => (
+                <button key={st.k} role="tab" aria-selected={setor === st.k} onClick={() => trocarSetor(st.k)}
+                        className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+                          setor === st.k ? "bg-primary text-primary-foreground" : "text-board-muted hover:bg-muted/50"}`}>
+                  <span className={`h-2 w-2 rounded-full ${setor === st.k ? "bg-primary-foreground" : st.cor}`} /> {st.rotulo}
+                </button>
+              ))}
+            </div>
           </div>
+          <ComercialFilterBar filters={filters} onChange={setFilters} canais={CANAIS_DO_SETOR[setor]}
+                              className="border-t border-border pt-2 px-1 min-[1800px]:border-0 min-[1800px]:pt-0 min-[1800px]:justify-end" />
         </div>
 
-        {/* 2a. Faturamento por ORIGEM — as três fontes e a soma.
-            ⚠️ São bases DIFERENTES: as duas primeiras vêm da NF-e do Bling
-            (`carbo_vendas_metrica`), a terceira da NFS-e do portal nacional.
-            Elas não se sobrepõem — é por isso que somar é legítimo aqui, e a
-            medição que provou isso está no `useServicosNfse`. */}
         {setor === "tudo" && (<>
         <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-4">
           <KpiCard title="CarboZé on-line" value={fmtK(data?.totalOnline ?? 0)}

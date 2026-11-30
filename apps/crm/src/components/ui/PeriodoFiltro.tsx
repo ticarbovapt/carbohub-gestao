@@ -18,6 +18,8 @@ import {
 //   comTodo   acrescenta "Todo o período" (o par vazio) — telas sem recorte
 //   longos    acrescenta 90 dias, 6 meses e 12 meses — telas que já os tinham
 //   desde     primeiro mês da lista de "Mês fechado…" (YYYY-MM)
+//   atalhoInicial  o atalho mostrado na primeira vez, quando as datas servem a
+//             mais de um (ver `escolhido`)
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type { Periodo } from "@carbo/shell";
@@ -46,7 +48,7 @@ export function atalhosDoFiltro(comTodo = false, longos = false): AtalhoPeriodo[
 }
 
 export function PeriodoFiltro({
-  value, onChange, comTodo = false, longos = false, desde, disableFuture = false, className = "",
+  value, onChange, comTodo = false, longos = false, desde, disableFuture = false, className = "", atalhoInicial,
 }: {
   value: Periodo;
   onChange: (p: Periodo) => void;
@@ -55,6 +57,7 @@ export function PeriodoFiltro({
   desde?: string;
   disableFuture?: boolean;
   className?: string;
+  atalhoInicial?: AtalhoPeriodo;
 }) {
   const opcoes = useMemo(() => atalhosDoFiltro(comTodo, longos), [comTodo, longos]);
   const detectado = useMemo(() => detectarAtalho(value, opcoes), [value, opcoes]);
@@ -66,8 +69,20 @@ export function PeriodoFiltro({
      a dizer "Últimos 30 dias" e os campos de data nunca apareciam. O mesmo no
      mês fechado do mês corrente no último dia (igual a "Este mês"). Escolher
      outro atalho desfaz o modo. */
-  const [modo, setModo] = useState<"custom" | "mes" | null>(null);
-  const atalho: AtalhoPeriodo = modo ?? detectado.atalho;
+  const [modo, setModo] = useState<"custom" | "mes" | null>(
+    atalhoInicial === "mes" || atalhoInicial === "custom" ? atalhoInicial : null,
+  );
+  /* ⚠️ O atalho ESCOLHIDO vence a dedução enquanto as datas forem as dele. No
+     último dia do mês "Últimos 30 dias", "Este mês" e o mês fechado dão o MESMO
+     par: deduzindo, a tela mostrava sempre o primeiro da lista e escolher
+     outro parecia não fazer nada ("o filtro travou"). */
+  const [escolhido, setEscolhido] = useState<AtalhoPeriodo | null>(atalhoInicial ?? null);
+  const lembrado = (() => {
+    if (!escolhido || escolhido === "mes" || escolhido === "custom") return null;
+    const r = intervaloDoAtalho(escolhido);
+    return r.from === value.from && r.to === value.to ? escolhido : null;
+  })();
+  const atalho: AtalhoPeriodo = modo ?? lembrado ?? detectado.atalho;
   const mes = atalho === "mes" ? (value.from ? value.from.slice(0, 7) : "") : detectado.mes;
 
   /** ⚠️ Intervalo pela metade não existe: trocar de atalho já grava as DUAS
@@ -76,6 +91,7 @@ export function PeriodoFiltro({
     if (a === "mes") { setModo("mes"); return onChange(intervaloDoAtalho("mes", value.from || undefined)); }
     if (a === "custom") { setModo("custom"); return onChange(value.from && value.to ? value : intervaloDoAtalho("30d")); }
     setModo(null);
+    setEscolhido(a);
     onChange(intervaloDoAtalho(a));
   };
 
