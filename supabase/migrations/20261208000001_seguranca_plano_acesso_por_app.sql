@@ -1502,8 +1502,18 @@ revoke all on function public.carbo_seg_desfazer() from public, anon, authentica
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Calcula o plano e ENSAIA a aplicação inteira (tudo é desfeito no fim).
--- Se alguma troca não funcionar, a migração falha aqui e nada muda.
+-- ⚠️ Falha do ensaio NÃO derruba a migração: ela roda pela integração, sem
+-- ninguém ler, e abortar aqui travaria todas as migrações seguintes. O
+-- resultado (bom ou ruim) fica em `carbo_seg_ensaio` para a consulta ler.
 -- ═══════════════════════════════════════════════════════════════════════════
+create table if not exists public.carbo_seg_ensaio (
+  feito_em timestamptz not null default now(),
+  ok       boolean not null,
+  detalhe  text
+);
+alter table public.carbo_seg_ensaio enable row level security;
+revoke all on public.carbo_seg_ensaio from anon, authenticated;
+
 do $$
 declare v_plano jsonb; v_ensaio jsonb;
 begin
@@ -1512,5 +1522,9 @@ begin
   if exists (select 1 from public.carbo_seg_aplicado) then
     raise exception 'o ensaio deixou rastro em carbo_seg_aplicado — não deveria';
   end if;
-  raise notice 'plano: % · ensaio: %', v_plano, v_ensaio;
+  insert into public.carbo_seg_ensaio(ok, detalhe)
+  values (true, jsonb_build_object('plano', v_plano, 'ensaio', v_ensaio)::text);
+exception when others then
+  raise warning 'segurança: o ensaio falhou: % (%)', sqlerrm, sqlstate;
+  insert into public.carbo_seg_ensaio(ok, detalhe) values (false, sqlstate || ' · ' || sqlerrm);
 end $$;

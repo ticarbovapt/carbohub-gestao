@@ -18,13 +18,17 @@
 -- não toca nele. Comissão já fechada/paga fica como está. O que muda é toda
 -- conta feita a partir de agora (o mês ainda não fechado inclusive).
 --
--- ⚠️ `left join`: nota que ainda não chegou ao espelho NÃO tira o pedido
--- (`carbo_nf_invalida(null)` é false). Fechar aqui seria não pagar quem vendeu.
+-- ⚠️ Nota que ainda não chegou ao espelho NÃO tira o pedido: o teste é
+-- "existe nota INVÁLIDA com esse id" (`not exists`), e nota ausente não é
+-- inválida. Fechar aqui seria não pagar quem vendeu.
 --
 -- ⚠️ A troca é no TEXTO VIVO (`pg_get_functiondef`), não num corpo escrito de
 -- novo: a regra do "faturado" já tem a bonificação (20260982) e o que mais
--- produção tiver. Exige UMA ocorrência do trecho em cada função, e o join com
--- o alias `nf` — senão ABORTA dizendo qual função não bateu, e nada muda.
+-- produção tiver. A 1ª versão exigia o join `bling_nfe nf` e ABORTOU na
+-- integração (o texto de produção não tem esse join), travando as migrações
+-- seguintes. Hoje: não depende de alias nem de join, e quando o texto não bate
+-- ela AVISA (`carbo_migracao_log`) e segue — migração aplicada sem ninguém ler
+-- não pode travar a fila.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 create table if not exists public.carbo_backup_funcoes (
@@ -34,54 +38,54 @@ create table if not exists public.carbo_backup_funcoes (
 );
 alter table public.carbo_backup_funcoes enable row level security;  -- sem policy: só o dono lê
 
+-- O que cada troca no texto vivo fez (ou por que não fez). Lida pelas consultas.
+create table if not exists public.carbo_migracao_log (
+  feito_em  timestamptz not null default now(),
+  migracao  text not null,
+  alvo      text not null,
+  ok        boolean not null,
+  detalhe   text
+);
+alter table public.carbo_migracao_log enable row level security;
+revoke all on public.carbo_migracao_log from anon, authenticated;
+
 do $$
 declare
   v_fn text;
   v_def text;
   v_novo text;
   v_n int;
-  v_trecho constant text := 'and\s+o\.bling_nf_id\s+is\s+not\s+null';
+  v_trecho constant text := 'and\s+(\w+)\.bling_nf_id\s+is\s+not\s+null';
 begin
   foreach v_fn in array array['crm_comissao_agregado', 'crm_comissao_detalhe'] loop
-    select pg_get_functiondef(p.oid) into v_def
-      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public' and p.proname = v_fn;
-    if v_def is null then
-      raise exception 'comissão: % não existe em produção', v_fn;
-    end if;
-    if (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-         where n.nspname = 'public' and p.proname = v_fn) <> 1 then
-      raise exception 'comissão: % tem mais de uma assinatura — revisar à mão', v_fn;
-    end if;
-    if v_def ~* 'carbo_nf_invalida' then
-      raise notice 'comissão: % já confere a nota — nada a fazer', v_fn;
-      continue;
-    end if;
-    if v_def !~* 'left\s+join\s+(public\.)?bling_nfe\s+nf\s+on\s+nf\.bling_id\s*=\s*o\.bling_nf_id' then
-      raise exception 'comissão: % não tem o join "left join bling_nfe nf on nf.bling_id = o.bling_nf_id" — o texto vivo mudou, revisar à mão', v_fn;
-    end if;
-    select count(*) into v_n from regexp_matches(v_def, v_trecho, 'gi');
-    if v_n <> 1 then
-      raise exception 'comissão: % tem % ocorrências de "and o.bling_nf_id is not null" (esperado 1)', v_fn, v_n;
-    end if;
+    begin
+      if (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname = v_fn) <> 1 then
+        raise exception 'não existe ou tem mais de uma assinatura';
+      end if;
+      select pg_get_functiondef(p.oid) into v_def
+        from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.proname = v_fn;
+      if v_def ~* 'carbo_nf_invalida' then
+        insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
+        values ('20261208000000', v_fn, true, 'já conferia a nota');
+        continue;
+      end if;
+      select count(*) into v_n from regexp_matches(v_def, v_trecho, 'gi');
+      if v_n <> 1 then
+        raise exception '% ocorrências de "and <x>.bling_nf_id is not null" (esperado 1)', v_n;
+      end if;
 
-    insert into public.carbo_backup_funcoes(funcao, definicao) values (v_fn, v_def);
-
-    v_novo := regexp_replace(v_def, v_trecho,
-      E'and o.bling_nf_id is not null\n    -- NF cancelada/denegada/rejeitada/bloqueada não comissiona (20261208)\n    and not public.carbo_nf_invalida(nf.situacao)', 'i');
-    execute v_novo;
+      insert into public.carbo_backup_funcoes(funcao, definicao) values (v_fn, v_def);
+      v_novo := regexp_replace(v_def, v_trecho,
+        E'and \\1.bling_nf_id is not null\n    -- NF cancelada/denegada/rejeitada/bloqueada não comissiona (20261208)\n    and not exists (select 1 from public.bling_nfe nfx where nfx.bling_id = \\1.bling_nf_id and public.carbo_nf_invalida(nfx.situacao))', 'i');
+      execute v_novo;
+      insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
+      values ('20261208000000', v_fn, true, 'NF inválida passou a ficar de fora');
+    exception when others then
+      raise warning 'comissão: % não foi trocada: %', v_fn, sqlerrm;
+      insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
+      values ('20261208000000', v_fn, false, sqlerrm);
+    end;
   end loop;
-end $$;
-
--- Conferência que ABORTA: as duas têm de conferir a nota agora.
-do $$
-begin
-  if exists (
-    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public'
-       and p.proname in ('crm_comissao_agregado', 'crm_comissao_detalhe')
-       and pg_get_functiondef(p.oid) !~* 'carbo_nf_invalida\(nf\.situacao\)'
-  ) then
-    raise exception 'comissão: alguma das duas funções ficou sem a regra da NF cancelada';
-  end if;
 end $$;

@@ -4867,6 +4867,14 @@ de gastos e o banco de teste de cada PR rodaria as 715 migrações do zero e fal
    (`limpar_historico_migracoes.sql`). A primeira migração aplicada pela integração é a
    `20261160` (recompra em tabela).
 7. Edge functions continuam pelo `deploy-functions.yml` (push em `main`), não por aqui.
+7b. ⚠️ **Troca no TEXTO VIVO não pode ABORTAR** (30/11/2026): a `20261208000000`
+   exigia um join que existia no repositório e não em produção, abortou na
+   integração (check "Supabase Preview" com `failure` no commit da `main`) e
+   travou as migrações seguintes — o plano de segurança e o state do OAuth
+   ficaram fora sem ninguém ver. Hoje a troca que não bate AVISA em
+   `carbo_migracao_log` e segue; a conferência (`supabase/consultas/
+   regras_faturamento_conferencia.sql`) é que lê. Depois de mergear migração,
+   olhe o check do Supabase no commit (`gh api repos/<repo>/commits/<sha>/check-runs`).
 8. ⚠️ **SQL Editor NÃO deixa rastro no histórico de migrações** — só o que passa pelo fluxo de
    migração entra lá. Quem cola SQL no painel desfaz, calado, o que o deploy espera. Por isso
    o banco anota TODA mudança de ESTRUTURA (`20261161`: gatilhos de evento
