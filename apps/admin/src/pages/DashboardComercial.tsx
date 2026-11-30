@@ -42,11 +42,17 @@ const titleStyle = { color: "#fff", fontWeight: 700, marginBottom: 6, fontSize: 
 
 function DarkTip({ active, payload, label, fmt, unit }: any) {
   if (!active || !payload?.length) return null;
+  // ⚠️ O `content` próprio recebe TODA série, inclusive a marcada
+  // `tooltipType="none"` (a linha que repete a barra): sem este filtro o
+  // número saía duas vezes, uma delas na cor translúcida do preenchimento.
+  const itens = payload.filter((p: any) => p.type !== "none");
   return (
     <div style={boxStyle}>
       <p style={titleStyle}>{label}</p>
-      {payload.map((p: any, i: number) => (
-        <p key={i} style={{ color: p.color }}>{p.name}: {fmt ? fmt(Number(p.value)) : `${Number(p.value)}${unit ?? ""}`}</p>
+      {itens.map((p: any, i: number) => (
+        <p key={i} style={{ color: p.stroke && p.stroke !== "none" ? p.stroke : p.color }}>
+          {p.name}: {fmt ? fmt(Number(p.value)) : `${Number(p.value)}${unit ?? ""}`}
+        </p>
       ))}
     </div>
   );
