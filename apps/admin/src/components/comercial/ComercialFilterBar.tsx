@@ -9,8 +9,18 @@ export const EMPTY_FILTERS: DashFilters = { from: "", to: "", vendedor: "all", s
 
 // Barra de filtros do Dashboard Comercial (Período · Vendedor · Canal), fiel ao
 // controle. Controlada — o estado vive na página.
-export function ComercialFilterBar({ filters, onChange, className = "" }: {
+// `canais`: quais opções do Canal valem (o setor do Painel restringe); `null`
+// esconde o filtro. Ausente = todas, como sempre foi.
+const CANAIS: { v: string; rotulo: string }[] = [
+  { v: "consumo", rotulo: "Consumo (B2B)" },
+  { v: "revenda", rotulo: "Revenda (PDV)" },
+  { v: "online", rotulo: "On-line" },
+  { v: "none", rotulo: "Não classificado" },
+];
+
+export function ComercialFilterBar({ filters, onChange, className = "", canais }: {
   filters: DashFilters; onChange: (f: DashFilters) => void; className?: string;
+  canais?: string[] | null;
 }) {
   const { data: vendedores = [] } = useVendedoresDir();
   const set = (patch: Partial<DashFilters>) => onChange({ ...filters, ...patch });
@@ -44,19 +54,20 @@ export function ComercialFilterBar({ filters, onChange, className = "" }: {
         </Select>
       </div>
 
+      {canais !== null && (
       <div className="flex w-full sm:w-auto items-center gap-2">
         <div className="flex w-20 sm:w-auto shrink-0 items-center gap-1 text-xs text-muted-foreground font-medium"><Tag className="h-3.5 w-3.5" /> Canal:</div>
         <Select value={filters.segmento} onValueChange={(v) => set({ segmento: v })}>
           <SelectTrigger className="h-9 sm:h-8 min-w-0 flex-1 sm:flex-none sm:w-44 text-xs"><SelectValue placeholder="Toda segmentação" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Toda segmentação</SelectItem>
-            <SelectItem value="consumo">Consumo (B2B)</SelectItem>
-            <SelectItem value="revenda">Revenda (PDV)</SelectItem>
-            <SelectItem value="online">On-line</SelectItem>
-            <SelectItem value="none">Não classificado</SelectItem>
+            {CANAIS.filter((c) => !canais || canais.includes(c.v)).map((c) => (
+              <SelectItem key={c.v} value={c.v}>{c.rotulo}</SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
+      )}
 
       {active && (
         <Button variant="ghost" size="sm" className="h-8 text-xs text-muted-foreground" onClick={() => onChange(EMPTY_FILTERS)}>

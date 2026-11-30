@@ -61,6 +61,18 @@ export const SECOES_PAINELCOM: Secao[] = [
           { n: 13, titulo: "Ticket Médio", texto: "Faturamento total dividido pelo total de vendas. Embaixo, o ticket de cada origem (o do CarboVAPT conta só as notas de descarbonização)." },
           { n: 14, titulo: "Mês contra o anterior", texto: "Um cartão por origem (Total, On-line, Comercial Expansão, CarboVAPT): o mês do fim do período contra o mês anterior, nos MESMOS dias. Com o mês ainda em curso, os dois lados vão do dia 1 até hoje (o título mostra, por exemplo, “nov/26 (1–15) vs out/26 (1–15)”). Faturamento, volume, a variação em % e, embaixo, o número do mês anterior. Verde subiu, vermelho caiu; “s/d” quando não há mês anterior para comparar." },
           { n: 15, titulo: "CarboVAPT no comparativo", texto: "No serviço, o volume é contado em notas, não em pedidos." },
+          { n: 16, titulo: "Tudo · Comercial Expansão · On-line · CarboVAPT", texto: "Tudo é a tela inteira, como descrita aqui. Escolhendo um setor, a tela mostra só os números e gráficos dele (veja “Ver um setor só”, abaixo). O setor fica no endereço da página, junto com os filtros." },
+        ],
+      },
+      {
+        titulo: "Ver um setor só",
+        print: { chave: "pc-dash-setor", legenda: "O Dashboard Comercial só da Comercial Expansão." },
+        itens: [
+          { n: 1, titulo: "O setor escolhido", texto: "Clique em outro setor para trocar, ou em Tudo para voltar à tela inteira. O filtro Canal acompanha o setor: na Comercial Expansão só Consumo, Revenda e Não classificado; no On-line e no CarboVAPT ele não aparece." },
+          { n: 2, titulo: "Faturamento do setor", texto: "O mesmo número do cartão do setor em Tudo (sem frete; o frete aparece embaixo)." },
+          { n: 3, titulo: "Pedidos", texto: "Quantas vendas o setor teve no período. No CarboVAPT, notas de serviço." },
+          { n: 4, titulo: "Ticket Médio", texto: "Faturamento do setor dividido pelas vendas do setor." },
+          { n: 5, titulo: "Mês contra o anterior", texto: "Só o cartão do setor. Abaixo vêm a evolução mensal, o ticket por mês e os clientes do setor; a Comercial Expansão mostra ainda Vendas por Canal (a % é sobre ela), as metas de Consumo e Revenda e as unidades; o On-line, a meta on-line e as unidades. O Crescimento Anual e o Estabilizador ficam só em Tudo." },
         ],
       },
       {
