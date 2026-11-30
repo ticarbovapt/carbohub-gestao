@@ -270,3 +270,55 @@ select c.platform, coalesce(c.pon, c.pedido) as pedido_loja, c.pago_em::date as 
             and v.segmento = 'online' and not coalesce(v.excluir_metricas, false)
             and v.data_efetiva between (select dia_de from params) and (select dia_ate from params))
  order by situacao, c.pago_em;
+
+-- ╔═══════════════════════════════════════════════════════════════════╗
+-- ║ BLOCO 9 — "Atendido" no Bling 2 e NUNCA virou pedido: cadê a nota? ║
+-- ╚═══════════════════════════════════════════════════════════════════╝
+-- A ponte só traz o pedido Atendido (9) com NOTA VÁLIDA ligada a ele
+-- (`nf_bling_id`). Esta consulta mostra, para cada um preso, a nota que o
+-- pedido aponta e a nota que CITA a transação no rodapé.
+select bo.numero, bo.numero_loja, bo.data, bo.total,
+       bo.nf_bling_id,
+       nf.numero as nf_ligada, nf.situacao as situacao_nf_ligada,
+       (select string_agg(n.numero || ' (' || coalesce(n.situacao, '?') || ')', ', ')
+          from public.bling2_nfe n
+         where n.informacoes_adicionais ilike '%' || split_part(bo.numero_loja, '_', 3) || '%') as nf_que_cita_no_rodape,
+       bo.raw_detalhe is null as sem_detalhe,
+       bo.raw_detalhe -> 'notaFiscal' as nota_no_detalhe,
+       bo.synced_at
+  from public.bling2_orders bo
+  left join public.bling2_nfe nf on nf.bling_id = bo.nf_bling_id
+ where bo.numero_loja like 'PAYT\_%'
+   and bo.situacao_id = 9
+   and bo.data >= '2026-11-01'
+   and not exists (select 1 from public.carboze_orders o where o.external_ref = 'bling2-' || bo.bling_id)
+ order by bo.data;
+
+-- ╔═══════════════════════════════════════════════════════════════════╗
+-- ║ BLOCO 10 — on-line com NOTA VÁLIDA cancelado por ROTINA: quem e quando ║
+-- ╚═══════════════════════════════════════════════════════════════════╝
+-- Mesmo critério da `ponte_bling2_cancelou_nota_em_voo.sql`, mas para o
+-- pedido importado (BLING2-*). Fica de fora o que a PLATAFORMA cancelou
+-- (esses a 20261211 cancelou de propósito).
+select o.order_number, o.total,
+       to_char(a.created_at at time zone 'America/Sao_Paulo', 'DD/MM/YYYY HH24:MI') as cancelado_em,
+       a.before_data ->> 'status'            as status_antes,
+       a.before_data ->> 'fulfillment_stage' as etapa_antes,
+       nf.numero as nf, nf.situacao as situacao_nf, bo.situacao_id as situacao_pedido_bling2,
+       (o.id in (select pedido_id from public.carbo_online_cancelado_na_loja)) as cancelado_pela_plataforma
+  from public.order_audit_logs a
+  join public.carboze_orders o on o.id = a.record_id
+  join public.bling2_orders bo on o.external_ref = 'bling2-' || bo.bling_id
+  left join public.bling2_nfe nf on nf.bling_id = coalesce(o.bling2_nf_id, bo.nf_bling_id)
+ where a.table_name = 'carboze_orders'
+   and a.action = 'UPDATE'
+   and a.user_id is null
+   and a.after_data ->> 'status' = 'cancelled'
+   and a.before_data ->> 'status' is distinct from 'cancelled'
+   and o.status = 'cancelled'
+   and o.order_number like 'BLING2-%'
+   and o.segmento = 'online'
+   and bo.situacao_id is distinct from 12
+   and public.bling2_nf_e_valida(nf.situacao)
+   and a.created_at > now() - interval '60 days'
+ order by a.created_at desc;
