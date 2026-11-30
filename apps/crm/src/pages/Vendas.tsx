@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useVendedoresDir } from "@/hooks/useVendas";
 import {
-  useCarbozeVendas, useConvertQuote, useBulkAssignVendedor, useDeleteVenda,
+  useCarbozeVendas, useVendidasNoPeriodo, useConvertQuote, useBulkAssignVendedor, useDeleteVenda,
   useCancelVenda, fetchNfFiles, type CarbozeVendaRow,
 } from "@/hooks/useCarbozeVendas";
 import {
@@ -77,6 +77,20 @@ const temNota = (v: any): boolean =>
 
 const estaCancelada = (v: CarbozeVendaRow) =>
   v.status === "cancelled" || v.fulfillment_stage === "cancelado";
+
+/** Uma linha DENTRO do cartão (Vendas do mês · Transbordo): clicável, filtra
+ *  a tabela como o cartão — sem disparar o clique do cartão. */
+function LinhaDoCartao({ rotulo, valor, qtd, ativa, onClick }: {
+  rotulo: string; valor: number; qtd: number; ativa: boolean; onClick: () => void;
+}) {
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }}
+            className={`flex w-full items-baseline justify-between gap-2 rounded px-1.5 py-0.5 text-left transition ${ativa ? "bg-muted/60" : "hover:bg-muted/40"}`}>
+      <span className="text-[11px] text-muted-foreground">{rotulo} <span className="text-muted-foreground/60">· {qtd}</span></span>
+      <span className="text-xs font-semibold tabular-nums text-foreground">{fmtBRL(valor)}</span>
+    </button>
+  );
+}
 
 function statusBadge(v: CarbozeVendaRow): { label: string; variant: BadgeVariant } {
   if (v.status === "quote") return { label: "Orçamento", variant: "secondary" };
@@ -323,9 +337,11 @@ export default function Vendas() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   // Filtro por KPI (clicar no card): mostra na tabela só o que alimenta o card.
-  type KpiFiltro = "vendido" | "faturado" | "aguardando" | "entrou" | "orcamento" | "cancelado";
+  type KpiFiltro = "vendido" | "vendido_mes" | "faturado" | "faturado_mes" | "transbordo" | "aguardando" | "orcamento" | "cancelado";
   const [kpiUrl, setKpiUrl] = useParamUrl("kpi");
-  const kpiFilter = (kpiUrl || null) as KpiFiltro | null;
+  // `entrou` era o cartão "Veio de meses anteriores", que virou o transbordo
+  // dentro do Total faturado: link antigo abre o mesmo recorte.
+  const kpiFilter = ((kpiUrl === "entrou" ? "transbordo" : kpiUrl) || null) as KpiFiltro | null;
   const setKpiFilter = (v: KpiFiltro | null | ((cur: KpiFiltro | null) => KpiFiltro | null)) =>
     setKpiUrl(typeof v === "function" ? v(kpiFilter) : v);
   // Pedidos da ponte do Bling saem da lista por padrão: não têm vendedor nem
@@ -355,6 +371,11 @@ export default function Vendas() {
 
   const { data: rows = [], isLoading } = useCarbozeVendas({
     month, customFrom, customTo, vendedorFilter, isGestor, userId: user?.id, search,
+  });
+  // As vendas CRIADAS no período — o "do mês" do cartão Total vendido continua
+  // mostrando a venda depois que ela é faturada no mês seguinte.
+  const { data: vendidasCriadas = [] } = useVendidasNoPeriodo({
+    from: periodo.from, to: periodo.to, vendedorFilter, isGestor, userId: user?.id, enabled: !buscaAtiva,
   });
   const { data: dir = [] } = useVendedoresDir();
   const criadoPorId = useCriadorDasVendas(rows);
@@ -655,35 +676,70 @@ export default function Vendas() {
   // Quanto do que foi vendido no mês ainda não virou nota — o transbordo.
   const pctBacklog = totalVendido > 0 ? (totalAguardando / totalVendido) * 100 : 0;
 
-  // ── O BACKLOG QUE ENTROU ───────────────────────────────────────────────────
+  // ── VENDAS DO MÊS e o TRANSBORDO ───────────────────────────────────────────
   //
-  // O card "Aguardando" mede o que SAI: vendido neste mês, ainda sem nota, vai
-  // pesar no mês que vem. Faltava o outro lado — o que ENTROU: venda fechada
-  // em mês anterior que só apareceu no resultado deste.
+  // Pedido do dono do processo (30/11/2026): dentro dos cartões, separar o que
+  // é DO MÊS do que veio de antes.
   //
-  // Sem os dois, o mês parece ter vendido o que faturou. Em setembro/2026,
-  // R$ 74.432 dos R$ 196.033 (38%) foram fechados em agosto ou antes.
+  //   Total faturado = Vendas do mês (faturadas) + Transbordo de meses anteriores
+  //   Vendas do mês (Total vendido) = vendidas no período, faturadas ou não, e
+  //                                   CONTINUAM aqui depois de faturadas no mês
+  //                                   seguinte (por isso a segunda leitura,
+  //                                   `useVendidasNoPeriodo`, pela criação).
   //
-  // ⚠️ Estes pedidos JÁ ESTÃO dentro de "Total vendido" — o card é um recorte
-  // dele, não uma parcela a somar. Somar os seis daria o mês duas vezes.
-  const veioAntes = active.filter(veioDeMesAnterior);
-  const totalVeioAntes = sum(veioAntes);
-  const pctVeioAntes = totalVendido > 0 ? (totalVeioAntes / totalVendido) * 100 : 0;
+  // "Vendida no período" = criada no período (dia de Brasília). ⚠️ Recorrência
+  // é a exceção, como já era no "Veio de meses anteriores": as parcelas nascem
+  // todas no dia da assinatura, então a parcela conta no mês EFETIVO dela —
+  // senão o mês da assinatura levaria o contrato inteiro.
+  // O transbordo é o complemento EXATO dentro do faturado (criado ANTES do
+  // período), e por isso as duas linhas sempre somam o total.
+  const pIni = buscaAtiva ? "" : periodo.from, pFim = buscaAtiva ? "" : periodo.to;
+  const temRecorte = !!(pIni || pFim);
+  const diaDaVenda = (v: CarbozeVendaRow) =>
+    ehRecorrente(v) ? effectiveDate(v) : new Date(v.created_at).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const vendidaNoPeriodo = (v: CarbozeVendaRow) => {
+    const d = diaDaVenda(v);
+    return (!pIni || d >= pIni) && (!pFim || d <= pFim);
+  };
+  const transbordo = faturadas.filter((v) => !!pIni && diaDaVenda(v) < pIni);
+  const faturadasDoMes = faturadas.filter((v) => !transbordo.includes(v));
+  const totalTransbordo = sum(transbordo);
+  const totalFaturadoDoMes = totalFaturado - totalTransbordo;
+  // Os mesmos filtros da tela (vendedor, Bling, unidade de negócio, tipo) sobre
+  // a leitura pela criação, juntos com o que a lista já tem.
+  const vendidasDoMes = useMemo(() => {
+    if (!temRecorte) return [] as CarbozeVendaRow[];
+    const extra = vendidasCriadas.filter((v) =>
+      (vendedorFilter === "__all__" || v.vendedor_id === vendedorFilter)
+      && (!ocultarBling || !ehPedidoBling(v))
+      && (segsAtivos.size === 0 || segsAtivos.has(segmentoDe(v)))
+      && (tiposAtivos.size === 0 || tiposAtivos.has(tipoDoPedido(v))));
+    const porId = new Map<string, CarbozeVendaRow>();
+    for (const v of [...filtered, ...extra]) porId.set(v.id, v);
+    return [...porId.values()].filter((v) => isActive(v) && vendidaNoPeriodo(v));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendidasCriadas, filtered, vendedorFilter, ocultarBling, segsAtivos, tiposAtivos, pIni, pFim, temRecorte]);
+  const totalVendidoDoMes = sum(vendidasDoMes);
+  // "do mês" quando o recorte é um mês (inteiro ou até hoje); senão "do período".
+  const rotuloDoMes = pIni && pFim && pIni.endsWith("-01") && pIni.slice(0, 7) === pFim.slice(0, 7) ? "do mês" : "do período";
 
   // Filtro do card clicado — só sobre a TABELA (os totais dos KPIs seguem no total).
-  const tableRows = filtered.filter((v) => {
+  // "Vendas do mês" inclui o que já saiu da lista (faturado no mês seguinte).
+  const tableRows = kpiFilter === "vendido_mes" ? vendidasDoMes : filtered.filter((v) => {
     if (!kpiFilter) return true;
     if (kpiFilter === "vendido") return isActive(v);
     if (kpiFilter === "faturado") return isFaturada(v);
     if (kpiFilter === "aguardando") return isAguardando(v);
-    if (kpiFilter === "entrou") return isActive(v) && veioDeMesAnterior(v);
+    if (kpiFilter === "faturado_mes") return isFaturada(v) && !transbordo.includes(v);
+    if (kpiFilter === "transbordo") return transbordo.includes(v);
     if (kpiFilter === "orcamento") return v.status === "quote";
     return estaCancelada(v);
   });
   const toggleKpi = (k: NonNullable<typeof kpiFilter>) => setKpiFilter((cur) => (cur === k ? null : k));
   const KPI_LABEL: Record<NonNullable<typeof kpiFilter>, string> = {
-    vendido: "Total vendido", faturado: "Total faturado", aguardando: "Aguardando faturamento",
-    entrou: "Veio de meses anteriores", orcamento: "Em orçamento", cancelado: "Canceladas",
+    vendido: "Total vendido", vendido_mes: `Vendas ${rotuloDoMes}`, faturado: "Total faturado",
+    faturado_mes: `Faturado das vendas ${rotuloDoMes}`, transbordo: "Transbordo de meses anteriores",
+    aguardando: "Aguardando faturamento", orcamento: "Em orçamento", cancelado: "Canceladas",
   };
 
   // Uma venda montada uma vez e desenhada de dois jeitos: linha da tabela
@@ -1127,13 +1183,19 @@ export default function Vendas() {
             vem. Orçamento e Cancelada ficam de fora da conta de propósito:
             orçamento ainda não é venda, cancelada deixou de ser.
             Para colaborador (vê só o próprio), a query já limita ao vendedor. */}
-        <div className={`${FAIXA_KPI_CELULAR} md:grid md:grid-cols-3 xl:grid-cols-6 md:gap-3`}>
+        <div className={`${FAIXA_KPI_CELULAR} md:grid md:grid-cols-3 xl:grid-cols-5 md:gap-3`}>
           <CarboCard padding="none" onClick={() => toggleKpi("vendido")}
             className={`cursor-pointer transition ${kpiFilter === "vendido" ? "ring-2 ring-violet-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
               <p className="text-lg 2xl:text-xl font-bold text-violet-400 tabular-nums">{fmtBRL(totalVendido)}</p>
               <p className="text-xs text-muted-foreground">Total vendido</p>
               <p className="text-[10px] text-muted-foreground/70 mt-0.5">{vendidas.length} venda(s) no período</p>
+              {temRecorte && (
+                <div className="mt-2 border-t border-border/60 pt-1.5">
+                  <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={totalVendidoDoMes} qtd={vendidasDoMes.length}
+                                 ativa={kpiFilter === "vendido_mes"} onClick={() => toggleKpi("vendido_mes")} />
+                </div>
+              )}
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("faturado")}
@@ -1142,6 +1204,14 @@ export default function Vendas() {
               <p className="text-lg 2xl:text-xl font-bold text-carbo-green tabular-nums">{fmtBRL(totalFaturado)}</p>
               <p className="text-xs text-muted-foreground">Total faturado</p>
               <p className="text-[10px] text-muted-foreground/70 mt-0.5">{faturadas.length} venda(s) faturada(s)</p>
+              {temRecorte && (
+                <div className="mt-2 border-t border-border/60 pt-1.5 space-y-0.5">
+                  <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={totalFaturadoDoMes} qtd={faturadasDoMes.length}
+                                 ativa={kpiFilter === "faturado_mes"} onClick={() => toggleKpi("faturado_mes")} />
+                  <LinhaDoCartao rotulo="Transbordo" valor={totalTransbordo} qtd={transbordo.length}
+                                 ativa={kpiFilter === "transbordo"} onClick={() => toggleKpi("transbordo")} />
+                </div>
+              )}
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("aguardando")}
@@ -1155,17 +1225,6 @@ export default function Vendas() {
               <p className="text-[10px] text-muted-foreground/70 mt-0.5">
                 {aguardando.length} venda(s) a faturar
                 {totalVendido > 0 && ` · ${pctBacklog.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
-              </p>
-            </CarboCardContent>
-          </CarboCard>
-          <CarboCard padding="none" onClick={() => toggleKpi("entrou")}
-            className={`cursor-pointer transition ${kpiFilter === "entrou" ? "ring-2 ring-cyan-400/60" : "hover:bg-muted/20"}`}>
-            <CarboCardContent className="p-3 text-center">
-              <p className="text-lg 2xl:text-xl font-bold text-cyan-400 tabular-nums">{fmtBRL(totalVeioAntes)}</p>
-              <p className="text-xs text-muted-foreground">Veio de meses anteriores</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                {veioAntes.length} venda(s) transbordada(s)
-                {totalVendido > 0 && ` · ${pctVeioAntes.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
               </p>
             </CarboCardContent>
           </CarboCard>

@@ -246,6 +246,43 @@ export function useCarbozeVendas({ month, customFrom, customTo, vendedorFilter, 
   });
 }
 
+/**
+ * As vendas CRIADAS no período (dia de Brasília), qualquer que seja a data da
+ * nota. É o que deixa o cartão "Total vendido" mostrar as vendas do mês mesmo
+ * depois de faturadas no mês seguinte — a lista principal recorta pela data
+ * efetiva (a da nota), e essas já teriam saído dela.
+ *
+ * ⚠️ Os MESMOS filtros da lista principal (time, `excluir_metricas`, vendedor):
+ * a diferença entre as duas é só a data que recorta.
+ */
+export function useVendidasNoPeriodo({ from, to, vendedorFilter, isGestor, userId, enabled = true }: {
+  from: string; to: string; vendedorFilter?: string; isGestor: boolean; userId?: string; enabled?: boolean;
+}) {
+  return useQuery({
+    queryKey: ["carboze_vendas", "vendidas-no-periodo", from, to, vendedorFilter, isGestor, userId],
+    enabled: !!userId && enabled && !!(from || to),
+    queryFn: async (): Promise<CarbozeVendaRow[]> => {
+      const ini = from ? new Date(`${from}T00:00:00-03:00`).toISOString() : null;
+      const fim = to ? new Date(new Date(`${to}T00:00:00-03:00`).getTime() + 86_400_000).toISOString() : null;
+      const montar = () => {
+        let query = db
+          .from("carbo_vendas_metrica")
+          .select("*")
+          .or(FILTRO_VENDA_DO_TIME)
+          .neq("excluir_metricas", true);
+        if (ini) query = query.gte("created_at", ini);
+        if (fim) query = query.lt("created_at", fim);
+        query = query.order("created_at", { ascending: false }).order("id");
+        if (!isGestor) query = query.eq("vendedor_id", userId);
+        else if (vendedorFilter && vendedorFilter !== "__all__") query = query.eq("vendedor_id", vendedorFilter);
+        return query;
+      };
+      const data = await lerSemTeto<any>(montar);
+      return comFantasia(((data ?? []) as any[]).map(mapVenda));
+    },
+  });
+}
+
 /** Linha crua de carboze_orders → CarbozeVendaRow. Uma só, para os dois
  *  caminhos (janela por mês e busca global) devolverem exatamente o mesmo
  *  formato — senão a tela renderiza diferente dependendo de como chegou. */
