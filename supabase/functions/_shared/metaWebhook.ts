@@ -71,6 +71,29 @@ export function assinaturaConfere(esperada: string, recebida: string): boolean {
  * baixar é outra decisão (storage, custo, LGPD) que não pode atrasar a captura
  * do texto, que é o que se perde para sempre.
  */
+/**
+ * Resposta de FORMULÁRIO da Meta (`interactive.nfm_reply`: WhatsApp Flow, o
+ * formulário dos anúncios "clique para o WhatsApp"). O que a pessoa preencheu
+ * vem em `response_json` (TEXTO com um JSON); vira "campo: valor", uma linha
+ * por campo. `flow_token` é controle, não resposta. Sem campo legível, fica o
+ * `body` ("Sent"…), e sem nada, nulo — a tela mostra o aviso de formato.
+ */
+// deno-lint-ignore no-explicit-any
+export function textoDoFormulario(n: any): string | null {
+  if (!n) return null;
+  try {
+    const r = typeof n.response_json === "string" ? JSON.parse(n.response_json) : n.response_json;
+    if (r && typeof r === "object") {
+      const linhas = Object.entries(r as Record<string, unknown>)
+        .filter(([k, v]) => k !== "flow_token" && v != null && String(v).trim() !== "")
+        .map(([k, v]) => `${k.replace(/_/g, " ")}: ${Array.isArray(v) ? v.join(", ") : typeof v === "object" ? JSON.stringify(v) : String(v)}`);
+      if (linhas.length) return linhas.join("\n");
+    }
+  } catch { /* response_json malformado: cai no body */ }
+  const body = typeof n.body === "string" ? n.body.trim() : "";
+  return body || null;
+}
+
 // deno-lint-ignore no-explicit-any
 export function conteudoDaMensagem(msg: any): {
   formato: string; texto: string | null;
@@ -89,7 +112,8 @@ export function conteudoDaMensagem(msg: any): {
     case "interactive":
       return { ...vazio,
         texto: msg?.interactive?.button_reply?.title
-            ?? msg?.interactive?.list_reply?.title ?? null };
+            ?? msg?.interactive?.list_reply?.title
+            ?? textoDoFormulario(msg?.interactive?.nfm_reply) ?? null };
     case "reaction":
       return { ...vazio, texto: msg?.reaction?.emoji ?? null };
     case "location": {

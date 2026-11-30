@@ -32,6 +32,7 @@ import { guardarNoCofre } from "../_shared/waMidiaCofre.ts";
 import { ehTimeInterno } from "../_shared/interfacesInternas.ts";
 import { alvoDaConversa, comCitacao } from "../_shared/waCitacao.ts";
 import { cors } from "../_shared/cors.ts";
+import { detalheDoEnvio } from "../_shared/waModelos.ts";
 // deno-lint-ignore-file no-explicit-any
 
 
@@ -185,7 +186,7 @@ Deno.serve(async (req: Request) => {
         error: "falha_no_upload",
         // O detalhe da Meta é o que diz se foi tipo, tamanho ou token — e é
         // ele que vai responder a pergunta do áudio em webm.
-        detalhe: detalheDoErro(corpo) || `HTTP ${res.status}`,
+        detalhe: detalheDoEnvio(detalheDoErro(corpo) || `HTTP ${res.status}`, corpo),
         codigo: corpo?.error?.code ?? null,
         enviei_como: veredito.mime,
       }, 502);
@@ -264,6 +265,6 @@ Deno.serve(async (req: Request) => {
   return json({
     error: "falha_no_envio",
     codigo: resposta?.error?.code ?? null,
-    detalhe: detalheDoErro(resposta) || `HTTP ${status}`,
+    detalhe: detalheDoEnvio(detalheDoErro(resposta) || `HTTP ${status}`, resposta),
   }, 502);
 });

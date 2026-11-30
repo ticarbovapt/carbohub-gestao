@@ -253,6 +253,21 @@ describe("conteudoDaMensagem", () => {
     })).toMatchObject({ texto: "Opção 2" });
   });
 
+  it("formulário da Meta (nfm_reply) vira 'campo: valor', sem o flow_token", () => {
+    expect(conteudoDaMensagem({
+      type: "interactive", interactive: { type: "nfm_reply", nfm_reply: {
+        name: "flow", body: "Sent",
+        response_json: JSON.stringify({ flow_token: "x", nome_completo: "Rene", cidade: "Natal", servicos: ["a", "b"] }),
+      } },
+    })).toMatchObject({ formato: "interactive", texto: "nome completo: Rene\ncidade: Natal\nservicos: a, b" });
+    // Sem campo legível, fica o body; sem nada, nulo (a tela mostra o aviso).
+    expect(conteudoDaMensagem({
+      type: "interactive", interactive: { nfm_reply: { body: "Sent", response_json: "{\"flow_token\":\"x\"}" } },
+    })).toMatchObject({ texto: "Sent" });
+    expect(conteudoDaMensagem({ type: "interactive", interactive: { nfm_reply: { response_json: "{quebrado" } } }))
+      .toMatchObject({ texto: null });
+  });
+
   it("imagem guarda o id e o mime, e a legenda vira texto", () => {
     expect(conteudoDaMensagem({
       type: "image", image: { id: "1234", mime_type: "image/jpeg", caption: "chegou assim" },

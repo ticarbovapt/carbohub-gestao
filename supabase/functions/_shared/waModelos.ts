@@ -68,9 +68,25 @@ export function modeloDaMeta(m: any): ModeloDaMeta | null {
 export function ehFaltaDePermissao(codigo: unknown, mensagem: unknown): boolean {
   const c = Number(codigo);
   const msg = String(mensagem ?? "").toLowerCase();
-  return c === 200 || c === 10 || msg.includes("does not have permission")
+  // ⚠️ `0` + "Authorization Error" é o que a Meta devolve ao ENVIAR por número
+  // de uma conta que o token não alcança (medido no Grupo Carbo, 30/11/2026).
+  return c === 200 || c === 10 || c === 0 || msg.includes("does not have permission")
+    || msg.includes("authorization error") || msg.includes("authentication error")
     || (c === 100 && msg.includes("does not exist"));
 }
 
 export const COMO_DAR_A_CONTA =
   "O token do sistema não alcança esta conta (WABA). No portfólio Carbozé: Configurações do negócio → Usuários do sistema → (o usuário do token) → Adicionar ativos → Contas do WhatsApp → marque a conta e dê controle total. Não é preciso gerar token novo.";
+
+/**
+ * O `detalhe` que a TELA mostra quando a Meta recusa um envio. Falta de
+ * permissão vem com o que fazer — "Authorization Error" sozinho manda procurar
+ * defeito na nossa tela, e a correção é no Gerenciador de Negócios.
+ */
+// deno-lint-ignore no-explicit-any
+export function detalheDoEnvio(base: string, json: any): string {
+  const e = json?.error;
+  return ehFaltaDePermissao(e?.code, e?.message)
+    ? `A Meta recusou o envio por este número (${base}). ${COMO_DAR_A_CONTA}`
+    : base;
+}
