@@ -181,3 +181,11 @@ Arquivo: `/tmp/claude-0/-home-user/66c2332a-0065-583f-8db9-e435d627994a/scratchp
 | 11 | O "acumulado" mostrado × a soma das 12 barras desenhadas (B7), e `conta_metrica` com data futura. |
 | 12 | Anomalias que deveriam ser 0: `conta_metrica` + `excluir_metricas`, `conta_metrica` + `nf_invalida` (B11), `conta_metrica` em pedido 100% serviço (risco de contar CarboVAPT duas vezes), data futura, `customer_doc` ≠ `cnpj`, NFS-e com papel indefinido, NFS-e fora do ambiente 1. |
 | 13 | As duas metas do ano (`canal_metas` × metas dos vendedores), contra o real de produto e o real com vendedor. B15. |
+
+---
+
+## Corrigido na tela (30/11/2026)
+
+B1 (excluir_metricas nos quatro hooks), B2 (Dados Comerciais recorta por `data_efetiva` e mostra o dia da venda), B4 (NFS-e pelo dia de Brasília), B5 (com Vendedor ou Canal o CarboVAPT sai da tela; o Canal chega a Vendas/Clientes/Metas por Canal), B6 (mês a mês nos mesmos dias, ancorado no fim do período, lendo a base sem o recorte), B7 (a série é o período e o acumulado é a soma das barras), B8 (cabeçalhos com produto + serviço), B9 (CarboVAPT = só 140101; "Outros serviços" em linha própria), B12 (sem meta inventada), B13 (novos sobre a base inteira), B14 (metas por canal: o ano inteiro do fim do período), B18 (`hoje` local).
+
+Pendentes, porque mudam regra no banco: B3 (`data_efetiva` em UTC na view), B10 (Placar sem os filtros da comissão), B11 (`conta_metrica` com NF cancelada). Decisão: B15 (Crescimento Anual: real total × meta dos vendedores). Outra tela: B17 (Finanças → Pedidos).

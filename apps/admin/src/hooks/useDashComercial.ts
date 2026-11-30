@@ -66,7 +66,15 @@ export interface ComercialGrowth {
   };
 }
 
+/** Um pedido que conta, por dia — SEM o recorte de período (vendedor e canal
+ *  aplicados). É a base do "mês a mês", que compara o mês do fim do período
+ *  com o anterior mesmo quando o anterior está fora do filtro. */
+export interface PedidoDia { dia: string; total: number; online: boolean }
+
 export interface ComercialData {
+  /** Ano do Crescimento Anual e das metas: o do fim do período (ou o atual). */
+  ano: number;
+  diario: PedidoDia[];
   totalBRL: number;
   // ⚠️ O recorte do CANAL sai daqui, já calculado sobre o MESMO conjunto de
   // pedidos dos outros números. Pedir o split com uma segunda consulta abriria
@@ -120,6 +128,7 @@ interface CarbozeOrderRow {
   vendedor_id: string | null;
   segmento: string | null;
   conta_metrica: boolean | null;
+  excluir_metricas: boolean | null;
   data_efetiva: string | null;
   // ── A quebra venda × frete ────────────────────────────────────────────
   //
@@ -149,12 +158,16 @@ const isPedido = (s: string | null) => s !== "quote" && s !== "cancelled";
 type MetaRow = { vendedor_id: string; mes: number; target_amount: number };
 
 /** KPIs + séries mensais + crescimento anual (real vs meta), portado do CRM. */
+const isoMes = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+
 export function useDashComercial(vendedorId: string | null = null, months = 12, filters: ComercialFilters = {}) {
   const { from, to, segmento } = filters;
   return useQuery({
     queryKey: ["dash-comercial-overview", vendedorId ?? "all", months, from ?? "", to ?? "", segmento ?? "all"],
     queryFn: async (): Promise<ComercialData> => {
-      const year = new Date().getFullYear();
+      // O ano das metas e do Crescimento Anual é o do FIM do período: olhar
+      // agosto de 2025 com a meta de 2026 compararia anos diferentes.
+      const year = to ? Number(to.slice(0, 4)) : new Date().getFullYear();
 
       // ── Pedidos (carboze_orders) — mesma base do CRM (useVendas), todos os vendedores.
           // Data que decide o MÊS da venda. `data_efetiva` vem da view
@@ -186,7 +199,7 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
       const rows = await lerTudo<CarbozeOrderRow>((de, ate) =>
         supabase
           .from("carbo_vendas_metrica" as never)
-          .select("id, total, status, created_at, customer_name, vendedor_id, segmento, conta_metrica, data_efetiva, valor_venda, valor_frete")
+          .select("id, total, status, created_at, customer_name, vendedor_id, segmento, conta_metrica, excluir_metricas, data_efetiva, valor_venda, valor_frete")
           .order("data_efetiva", { ascending: false })
           .order("id", { ascending: false })
           .range(de, ate) as never,
@@ -220,23 +233,22 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
         // card não é.
       }
 
-      const fromTs = from ? new Date(from + "T00:00:00").getTime() : null;
-      const toTs = to ? new Date(to + "T23:59:59").getTime() : null;
-      // "pedido" (status efetivo) + filtros: vendedor, período, canal.
-      const pedidos = rows.filter((v) => {
-        // A REGRA vem da view. Antes este hook usava só "status != quote/cancelled":
-        // contava pedido sem NF como faturamento e ignorava excluir_metricas.
-        if (!v.conta_metrica) return false;
+      // A REGRA vem da view (`conta_metrica`) — e o `excluir_metricas`, que a
+      // view NÃO olha (20261138). Sem ele os pedidos marcados à mão e os 20 de
+      // brinde somavam aqui e saíam do Sales, do Placar e da comissão.
+      const diaIso = (v: CarbozeOrderRow) => (v.data_efetiva ?? v.created_at ?? "").slice(0, 10);
+      const semPeriodo = rows.filter((v) => {
+        if (!v.conta_metrica || v.excluir_metricas === true) return false;
         if (vendedorId && v.vendedor_id !== vendedorId) return false;
         if (segmento && segmento !== "all") {
           if (segmento === "none" ? v.segmento != null : v.segmento !== segmento) return false;
         }
-        if (fromTs || toTs) {
-          const t = dataDaVenda(v).getTime();
-          if (fromTs && t < fromTs) return false;
-          if (toTs && t > toTs) return false;
-        }
         return true;
+      });
+      // `data_efetiva` é DATE (AAAA-MM-DD): o recorte compara texto, sem fuso.
+      const pedidos = semPeriodo.filter((v) => {
+        const dia = diaIso(v);
+        return (!from || dia >= from) && (!to || dia <= to);
       });
 
       // ── Metas reais configuradas (RPC crm_metas_resolvidas_ano) — soma TODOS os vendedores.
@@ -252,7 +264,12 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
         target_amount: Number(r.target_amount) || 0,
       }));
 
-      // ── monthlyData — últimos 9 meses (faturado + pedidos + ticket médio). Verbatim CRM.
+      // ── monthlyData — os meses do PERÍODO (faturado + pedidos + ticket médio).
+      // ⚠️ Antes eram sempre os 12 meses contados de HOJE, enquanto o número
+      // grande ao lado ("acumulado") era o do período — ou o histórico inteiro,
+      // sem filtro. As barras e o número não fechavam: out/25 e nov/25 entravam
+      // na soma sem aparecer. Hoje o desenho é o próprio período (sem filtro:
+      // do 1º mês com venda até o mês atual), e o acumulado é a soma das barras.
       const now = new Date();
       type Balde = { faturado: number; pedidos: number; fatOn: number; pedOn: number };
       const buckets = new Map<string, Balde>();
@@ -269,8 +286,18 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
         buckets.set(key, b);
       }
       const monthly: MonthRow[] = [];
-      for (let i = months - 1; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const mesDeTexto = (iso: string) => new Date(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, 1);
+      const fimSerie = to ? mesDeTexto(to) : new Date(now.getFullYear(), now.getMonth(), 1);
+      const primeiroComVenda = pedidos.reduce<string | null>((m, v) => {
+        const dia = diaIso(v);
+        return dia && (!m || dia < m) ? dia : m;
+      }, null);
+      const iniSerie = from
+        ? mesDeTexto(from)
+        : primeiroComVenda && primeiroComVenda.slice(0, 7) < isoMes(fimSerie)
+          ? mesDeTexto(primeiroComVenda)
+          : new Date(fimSerie.getFullYear(), fimSerie.getMonth() - (months - 1), 1);
+      for (let d = new Date(iniSerie); d <= fimSerie; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
         const b = buckets.get(`${d.getFullYear()}-${d.getMonth()}`) ?? { faturado: 0, pedidos: 0, fatOn: 0, pedOn: 0 };
         monthly.push({
           mes: monthLabel(d),
@@ -284,6 +311,20 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
           ticketMedio: b.pedidos > 0 ? Math.round(b.faturado / b.pedidos) : 0,
         });
       }
+
+      // Produto do ANO de referência, por mês, SEM o recorte de período: o
+      // Crescimento Anual é o ano inteiro, sempre (com "outubro" no filtro ele
+      // mostrava um mês só).
+      const realDoAno = new Map<number, number>();
+      for (const v of semPeriodo) {
+        const dia = diaIso(v);
+        if (Number(dia.slice(0, 4)) !== year) continue;
+        const m = Number(dia.slice(5, 7));
+        realDoAno.set(m, (realDoAno.get(m) ?? 0) + (Number(v.total) || 0));
+      }
+      const diario: PedidoDia[] = semPeriodo.map((v) => ({
+        dia: diaIso(v), total: Number(v.total) || 0, online: v.segmento === "online",
+      }));
 
       // ── KPIs (sobre o conjunto de pedidos). Verbatim CRM.
       const totalBRL = pedidos.reduce((s, v) => s + (Number(v.total) || 0), 0);
@@ -356,7 +397,7 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
       const annualGrowth: AnnualGrowthPoint[] = Array.from({ length: 12 }, (_, i) => {
         const d = new Date(year, i, 1);
         const label = monthLabel(d);
-        const real = monthly.find((m) => m.mes === label)?.faturado ?? null;
+        const real = realDoAno.get(i + 1) ?? null;
         const meta = metaPorMes.get(i + 1) ?? 0;
         return { label, meta: meta > 0 ? meta : null, real: real && real > 0 ? real : null };
       });
@@ -380,6 +421,7 @@ export function useDashComercial(vendedorId: string | null = null, months = 12, 
       };
 
       return {
+        ano: year, diario,
         totalBRL, totalOnline, totalNaoOnline, qtdOnline, qtdNaoOnline,
         vendaOnline, freteOnline, vendaNaoOnline, freteNaoOnline, vendaBRL, freteBRL,
         ticketVendaOnline, ticketVendaNaoOnline, ticketVenda,

@@ -74,7 +74,7 @@ export function CanalMetasDialog({ open, onOpenChange, ano }: Props) {
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">R$</span>
                 <Input inputMode="decimal" className="pl-8 h-9"
-                  placeholder={c.key === "consumo" ? "automático" : "0,00"}
+                  placeholder="0,00"
                   value={vals[c.key]} onChange={(e) => setVals((p) => ({ ...p, [c.key]: e.target.value }))} />
               </div>
             </div>

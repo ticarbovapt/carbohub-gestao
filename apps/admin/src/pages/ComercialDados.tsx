@@ -25,15 +25,22 @@ import { useVendedoresDir } from "@/hooks/useVendedoresDir";
 import { useServicosNfse, type ServicoLinha } from "@/hooks/useServicosNfse";
 
 const brl = (v: number) => (v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+// Dia da venda (`data_efetiva`, DATE): meio-dia local para o fuso não trocar o dia.
+const fmtDia = (s: string | null) => (s ? paraData(s.slice(0, 10)).toLocaleDateString("pt-BR") : "—");
+const diaDaVenda = (o: { data_efetiva: string | null; created_at: string | null }) =>
+  o.data_efetiva ? o.data_efetiva.slice(0, 10) : (o.created_at ?? "");
 const fmtDateTime = (s: string | null) => (s ? new Date(s).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
-const fmtDay = (s: string | null) => (s ? new Date(s).toLocaleDateString("pt-BR") : "—");
+// ⚠️ Data pura (`AAAA-MM-DD`) vira meio-dia LOCAL: `new Date("2026-11-01")` é
+// meia-noite UTC, e em Brasília isso aparece como 31/10.
+const paraData = (s: string) => new Date(s.length === 10 ? `${s}T12:00:00` : s);
+const fmtDay = (s: string | null) => (s ? paraData(s).toLocaleDateString("pt-BR") : "—");
 const fmtDoc = (v: string | null) => {
   const d = (v ?? "").replace(/\D/g, "");
   if (d.length === 14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
   if (d.length === 11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4");
   return v?.trim() || "—";
 };
-const diasDesde = (s: string | null) => (s ? Math.floor((Date.now() - new Date(s).getTime()) / 86_400_000) : null);
+const diasDesde = (s: string | null) => (s ? Math.max(0, Math.floor((Date.now() - paraData(s).getTime()) / 86_400_000)) : null);
 
 // Agregado por CNPJ (nível base).
 interface ClienteAgg {
@@ -161,7 +168,7 @@ function SortTh<C extends string>({ col, label, sort, onSort, align = "left" }: 
 
 // Último pedido (mais recente) do cliente — fonte de CNPJ/nome/vendedor do card.
 const ultimoPedido = (r: RowVM): ComercialOrderRow | undefined =>
-  [...r.orders].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
+  [...r.orders].sort((a, b) => diaDaVenda(b).localeCompare(diaDaVenda(a)) || (b.created_at ?? "").localeCompare(a.created_at ?? ""))[0];
 const cnpjDoRow = (r: RowVM): string | null =>
   (ultimoPedido(r)?.cnpj ?? "").replace(/\D/g, "") || r.cnpjs[0] || null;
 
@@ -465,7 +472,7 @@ export default function ComercialDados() {
     const val = (o: ComercialOrderRow): string | number => {
       switch (pedSort.col) {
         case "pedido":   return (o.order_number ?? "").toLowerCase();
-        case "data":     return o.created_at ?? "";
+        case "data":     return `${diaDaVenda(o)}|${o.created_at ?? ""}`;
         case "cliente":  return (o.customer_name ?? "").toLowerCase();
         case "vendedor": return (o.vendedor_name ?? "zzz").toLowerCase();
         // Sem canal vai para o fim em A→Z, senão os "não classificado"
@@ -509,7 +516,7 @@ export default function ComercialDados() {
       if (o.customer_name?.trim()) g.nomes.add(o.customer_name.trim());
       if (o.vendedor_name?.trim()) g.vendedores.add(o.vendedor_name.trim());
       g.orders.push(o); g.pedidos++; g.totalBRL += o.total ?? 0;
-      const d = o.created_at;
+      const d = diaDaVenda(o);
       if (d) {
         if (!g.primeira || d < g.primeira) g.primeira = d;
         if (!g.ultima || d > g.ultima) { g.ultima = d; g.nome = o.customer_name ?? g.nome; g.segmento = o.segmento ?? g.segmento; }
@@ -603,7 +610,7 @@ export default function ComercialDados() {
     // Exporta na ordem que está na tela — CSV em ordem diferente da
     // exibida faz quem conferiu na tela conferir de novo no Excel.
     const lines = rowsOrdenadas.map((o: ComercialOrderRow) => [
-      o.order_number, o.created_at, o.customer_name, o.cnpj ? fmtDoc(o.cnpj) : "", o.vendedor_name,
+      o.order_number, diaDaVenda(o), o.customer_name, o.cnpj ? fmtDoc(o.cnpj) : "", o.vendedor_name,
       o.segmento ? (CANAL_LABEL[o.segmento] ?? o.segmento) : "",
       STATUS_LABEL[o.status ?? ""] ?? o.status ?? "", o.nf_numero ?? "", o.nf_situacao ?? "", o.total,
       o.contaPedido ? "sim" : "não", o.contaMetrica ? "sim" : "não",
@@ -872,7 +879,7 @@ export default function ComercialDados() {
                         />
                       </td>
                       <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{o.order_number || "—"}</td>
-                      <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground">{fmtDateTime(o.created_at)}</td>
+                      <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground" title={`Criado em ${fmtDateTime(o.created_at)}`}>{fmtDia(diaDaVenda(o))}</td>
                       <td className="px-3 py-2 max-w-[200px] truncate">{o.customer_name || "—"}</td>
                       <td className="px-3 py-2 max-w-[140px] truncate text-muted-foreground">{o.vendedor_name || "—"}</td>
                       <td className="px-3 py-2">{canalBadge(o.segmento)}</td>
@@ -1021,7 +1028,7 @@ export default function ComercialDados() {
         <DialogContent className="sm:max-w-2xl max-h-[90dvh] overflow-y-auto">
           {detail && (() => {
             const r = detail;
-            const ordersSorted = [...r.orders].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
+            const ordersSorted = [...r.orders].sort((a, b) => diaDaVenda(b).localeCompare(diaDaVenda(a)) || (b.created_at ?? "").localeCompare(a.created_at ?? ""));
             const dias = diasDesde(r.ultima);
             const multiCnpj = r.cnpjs.length > 1;
             return (
@@ -1075,7 +1082,7 @@ export default function ComercialDados() {
                       {ordersSorted.map((o, i) => (
                         <tr key={o.id} className="border-b last:border-0">
                           <td className="px-3 py-2 font-mono text-xs whitespace-nowrap">{o.order_number || "—"}{i === 0 && <span className="ml-1 text-[9px] font-semibold text-carbo-green">último</span>}</td>
-                          <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground">{fmtDateTime(o.created_at)}</td>
+                          <td className="px-3 py-2 text-xs whitespace-nowrap text-muted-foreground" title={`Criado em ${fmtDateTime(o.created_at)}`}>{fmtDia(diaDaVenda(o))}</td>
                           {multiCnpj && <td className="px-3 py-2 font-mono text-[11px] whitespace-nowrap">{o.cnpj ? fmtDoc(o.cnpj) : "—"}</td>}
                           <td className="px-3 py-2 text-right tabular-nums font-medium">{brl(o.total || 0)}</td>
                           <td className="px-3 py-2 text-xs">{o.status || "—"}</td>

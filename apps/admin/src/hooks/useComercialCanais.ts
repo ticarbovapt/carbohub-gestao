@@ -16,6 +16,7 @@ interface OrderRow {
   status: string | null;
   created_at: string | null;
   sale_date: string | null;
+  data_efetiva: string | null;
   customer_name: string | null;
   cnpj: string | null;
   segmento: string | null;
@@ -41,12 +42,19 @@ const chaveCliente = (o: OrderRow) => {
   return "nome:" + (o.customer_name ?? "").trim().toLowerCase();
 };
 
-/** Mês da venda: sale_date quando existe, senão created_at. Mesma regra de
- *  `data_efetiva` da carbo_vendas_metrica — o gráfico usava só created_at e
- *  jogava a venda no mês em que o pedido foi digitado, não no da venda. */
-const mesDaVenda = (o: OrderRow) => (o.sale_date ?? o.created_at ?? "").slice(0, 7);
+/** Dia da venda = `data_efetiva` da view, a MESMA data do resto do Painel.
+ *  (Antes era `sale_date ?? created_at` recortado aqui — uma segunda cópia da
+ *  regra, que divergia da view em pedido sem `sale_date`.) */
+const diaDaVenda = (o: OrderRow) => (o.data_efetiva ?? o.sale_date ?? o.created_at ?? "").slice(0, 10);
+const mesDaVenda = (o: OrderRow) => diaDaVenda(o).slice(0, 7);
 
-export interface CanaisFilters { vendedorId?: string | null; from?: string; to?: string }
+export interface CanaisFilters {
+  vendedorId?: string | null; from?: string; to?: string;
+  /** O filtro de Canal do topo (`all` | consumo | revenda | online | none). */
+  segmento?: string;
+  /** Ano das metas por canal (o do fim do período). Padrão: o ano corrente. */
+  ano?: number;
+}
 
 // Ativo = não cancelado (unifica os dois vocabulários; corrige o bug do legado
 // que só olhava 'cancelled').
@@ -80,11 +88,11 @@ export interface ComercialCanaisData {
 }
 
 export function useComercialCanais(filters: CanaisFilters = {}) {
-  const { vendedorId, from, to } = filters;
+  const { vendedorId, from, to, segmento, ano } = filters;
   return useQuery({
-    queryKey: ["comercial-canais", vendedorId ?? "all", from ?? "", to ?? ""],
+    queryKey: ["comercial-canais", vendedorId ?? "all", from ?? "", to ?? "", segmento ?? "all", ano ?? 0],
     queryFn: async (): Promise<ComercialCanaisData> => {
-      const year = new Date().getFullYear();
+      const year = ano ?? new Date().getFullYear();
       // ⚠️ `lerTudo` (páginas), NUNCA a consulta solta. Sem `.range()` o
       // PostgREST corta em 1.000 linhas e não avisa — e aqui a ordem é
       // ASCENDENTE, então o que vinha eram as 1.000 mais ANTIGAS: esta tela
@@ -96,7 +104,7 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
       const data = await lerTudo<any>((de, ate) =>
         db
           .from("carbo_vendas_metrica")
-          .select("total, status, created_at, sale_date, customer_name, cnpj, segmento, vendedor_id, excluir_metricas, conta_metrica")
+          .select("total, status, created_at, sale_date, data_efetiva, customer_name, cnpj, segmento, vendedor_id, excluir_metricas, conta_metrica")
           .order("created_at", { ascending: true })
           .order("id", { ascending: true })
           .range(de, ate),
@@ -115,25 +123,24 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
       for (const r of (pdvSerie ?? []) as PdvSerieRow[]) {
         porMesPdv.set(String(r.mes).slice(0, 7), r);
       }
-      const fromTs = from ? new Date(from + "T00:00:00").getTime() : null;
-      const toTs = to ? new Date(to + "T23:59:59").getTime() : null;
-      const orders = ((data ?? []) as OrderRow[]).filter((o) => {
-        // Mesma regra dos KPIs do topo. Antes esta aba contava ORÇAMENTO como
-        // venda enquanto os KPIs da MESMA tela excluíam — o total e a soma dos
-        // canais não fechavam.
+      // `base` = a regra + vendedor + canal, SEM o período. É dela que saem o
+      // "primeiro mês de cada cliente" e o realizado do ANO — calculados dentro
+      // do recorte, todo cliente antigo virava "novo" no 1º mês escolhido e o
+      // gráfico anual de metas mostrava só os meses filtrados.
+      const base = ((data ?? []) as OrderRow[]).filter((o) => {
+        // Mesma regra dos KPIs do topo: a view (`conta_metrica`) E o
+        // `excluir_metricas`, que a view não olha (20261138).
         if (o.conta_metrica !== true) return false;
+        if (o.excluir_metricas === true) return false;
+        if (!isActive(o.status)) return false;
         if (vendedorId && o.vendedor_id !== vendedorId) return false;
-        if (fromTs || toTs) {
-          // Mesma data que decide o mês nos gráficos — filtrar por created_at
-          // e agrupar por mesDaVenda faria a venda faturada no mês seguinte
-          // entrar no filtro de um mês e no gráfico de outro.
-          const t = new Date(mesDaVenda(o) ? (o.sale_date ?? o.created_at ?? "").slice(0, 10) + "T12:00:00" : "").getTime();
-          if (fromTs && t < fromTs) return false;
-          if (toTs && t > toTs) return false;
+        if (segmento && segmento !== "all") {
+          if (segmento === "none" ? o.segmento != null : o.segmento !== segmento) return false;
         }
         return true;
       });
-      const active = orders.filter((o) => isActive(o.status));
+      const noPeriodo = (dia: string) => (!from || dia >= from) && (!to || dia <= to);
+      const active = base.filter((o) => noPeriodo(diaDaVenda(o)));
 
       // ── 12) Segmentação (Consumo/Revenda/Online/Não classificado) ──
       const seg = {
@@ -154,7 +161,7 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
       const realByCanal: Record<CanalKey, number[]> = {
         consumo: Array(13).fill(0), revenda: Array(13).fill(0), online: Array(13).fill(0),
       };
-      for (const o of active) {
+      for (const o of base) {
         const ym = mesDaVenda(o);
         if (!ym) continue;
         const [y, m] = ym.split("-").map(Number);
@@ -173,14 +180,14 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
       const channels: CanalKey[] = ["consumo", "online"];
       const activeSet: Record<string, Record<string, Set<string>>> = { consumo: {}, online: {} };
       const firstMonth: Record<string, Record<string, string>> = { consumo: {}, online: {} };
-      for (const o of active) {
+      for (const o of base) {
         const ch = o.segmento as CanalKey;
         if (!o.segmento || !channels.includes(ch)) continue;
         const key = mesDaVenda(o);
         if (!key) continue;
         const id = chaveCliente(o);
         if (id === "nome:") continue;
-        (activeSet[ch][key] ??= new Set()).add(id);
+        if (noPeriodo(diaDaVenda(o))) (activeSet[ch][key] ??= new Set()).add(id);
         const fm = firstMonth[ch][id];
         if (!fm || key < fm) firstMonth[ch][id] = key;
       }
@@ -189,12 +196,16 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
 
       // Os meses vêm da união dos dois lados: um mês em que só houve abertura
       // de PDV (sem venda nenhuma) tem de aparecer no gráfico do mesmo jeito.
-      const allKeys = Array.from(new Set([
-        ...channels.flatMap((ch) => Object.keys(activeSet[ch])),
+      // ⚠️ O acumulado conta os novos de TODA a base, então ele soma também os
+      // meses ANTES do período — só o desenho é recortado.
+      const todasAsChaves = Array.from(new Set([
+        ...channels.flatMap((ch) => [...Object.keys(activeSet[ch]), ...Object.values(firstMonth[ch])]),
         ...porMesPdv.keys(),
       ])).sort();
+      const mesIni = from ? from.slice(0, 7) : null;
+      const mesFim = to ? to.slice(0, 7) : null;
       const cumul: Record<string, number> = { consumo: 0, online: 0 };
-      const clientes: ClientesRow[] = allKeys.map((key) => {
+      const clientes: ClientesRow[] = todasAsChaves.map((key) => {
         const [y, m] = key.split("-").map(Number);
         const row: any = { mes: mesLbl(y, m), mesIso: key };
         for (const ch of channels) {
@@ -209,7 +220,7 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
         row.revenda_novos = p?.novos ?? 0;
         row.revenda_acum = p?.base ?? 0;
         return row as ClientesRow;
-      }).slice(-12);
+      }).filter((r) => (!mesIni || r.mesIso >= mesIni) && (!mesFim || r.mesIso <= mesFim));
 
       return { segmentacao, clientes, realByCanal, year };
     },
