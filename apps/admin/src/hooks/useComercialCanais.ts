@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { lerTudo } from "@/lib/lerTudo";
+import { valorDaVenda } from "@/hooks/useDashComercial";
 
 const db = supabase as unknown as { from: (t: string) => any };
 
@@ -13,6 +14,7 @@ export type CanalKey = "consumo" | "revenda" | "online";
 
 interface OrderRow {
   total: number | null;
+  valor_venda: number | null;
   status: string | null;
   created_at: string | null;
   sale_date: string | null;
@@ -104,7 +106,7 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
       const data = await lerTudo<any>((de, ate) =>
         db
           .from("carbo_vendas_metrica")
-          .select("total, status, created_at, sale_date, data_efetiva, customer_name, cnpj, segmento, vendedor_id, excluir_metricas, conta_metrica")
+          .select("total, valor_venda, status, created_at, sale_date, data_efetiva, customer_name, cnpj, segmento, vendedor_id, excluir_metricas, conta_metrica")
           .order("created_at", { ascending: true })
           .order("id", { ascending: true })
           .range(de, ate),
@@ -152,7 +154,7 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
           : o.segmento === "revenda" ? seg.revenda
           : o.segmento === "online" ? seg.online
           : seg.naoClassificado;
-        b.qtd++; b.brl += Number(o.total ?? 0);
+        b.qtd++; b.brl += valorDaVenda(o);
       }
       const totalBRL = seg.consumo.brl + seg.revenda.brl + seg.online.brl + seg.naoClassificado.brl;
       const segmentacao: Segmentacao = { ...seg, totalBRL, pct: (v) => (totalBRL > 0 ? (v / totalBRL) * 100 : 0) };
@@ -167,7 +169,7 @@ export function useComercialCanais(filters: CanaisFilters = {}) {
         const [y, m] = ym.split("-").map(Number);
         if (y !== year || !m) continue;
         if (o.segmento === "consumo" || o.segmento === "revenda" || o.segmento === "online") {
-          realByCanal[o.segmento][m] += Number(o.total ?? 0);
+          realByCanal[o.segmento][m] += valorDaVenda(o);
         }
       }
 
