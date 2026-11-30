@@ -12,7 +12,6 @@ import { SYSTEMS, brandOf } from "@/lib/interfaces";
 import { useDeptFunctions, useUpdateUser, useSetIsVendedor, useResetPassword, useDeleteUser, useBloquearUsuario, useUsuariosBloqueados, type AdminProfile } from "@/hooks/useAdminUsers";
 import { useDepartments } from "@/hooks/useStructure";
 
-const DEFAULT_PASSWORD = "Carbo@2026";
 
 const selectCls =
   "flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
@@ -51,6 +50,8 @@ export function EditUserDialog({ user, approved, onClose }: Props) {
   const [mode, setMode] = useState<"view" | "edit">("view");
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetDone, setResetDone] = useState(false);
+  // Senha temporária ALEATÓRIA devolvida pelo reset — só existe nesta tela.
+  const [senhaNova, setSenhaNova] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmBloqueio, setConfirmBloqueio] = useState(false);
   const [motivoBloqueio, setMotivoBloqueio] = useState("");
@@ -80,16 +81,18 @@ export function EditUserDialog({ user, approved, onClose }: Props) {
     setMode("view");
     setConfirmReset(false);
     setResetDone(false);
+    setSenhaNova(null);
     setConfirmDelete(false);
   }, [user]);
 
   async function handleReset() {
     if (!user) return;
     try {
-      const msg = await resetPwd.mutateAsync(user.id);
+      const r = await resetPwd.mutateAsync(user.id);
+      setSenhaNova(r.password);
       setResetDone(true);
       setConfirmReset(false);
-      toast.success(msg);
+      toast.success(r.message);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Erro ao resetar senha");
     }
@@ -259,18 +262,24 @@ export function EditUserDialog({ user, approved, onClose }: Props) {
                     <p className="text-xs text-muted-foreground">Credenciais para o próximo acesso:</p>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <code className="font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded break-all">{user.username}</code>
-                      <code className="font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-1 rounded">{DEFAULT_PASSWORD}</code>
-                      <button type="button"
-                        onClick={() => { navigator.clipboard.writeText(`Usuário: ${user.username}\nSenha: ${DEFAULT_PASSWORD}`); toast.success("Credenciais copiadas!"); }}
-                        className="p-1 rounded hover:bg-muted" title="Copiar">
-                        <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                      </button>
+                      {senhaNova ? (
+                        <>
+                          <code className="font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-1 rounded">{senhaNova}</code>
+                          <button type="button"
+                            onClick={() => { navigator.clipboard.writeText(`Usuário: ${user.username}\nSenha: ${senhaNova}`); toast.success("Credenciais copiadas!"); }}
+                            className="p-1 rounded hover:bg-muted" title="Copiar">
+                            <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                          </button>
+                        </>
+                      ) : (
+                        <span className="text-xs text-destructive">A senha não veio na resposta — resete de novo.</span>
+                      )}
                     </div>
                   </div>
                 ) : confirmReset ? (
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs text-muted-foreground">
-                      A senha vai voltar para <code className="font-mono">{DEFAULT_PASSWORD}</code>. Confirmar?
+                      A senha atual deixa de valer e uma senha temporária nova é gerada. Confirmar?
                     </p>
                     <div className="flex shrink-0 gap-2">
                       <Button variant="outline" size="sm" onClick={() => setConfirmReset(false)} disabled={resetPwd.isPending}>Cancelar</Button>

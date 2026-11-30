@@ -16,7 +16,6 @@ import { useDepartments } from "@/hooks/useStructure";
 import { EditUserDialog } from "@/components/EditUserDialog";
 import { isManager, fnKey, type FnAccessMap } from "@/lib/access";
 
-const DEFAULT_PASSWORD = "Carbo@2026";
 
 const selectCls =
   "flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
@@ -214,7 +213,9 @@ export default function Users() {
         managerUserId: managerUserId || undefined,
         allowedInterfaces: interfaces,
       });
-      setCredentials({ username: result.username, password: DEFAULT_PASSWORD });
+      // A senha é aleatória e vem SÓ nesta resposta; sem ela, a tela diz
+      // para resetar em vez de inventar uma.
+      setCredentials({ username: result.username, password: result.password ?? "" });
       resetForm();
       setCreateOpen(false);
       toast.success("Usuário criado com sucesso!");
@@ -540,10 +541,16 @@ export default function Users() {
               <div className="flex items-center justify-between">
                 <span className="text-sm text-muted-foreground">Senha inicial</span>
                 <div className="flex items-center gap-2">
-                  <code className="font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-1 rounded">{credentials.password}</code>
-                  <button onClick={() => copy(credentials.password, "Senha")} className="p-1 rounded hover:bg-muted">
-                    <Copy className="h-3.5 w-3.5 text-muted-foreground" />
-                  </button>
+                  {credentials.password ? (
+                    <>
+                      <code className="font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-1 rounded">{credentials.password}</code>
+                      <button onClick={() => copy(credentials.password, "Senha")} className="p-1 rounded hover:bg-muted">
+                        <Copy className="h-3.5 w-3.5 text-muted-foreground" />
+                      </button>
+                    </>
+                  ) : (
+                    <span className="text-xs text-destructive">Não veio — use “Resetar senha” no usuário.</span>
+                  )}
                 </div>
               </div>
             </div>

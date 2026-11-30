@@ -198,10 +198,17 @@ export function useVindiConnection() {
 
   const SUPABASE_URL = (supabase as unknown as { supabaseUrl: string }).supabaseUrl;
 
+  // ⚠️ A vindi-auth passou a exigir a sessão (status: login; gravar: app do
+  // Finanças ou Admin) — antes qualquer um trocava a chave da empresa.
+  const cabecalhos = async (): Promise<Record<string, string>> => {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    return { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) };
+  };
+
   useEffect(() => {
-    fetch(`${SUPABASE_URL}/functions/v1/vindi-auth`, {
-      headers: { "Content-Type": "application/json" },
-    })
+    cabecalhos()
+      .then(headers => fetch(`${SUPABASE_URL}/functions/v1/vindi-auth`, { headers }))
       .then(async r => {
         if (!r.ok) { setConnected(false); return; }
         const d = await r.json() as { connected: boolean; last_synced_at?: string };
@@ -216,7 +223,7 @@ export function useVindiConnection() {
     try {
       const res = await fetch(`${SUPABASE_URL}/functions/v1/vindi-auth?action=save`, {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await cabecalhos(),
         body:    JSON.stringify({ api_key: apiKey }),
       });
       const d = await res.json() as { connected?: boolean; error?: string };

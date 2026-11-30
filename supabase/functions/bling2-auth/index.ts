@@ -14,6 +14,36 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
+import { consumirState, criarState, exigirApp } from "../_shared/oauthPortao.ts";
+
+// ⚠️ QUEM PODE MEXER (auditoria de 30/11/2026) — a mesma regra do bling-auth.
+// Antes qualquer logado (lojista, licenciado: o login é um só) desconectava a
+// filial, queimava o refresh_token ou completava o OAuth com a conta Bling DELE.
+// Hoje conectar, renovar e desconectar exigem o app do Finanças (ou o Admin).
+const FLAGS_QUE_MEXEM = ["carbo_financas", "carbo_admin"];
+
+// deno-lint-ignore no-explicit-any
+type Admin = any;
+
+/**
+ * Depois de uma renovação recusada: outra rodada (o `bling2-sync` de 1 min, ou
+ * o `bling-sync` ao emitir) renovou com o MESMO refresh no mesmo instante?
+ * Espera o vencedor gravar e relê — cópia da lógica do `bling2-sync`.
+ */
+async function tokenDeQuemRenovou(
+  admin: Admin, tabela: string, integration: { id: string; refresh_token: string },
+): Promise<{ access_token: string; expires_at: string } | null> {
+  for (const espera of [1500, 3000]) {
+    await new Promise((ok) => setTimeout(ok, espera));
+    const { data } = await admin.from(tabela).select("access_token, refresh_token, expires_at, is_active")
+      .eq("id", integration.id).maybeSingle();
+    if (data && data.is_active && data.refresh_token !== integration.refresh_token
+        && new Date(data.expires_at as string).getTime() > Date.now() + 60_000) {
+      return { access_token: data.access_token as string, expires_at: data.expires_at as string };
+    }
+  }
+  return null;
+}
 
 const ALLOWED_ORIGINS = [
   "https://controle.carbohub.com.br",
@@ -110,11 +140,22 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     console.log("[bling2-auth] action:", action, "user:", user.id);
 
+    if (["authorize", "callback", "refresh", "disconnect"].includes(action)) {
+      const portao = await exigirApp(req, FLAGS_QUE_MEXEM);
+      if (!portao.ok) {
+        return new Response(
+          JSON.stringify({ success: false, error: portao.erro }),
+          { status: portao.status, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+    }
+
     // ── authorize: devolve a URL para onde mandar o usuário ─────────────────
     if (action === "authorize") {
-      const state = crypto.randomUUID();
+      // ⚠️ State GRAVADO e amarrado a quem iniciou; o retorno só vale com ele.
+      const state = await criarState(supabaseAdmin, "bling2", user.id);
       const authUrl =
-        `${BLING_AUTH_URL}?response_type=code&client_id=${clientId}` +
+        `${BLING_AUTH_URL}?response_type=code&client_id=${encodeURIComponent(clientId)}` +
         `&redirect_uri=${encodeURIComponent(REDIRECT_URI)}&state=${state}`;
       return new Response(
         JSON.stringify({ success: true, data: { authUrl, state } }),
@@ -128,6 +169,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!code) {
         return new Response(
           JSON.stringify({ success: false, error: "Missing authorization code" }),
+          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+
+      // ⚠️ State NOSSO, do Bling 2, iniciado pela MESMA pessoa, não usado.
+      const conferido = await consumirState(supabaseAdmin, "bling2", body.state, user.id);
+      if (!conferido.ok) {
+        return new Response(
+          JSON.stringify({ success: false, error: conferido.motivo }),
           { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
         );
       }
@@ -223,14 +273,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
         }),
       });
 
-      const refreshData = await refreshResponse.json();
+      const refreshData = await refreshResponse.json().catch(() => ({}));
 
       if (!refreshResponse.ok || refreshData.error) {
-        console.error("[bling2-auth] refresh error:", refreshData);
+        console.error("[bling2-auth] refresh FALHOU:", refreshData?.error ?? refreshResponse.status);
+        // ⚠️ refresh_token de USO ÚNICO + o incremental de 1 min renovando a
+        // mesma linha: o clique em "Renovar" pode perder a corrida. Quem perdeu
+        // relê; só desativa se a linha AINDA tem o refresh que falhou.
+        const ganhou = await tokenDeQuemRenovou(supabaseAdmin, "bling2_integration", integration);
+        if (ganhou) {
+          return new Response(
+            JSON.stringify({ success: true, data: { refreshed: true, expires_at: ganhou.expires_at, por_outra_rodada: true } }),
+            { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
+          );
+        }
         await supabaseAdmin
           .from("bling2_integration")
           .update({ is_active: false })
-          .eq("id", integration.id);
+          .eq("id", integration.id)
+          .eq("refresh_token", integration.refresh_token);
 
         return new Response(
           JSON.stringify({ success: false, error: "Refresh falhou. Reconecte o Bling 2." }),

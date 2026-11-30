@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, CheckCircle, XCircle } from "lucide-react";
+import { erroDaFuncao } from "@/lib/erroDaFuncao";
 
 // Retorno do OAuth do Bling: o Bling redireciona pra cá com ?code=...
 // Trocamos o code por tokens (edge function bling-auth, action callback) e
@@ -14,6 +15,9 @@ export default function BlingCallback() {
 
   useEffect(() => {
     const code = searchParams.get("code");
+    // ⚠️ O state que o Bling devolve TEM de ir junto: a função só aceita o
+    // que ela mesma gravou ao iniciar (e iniciado por esta mesma pessoa).
+    const state = searchParams.get("state");
     const error = searchParams.get("error");
 
     if (error) {
@@ -30,9 +34,9 @@ export default function BlingCallback() {
     (async () => {
       try {
         const response = await supabase.functions.invoke("bling-auth", {
-          body: { action: "callback", code },
+          body: { action: "callback", code, state },
         });
-        if (response.error) throw new Error(response.error.message || "Erro ao chamar a função");
+        if (response.error) throw new Error(await erroDaFuncao(response.error));
         if (!response.data?.success) throw new Error(response.data?.error || "Erro ao conectar");
 
         setStatus("success");

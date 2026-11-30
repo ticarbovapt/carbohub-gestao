@@ -10,8 +10,15 @@
 // atende as DUAS pontas sozinha, porque a URL de retorno cadastrada no Melhor
 // Envio é ela mesma. Sem tela, sem rota nova em app nenhum.
 //
-//   GET  sem parâmetros  → 302 para a tela de autorização
-//   GET  ?code=...       → troca pelo token, grava, mostra "conectado"
+//   GET|POST ?action=start  (JWT de quem tem o app Admin)
+//                        → grava o `state` e devolve { authUrl } em JSON
+//   GET  ?code=&state=   → confere o state, troca pelo token, grava, "conectado"
+//
+// ⚠️ AUDITORIA DE 30/11/2026: "GET sem parâmetros → 302" era um início sem
+// dono, e o `state` era gerado e NUNCA conferido — qualquer um autorizava o app
+// com a conta Melhor Envio DELE e trocava o token da empresa (rastreio e
+// etiquetas parando ou mentindo). Hoje o início exige gente logada com o app
+// Admin, e o retorno só vale com o state que gravamos (carbo_oauth_states).
 //
 // Cadastre nos DOIS campos do aplicativo (ambiente de testes e redirecionamento):
 //   https://<projeto>.supabase.co/functions/v1/melhor-envio-auth
@@ -23,6 +30,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { MELHOR_ENVIO_BASE, MELHOR_ENVIO_UA } from "../_shared/melhorEnvio.ts";
+import { consumirState, corsCarbohub, criarState, exigirApp } from "../_shared/oauthPortao.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -78,6 +86,8 @@ function pagina(titulo: string, corpo: string, ok: boolean): Response {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsCarbohub(req) });
+
   const url = new URL(req.url);
   const redirectUri = REDIRECT_URI;
 
@@ -107,18 +117,46 @@ precisa ser exatamente esta (sem barra no final):
     ${redirectUri}`, false);
   }
 
-  // ── Ida: manda para a tela de autorização ────────────────────────────────
-  if (!code) {
-    const destino = `${MELHOR_ENVIO_BASE()}/oauth/authorize`
-      + `?client_id=${encodeURIComponent(CLIENT_ID)}`
-      + `&redirect_uri=${encodeURIComponent(redirectUri)}`
-      + `&response_type=code`
-      + `&state=${crypto.randomUUID()}`
-      + `&scope=${encodeURIComponent(ESCOPOS)}`;
-    return new Response(null, { status: 302, headers: { Location: destino } });
+  // ── Ida: devolve a URL da tela de autorização — só para quem tem o app ─
+  if (url.searchParams.get("action") === "start") {
+    const cors = corsCarbohub(req);
+    const resp = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), {
+      status, headers: { "Content-Type": "application/json", ...cors },
+    });
+    const portao = await exigirApp(req, ["carbo_admin"]);
+    if (!portao.ok) return resp({ ok: false, error: portao.erro }, portao.status);
+    try {
+      const state = await criarState(supabase, "melhorenvio", portao.userId);
+      const authUrl = `${MELHOR_ENVIO_BASE()}/oauth/authorize`
+        + `?client_id=${encodeURIComponent(CLIENT_ID)}`
+        + `&redirect_uri=${encodeURIComponent(redirectUri)}`
+        + `&response_type=code`
+        + `&state=${encodeURIComponent(state)}`
+        + `&scope=${encodeURIComponent(ESCOPOS)}`;
+      console.log(`[melhor-envio-auth] inicio por=${portao.userId}`);
+      return resp({ ok: true, authUrl });
+    } catch (e) {
+      return resp({ ok: false, error: (e as Error).message }, 500);
+    }
   }
 
-  // ── Volta: troca o código pelo token ─────────────────────────────────────
+  if (!code) {
+    return pagina("Conexão do Melhor Envio", `
+Esta página não inicia mais a conexão sozinha.
+
+A conexão começa por uma chamada AUTENTICADA (?action=start), feita por
+quem tem o app Admin, que devolve o link de autorização.`, false);
+  }
+
+  // ── Volta: confere o state e troca o código pelo token ───────────────────
+  const conferido = await consumirState(supabase, "melhorenvio", url.searchParams.get("state"));
+  if (!conferido.ok) {
+    return pagina("Autorização recusada", `
+${conferido.motivo}
+
+Nada foi alterado: o token que estava gravado continua valendo.`, false);
+  }
+
   try {
     const res = await fetch(`${MELHOR_ENVIO_BASE()}/oauth/token`, {
       method: "POST",
@@ -146,12 +184,17 @@ URL de retorno usada: ${redirectUri}`, false);
     }
 
     // O access_token dura ~30 dias; o refresh renova sem intervenção.
-    await supabase.from("system_tokens").upsert({
+    const { error: eGravar } = await supabase.from("system_tokens").upsert({
       id: "melhorenvio",
       access_token: t.access_token,
       refresh_token: t.refresh_token ?? null,
       expires_at: new Date(Date.now() + (t.expires_in ?? 2592000) * 1000).toISOString(),
     });
+    // ⚠️ Antes o erro de gravação era ignorado e a página dizia "conectado".
+    if (eGravar) {
+      console.error("[melhor-envio-auth] gravação falhou:", eGravar.message);
+      return pagina("Não consegui guardar o token", eGravar.message, false);
+    }
 
     return pagina("Melhor Envio conectado", `
 O token foi guardado e renova sozinho.

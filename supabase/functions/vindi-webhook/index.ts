@@ -1,7 +1,45 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // verify_jwt = false — webhook público chamado pelo Vindi
-// Vindi envia X-Vindi-Token para validação opcional (configurável no painel)
+//
+// ⚠️ Auditoria de 30/11/2026: o token nunca era conferido — qualquer um
+// gravava cobrança falsa em `vindi_orders` (painéis de receita). Hoje o
+// segredo `VINDI_WEBHOOK_SECRET` é OBRIGATÓRIO e FECHA: sem ele no servidor é
+// 500 (problema nosso); ausente ou errado na chamada é 401.
+//
+// A Vindi não assina o corpo; o painel dela deixa cadastrar a URL do webhook
+// com autenticação básica (`https://usuario:SENHA@…`) ou com parâmetro. Por
+// isso o segredo é aceito em QUALQUER um destes, comparado em tempo constante:
+//   · header `X-Vindi-Token`;
+//   · `Authorization: Basic …` — vale a SENHA;
+//   · `?token=` na URL.
+
+const VINDI_WEBHOOK_SECRET = Deno.env.get("VINDI_WEBHOOK_SECRET") ?? "";
+
+function iguais(a: string, b: string): boolean {
+  if (a.length !== b.length || a.length === 0) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+/** Os segredos que a chamada trouxe (header, Basic, query) — nunca logados. */
+function segredosDaChamada(req: Request): string[] {
+  const out: string[] = [];
+  const h = req.headers.get("x-vindi-token");
+  if (h) out.push(h);
+  const auth = req.headers.get("authorization") ?? "";
+  if (auth.toLowerCase().startsWith("basic ")) {
+    try {
+      const dec = atob(auth.slice(6).trim());
+      const i = dec.indexOf(":");
+      out.push(i >= 0 ? dec.slice(i + 1) : dec);
+    } catch { /* Basic malformado: ignora */ }
+  }
+  const q = new URL(req.url).searchParams.get("token");
+  if (q) out.push(q);
+  return out;
+}
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -28,6 +66,19 @@ interface VindiWebhookCharge {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST")    return new Response("method not allowed", { status: 405 });
+
+  if (!VINDI_WEBHOOK_SECRET) {
+    console.error("[vindi-webhook] VINDI_WEBHOOK_SECRET ausente no servidor — recusando tudo");
+    return new Response(JSON.stringify({ error: "VINDI_WEBHOOK_SECRET ausente no servidor." }), {
+      status: 500, headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
+  if (!segredosDaChamada(req).some((t) => iguais(t, VINDI_WEBHOOK_SECRET))) {
+    console.warn("[vindi-webhook] chamada sem o segredo do webhook — recusada");
+    return new Response(JSON.stringify({ error: "não autorizado" }), {
+      status: 401, headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
 
   let body: Record<string, unknown>;
   try {

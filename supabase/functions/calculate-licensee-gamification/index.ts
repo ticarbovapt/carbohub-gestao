@@ -55,52 +55,67 @@ serve(async (req) => {
   }
 
   try {
-    // Validate authorization - only allow calls with valid Authorization header
-    // This function should only be called by internal cron jobs or admin users
-    const authHeader = req.headers.get("authorization");
-    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    // Quem pode disparar: o CRON (X-Cron-Secret) ou um admin/manager logado.
+    //
+    // ⚠️ Auditoria de 30/11/2026: a anon key era aceita "como o cron" — e ela
+    // vai no bundle de todo app, então qualquer um recalculava a gamificação
+    // com service role. Hoje:
+    //   · header `X-Cron-Secret` presente → FECHA: sem CRON_SECRET no servidor
+    //     é 500, segredo errado é 401;
+    //   · sem o header → pessoa logada de verdade (`getUser`; a anon key não é
+    //     usuário) com papel admin/manager em `user_roles`.
+    const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    
-    // Check if the request has a valid authorization header
-    // Allow calls from cron jobs (using anon key) or service role
-    if (!authHeader) {
-      console.error("Missing authorization header");
-      return new Response(
-        JSON.stringify({ error: "Unauthorized - missing authorization header" }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    
-    const token = authHeader.replace("Bearer ", "");
-    
-    // Validate the token is either the anon key (from cron) or a valid JWT
-    if (token !== supabaseAnonKey) {
-      // If not anon key, verify it's a valid JWT from an admin/manager
+    const cronHeader = req.headers.get("x-cron-secret");
+
+    if (cronHeader != null) {
+      const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
+      if (!CRON_SECRET) {
+        console.error("CRON_SECRET ausente no servidor");
+        return new Response(
+          JSON.stringify({ error: "CRON_SECRET ausente no servidor." }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (cronHeader !== CRON_SECRET) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    } else {
+      const authHeader = req.headers.get("authorization") ?? "";
+      if (!authHeader.startsWith("Bearer ")) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized - missing authorization header" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const token = authHeader.slice(7).trim();
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-      const authClient = createClient(supabaseUrl, supabaseAnonKey!, {
-        global: { headers: { Authorization: authHeader } }
+      const authClient = createClient(supabaseUrl, supabaseAnonKey, {
+        global: { headers: { Authorization: `Bearer ${token}` } }
       });
-      
-      const { data: claims, error: claimsError } = await authClient.auth.getClaims(token);
-      
-      if (claimsError || !claims?.claims?.sub) {
-        console.error("Invalid JWT token:", claimsError?.message);
+
+      const { data: u, error: uError } = await authClient.auth.getUser(token);
+      if (uError || !u?.user) {
+        console.error("Invalid JWT token:", uError?.message);
         return new Response(
           JSON.stringify({ error: "Unauthorized - invalid token" }),
           { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      
+
       // Verify user is admin or manager
       const { data: userRoles } = await authClient
         .from("user_roles")
         .select("role")
-        .eq("user_id", claims.claims.sub);
-      
-      const isAuthorized = userRoles?.some(r => 
+        .eq("user_id", u.user.id);
+
+      const isAuthorized = userRoles?.some(r =>
         ["admin", "manager"].includes(r.role)
       );
-      
+
       if (!isAuthorized) {
         console.error("User not authorized to trigger gamification calculation");
         return new Response(

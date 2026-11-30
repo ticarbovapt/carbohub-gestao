@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@carbo/shell";
+import { erroDaFuncao } from "@/lib/erroDaFuncao";
 
 interface SyncResult {
   synced: number;
@@ -118,7 +119,7 @@ export default function BlingIntegration() {
 
       if (response.error) {
         console.error("Bling auth invoke error:", response.error);
-        toast.error(`Erro: ${response.error.message || JSON.stringify(response.error)}`);
+        toast.error(await erroDaFuncao(response.error));
         return;
       }
 
@@ -144,17 +145,17 @@ export default function BlingIntegration() {
       mensagem: "Desconecta o Bling de todo o ecossistema, não só do Finanças.",
       confirmar: "Desconectar", perigo: true,
     }))) return;
+    // ⚠️ Pela FUNÇÃO (que confere o app do Finanças), não por update direto na
+    // tabela: o mesmo desligamento, com a mesma porta de conectar e renovar.
     try {
-      const { error } = await (supabase as any)
-        .from("bling_integration")
-        .update({ is_active: false, updated_at: new Date().toISOString() })
-        .eq("is_active", true);
-      if (error) throw error;
+      const response = await supabase.functions.invoke("bling-auth", { body: { action: "disconnect" } });
+      if (response.error) throw new Error(await erroDaFuncao(response.error));
+      if (!response.data?.success) throw new Error(response.data?.error || "Erro ao desconectar");
       setIsConnected(false);
       setIsExpired(false);
       toast.success("Bling desativado (reconecte quando quiser).");
-    } catch {
-      toast.error("Erro ao desconectar");
+    } catch (e: any) {
+      toast.error(e?.message || "Erro ao desconectar");
     }
   };
 
@@ -167,7 +168,7 @@ export default function BlingIntegration() {
         setIsExpired(false);
         toast.success("Token atualizado!");
       } else {
-        toast.error(response.data?.error || "Erro ao atualizar token");
+        toast.error(response.error ? await erroDaFuncao(response.error) : (response.data?.error || "Erro ao atualizar token"));
       }
     } catch {
       toast.error("Erro ao atualizar token");

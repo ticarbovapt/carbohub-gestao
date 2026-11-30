@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar } from "@carbo/shell";
+import { erroDaFuncao } from "@/lib/erroDaFuncao";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Bling 2 — segunda conta, espelho isolado
@@ -115,7 +116,7 @@ export default function Bling2Integracao() {
     if (!gestor) { toast.error("Só gestor pode conectar uma integração."); return; }
     try {
       const resp = await supabase.functions.invoke("bling2-auth", { body: { action: "authorize" } });
-      if (resp.error) throw new Error(resp.error.message);
+      if (resp.error) throw new Error(await erroDaFuncao(resp.error));
       if (!resp.data?.success) throw new Error(resp.data?.error || "Erro ao gerar a URL");
       window.location.href = resp.data.data.authUrl;
     } catch (e: any) {
@@ -135,6 +136,7 @@ export default function Bling2Integracao() {
     }))) return;
     try {
       const resp = await supabase.functions.invoke("bling2-auth", { body: { action: "disconnect" } });
+      if (resp.error) throw new Error(await erroDaFuncao(resp.error));
       if (!resp.data?.success) throw new Error(resp.data?.error || "Erro ao desconectar");
       setConectado(false);
       setExpirado(false);
@@ -147,6 +149,7 @@ export default function Bling2Integracao() {
   const renovar = async () => {
     try {
       const resp = await supabase.functions.invoke("bling2-auth", { body: { action: "refresh" } });
+      if (resp.error) throw new Error(await erroDaFuncao(resp.error));
       if (!resp.data?.success) throw new Error(resp.data?.error || "Erro ao renovar");
       setExpirado(false);
       toast.success("Token do Bling 2 renovado.");

@@ -1,8 +1,10 @@
 /**
  * ml-auth — OAuth do Mercado Livre, MULTI-CONTA
  *
- *   GET /ml-auth?action=start&conta=mercadolivre_full&label=...
- *       → gera `state`, grava em ml_oauth_states, redireciona para o ML
+ *   GET|POST /ml-auth?action=start&conta=mercadolivre_full&label=...
+ *       (com `Authorization: Bearer <JWT>` de quem tem o app Admin)
+ *       → gera `state`, grava em ml_oauth_states, devolve { authUrl } em JSON
+ *       — quem chamou leva o navegador até lá
  *
  *   GET /ml-auth?code=...&state=...
  *       → valida o state, troca o code, lê /users/me e faz UPSERT por seller_id
@@ -35,6 +37,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getMlToken, type ContaML, type PlatformKeyML } from "../_shared/ml.ts";
+import { corsCarbohub, escaparHtml, exigirApp } from "../_shared/oauthPortao.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -99,6 +102,8 @@ async function exchangeCode(code: string) {
 }
 
 Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsCarbohub(req) });
+
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
   const code = url.searchParams.get("code");
@@ -106,10 +111,23 @@ Deno.serve(async (req: Request) => {
 
   // ── 1. INÍCIO do fluxo ────────────────────────────────────────────────────
   if (action === "start") {
+    const cors = corsCarbohub(req);
+    // ⚠️ Iniciar exige gente logada com o app Admin (auditoria de 30/11/2026).
+    // Antes o início era aberto: com um canal desconectado, qualquer um o
+    // ocupava com o vendedor DELE (o state só garantia que fomos NÓS que o
+    // geramos — não QUEM pediu). Por isso o início deixou de ser um link que se
+    // abre no navegador (ele não leva JWT): quem chama, com a sessão, recebe a
+    // URL e leva o navegador até lá.
+    const portao = await exigirApp(req, ["carbo_admin"]);
+    if (!portao.ok) {
+      return new Response(JSON.stringify({ ok: false, erro: portao.erro }),
+        { status: portao.status, headers: { "Content-Type": "application/json", ...cors } });
+    }
+
     const conta = (url.searchParams.get("conta") ?? "mercadolivre") as PlatformKeyML;
     if (!CONTAS.includes(conta)) {
       return new Response(JSON.stringify({ ok: false, erro: `conta invalida: ${conta}` }),
-        { status: 400, headers: { "Content-Type": "application/json" } });
+        { status: 400, headers: { "Content-Type": "application/json", ...cors } });
     }
 
     const clientId = Deno.env.get("ML_CLIENT_ID");
@@ -117,25 +135,27 @@ Deno.serve(async (req: Request) => {
       // Segredo ausente é problema NOSSO: 500 com mensagem explícita, nunca um
       // 401 que se disfarça de chamada indevida.
       return new Response(JSON.stringify({ ok: false, erro: "ML_CLIENT_ID ausente no servidor" }),
-        { status: 500, headers: { "Content-Type": "application/json" } });
+        { status: 500, headers: { "Content-Type": "application/json", ...cors } });
     }
 
     const state = crypto.randomUUID();
     const { error } = await supabase.from("ml_oauth_states").insert({
       state,
       platform_key: conta,
-      label: url.searchParams.get("label") ?? NOME_DA_CONTA[conta],
+      label: (url.searchParams.get("label") ?? NOME_DA_CONTA[conta]).slice(0, 80),
     });
     if (error) {
       return new Response(JSON.stringify({ ok: false, erro: `nao gravou o state: ${error.message}` }),
-        { status: 500, headers: { "Content-Type": "application/json" } });
+        { status: 500, headers: { "Content-Type": "application/json", ...cors } });
     }
 
     const destino = `${ML_AUTHORIZE}?response_type=code`
       + `&client_id=${encodeURIComponent(clientId)}`
       + `&redirect_uri=${encodeURIComponent(redirectUri())}`
       + `&state=${encodeURIComponent(state)}`;
-    return Response.redirect(destino, 302);
+    console.log(`[ml-auth] inicio: conta=${conta} por=${portao.userId}`);
+    return new Response(JSON.stringify({ ok: true, conta, authUrl: destino }),
+      { status: 200, headers: { "Content-Type": "application/json", ...cors } });
   }
 
   // ── 2. CALLBACK ───────────────────────────────────────────────────────────
@@ -255,12 +275,12 @@ Deno.serve(async (req: Request) => {
 
       return pagina("Mercado Livre conectado",
         `<p><strong>${NOME_DA_CONTA[conta]}</strong></p>
-         <p>Vendedor <code>${sellerId}</code>${nickname ? ` · ${nickname}` : ""}</p>
+         <p>Vendedor <code>${sellerId}</code>${nickname ? ` · ${escaparHtml(nickname)}` : ""}</p>
          <p>Pode fechar esta janela.</p>`, "#4ade80");
     } catch (e) {
       console.error("[ml-auth] falha no callback:", e);
       return pagina("Não foi possível conectar",
-        `<p>${(e as Error).message}</p><p>Nada foi alterado. Tente de novo pela tela de Contas.</p>`,
+        `<p>${escaparHtml((e as Error).message)}</p><p>Nada foi alterado. Tente de novo pela tela de Contas.</p>`,
         "#f87171");
     }
   }

@@ -91,7 +91,97 @@ interface CreateMemberRequest {
   platformUrl: string;
 }
 
-const DEFAULT_PASSWORD = "Carbo@2026";
+// ── Senha temporária: ALEATÓRIA, uma por chamada ──────────────────────────
+// ⚠️ Era fixa (`Carbo@2026`) na criação e no reset. Com o username sequencial
+// (OPS0001, OPS0002…), toda conta nova ou resetada ficava aberta a qualquer
+// um até o 1º login. Hoje cada criação/reset gera a sua, devolvida UMA vez a
+// quem chamou (a tela mostra e copia); o `password_must_change` continua
+// obrigando a troca no 1º acesso. Nunca vai para log.
+// Sem caracteres ambíguos (0/O/o, 1/l/I) — a pessoa digita o que leu.
+const SENHA_MAIUSCULAS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const SENHA_MINUSCULAS = "abcdefghijkmnpqrstuvwxyz";
+const SENHA_DIGITOS = "23456789";
+const SENHA_SIMBOLOS = "@#$%&*!?";
+const SENHA_TAMANHO = 12;
+// E-mail provisório que a criação dá (o real é definido no 1º acesso).
+const EMAIL_PROVISORIO = "@carbo.internal";
+
+function sortear(max: number): number {
+  // Rejeição para não enviesar o módulo.
+  const limite = Math.floor(0x100000000 / max) * max;
+  const buf = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < limite) return buf[0] % max;
+  }
+}
+
+function gerarSenhaTemporaria(): string {
+  const todos = SENHA_MAIUSCULAS + SENHA_MINUSCULAS + SENHA_DIGITOS + SENHA_SIMBOLOS;
+  // Uma de cada classe garante qualquer regra de força configurada no Auth.
+  const chars = [
+    SENHA_MAIUSCULAS[sortear(SENHA_MAIUSCULAS.length)],
+    SENHA_MINUSCULAS[sortear(SENHA_MINUSCULAS.length)],
+    SENHA_DIGITOS[sortear(SENHA_DIGITOS.length)],
+    SENHA_SIMBOLOS[sortear(SENHA_SIMBOLOS.length)],
+  ];
+  while (chars.length < SENHA_TAMANHO) chars.push(todos[sortear(todos.length)]);
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = sortear(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join("");
+}
+
+// ── Papéis e acessos que esta função pode conceder ────────────────────────
+// `role` vai para `user_roles` (enum app_role). Lista BRANCA: valor fora dela
+// é recusado. `admin` só por quem é administrador de verdade (abaixo).
+const PAPEIS_PERMITIDOS = ["admin", "manager", "operator", "viewer"];
+const PAPEIS_SO_ADMIN = ["admin"];
+// Interfaces que dão poder de GESTÃO de usuário: só quem tem o Carbo Admin as
+// concede ou tira de alguém.
+const INTERFACES_SO_ADMIN = ["carbo_admin", "carbo_ti"];
+// Campos de perfil que decidem ACESSO. Ninguém muda os PRÓPRIOS por aqui (esta
+// função roda com service role e passaria por cima da trava de `profiles`).
+const CAMPOS_DE_ACESSO = [
+  "allowed_interfaces", "department", "secondary_department",
+  "funcao", "secondary_funcao", "escopo",
+] as const;
+// Liderança: é o que `has_role(admin)`/`is_ceo` leem (funcao ceo|head ou
+// department command). Dar isso a alguém é dar admin — só quem já é admin.
+const FUNCOES_DE_LIDERANCA = ["ceo", "head"];
+const DEPARTAMENTOS_DE_LIDERANCA = ["command"];
+
+type PerfilDeAcesso = {
+  allowed_interfaces?: string[] | null;
+  department?: string | null;
+  secondary_department?: string | null;
+  funcao?: string | null;
+  secondary_funcao?: string | null;
+};
+
+function ehLideranca(p: PerfilDeAcesso): boolean {
+  return FUNCOES_DE_LIDERANCA.includes(String(p.funcao ?? ""))
+    || FUNCOES_DE_LIDERANCA.includes(String(p.secondary_funcao ?? ""))
+    || DEPARTAMENTOS_DE_LIDERANCA.includes(String(p.department ?? ""))
+    || DEPARTAMENTOS_DE_LIDERANCA.includes(String(p.secondary_department ?? ""));
+}
+
+function normFlags(v: unknown): string[] {
+  return Array.isArray(v) ? v.map((f) => String(f).toLowerCase()) : [];
+}
+
+// Igualdade de campo de perfil: nulo e "" são a mesma coisa; listas por conjunto.
+function mesmoValor(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    const sa = new Set(normFlags(a));
+    const sb = new Set(normFlags(b));
+    return sa.size === sb.size && [...sa].every((x) => sb.has(x));
+  }
+  const na = a === undefined || a === null || a === "" ? null : String(a);
+  const nb = b === undefined || b === null || b === "" ? null : String(b);
+  return na === nb;
+}
 
 Deno.serve(async (req: Request): Promise<Response> => {
   const corsHeaders = getCorsHeaders(req);
@@ -132,14 +222,37 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const body = await req.json();
 
-    // ── Set initial email (first login) — qualquer usuário autenticado pode ──
-    // Não exige admin: o usuário só atualiza o próprio email (callingUser.id).
+    // ── Set initial email (first login) ──────────────────────────────────────
+    // Não exige admin: o usuário só atualiza o PRÓPRIO email (callingUser.id).
+    // ⚠️ Antes valia para QUALQUER logado (inclusive conta de portal) e gravava
+    // um e-mail arbitrário JÁ CONFIRMADO — dava para trocar o e-mail de login
+    // a qualquer momento sem provar que ele é seu. Hoje só no PRIMEIRO acesso:
+    // a conta ainda tem `password_must_change` e o e-mail provisório
+    // `@carbo.internal` que a criação deu.
     if (body.action === "set_initial_email") {
-      const { email } = body;
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
       if (!email) {
         return new Response(
           JSON.stringify({ success: false, error: "Missing email" }),
           { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith(EMAIL_PROVISORIO)) {
+        return new Response(
+          JSON.stringify({ success: false, error: "E-mail inválido." }),
+          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+      const { data: meuPerfil } = await supabaseAdmin
+        .from("profiles")
+        .select("password_must_change")
+        .eq("id", callingUser.id)
+        .maybeSingle();
+      const emailAtual = String(callingUser.email ?? "").toLowerCase();
+      if (meuPerfil?.password_must_change !== true || !emailAtual.endsWith(EMAIL_PROVISORIO)) {
+        return new Response(
+          JSON.stringify({ success: false, error: "O e-mail inicial só pode ser definido no primeiro acesso." }),
+          { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
         );
       }
       const { error: emailError } = await supabaseAdmin.auth.admin.updateUserById(callingUser.id, {
@@ -188,6 +301,49 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    // ── Quem é ADMINISTRADOR de verdade ──────────────────────────────────────
+    // A flag `carbo_admin` OU `has_role(admin)` (a mesma regra de
+    // `carbo_tem_app`). O TI (`carbo_ti`) gere usuários, mas NÃO concede
+    // admin, NÃO dá/tira `carbo_admin`/`carbo_ti` e NÃO mexe na conta de quem
+    // é administrador — senão o TI se promovia sozinho, ou resetava a senha do
+    // CEO e entrava na conta dele.
+    let ehSuperAdmin = flags.includes("carbo_admin");
+    if (!ehSuperAdmin) {
+      const { data: hr, error: hrErr } = await supabaseAdmin.rpc("has_role", {
+        _user_id: callingUser.id,
+        _role: "admin",
+      });
+      // Leitura que falha FECHA: sem resposta, não é admin.
+      ehSuperAdmin = !hrErr && hr === true;
+    }
+
+    const recusar = (msg: string, status = 403) =>
+      new Response(
+        JSON.stringify({ success: false, error: msg }),
+        { status, headers: { "Content-Type": "application/json", ...corsHeaders } }
+      );
+
+    // A conta-alvo é de administrador? (flag carbo_admin, liderança ou
+    // has_role admin). Leitura que falha conta como SIM — o lado seguro.
+    async function alvoEhAdmin(userId: string): Promise<boolean> {
+      const { data: alvo, error: alvoErr } = await supabaseAdmin
+        .from("profiles")
+        .select("allowed_interfaces, department, secondary_department, funcao, secondary_funcao")
+        .eq("id", userId)
+        .maybeSingle();
+      if (alvoErr) return true;
+      if (alvo && (normFlags(alvo.allowed_interfaces).includes("carbo_admin") || ehLideranca(alvo))) return true;
+      const { data: hr, error: hrErr } = await supabaseAdmin.rpc("has_role", { _user_id: userId, _role: "admin" });
+      return !!hrErr || hr === true;
+    }
+
+    const acoesSobreUsuario = ["reset_password", "update_user", "block_user", "unblock_user", "delete_user"];
+    if (acoesSobreUsuario.includes(body.action) && body.userId && body.userId !== callingUser.id && !ehSuperAdmin) {
+      if (await alvoEhAdmin(String(body.userId))) {
+        return recusar("Só quem tem o Carbo Admin altera a conta de um administrador.");
+      }
+    }
+
     // ── Reset-password action ─────────────────────────────────────────────────
     if (body.action === "reset_password") {
       const { userId } = body;
@@ -197,8 +353,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
         );
       }
+      const senhaTemporaria = gerarSenhaTemporaria();
       const { error: resetError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
-        password: DEFAULT_PASSWORD,
+        password: senhaTemporaria,
       });
       if (resetError) {
         return new Response(
@@ -212,8 +369,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .from("profiles")
         .update({ password_must_change: true, temp_password_expires_at: null })
         .eq("id", userId);
+      // A senha vai SÓ nesta resposta (campo `password` e na mensagem, que a
+      // tela já mostrava). Não fica gravada em lugar nenhum além do Auth.
       return new Response(
-        JSON.stringify({ success: true, message: `Senha redefinida para ${DEFAULT_PASSWORD}` }),
+        JSON.stringify({
+          success: true,
+          password: senhaTemporaria,
+          message: `Senha redefinida para ${senhaTemporaria}`,
+        }),
         { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -237,13 +400,51 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (body.secondaryFuncao !== undefined) updates.secondary_funcao = body.secondaryFuncao || null;
       if (body.escopo !== undefined) updates.escopo = body.escopo || null;
       if (body.managerUserId !== undefined) updates.manager_user_id = body.managerUserId || null;
-      if (body.allowedInterfaces !== undefined) updates.allowed_interfaces = body.allowedInterfaces;
+      if (body.allowedInterfaces !== undefined) {
+        if (!Array.isArray(body.allowedInterfaces) || body.allowedInterfaces.some((i: unknown) => typeof i !== "string")) {
+          return recusar("allowedInterfaces inválido.", 400);
+        }
+        updates.allowed_interfaces = body.allowedInterfaces;
+      }
 
       if (Object.keys(updates).length === 0) {
         return new Response(
           JSON.stringify({ success: false, error: "Nada para atualizar" }),
           { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
         );
+      }
+
+      // Compara com o que está gravado: só conta o que MUDA (a tela manda o
+      // formulário inteiro, inclusive o que ninguém tocou).
+      const { data: atual, error: atualErr } = await supabaseAdmin
+        .from("profiles")
+        .select("allowed_interfaces, department, secondary_department, funcao, secondary_funcao, escopo")
+        .eq("id", userId)
+        .maybeSingle();
+      if (atualErr || !atual) {
+        return recusar("Usuário não encontrado.", 404);
+      }
+      const muda = (campo: (typeof CAMPOS_DE_ACESSO)[number]) =>
+        campo in updates && !mesmoValor(updates[campo], (atual as Record<string, unknown>)[campo]);
+
+      if (userId === callingUser.id && CAMPOS_DE_ACESSO.some(muda)) {
+        return recusar("Você não pode alterar o seu próprio acesso (interfaces, departamento, função ou escopo). Peça a outro administrador.");
+      }
+
+      if (!ehSuperAdmin) {
+        if (muda("allowed_interfaces")) {
+          const antes = new Set(normFlags(atual.allowed_interfaces));
+          const depois = new Set(normFlags(updates.allowed_interfaces));
+          const mexeEmAdmin = INTERFACES_SO_ADMIN.some((f) => antes.has(f) !== depois.has(f));
+          if (mexeEmAdmin) {
+            return recusar("Só quem tem o Carbo Admin dá ou tira o acesso ao Carbo Admin e ao Carbo TI.");
+          }
+        }
+        const depoisPerfil = { ...atual, ...updates } as PerfilDeAcesso;
+        const mexeEmLideranca = (["department", "secondary_department", "funcao", "secondary_funcao"] as const).some(muda);
+        if (mexeEmLideranca && ehLideranca(depoisPerfil)) {
+          return recusar("Só quem tem o Carbo Admin define função de liderança (CEO/head) ou o departamento Command.");
+        }
       }
 
       const { error: updErr } = await supabaseAdmin
@@ -402,6 +603,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    if (!PAPEIS_PERMITIDOS.includes(String(role))) {
+      return recusar(`Papel inválido: ${String(role)}`, 400);
+    }
+    if (PAPEIS_SO_ADMIN.includes(String(role)) && !ehSuperAdmin) {
+      return recusar("Só quem tem o Carbo Admin cria usuário com papel de administrador.");
+    }
+    if (allowedInterfaces !== undefined
+        && (!Array.isArray(allowedInterfaces) || allowedInterfaces.some((i) => typeof i !== "string"))) {
+      return recusar("allowedInterfaces inválido.", 400);
+    }
+    if (!ehSuperAdmin) {
+      const pedidas = normFlags(allowedInterfaces);
+      if (INTERFACES_SO_ADMIN.some((f) => pedidas.includes(f))) {
+        return recusar("Só quem tem o Carbo Admin dá o acesso ao Carbo Admin e ao Carbo TI.");
+      }
+      if (ehLideranca({
+        department,
+        secondary_department: body.secondaryDepartment,
+        funcao,
+        secondary_funcao: body.secondaryFuncao,
+      })) {
+        return recusar("Só quem tem o Carbo Admin define função de liderança (CEO/head) ou o departamento Command.");
+      }
+    }
+
     const deptPrefix = await resolveDeptPrefix(supabaseAdmin, department);
     if (!deptPrefix) {
       return new Response(
@@ -424,11 +650,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     // Use internal placeholder email — user sets real email on first login
-    const placeholderEmail = `${(username as string).toLowerCase()}@carbo.internal`;
+    const placeholderEmail = `${(username as string).toLowerCase()}${EMAIL_PROVISORIO}`;
 
+    const senhaTemporaria = gerarSenhaTemporaria();
     const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
       email: placeholderEmail,
-      password: DEFAULT_PASSWORD,
+      password: senhaTemporaria,
       email_confirm: true,
       user_metadata: { full_name: fullName },
     });
@@ -500,7 +727,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, data: { userId: newUserId, username } }),
+      // A senha temporária vai SÓ nesta resposta — a tela "Conta criada!" a
+      // mostra uma vez. Não fica gravada em lugar nenhum além do Auth.
+      JSON.stringify({ success: true, data: { userId: newUserId, username, password: senhaTemporaria } }),
       { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
     );
   } catch (error: unknown) {

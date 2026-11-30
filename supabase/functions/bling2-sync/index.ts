@@ -17,6 +17,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 import { lerSemTeto } from "../_shared/lerTudo.ts";
+import { exigirTimeInterno } from "../_shared/portaria.ts";
 
 const ALLOWED_ORIGINS = [
   "https://controle.carbohub.com.br",
@@ -1712,27 +1713,47 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const admin = createClient(supabaseUrl, supabaseServiceKey);
 
     // Cron entra pelo segredo; usuário entra pelo JWT.
+    //
+    // ⚠️ Quem manda o header é o `bling2-auto-sync` (o porteiro do cron). Header
+    // presente decide o caminho, e ele FECHA: sem CRON_SECRET no servidor é 500
+    // (problema nosso), segredo errado é 401 — nunca cai no caminho de usuário.
     const cronSecret = req.headers.get("X-Cron-Secret");
-    const expectedCron = Deno.env.get("CRON_SECRET");
-    const isCron = !!(cronSecret && expectedCron && cronSecret === expectedCron);
-
-    let user: any = null;
-    if (!isCron) {
-      const authHeader = req.headers.get("authorization");
-      if (!authHeader) {
+    const expectedCron = Deno.env.get("CRON_SECRET") ?? "";
+    let isCron = false;
+    if (cronSecret != null) {
+      if (!expectedCron) {
         return new Response(
-          JSON.stringify({ success: false, error: "Missing authorization" }),
-          { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
+          JSON.stringify({ success: false, error: "CRON_SECRET ausente no servidor." }),
+          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
         );
       }
-      const { data: { user: u }, error } = await admin.auth.getUser(authHeader.replace("Bearer ", ""));
-      if (error || !u) {
+      if (cronSecret !== expectedCron) {
         return new Response(
           JSON.stringify({ success: false, error: "Unauthorized" }),
           { status: 401, headers: { "Content-Type": "application/json", ...corsHeaders } }
         );
       }
-      user = u;
+      isCron = true;
+    }
+
+    // ⚠️ Auditoria de 30/11/2026: no caminho do navegador bastava estar logado —
+    // lojista/licenciado (mesmo login) disparava `all` em laço, estourava a cota
+    // do Bling 2, forçava renovação de token e travava o espelho (esteira e
+    // ponte paradas). Hoje: time interno com o Finanças (a tela é
+    // `finance…/integracoes/bling2`) ou o Admin.
+    let user: any = null;
+    if (!isCron) {
+      const porta = await exigirTimeInterno(req, {
+        apps: ["carbo_financas", "carbo_admin"],
+        semApp: "Sincronizar o Bling 2 é do Finanças: você não tem o app.",
+      });
+      if (!porta.ok) {
+        return new Response(
+          JSON.stringify({ success: false, error: porta.mensagem }),
+          { status: porta.status, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+      user = { id: porta.userId, email: porta.email };
     }
 
     const body = await req.json().catch(() => ({}));
