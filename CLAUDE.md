@@ -3271,6 +3271,24 @@ webhook com log cru e reprocessamento.
    ⚠️ Trocar o `src` volta o navegador a 1x: a velocidade é reaplicada no
    `loadedmetadata`.
 
+### O número dos DISPAROS manda o cliente para o SAC (30/11/2026, `20261214`)
+Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé
+(1255756280958635) é dos avisos, recompra e carrinho. Quem escreve nele recebe
+uma mensagem padrão com o link do SAC (`carbo_wa_redirecionamento`, texto com
+`{nome}`/`{link}`, NASCE DESLIGADO; ligar/acompanhar em
+`supabase/consultas/carboze_redireciona_sac.sql`).
+1. Quem DECIDE é o banco (`carbo_wa_redirecionar_decidir`, só service role):
+   1x a cada 24 h por pessoa, nunca a quem responde a OFERTA (recompra/carrinho
+   nos últimos 7 dias — é venda), nunca se alguém do time falou ali nas últimas
+   24 h, só mensagem de até 30 min, reação não. Trava por pessoa (advisory
+   lock) + `wamid_gatilho` único: reentrega da Meta não manda duas.
+2. Quem ENVIA é o `whatsapp-meta-webhook`, depois de responder à Meta
+   (`waitUntil`). A mensagem aparece na conversa sem autor
+   (`payload.automatico = 'redireciona_sac'`).
+3. Enviado ⇒ a conversa vai a RESOLVIDA com `origem = 'automatico'` e
+   `marca = false` (molde da limpeza): não conta no Painel como "fechada sem
+   resposta" nem tira reclamação do Pós-venda. Escreveu de novo no dia ⇒ reabre.
+
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada
 mensagem mas o cara não aparece aqui quando pesquisa"* (Deividi Rodrigues: NF

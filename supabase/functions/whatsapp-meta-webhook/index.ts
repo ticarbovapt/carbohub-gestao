@@ -118,6 +118,8 @@ Deno.serve(async (req: Request) => {
   let status = 0, inbound = 0, templates = 0, repetidos = 0;
   // Mídia que o cliente mandou: guardada no NOSSO storage depois de responder.
   const midiasAGuardar: string[] = [];
+  // Mensagens que podem receber o aviso "fale com o SAC" (20261214).
+  const paraRedirecionar: { numeroId: string; waId: string; wamid: string }[] = [];
   const falhas: Array<{ chave: string; motivo: string }> = [];
 
   for (const entry of payload?.entry ?? []) {
@@ -216,6 +218,7 @@ Deno.serve(async (req: Request) => {
             if (e2b) throw new Error(`mensagem ${acao.wamid}: ${e2b.message}`);
             inbound++;
             if (acao.midiaId) midiasAGuardar.push(acao.midiaId);
+            if (acao.formato !== "reaction") paraRedirecionar.push({ numeroId, waId: acao.waId, wamid: acao.wamid });
           } else if (acao.tipo === "template") {
             const novo = statusDeTemplate(acao.evento);
             // Evento desconhecido não vira status inventado: o CHECK recusaria
@@ -275,5 +278,56 @@ Deno.serve(async (req: Request) => {
     const rt = (globalThis as any).EdgeRuntime;
     if (rt?.waitUntil) rt.waitUntil(guardar); else await guardar;
   }
+  // ⚠️ (30/11/2026) O número dos DISPAROS manda o cliente para o SAC. Quem
+  // decide é o banco (`carbo_wa_redirecionar_decidir`: ligado, 1x/24 h, não
+  // responde a oferta, não interrompe alguém do time) — aqui só se envia.
+  // Depois de responder à Meta, como a mídia: falhar aqui não mexe no que foi
+  // gravado, e o registro do envio diz o erro.
+  if (paraRedirecionar.length && TOKEN) {
+    const rt = (globalThis as any).EdgeRuntime;
+    const tarefa = redirecionar(paraRedirecionar);
+    if (rt?.waitUntil) rt.waitUntil(tarefa); else await tarefa;
+  }
   return json(resumo);
 });
+
+async function redirecionar(lista: { numeroId: string; waId: string; wamid: string }[]) {
+  for (const it of lista) {
+    try {
+      const { data, error } = await supabase.rpc("carbo_wa_redirecionar_decidir", {
+        p_numero_id: it.numeroId, p_wa_id: it.waId, p_wamid: it.wamid,
+      });
+      // Sem a função (código antes do SQL) não faz nada.
+      if (error) { if (error.code !== "PGRST202") console.error("[redireciona] decidir", error.message); continue; }
+      const texto = (data as { texto?: string } | null)?.texto;
+      if (!texto) continue;
+      const payload = {
+        messaging_product: "whatsapp", recipient_type: "individual",
+        to: it.waId, type: "text", text: { preview_url: false, body: texto },
+      };
+      const res = await fetch(`https://graph.facebook.com/${VERSAO}/${it.numeroId}/messages`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const corpo = await res.json().catch(() => ({}));
+      const wamid = res.ok ? (corpo?.messages?.[0]?.id ?? null) : null;
+      if (wamid) {
+        // Aparece na conversa como mensagem nossa, sem autor (não é de gente).
+        const { error: eG } = await supabase.from("carbo_wa_mensagens").upsert({
+          wamid, wa_id: it.waId, numero_id: it.numeroId, direcao: "saida", tipo: "text", texto,
+          ocorrido_em: new Date().toISOString(),
+          payload: { ...payload, automatico: "redireciona_sac", gatilho: it.wamid },
+        }, { onConflict: "wamid" });
+        if (eG) console.error("[redireciona] enviou mas não gravou", wamid, eG.message);
+      }
+      const erro = wamid ? null : String(corpo?.error?.message ?? `HTTP ${res.status}`).slice(0, 500);
+      const { error: eC } = await supabase.rpc("carbo_wa_redirecionar_concluir", {
+        p_wamid_gatilho: it.wamid, p_wamid_resposta: wamid, p_erro: erro,
+      });
+      if (eC) console.error("[redireciona] concluir", eC.message);
+    } catch (e) {
+      console.error("[redireciona]", it.wamid, (e as Error)?.message ?? e);
+    }
+  }
+}
