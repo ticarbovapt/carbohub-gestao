@@ -1,14 +1,26 @@
 /**
  * shopee-auth — OAuth da Shopee Open Platform v2
  *
- * GET /shopee-auth?generate_auth_url=true
- *   → devolve a URL de autorização (o botão "Conectar" no sistema aponta pra cá)
+ * GET|POST /shopee-auth?generate_auth_url=true[&trocar_loja=1]
+ *   (com `Authorization: Bearer <JWT>` de quem tem o app Admin)
+ *   → registra o INÍCIO (carbo_oauth_states) e devolve a URL de autorização
  *
  * GET /shopee-auth?code=<code>&shop_id=<id>
- *   → callback da Shopee: troca o code por access/refresh token e salva
+ *   → callback da Shopee: confere que houve início nos últimos 15 min e que a
+ *     loja é a da empresa, troca o code por access/refresh token e salva
  *
  * GET /shopee-auth
  *   → status da conexão (JSON)
+ *
+ * GET /shopee-auth?diagnostico=1   (JWT + app Admin)
+ *
+ * ⚠️ AUDITORIA DE 30/11/2026: qualquer um que autorizasse o app com a loja DELE
+ * trocava `system_tokens.shopee` pela dele, e o diagnóstico era público. A
+ * Shopee NÃO devolve `state` (e o `redirect` é comparado com o cadastrado no
+ * painel, então não dá para pendurar um nele): o retorno só vale com um INÍCIO
+ * pendente feito por gente logada nos últimos 15 min, e a loja é conferida —
+ * `SHOPEE_SHOP_ID` (secret, se existir) e a loja já gravada (trocar só com
+ * `trocar_loja=1` no início).
  *
  * ─────────────────────────────────────────────────────────────────────────
  * ⚠️ SOBE COM verify_jwt = false (ver supabase/config.toml).
@@ -18,9 +30,9 @@
  * não conecta", sem log nenhum, porque a requisição não chega aqui. Todas as
  * `*-auth` deste projeto estão assim pelo mesmo motivo.
  *
- * ⚠️ E ISSO NÃO A DEIXA ABERTA. O `code` da Shopee é de uso único, tem validade
- * curta e só vale com o `partner_key`, que está nos secrets. Quem chamar esta
- * URL sem code recebe status; com code inválido, recebe erro da Shopee.
+ * ⚠️ O `code` ser de uso único NÃO protegia nada: o code que importa é o do
+ * atacante, autorizando a loja dele no NOSSO app. Quem protege é o início
+ * pendente + a conferência da loja (abaixo).
  * ─────────────────────────────────────────────────────────────────────────
  *
  * ── O que a Shopee tem de diferente das outras três ──────────────────────
@@ -45,6 +57,9 @@ import {
   SHOPEE_HOST_PROD, SHOPEE_HOST_SANDBOX, SHOPEE_PATHS,
   urlDeAutorizacao, urlAssinada, expiraEm,
 } from "../_shared/shopeeAssina.ts";
+import {
+  consumirPendente, corsCarbohub, criarState, escaparHtml, exigirApp, lojaPodeTrocar,
+} from "../_shared/oauthPortao.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -142,7 +157,7 @@ h2{color:#2d6a4f;margin-bottom:8px;}p{color:#555;}
 <body><div class="card">
   <div style="font-size:48px">✅</div>
   <h2>Shopee conectada!</h2>
-  <p>Loja ID: <strong>${shopId}</strong></p>
+  <p>Loja ID: <strong>${escaparHtml(shopId)}</strong></p>
   <div class="aviso">
     <strong>Atenção:</strong> a Shopee usa logística própria (SPX) e não passa
     pelo Melhor Envio. Enquanto o sync de pedidos não estiver ligado, o card do
@@ -153,14 +168,24 @@ h2{color:#2d6a4f;margin-bottom:8px;}p{color:#555;}
 </div></body></html>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
+function htmlRecusa(motivo: string): Response {
+  return new Response(`
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Shopee — não conectada</title>
+<style>body{font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f5f5f5;}
+.card{background:#fff;border-radius:12px;padding:40px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.08);max-width:460px;}
+h2{color:#b42318;margin-bottom:8px;}p{color:#555;}</style></head>
+<body><div class="card">
+  <h2>Shopee não conectada</h2>
+  <p>${escaparHtml(motivo)}</p>
+  <p style="margin-top:24px;font-size:13px;color:#888">A integração que estava ligada continua como estava.</p>
+</div></body></html>`, { status: 400, headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", {
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-      },
-    });
+    return new Response(null, { status: 204, headers: corsCarbohub(req) });
   }
 
   const url    = new URL(req.url);
@@ -171,13 +196,20 @@ Deno.serve(async (req: Request) => {
   const shopId = url.searchParams.get("shop_id") ?? url.searchParams.get("main_account_id");
 
   try {
-    // ── 1) URL de autorização, para o botão "Conectar" ──────────────────────
-    // ⚠️ `ir` sozinho TAMBÉM entra aqui. Na primeira versão ele estava dentro
-    // deste bloco, então `?ir=1` puro caía na rota de status e devolvia
-    // `no_token` — parecendo que a função não tinha o que autorizar, quando na
-    // verdade ela nem chegou a gerar o link. Quem abre não tem como saber qual
-    // dos dois parâmetros faltava.
-    if (url.searchParams.get("generate_auth_url") || url.searchParams.get("ir")) {
+    // ── 1) INÍCIO: URL de autorização ───────────────────────────────────────
+    // `ir` (o antigo 302 direto) também cai aqui — e hoje recebe o mesmo JSON,
+    // ou o 401/403 que diz o que falta, em vez de cair calado no status.
+    if (url.searchParams.get("generate_auth_url") || url.searchParams.get("ir")
+        || url.searchParams.get("action") === "start") {
+      // ⚠️ Iniciar exige gente logada com o app Admin. O início fica GRAVADO:
+      // é ele que autoriza o retorno da Shopee nos próximos 15 min.
+      const cors = corsCarbohub(req);
+      const resp = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), {
+        status, headers: { "Content-Type": "application/json", ...cors },
+      });
+      const portao = await exigirApp(req, ["carbo_admin"]);
+      if (!portao.ok) return resp({ ok: false, error: portao.erro }, portao.status);
+
       // ⚠️ `.trim()` nos dois. Chave colada do painel vem com \n ou espaço com
       // frequência, e o HMAC muda inteiro por causa de um byte invisível — o
       // erro que a Shopee devolve é "Wrong sign", que aponta para a chave
@@ -185,23 +217,20 @@ Deno.serve(async (req: Request) => {
       const partnerId  = (Deno.env.get("SHOPEE_PARTNER_ID") ?? "").trim();
       const partnerKey = (Deno.env.get("SHOPEE_PARTNER_KEY") ?? "").trim();
       if (!partnerId || !partnerKey) {
-        return json({ ok: false, error: "SHOPEE_PARTNER_ID/SHOPEE_PARTNER_KEY não configurados." }, 500);
+        return resp({ ok: false, error: "SHOPEE_PARTNER_ID/SHOPEE_PARTNER_KEY não configurados." }, 500);
       }
+      await criarState(supabase, "shopee", portao.userId, {
+        trocar_loja: url.searchParams.get("trocar_loja") === "1",
+      });
       const authUrl = await urlDeAutorizacao(host(), partnerId, partnerKey, REDIRECT());
 
-      // ⚠️ `ir=1` leva DIRETO para a Shopee, em vez de devolver o link.
-      //
-      // A assinatura carrega um `timestamp` e a Shopee recusa link velho — na
-      // prática, poucos minutos. Devolver JSON obriga a copiar e colar, e a
-      // corrida entre gerar e abrir é vencida pelo relógio com facilidade: o
-      // erro que aparece é de assinatura inválida, que faz parecer que a chave
-      // está errada quando o problema é só a idade do link.
-      //
-      // Com o 302 o link nasce e é usado no mesmo instante.
-      if (url.searchParams.get("ir")) {
-        return new Response(null, { status: 302, headers: { Location: authUrl } });
-      }
-      return json({ ok: true, authUrl, redirect: REDIRECT(), sandbox: host() === SHOPEE_HOST_SANDBOX });
+      // ⚠️ O `?ir=1` (302 direto para a Shopee) MORREU: um link aberto no
+      // navegador não leva JWT, e iniciar sem dono era o furo. Quem chama, com a
+      // sessão, recebe a URL e leva o navegador até lá NA HORA — a assinatura
+      // carrega um `timestamp` e a Shopee recusa link velho em poucos minutos
+      // (o erro é "assinatura inválida", que parece chave errada).
+      console.log(`[shopee-auth] inicio por=${portao.userId}`);
+      return resp({ ok: true, authUrl, redirect: REDIRECT(), sandbox: host() === SHOPEE_HOST_SANDBOX });
     }
 
     // ── 1b) Diagnóstico ────────────────────────────────────────────────────
@@ -214,6 +243,10 @@ Deno.serve(async (req: Request) => {
     // mensagem — chave de teste com partner de produção, espaço colado junto,
     // e host trocado — e nenhuma delas dá para distinguir olhando o erro.
     if (url.searchParams.get("diagnostico")) {
+      // ⚠️ Era público e mostrava o partner_id e o começo da chave. Hoje só
+      // para quem tem o app Admin.
+      const portao = await exigirApp(req, ["carbo_admin"]);
+      if (!portao.ok) return json({ ok: false, error: portao.erro }, portao.status);
       const idBruto  = Deno.env.get("SHOPEE_PARTNER_ID") ?? "";
       const keyBruta = Deno.env.get("SHOPEE_PARTNER_KEY") ?? "";
       return json({
@@ -243,8 +276,8 @@ Deno.serve(async (req: Request) => {
       }
       // ⚠️ Não valida com chamada à API de propósito: token de 4 h expira o
       // tempo todo, e "expirado" NÃO é "desconectado" — o refresh token
-      // resolve. Apagar a linha aqui (como faz o nuvemshop-auth, onde o token
-      // não expira) destruiria a conexão a cada 4 horas.
+      // resolve. Apagar a linha aqui destruiria a conexão a cada 4 horas (e,
+      // sendo rota pública, deixaria qualquer um derrubá-la).
       const expirado = data.expires_at ? new Date(data.expires_at) < new Date() : false;
       return json({
         ok: true, connected: true, seller_id: data.seller_id,
@@ -255,7 +288,23 @@ Deno.serve(async (req: Request) => {
 
     // ── 3) Callback ─────────────────────────────────────────────────────────
     if (!shopId) {
-      return json({ ok: false, error: "Callback sem shop_id/main_account_id — sem ele não dá para assinar nenhuma chamada depois." }, 400);
+      return htmlRecusa("Callback sem shop_id/main_account_id — sem ele não dá para assinar nenhuma chamada depois.");
+    }
+
+    // ⚠️ A loja primeiro (não gasta o início pendente com retorno de loja errada),
+    // depois o início pendente, e só então a troca do code.
+    const { data: atual } = await supabase.from("system_tokens")
+      .select("seller_id").eq("id", ID_TOKEN).maybeSingle();
+    const esperada = Deno.env.get("SHOPEE_SHOP_ID");
+    const recusaPrevia = lojaPodeTrocar(shopId, atual?.seller_id ?? null, esperada, { trocar_loja: true });
+    if (recusaPrevia) return htmlRecusa(recusaPrevia);
+
+    const conferido = await consumirPendente(supabase, "shopee");
+    if (!conferido.ok) return htmlRecusa(conferido.motivo);
+    const recusa = lojaPodeTrocar(shopId, atual?.seller_id ?? null, esperada, conferido.dados);
+    if (recusa) {
+      console.warn(`[shopee-auth] loja recusada: veio ${shopId}, gravada ${atual?.seller_id ?? "-"}`);
+      return htmlRecusa(recusa);
     }
 
     const tokens = await trocarCode(code, shopId);
@@ -265,6 +314,8 @@ Deno.serve(async (req: Request) => {
 
   } catch (err) {
     console.error("[shopee-auth] Erro:", err);
+    // Callback (tem `code`) é página no navegador; o resto é JSON.
+    if (code) return htmlRecusa(String((err as Error)?.message ?? err));
     return json({ ok: false, error: String(err) }, 500);
   }
 });

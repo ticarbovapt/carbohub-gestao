@@ -1,5 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { exigirUsuario, usuarioEhInterno } from "../_shared/portaria.ts";
+
+// ⚠️ Auditoria de 30/11/2026: sem conferência nenhuma, qualquer `licenseeId`
+// devolvia carteira, assinatura e máquinas lidas com service role. Hoje:
+// pessoa logada (a anon key não passa) que seja do time interno OU usuária
+// DAQUELE licenciado (`licensee_users`) — o painel do licenciado no controle
+// (`/licensee/dashboard`) pede a recomendação do próprio licenciado.
 
 const ALLOWED_ORIGINS = [
   "https://controle.carbohub.com.br",
@@ -35,6 +42,13 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const recusa = (mensagem: string, status: number) =>
+    new Response(JSON.stringify({ error: mensagem }), {
+      status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  const porta = await exigirUsuario(req);
+  if (!porta.ok) return recusa(porta.mensagem, porta.status);
+
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -49,6 +63,17 @@ serve(async (req) => {
         JSON.stringify({ error: "licenseeId is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
+    }
+
+    // Quem pode pedir: time interno, ou quem é usuário deste licenciado.
+    const interno = await usuarioEhInterno(porta.admin, porta.userId);
+    if (interno === "erro") return recusa("Não foi possível conferir o seu perfil.", 500);
+    if (!interno) {
+      const { data: vinculo, error: eV } = await supabase
+        .from("licensee_users").select("licensee_id")
+        .eq("user_id", porta.userId).eq("licensee_id", licenseeId).limit(1).maybeSingle();
+      if (eV) return recusa("Não foi possível conferir o vínculo com o licenciado.", 500);
+      if (!vinculo) return recusa("Sem acesso a este licenciado.", 403);
     }
 
     // Fetch licensee data

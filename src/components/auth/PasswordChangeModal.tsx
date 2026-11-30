@@ -146,7 +146,7 @@ export function PasswordChangeModal() {
           {/* Nova senha */}
           <div className="space-y-1.5">
             <Label htmlFor="modal-newpwd">Nova Senha</Label>
-            <p className="text-xs text-muted-foreground">Deve ser diferente da senha temporária <span className="font-mono font-medium">Carbo@2026</span>.</p>
+            <p className="text-xs text-muted-foreground">Deve ser diferente da senha temporária.</p>
             <div className="relative">
               <Input
                 id="modal-newpwd"

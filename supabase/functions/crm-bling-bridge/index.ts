@@ -1,4 +1,13 @@
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
+import { exigirTimeInterno } from "../_shared/portaria.ts";
+
+// ⚠️ Auditoria de 30/11/2026: bastava estar logado — lojista e licenciado
+// (mesmo login) criavam contato e pedido de venda REAL no Bling 1 para qualquer
+// `lead_id`, lido com service role. Hoje: time interno com um app de CRM
+// (Controle = `carbo_ops`, que é quem chama, mais Sales, Pré-Vendas e Admin), e
+// o lead é lido com o cliente DA PESSOA — lead que a RLS não mostra a ela não
+// vai ao Bling.
+const APPS_DO_CRM = ["carbo_ops", "carbo_crm", "carbo_prevendas", "carbo_admin"];
 
 const BLING_API_BASE = "https://api.bling.com.br/Api/v3";
 const BLING_TOKEN_URL = "https://www.bling.com.br/Api/v3/oauth/token";
@@ -123,25 +132,24 @@ Deno.serve(async (req: Request) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Auth: exige JWT válido. A função é chamada do front via supabase.functions.invoke,
-  // que anexa o token do usuário logado. Sem esta checagem o endpoint criava contatos e
-  // pedidos de venda reais no Bling de forma anônima (qualquer um com um lead_id).
-  const authHeader = req.headers.get("authorization");
-  const jwt = authHeader?.replace("Bearer ", "") ?? "";
-  const { data: { user: authUser }, error: authError } = await supabase.auth.getUser(jwt);
-  if (authError || !authUser) {
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
+  // Auth: pessoa do time interno com um app de CRM (a anon key não passa).
+  const porta = await exigirTimeInterno(req, {
+    apps: APPS_DO_CRM,
+    semApp: "Enviar lead ao Bling é do CRM: você não tem o app.",
+  });
+  if (!porta.ok) {
+    return new Response(JSON.stringify({ error: porta.mensagem }), {
+      status: porta.status,
       headers: { "Content-Type": "application/json", ...getCorsHeaders(req) },
     });
   }
 
-  // Fetch lead
-  const { data: lead, error: leadError } = await supabase
+  // Lead lido COMO A PESSOA (RLS valendo): o que ela não enxerga não vai ao Bling.
+  const { data: lead, error: leadError } = await porta.comoUsuario
     .from("crm_leads")
     .select("*")
     .eq("id", lead_id)
-    .single();
+    .maybeSingle();
 
   if (leadError || !lead) {
     console.error("[crm-bling-bridge] Lead not found:", lead_id, leadError?.message);

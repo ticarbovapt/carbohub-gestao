@@ -1,14 +1,31 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Carbo Call — Edge Function que emite o access token do LiveKit.
 //
-// Recebe { room } de um usuário AUTENTICADO e INTERNO (is_employee) e devolve
-// { url, token } com permissões MÍNIMAS: entrar naquela sala e publicar/assinar
-// ÁUDIO. Expiração curta. O segredo do LiveKit fica só aqui (Supabase secrets),
-// nunca no front. A identidade é sempre o user.id do JWT (não confia no body).
+// Recebe { room } de um usuário AUTENTICADO e do TIME INTERNO (ehTimeInterno) e
+// devolve { url, token } com permissões MÍNIMAS: entrar naquela sala e
+// publicar/assinar ÁUDIO. Expiração curta. O segredo do LiveKit fica só aqui
+// (Supabase secrets), nunca no front. A identidade é sempre o user.id do JWT
+// (não confia no body).
+//
+// ⚠️ Auditoria de 30/11/2026: a regra era `is_employee` ("tem linha em
+// profiles" — o licenciado tem) e QUALQUER sala pedida ganhava token: dava para
+// escutar chamada interna sabendo o nome da sala. Hoje:
+//   1. time interno (`ehTimeInterno`, a mesma régua do resto do ecossistema);
+//   2. a sala é `call_<session_id>` (é o nome que `call_start`, `call_answer`
+//      e `call_group_join` devolvem), a sessão está VIVA (ringing/ongoing) e a
+//      pessoa é MEMBRO do canal dela (`chat_channel_members`, a mesma tabela de
+//      `chat_is_member`);
+//   3. a sala de teste do Admin (`/teste-chamada`) só para quem tem Admin ou TI.
 // ─────────────────────────────────────────────────────────────────────────────
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 import { AccessToken } from "npm:livekit-server-sdk@2.9.7";
+import { ehTimeInterno } from "../_shared/interfacesInternas.ts";
+
+/** Sala de uma sessão do chat: `call_<uuid>`. */
+const SALA_DE_SESSAO = /^call_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+/** A sala fixa da tela de teste do Admin (`apps/admin/src/pages/CallTest.tsx`). */
+const SALA_DE_TESTE = "test-room";
 
 const ALLOWED_ORIGINS = [
   "https://controle.carbohub.com.br",
@@ -81,15 +98,41 @@ serve(async (req) => {
   const user = userData?.user;
   if (userErr || !user) return json(cors, 401, { error: "não autenticado" });
 
-  // 2) É interno? (mesma regra do resto do sistema)
-  const { data: isEmp, error: empErr } = await supa.rpc("is_employee", { uid: user.id });
-  if (empErr) return json(cors, 500, { error: "falha ao validar usuário" });
-  if (!isEmp) return json(cors, 403, { error: "acesso restrito a colaboradores" });
+  // 2) É do time interno? (mesma régua do resto do ecossistema; fecha em falha)
+  const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (!SERVICE_KEY) return json(cors, 500, { error: "SUPABASE_SERVICE_ROLE_KEY ausente no servidor" });
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const { data: perfil, error: perfilErr } = await admin
+    .from("profiles").select("allowed_interfaces").eq("id", user.id).maybeSingle();
+  if (perfilErr) return json(cors, 500, { error: "falha ao validar usuário" });
+  // deno-lint-ignore no-explicit-any
+  if (!(await ehTimeInterno(admin as any, perfil?.allowed_interfaces))) {
+    return json(cors, 403, { error: "acesso restrito a colaboradores" });
+  }
 
-  // 3) Sala pedida.
+  // 3) Sala pedida — e a pessoa pode entrar NELA?
   const body = await req.json().catch(() => ({}));
   const room = String((body as { room?: unknown }).room ?? "").trim();
   if (!room) return json(cors, 400, { error: "sala obrigatória" });
+
+  if (room === SALA_DE_TESTE) {
+    const { data: pode, error: podeErr } = await supa.rpc("carbo_tem_app", { p_flags: ["carbo_admin", "carbo_ti"] });
+    if (podeErr || pode !== true) return json(cors, 403, { error: "sala de teste só para Admin ou TI" });
+  } else {
+    const m = SALA_DE_SESSAO.exec(room);
+    if (!m) return json(cors, 403, { error: "sala desconhecida" });
+    const { data: sessao, error: sessaoErr } = await admin
+      .from("call_sessions").select("channel_id, status, ended_at").eq("id", m[1]).maybeSingle();
+    if (sessaoErr) return json(cors, 500, { error: "falha ao conferir a chamada" });
+    if (!sessao || sessao.ended_at || !["ringing", "ongoing"].includes(String(sessao.status))) {
+      return json(cors, 403, { error: "chamada inexistente ou encerrada" });
+    }
+    const { data: membro, error: membroErr } = await admin
+      .from("chat_channel_members").select("user_id")
+      .eq("channel_id", sessao.channel_id).eq("user_id", user.id).limit(1).maybeSingle();
+    if (membroErr) return json(cors, 500, { error: "falha ao conferir o canal" });
+    if (!membro) return json(cors, 403, { error: "você não é membro deste canal" });
+  }
 
   // 4) Token com permissões mínimas (só esta sala, áudio) e TTL curto.
   const at = new AccessToken(API_KEY, API_SECRET, { identity: user.id, ttl: "2m" });

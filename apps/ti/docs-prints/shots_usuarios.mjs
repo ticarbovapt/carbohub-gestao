@@ -60,8 +60,8 @@ export const SHOTS = [
   ] },
   { chave: "usuarios-reset", papel: "gestor", url: "/usuarios", viewport: { width: 1440, height: 1100 },
     antes: async (p) => { await abrir("Carla Mendes")(p); await modal(p).getByRole("button", { name: "Resetar" }).click(); await p.waitForTimeout(300); },
-    clip: (p) => modal(p).getByText(/A senha vai voltar para/).locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]"), marcas: [
-    [1, (p) => modal(p).getByText(/A senha vai voltar para/)],
+    clip: (p) => modal(p).getByText(/A senha atual deixa de valer/).locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]"), marcas: [
+    [1, (p) => modal(p).getByText(/A senha atual deixa de valer/)],
     [2, (p) => modal(p).getByRole("button", { name: "Resetar" })],
   ] },
   { chave: "usuarios-editar", papel: "gestor", url: "/usuarios", viewport: ALTO,

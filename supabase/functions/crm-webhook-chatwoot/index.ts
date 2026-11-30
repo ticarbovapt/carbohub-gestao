@@ -22,16 +22,25 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  // Validate webhook secret
-  if (WEBHOOK_SECRET) {
-    const token = req.headers.get("x-chatwoot-token") || "";
-    if (token !== WEBHOOK_SECRET) {
-      console.warn("[crm-webhook-chatwoot] Invalid token");
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+  // Segredo do webhook — FECHA quando não existe.
+  //
+  // ⚠️ Auditoria de 30/11/2026: era `if (WEBHOOK_SECRET) { … }`, ou seja, sem
+  // o secret no servidor a porta ficava ABERTA e qualquer um inseria leads com
+  // service role. Sem secret é 500 (problema nosso); token errado é 401.
+  if (!WEBHOOK_SECRET) {
+    console.error("[crm-webhook-chatwoot] CHATWOOT_WEBHOOK_SECRET ausente no servidor — recusando");
+    return new Response(JSON.stringify({ error: "CHATWOOT_WEBHOOK_SECRET ausente no servidor." }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  const token = req.headers.get("x-chatwoot-token") || "";
+  if (token !== WEBHOOK_SECRET) {
+    console.warn("[crm-webhook-chatwoot] Invalid token");
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   let payload: any;

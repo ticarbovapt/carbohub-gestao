@@ -196,6 +196,26 @@ function resetEmailHtml(fullName: string, code: string): string {
 </html>`;
 }
 
+// ── Limite de pedidos por conta ──────────────────────────────────────────
+// Cada pedido gera um código novo com 5 tentativas; sem limite, pedir de novo
+// sem parar dava tentativas sem fim contra o mesmo código de 6 dígitos (e
+// enchia a caixa da pessoa). A conta usa as próprias linhas de
+// `password_reset_codes` (usadas ou não) da última hora. Acima do limite a
+// resposta é a MESMA de sempre — não revela se a conta existe — e o código
+// que já está na caixa da pessoa continua valendo.
+const MAX_PEDIDOS_POR_HORA = 5;
+
+// Código de 6 dígitos com o gerador criptográfico (o `generate_reset_code` do
+// banco usa `random()`, que não é para segredo). Rejeição para não enviesar.
+function gerarCodigo(): string {
+  const limite = Math.floor(0x100000000 / 1_000_000) * 1_000_000;
+  const buf = new Uint32Array(1);
+  for (;;) {
+    crypto.getRandomValues(buf);
+    if (buf[0] < limite) return String(buf[0] % 1_000_000).padStart(6, "0");
+  }
+}
+
 /**
  * request-password-reset
  *
@@ -294,6 +314,25 @@ Deno.serve(async (req: Request): Promise<Response> => {
       });
     }
 
+    // Limite por conta — ANTES de invalidar os códigos anteriores, senão o
+    // pedido recusado ainda apagaria o código bom que a pessoa já recebeu.
+    const umaHoraAtras = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count: pedidosNaHora, error: countError } = await supabaseAdmin
+      .from("password_reset_codes")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .gte("created_at", umaHoraAtras);
+
+    // Leitura que falha FECHA: sem saber quantos pedidos houve, não emite.
+    if (countError || (pedidosNaHora ?? 0) >= MAX_PEDIDOS_POR_HORA) {
+      if (countError) console.error("request-password-reset: falha ao contar pedidos:", countError.message);
+      else console.log("request-password-reset: limite de pedidos por hora atingido para uma conta");
+      return new Response(successResponse, {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders },
+      });
+    }
+
     // Invalidate previous unused codes for this user
     await supabaseAdmin
       .from("password_reset_codes")
@@ -302,15 +341,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .eq("used", false);
 
     // Generate 6-digit code
-    const { data: code, error: codeError } = await supabaseAdmin.rpc("generate_reset_code");
-
-    if (codeError || !code) {
-      console.error("Code generation error:", codeError);
-      return new Response(successResponse, {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
+    const code = gerarCodigo();
 
     // Store the code (expires in 15 minutes)
     const { error: insertError } = await supabaseAdmin.from("password_reset_codes").insert({
@@ -320,7 +351,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
 
     if (insertError) {
-      console.error("Code insert error:", insertError);
+      console.error("Code insert error:", insertError.message);
       return new Response(successResponse, {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },

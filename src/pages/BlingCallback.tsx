@@ -32,7 +32,9 @@ export default function BlingCallback() {
       try {
         console.log("[BlingCallback] Exchanging code for token...");
         const response = await supabase.functions.invoke("bling-auth", {
-          body: { action: "callback", code },
+          // ⚠️ O state devolvido pelo Bling vai junto: a bling-auth só aceita o
+          // que ela gravou ao iniciar.
+          body: { action: "callback", code, state },
         });
 
         console.log("[BlingCallback] Response:", JSON.stringify(response.data));

@@ -56,6 +56,8 @@ export interface CreateUserParams {
 export interface CreateUserResult {
   userId: string;
   username: string;
+  /** Senha temporária ALEATÓRIA desta criação — a função devolve uma vez só. */
+  password?: string;
 }
 
 /** Lista de perfis (usuários já existentes). */
@@ -182,10 +184,11 @@ export function useCreateUser() {
   });
 }
 
-/** Reseta a senha do usuário para a padrão (Carbo@2026) via edge function. */
+/** Reseta a senha do usuário para uma temporária ALEATÓRIA via edge function
+ *  (devolvida uma vez só, para mostrar a quem resetou). */
 export function useResetPassword() {
   return useMutation({
-    mutationFn: async (userId: string): Promise<string> => {
+    mutationFn: async (userId: string): Promise<{ message: string; password: string | null }> => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error("Sessão expirada. Faça login novamente.");
       const res = await supabase.functions.invoke("create-team-member", {
@@ -193,7 +196,10 @@ export function useResetPassword() {
       });
       if (res.error) throw new Error(res.error.message || "Erro ao resetar senha");
       if (!res.data?.success) throw new Error(res.data?.error || "Erro ao resetar senha");
-      return (res.data.message as string) || "Senha redefinida.";
+      return {
+        message: "Senha redefinida.",
+        password: typeof res.data.password === "string" ? res.data.password : null,
+      };
     },
   });
 }

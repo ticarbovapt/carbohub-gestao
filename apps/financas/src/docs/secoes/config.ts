@@ -125,6 +125,8 @@ export const SECOES_CONFIG: Secao[] = [
           { n: 1, titulo: "“invalid_grant” / código expirado", texto: "A autorização do Bling vale por pouco tempo e uma única vez. Acontece ao recarregar a tela de retorno, voltar pelo navegador ou demorar na tela do Bling. Volte para integrações e comece de novo pelo Passo 2." },
           { n: 2, titulo: "Voltar para integrações", texto: "Recomece por aqui." },
           { titulo: "“Código de autorização não encontrado na URL”", texto: "A tela de retorno foi aberta sem vir do Bling (por um favorito ou um link copiado). Ela só funciona quando o Bling manda você para lá. Comece pelo Passo 2." },
+          { titulo: "“O link valia 15 minutos e venceu” / “já foi usado” / “não foi iniciada pelo sistema”", texto: "O link de autorização nasce no clique em “Conectar” e vale uma vez, por 15 minutos. Recarregar a tela de retorno, voltar pelo navegador ou abrir um link antigo cai aqui. Volte para integrações e comece de novo pelo Passo 2." },
+          { titulo: "“iniciada por outra pessoa” / “Só quem tem o app…”", texto: "Quem clica em “Conectar” tem de ser quem termina, logado no Finanças. Conectar, renovar e desconectar o Bling pedem o app do Finanças (ou o Admin)." },
           { titulo: "“redirect_uri_mismatch” na tela do Bling", texto: "É configuração do aplicativo no Bling, não algo que se resolve repetindo. Tire um print e abra um chamado ao TI pelo botão de bug." },
           { titulo: "Deu certo e o selo voltou a cair logo depois", texto: "Confira de novo a empresa no Bling (item 2) e abra um chamado ao TI com o horário em que aconteceu." },
         ],

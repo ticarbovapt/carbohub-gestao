@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -31,11 +32,18 @@ export function useAIChat() {
       const controller = new AbortController();
       abortRef.current = controller;
 
+      // ⚠️ O token da SESSÃO, não a chave pública: a `ai-chat` só atende
+      // pessoa do time interno logada (a chave pública não é usuário).
+      const { data: sessao } = await supabase.auth.getSession();
+      const jwt = sessao.session?.access_token;
+      if (!jwt) throw new Error("Sessão expirada. Entre de novo.");
+
       const resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${jwt}`,
         },
         body: JSON.stringify({ messages: allMessages }),
         signal: controller.signal,

@@ -58,6 +58,17 @@ function normalizePaymentMethod(code = ""): string {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
+  // ── Portaria do cron — FECHA quando o segredo não existe ─────────────────
+  //
+  // ⚠️ Auditoria de 30/11/2026: não conferia nada; qualquer um disparava o
+  // sync com service role. Quem chama é o cron `vindi-sync-15min`, que manda
+  // `X-Cron-Secret`. Sem CRON_SECRET no servidor é 500 (problema nosso);
+  // segredo errado ou ausente é 401. O botão "Sincronizar" da raiz (que
+  // chamava sem credencial nenhuma) deixa de disparar — o cron cobre.
+  const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
+  if (!CRON_SECRET) return json({ error: "CRON_SECRET ausente no servidor." }, 500);
+  if (req.headers.get("x-cron-secret") !== CRON_SECRET) return json({ error: "não autorizado" }, 401);
+
   // Busca API Key
   const { data: token } = await supabase
     .from("system_tokens")

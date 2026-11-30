@@ -55,7 +55,6 @@ const HUB_OPTIONS = [
 ];
 
 
-const DEFAULT_PASSWORD = "Carbo@2026";
 
 interface FormState {
   fullName: string;
@@ -147,7 +146,8 @@ export function AddMemberDialog({ onMemberAdded, variant = "default" }: AddMembe
       // Papéis legados (carbo_user_roles) aposentados — acesso é por
       // department + funcao, já definidos na criação do perfil.
 
-      setCredentials({ username: result.username, password: DEFAULT_PASSWORD });
+      // Senha temporária ALEATÓRIA, devolvida uma vez só pela função.
+      setCredentials({ username: result.username, password: result.password ?? "" });
       setStep("credentials");
       onMemberAdded?.();
     } catch (error: any) {
@@ -409,7 +409,7 @@ export function AddMemberDialog({ onMemberAdded, variant = "default" }: AddMembe
             </div>
 
             <p className="text-xs text-muted-foreground mt-2">
-              O colaborador receberá o username gerado automaticamente e a senha padrão <code className="font-mono bg-muted px-1 rounded">Carbo@2026</code>. Ele deve definir uma nova senha e informar o e-mail no primeiro acesso.
+              O colaborador receberá o username gerado automaticamente e uma senha temporária gerada na hora, mostrada na próxima tela. Ele deve definir uma nova senha e informar o e-mail no primeiro acesso.
             </p>
 
             <div className="flex justify-end gap-2 pt-3 border-t">

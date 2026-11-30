@@ -19,6 +19,8 @@ interface CreateMemberParams {
 interface CreateMemberResult {
   userId: string;
   username: string;
+  /** Senha temporária ALEATÓRIA desta criação — a função devolve uma vez só. */
+  password?: string;
 }
 
 export function useCreateTeamMember() {

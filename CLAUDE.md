@@ -3970,6 +3970,37 @@ portal — o BLOCO E da `20261074` lista quem perderia o app ao fechar.
 `bling-auth`/`bling2-auth` aceitam qualquer logado; `evolution-instancia` não
 confere quem chama. Senha de reset ainda é fixa (`Carbo@2026`).
 
+### ⭐ Cada um só lê e grava o que o APP DELE usa (30/11/2026, `20261208000001`)
+Pedido do dono do processo ("não tem regras para quem é flegado no admin…
+corrija e faça uma varredura completa"). Fecha a pendência da rodada 2b acima.
+```
+carbo_seg_uso            o que cada app USA: nomes no código ALCANÇÁVEL do main.tsx (8 apps,
+                         raiz, portais, edge functions) — gerado por script, vai na migração
+carbo_seg_calcular()     grafo (visão invoker → tabelas, função invoker → o que ela lê,
+                         tabela → gatilho/regra/padrão) e o PLANO por tabela e por função
+carbo_seg_aplicar(bool)  ensaio (padrão, desfaz no fim) ou de verdade; SEMPRE recalcula antes
+carbo_seg_desfazer()     devolve tudo (o antes fica em carbo_seg_aplicado)
+carbo_exige_app(flags)   a guarda: passa cron/SQL Editor (sem requisição) e service role
+supabase/consultas/seguranca_acesso_por_app.sql   o plano e QUEM PERDE (ler antes de aplicar)
+```
+1. **Tabela**: troca SÓ o pedaço `carbo_e_time_interno()` da regra por
+   `carbo_tem_app(flags dos apps que usam)` — "dono da linha OR …" continua.
+   Nenhuma tela usa ⇒ admin + TI. ⚠️ FICAM como estão: o que portal/Hub usa,
+   o que os 9 apps usam, o que não nasceu de migração (fora do mapa).
+2. **Função SECURITY DEFINER das telas**: a original vira `<nome>__nucleo`
+   (só o servidor executa) e no lugar nasce uma CASCA sql com a MESMA
+   assinatura que chama `carbo_exige_app` e o núcleo. Usada só pelo servidor
+   ⇒ o login perde o EXECUTE. ⚠️ FICAM: as usadas por regra, gatilho, padrão,
+   visão, portal ou edge function.
+3. ⚠️ **Mexer numa função protegida**: edite e depois rode
+   `select public.carbo_seg_aplicar(false);` — um `create or replace` passa
+   POR CIMA da casca (some a guarda); a aplicação seguinte reconhece, apaga o
+   núcleo velho e protege a versão nova (testado). Tela NOVA que usa tabela/
+   função de outro app: regere o mapa (`carbo_seg_uso`, `docs/seguranca/README.md`) e reaplique.
+4. ⚠️ A ENTRADA dos apps passa a seguir SÓ a flag (Ops/Finanças/Marketing
+   deixavam head/CEO/TI sem flag; o Sales aceitava `portal_pdv`): dado e porta
+   dizem a mesma coisa. O BLOCO 5 da consulta lista quem perde antes.
+
 ### Slugs: em português e IGUAIS ao nome do menu (29/10/2026)
 Pedido do dono do processo: *"slugs sempre em português… precisa se comunicar
 com o nome da barra… rastreio de venda ta como logistica/posvenda não faz

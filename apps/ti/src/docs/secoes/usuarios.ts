@@ -56,7 +56,7 @@ export const SECOES_USUARIOS: Secao[] = [
           { n: 6, titulo: "Superior direto", texto: "O chefe imediato. É ele que monta a árvore de “Minha equipe”." },
           { n: 7, titulo: "Sistemas liberados", texto: "Uma caixinha por sistema. Marcar libera a entrada naquele sistema e o azulejo dele aparece no Hub; desmarcar tira. Pelo menos um é obrigatório — o Carbo Controle já vem marcado. A caixinha Carbo Admin libera de fato a entrada no Admin." },
           { n: 8, titulo: "Criar usuário", texto: "Fica liberado quando nome, departamento e pelo menos um sistema estão preenchidos." },
-          { titulo: "Usuário e senha", texto: "O usuário de entrada é gerado sozinho com a sigla do departamento (ex.: COM0008) e a senha inicial é Carbo@2026. Ao criar, aparece a janela “Conta criada!” com os dois e botões para copiar — passe para a pessoa. No 1º acesso ela troca a senha e informa o e-mail de verdade." },
+          { titulo: "Usuário e senha", texto: "O usuário de entrada é gerado sozinho com a sigla do departamento (ex.: COM0008) e a senha inicial é gerada na hora, diferente a cada conta. Ao criar, aparece a janela “Conta criada!” com os dois e botões para copiar — passe para a pessoa. No 1º acesso ela troca a senha e informa o e-mail de verdade." },
         ],
       },
       {
@@ -67,7 +67,7 @@ export const SECOES_USUARIOS: Secao[] = [
           { n: 2, titulo: "E-mail, departamento e função", texto: "Enquanto a pessoa não fez o 1º acesso, o e-mail aparece como “Ainda não definido”." },
           { n: 3, titulo: "Superior e escopo", texto: "Só aparecem quando estão preenchidos." },
           { n: 4, titulo: "Sistemas liberados", texto: "A lista completa, com o nome de cada sistema." },
-          { n: 5, titulo: "Resetar senha de acesso", texto: "Volta a senha para a padrão. Veja abaixo." },
+          { n: 5, titulo: "Resetar senha de acesso", texto: "Gera uma senha temporária nova. Veja abaixo." },
           { n: 6, titulo: "Editar", texto: "Abre o formulário de edição. “Fechar” sai sem mudar nada." },
         ],
       },
@@ -75,7 +75,7 @@ export const SECOES_USUARIOS: Secao[] = [
         titulo: "Resetar a senha",
         print: { chave: "usuarios-reset", legenda: "Confirmação do reset de senha." },
         itens: [
-          { n: 1, titulo: "O que acontece", texto: "A senha volta para Carbo@2026 e, no próximo acesso, a pessoa refaz o primeiro login e escolhe uma senha nova." },
+          { n: 1, titulo: "O que acontece", texto: "A senha atual deixa de valer, uma senha temporária nova aparece na tela para você passar à pessoa e, no próximo acesso, a pessoa refaz o primeiro login e escolhe uma senha nova." },
           { n: 2, titulo: "Resetar", texto: "Confirma. Depois aparecem o usuário e a senha, com o botão para copiar e mandar para a pessoa." },
         ],
       },

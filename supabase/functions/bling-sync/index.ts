@@ -2880,6 +2880,42 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     if (entity === "create_order") {
+      // ⚠️ Auditoria de 30/11/2026: criar pedido no Bling é o passo que EMITE
+      // a nota, e bastava ser do time interno — Marketing, Atendimento e
+      // Pré-Vendas emitiam. Hoje só quem tem o Finanças (a tela é
+      // `finance…/faturamento`) ou o Admin; vale também para o `dry_run` (a
+      // prévia da mesma tela). Cron não emite: sem usuário, recusa.
+      // ⚠️ `carbo_tem_app` lê `auth.uid()`: tem de ser o cliente DA PESSOA.
+      if (!user) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Criar pedido no Bling exige uma pessoa logada." }),
+          { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+      {
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+        if (!anonKey) {
+          return new Response(
+            JSON.stringify({ success: false, error: "SUPABASE_ANON_KEY ausente no servidor." }),
+            { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+          );
+        }
+        const authPessoa = req.headers.get("authorization") ?? "";
+        const comoUsuario = createClient(supabaseUrl, anonKey, {
+          global: { headers: { Authorization: authPessoa } },
+          auth: { persistSession: false },
+        });
+        const { data: pode, error: ePode } = await comoUsuario.rpc("carbo_tem_app", {
+          p_flags: ["carbo_financas", "carbo_admin"],
+        });
+        if (ePode || pode !== true) {
+          return new Response(
+            JSON.stringify({ success: false, error: "Criar pedido e emitir NF no Bling é do Finanças: você não tem o app." }),
+            { status: 403, headers: { "Content-Type": "application/json", ...corsHeaders } }
+          );
+        }
+      }
+
       const orderId = body.order_id as string | undefined;
       // ⚠️ Conta explícita, com default 1. Nunca inferir: errar aqui emite a
       // nota no CNPJ da empresa errada, e não há como desfazer sem carta de

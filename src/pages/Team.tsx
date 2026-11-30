@@ -605,7 +605,13 @@ function MemberInfoModal({ member, profiles, teamMembers, onClose, canEdit, isMa
                               });
                               if (error || !data?.success) throw new Error(data?.error || "Erro ao redefinir senha");
                               await supabase.from("profiles").update({ password_must_change: true } as any).eq("id", linkedAccount.id);
-                              toast.success(`Senha redefinida para Carbo@2026. O colaborador será solicitado a trocar no próximo login.`);
+                              // Senha temporária ALEATÓRIA, devolvida uma vez só pela função.
+                              toast.success(
+                                data?.password
+                                  ? `Senha temporária: ${data.password} — passe ao colaborador. Ele será solicitado a trocar no próximo login.`
+                                  : "Senha redefinida. O colaborador será solicitado a trocar no próximo login.",
+                                { duration: 60000 },
+                              );
                             } catch (e: any) {
                               toast.error(e.message || "Erro ao redefinir senha");
                             } finally {
