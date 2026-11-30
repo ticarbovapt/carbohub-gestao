@@ -263,8 +263,9 @@ select c.platform, coalesce(c.pon, c.pedido) as pedido_loja, c.pago_em::date as 
        v.order_number as pedido_sistema
   from casado c
   left join public.carbo_vendas_metrica v on v.external_ref = c.ref
-  left join public.bling2_nfe n2 on c.conta = 2 and n2.bling_id = v.bling2_nf_id
-  left join public.bling_nfe  n1 on c.conta = 1 and n1.bling_id = v.bling_nf_id
+  left join public.carboze_orders o on o.external_ref = c.ref
+  left join public.bling2_nfe n2 on c.conta = 2 and n2.bling_id = coalesce(o.bling2_nf_id, c.nf_bling_id)
+  left join public.bling_nfe  n1 on c.conta = 1 and n1.bling_id = o.bling_nf_id
  where not (v.external_ref is not null and v.conta_metrica and v.status::text <> 'cancelled'
             and v.segmento = 'online' and not coalesce(v.excluir_metricas, false)
             and v.data_efetiva between (select dia_de from params) and (select dia_ate from params))
