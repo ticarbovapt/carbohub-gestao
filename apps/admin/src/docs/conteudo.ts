@@ -6,6 +6,7 @@ import { SECOES_PAINEIS } from "./secoes/paineis";
 import { SECOES_ECOMMERCE } from "./secoes/ecommerce";
 import { SECOES_ESTEIRA } from "./secoes/esteira";
 import { SECOES_COMERCIAL } from "./secoes/comercial";
+import { SECOES_ATENDIMENTO } from "./secoes/atendimento";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Conteúdo da Documentação do Carbo Admin — uma seção por tela, em
@@ -20,13 +21,14 @@ import { SECOES_COMERCIAL } from "./secoes/comercial";
 // ─────────────────────────────────────────────────────────────────────────────
 
 const TODAS = [...SECOES_BASE, ...SECOES_PAINELCOM, ...SECOES_PAINEIS, ...SECOES_ECOMMERCE,
-  ...SECOES_ESTEIRA, ...SECOES_VENDER, ...SECOES_COMERCIAL, ...SECOES_FIM];
+  ...SECOES_ESTEIRA, ...SECOES_ATENDIMENTO, ...SECOES_VENDER, ...SECOES_COMERCIAL, ...SECOES_FIM];
 
 /** A ordem do índice: a do menu. Seção que não estiver aqui vai para o fim. */
 const ORDEM = ["comece", "navegacao", "chat",
   "dashboard-comercial", "dados-comerciais", "aprovacoes", "precos",
   "mapa-conquista", "painel-lojas", "painel-licenciados", "painel-metas", "painel-suprimentos",
   "vendas-online", "esteira", "mensagens", "metas-ecommerce", "anuncios",
+  "atendimento-equipe",
   "configurar-metas", "vender", "equipe", "bugs", "perfil"];
 const pos = (id: string) => (ORDEM.indexOf(id) === -1 ? ORDEM.length : ORDEM.indexOf(id));
 
