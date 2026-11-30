@@ -64,7 +64,6 @@ export const SHOTS = [
     [6, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(2)],
     [7, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(3)],
     [8, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(4)],
-    [9, (p) => painel("Vendas e Orçamentos")(p).locator("div.grid > div").nth(5)],
   ] },
   { chave: "pc-dash-vendas-venda", papel: "gestor", url: `${D}?setor=expansao&vendas_visao=venda`, viewport: ALTO, espera: 2000,
     clip: (p) => painel("Vendas e Orçamentos")(p), marcas: [

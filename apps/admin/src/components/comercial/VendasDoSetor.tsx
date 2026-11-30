@@ -106,6 +106,15 @@ function Cartao({ valor, rotulo, sub, cor, children, className = "" }: {
   );
 }
 
+function LinhaDoCartao({ rotulo, valor, qtd }: { rotulo: string; valor: number; qtd: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-2 px-1 py-0.5 text-left">
+      <span className="text-[11px] text-board-muted">{rotulo} <span className="opacity-60">· {qtd}</span></span>
+      <span className="text-xs font-semibold tabular-nums text-board-text">{brl0(valor)}</span>
+    </div>
+  );
+}
+
 export function VendasDoSetor() {
   const { data, isLoading, error } = useLinhasDaVenda();
   const { data: vendedores = [] } = useVendedoresDir();
@@ -147,10 +156,20 @@ export function VendasDoSetor() {
   const faturados = ativos.filter((v) => v.conta_metrica === true);
   const aguardando = ativos.filter((v) => v.conta_metrica !== true);
   const canceladas = recorte.filter(estaCancelada);
-  const veioAntes = ativos.filter((v) => !ehRecorrente(v) && diaSP(v.created_at).slice(0, 7) < diaEfetivo(v).slice(0, 7));
+  // Vendas do mês e transbordo — a MESMA regra da tela Vendas do Sales
+  // (`apps/crm/src/pages/Vendas.tsx`): vendida no período = criada no período
+  // (recorrência: o mês efetivo da parcela); o transbordo é o faturado vendido
+  // ANTES do período, e as duas linhas somam o Total faturado.
+  const diaDaVenda = (v: Linha) => (ehRecorrente(v) ? diaEfetivo(v) : diaSP(v.created_at));
+  const temRecorte = !!(from || to);
+  const vendidasDoMes = temRecorte
+    ? base.filter((v) => !estaCancelada(v) && v.status !== "quote" && noPeriodo(diaDaVenda(v))) : [];
+  const transbordo = from ? faturados.filter((v) => diaDaVenda(v) < from) : [];
+  const rotuloDoMes = from && to && from.endsWith("-01") && from.slice(0, 7) === to.slice(0, 7) ? "do mês" : "do período";
 
   const tVendido = soma(ativos), tFaturado = soma(faturados), tAguardando = soma(aguardando);
-  const tVeioAntes = soma(veioAntes), tOrcamento = soma(orcamentos);
+  const tOrcamento = soma(orcamentos);
+  const tVendidoDoMes = soma(vendidasDoMes), tTransbordo = soma(transbordo);
 
   return (
     <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
@@ -193,15 +212,26 @@ export function VendasDoSetor() {
       ) : isLoading ? (
         <div className="flex items-center justify-center h-28"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
       ) : visao === "faturamento" ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 p-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 p-4">
           <Cartao valor={brl0(tVendido)} rotulo="Total vendido" cor="text-violet-500"
-                  sub={`${ativos.length} venda(s) no período`} />
+                  sub={`${ativos.length} venda(s) no período`}>
+            {temRecorte && (
+              <div className="mt-2 border-t border-border/60 pt-1.5">
+                <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={tVendidoDoMes} qtd={vendidasDoMes.length} />
+              </div>
+            )}
+          </Cartao>
           <Cartao valor={brl0(tFaturado)} rotulo="Total faturado" cor="text-green-500"
-                  sub={`${faturados.length} venda(s) faturada(s)`} />
+                  sub={`${faturados.length} venda(s) faturada(s)`}>
+            {temRecorte && (
+              <div className="mt-2 border-t border-border/60 pt-1.5 space-y-0.5">
+                <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={tFaturado - tTransbordo} qtd={faturados.length - transbordo.length} />
+                <LinhaDoCartao rotulo="Transbordo" valor={tTransbordo} qtd={transbordo.length} />
+              </div>
+            )}
+          </Cartao>
           <Cartao valor={brl0(tAguardando)} rotulo="Aguardando faturamento" cor="text-amber-500"
                   sub={`${aguardando.length} venda(s) a faturar · ${pct(tAguardando, tVendido)} do vendido`} />
-          <Cartao valor={brl0(tVeioAntes)} rotulo="Veio de meses anteriores" cor="text-sky-500"
-                  sub={`${veioAntes.length} venda(s) · ${pct(tVeioAntes, tVendido)} do vendido`} />
           <Cartao valor={brl0(tOrcamento)} rotulo="Em orçamento" cor="text-blue-500"
                   sub={`${orcamentos.length} orçamento(s)`} />
           <Cartao valor={String(canceladas.length)} rotulo="Canceladas" cor="text-red-500" />
