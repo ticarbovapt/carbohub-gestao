@@ -32,7 +32,7 @@ import { detalheDoErro, ehTransitorio, montarPayload, chaveDoFone, type VarTempl
 import { ehTimeInterno } from "../_shared/interfacesInternas.ts";
 import { alvoDaConversa, comCitacao, corpoDaReacao, emojiValido } from "../_shared/waCitacao.ts";
 import { cors } from "../_shared/cors.ts";
-import { modeloCabe } from "../_shared/waModelos.ts";
+import { modeloCabe, detalheDoEnvio } from "../_shared/waModelos.ts";
 // deno-lint-ignore-file no-explicit-any
 
 
@@ -152,7 +152,7 @@ Deno.serve(async (req: Request) => {
     const wamidM = resp?.messages?.[0]?.id ?? null;
     if (!r.ok || !wamidM) {
       return json({ error: "falha_no_envio", codigo: resp?.error?.code ?? null,
-                    detalhe: detalheDoErro(resp) || `HTTP ${r.status}` }, 502);
+                    detalhe: detalheDoEnvio(detalheDoErro(resp) || `HTTP ${r.status}`, resp) }, 502);
     }
     // O balão mostra o ESPELHO com as variáveis preenchidas.
     const textoBalao = String(m.texto).replace(/\{\{\s*(\w+)\s*\}\}/g,
@@ -310,7 +310,7 @@ Deno.serve(async (req: Request) => {
   return json({
     error: "falha_no_envio",
     codigo: resposta?.error?.code ?? null,
-    detalhe: detalheDoErro(resposta) || `HTTP ${status}`,
+    detalhe: detalheDoEnvio(detalheDoErro(resposta) || `HTTP ${status}`, resposta),
   }, 502);
 
   // ── A reação ──────────────────────────────────────────────────────────────
@@ -341,7 +341,7 @@ Deno.serve(async (req: Request) => {
     const wamidR = resp?.messages?.[0]?.id ?? null;
     if (st < 200 || st >= 300 || !wamidR) {
       return json({ error: "falha_no_envio", codigo: resp?.error?.code ?? null,
-                    detalhe: detalheDoErro(resp) || `HTTP ${st}` }, 502);
+                    detalhe: detalheDoEnvio(detalheDoErro(resp) || `HTTP ${st}`, resp) }, 502);
     }
     const { error: erroR } = await supabase.from("carbo_wa_reacoes").upsert({
       numero_id: numeroId, wa_id: waId, alvo_wamid: alvoReacao,

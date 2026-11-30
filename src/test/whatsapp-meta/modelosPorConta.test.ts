@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  modeloDaMeta, ehFaltaDePermissao, cacheDeModelos, modeloCabe,
+  modeloDaMeta, ehFaltaDePermissao, cacheDeModelos, modeloCabe, detalheDoEnvio,
 } from "../../../supabase/functions/_shared/waModelos";
 
 describe("modeloDaMeta — um item de /{waba}/message_templates", () => {
@@ -43,6 +43,13 @@ describe("ehFaltaDePermissao — o token não alcança a conta", () => {
   });
   it("code 100 'Object … does not exist'", () => {
     expect(ehFaltaDePermissao(100, "Unsupported get request. Object with ID '865968932866347' does not exist")).toBe(true);
+  });
+  it("code 0 'Authorization Error' (envio pelo Grupo Carbo, 30/11/2026)", () => {
+    expect(ehFaltaDePermissao(0, "Authorization Error")).toBe(true);
+    const d = detalheDoEnvio("Authorization Error", { error: { code: 0, message: "Authorization Error" } });
+    expect(d).toContain("Usuários do sistema");
+    expect(detalheDoEnvio("Re-engagement message", { error: { code: 131047, message: "Re-engagement message" } }))
+      .toBe("Re-engagement message");
   });
   it("outros erros não", () => {
     expect(ehFaltaDePermissao(132001, "Template name does not exist in the translation")).toBe(false);
