@@ -72,8 +72,35 @@ export const SECOES_PAINELCOM: Secao[] = [
           { n: 2, titulo: "Faturamento do setor", texto: "O mesmo número do cartão do setor em Tudo (sem frete; o frete aparece embaixo)." },
           { n: 3, titulo: "Pedidos", texto: "Quantas vendas o setor teve no período. No CarboVAPT, notas de serviço." },
           { n: 4, titulo: "Ticket Médio", texto: "Faturamento do setor dividido pelas vendas do setor." },
-          { n: 5, titulo: "Mês contra o anterior", texto: "Só o cartão do setor. Abaixo vêm a evolução mensal, o ticket por mês e os clientes do setor; a Comercial Expansão mostra ainda Vendas por Canal (a % é sobre ela), as metas de Consumo e Revenda e as unidades; o On-line, a meta on-line e as unidades. O Crescimento Anual e o Estabilizador ficam só em Tudo." },
+          { n: 5, titulo: "Mês contra o anterior", texto: "Só o cartão do setor. Na Comercial Expansão, logo acima dele, vem o quadro Vendas e Orçamentos (veja abaixo). Abaixo vêm a evolução mensal, o ticket por mês e os clientes do setor; a Comercial Expansão mostra ainda Vendas por Canal (a % é sobre ela), as metas de Consumo e Revenda e as unidades; o On-line, a meta on-line e as unidades. O Crescimento Anual e o Estabilizador ficam só em Tudo." },
         ],
+      },
+      {
+        titulo: "Vendas e Orçamentos (Comercial Expansão)",
+        print: { chave: "pc-dash-vendas-fat", legenda: "Pelo faturamento: os cartões do Vendas do Carbo Sales, com os filtros do Painel." },
+        itens: [
+          { n: 1, titulo: "Pelo faturamento / Pela data da venda", texto: "Duas formas de olhar as mesmas vendas. Pelo faturamento (o padrão) é a conta da tela Vendas do Carbo Sales: a venda entra no mês da nota fiscal. Pela data da venda, ela entra no dia em que foi vendida, não importa quando foi faturada. A escolha fica no endereço da página." },
+          { n: 2, titulo: "Total vendido", texto: "Faturado + aguardando faturamento, no período. Orçamento e venda cancelada ficam fora." },
+          { n: 3, titulo: "Total faturado", texto: "Vendas com nota fiscal válida no período. É o mesmo número do cartão Comercial Expansão logo acima." },
+          { n: 4, titulo: "Aguardando faturamento", texto: "Vendas ainda sem nota fiscal válida, e quanto isso é do total vendido." },
+          { n: 5, titulo: "Veio de meses anteriores", texto: "Parte do total vendido que foi vendida num mês anterior e só foi faturada neste. Já está dentro do total vendido: não some os dois. Recorrência fica fora (as parcelas nascem todas no dia da assinatura)." },
+          { n: 6, titulo: "Em orçamento", texto: "Orçamentos do período, ainda não convertidos em venda." },
+          { n: 7, titulo: "Canceladas", texto: "Quantas vendas do período foram canceladas." },
+        ],
+      },
+      {
+        titulo: "Vendas pela data da venda",
+        print: { chave: "pc-dash-vendas-venda", legenda: "Pela data da venda: o que foi vendido no período, e quanto disso já virou nota." },
+        itens: [
+          { n: 1, titulo: "Pela data da venda", texto: "A venda conta no dia em que foi feita. Uma venda de junho faturada em dezembro aparece em junho, como faturada." },
+          { n: 2, titulo: "Total vendido", texto: "Tudo o que foi vendido no período (sem orçamento e sem cancelada). A barra mostra quanto já foi faturado (verde) e quanto espera a nota (amarelo)." },
+          { n: 3, titulo: "Total faturado", texto: "Das vendas do período, as que já têm nota fiscal válida, seja de que mês for a nota. Não entra venda de mês anterior faturada neste." },
+          { n: 4, titulo: "Aguardando faturamento", texto: "Das vendas do período, as que ainda não têm nota." },
+        ],
+      },
+      {
+        titulo: "Quem entra nesses cartões",
+        texto: "As vendas da Comercial Expansão (tudo que não é on-line), com os filtros Período, Vendedor e Canal do topo. Os valores são da venda, sem frete, como no resto do Painel. Pedido só de serviço fica fora: é CarboVAPT, e tem o setor dele.",
       },
       {
         titulo: "Evolução mensal",
