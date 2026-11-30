@@ -1,9 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParamUrl } from "@carbo/shell";
+import { useSearchParams } from "react-router-dom";
+import { intervaloDoAtalho, type Periodo } from "@carbo/shell";
+import { User } from "lucide-react";
 import { Loader2, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lerTudo } from "@/lib/lerTudo";
-import { valorDaVenda } from "@/hooks/useDashComercial";
+import { PeriodoFiltro } from "@/components/ui/PeriodoFiltro";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useVendedoresDir } from "@/hooks/useVendedoresDir";
 
 // ═══════════════════════════════════════════════════════════════════════════
 // "Vendas e Orçamentos" da Comercial Expansão, no Painel Comercial.
@@ -29,11 +33,14 @@ import { valorDaVenda } from "@/hooks/useDashComercial";
 // = ativo e não faturado; veio de mês anterior = criado antes do mês efetivo e
 // não é recorrência. Mudou lá, mude aqui.
 //
-// ⚠️ O recorte é o do PAINEL, não o do Sales: Comercial Expansão = tudo que não
-// é `segmento = 'online'`, sem `excluir_metricas`, com os filtros Vendedor e
-// Canal do topo, e o valor é a VENDA sem frete (`valorDaVenda`). Pedido só de
-// SERVIÇO fica fora: é CarboVAPT, faturado por NFS-e, e no Sales ele ficaria
-// em "Aguardando faturamento" para sempre.
+// ⚠️ É a TELA Vendas do Sales trazida para cá, e por isso tem FILTRO PRÓPRIO
+// (`?vendas_de=&vendas_ate=&vendas_vendedor=`), separado do topo do Painel:
+// o padrão é o mês corrente inteiro, como lá. O recorte também é o de lá:
+// sem on-line, sem `excluir_metricas`, sem os pedidos importados do Bling 1
+// (`BLING-`, que o Sales esconde por padrão), com os pedidos de SERVIÇO
+// (CarboVAPT vendido no /vender) e o valor do pedido (`total`, como lá).
+// Por isso o "Total faturado" pode diferir do cartão do topo, que soma a venda
+// sem frete e inclui os `BLING-`.
 // ═══════════════════════════════════════════════════════════════════════════
 
 type Linha = {
@@ -48,17 +55,13 @@ type Linha = {
   segmento: string | null;
   valor_venda?: number | null;
   total: number | null;
+  order_number?: string | null;
   order_type?: string | null;
   is_recurring?: boolean | null;
   items?: { kind?: string | null; name?: string | null }[] | null;
 };
 
-const ehLinhaServico = (i: { kind?: string | null; name?: string | null }) =>
-  i?.kind === "service" || /descarboniza/i.test(i?.name ?? "");
-const soServico = (v: Linha) => {
-  const itens = Array.isArray(v.items) ? v.items : [];
-  return itens.length > 0 && itens.every(ehLinhaServico);
-};
+const ehPedidoBling = (v: Linha) => /^BLING-/i.test(v.order_number ?? "");
 const estaCancelada = (v: Linha) => v.status === "cancelled" || v.fulfillment_stage === "cancelado";
 const ehRecorrente = (v: Linha) => v.order_type === "recorrente" || v.is_recurring === true;
 // O dia da venda em Brasília — `created_at` é instante (UTC).
@@ -88,7 +91,7 @@ function useLinhasDaVenda() {
 
 const brl0 = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "0%");
-const soma = (l: Linha[]) => l.reduce((s, v) => s + valorDaVenda(v), 0);
+const soma = (l: Linha[]) => l.reduce((s, v) => s + (Number(v.total) || 0), 0);
 
 function Cartao({ valor, rotulo, sub, cor, children, className = "" }: {
   valor: string; rotulo: string; sub?: string; cor: string; children?: React.ReactNode; className?: string;
@@ -103,17 +106,32 @@ function Cartao({ valor, rotulo, sub, cor, children, className = "" }: {
   );
 }
 
-export function VendasDoSetor({ from, to, vendedorId, segmento }: {
-  from: string; to: string; vendedorId: string | null; segmento: string;
-}) {
+export function VendasDoSetor() {
   const { data, isLoading, error } = useLinhasDaVenda();
-  const [visaoUrl, setVisao] = useParamUrl("visao", "faturamento");
-  const visao: "faturamento" | "venda" = visaoUrl === "venda" ? "venda" : "faturamento";
+  const { data: vendedores = [] } = useVendedoresDir();
+  const [params, setParams] = useSearchParams();
+  // UMA escrita, partindo de `window.location.search` (a razão do `useParamUrl`).
+  const grava = (mudar: Record<string, string | null>) => {
+    const p = new URLSearchParams(window.location.search);
+    for (const [k, v] of Object.entries(mudar)) (v ? p.set(k, v) : p.delete(k));
+    setParams(p, { replace: true });
+  };
+  const padrao = intervaloDoAtalho("mes");
+  const periodo: Periodo = {
+    from: params.get("vendas_de") ?? padrao.from,
+    to: params.get("vendas_ate") ?? padrao.to,
+  };
+  const mudarPeriodo = (p: Periodo) => {
+    const ehPadrao = p.from === padrao.from && p.to === padrao.to;
+    grava({ vendas_de: ehPadrao ? null : p.from || "", vendas_ate: ehPadrao ? null : p.to || "" });
+  };
+  const vendedorId = params.get("vendas_vendedor");
+  const visao: "faturamento" | "venda" = params.get("visao") === "venda" ? "venda" : "faturamento";
+  const { from, to } = periodo;
 
   const base = (data ?? []).filter((v) => {
-    if (v.segmento === "online" || v.excluir_metricas === true || soServico(v)) return false;
+    if (v.segmento === "online" || v.excluir_metricas === true || ehPedidoBling(v)) return false;
     if (vendedorId && v.vendedor_id !== vendedorId) return false;
-    if (segmento !== "all" && (segmento === "none" ? v.segmento != null : v.segmento !== segmento)) return false;
     return true;
   });
   const noPeriodo = (dia: string) => (!from || dia >= from) && (!to || dia <= to);
@@ -131,15 +149,27 @@ export function VendasDoSetor({ from, to, vendedorId, segmento }: {
 
   return (
     <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-border px-4 sm:px-6 py-3">
         <h2 className="text-base font-bold text-board-text">Vendas e Orçamentos</h2>
+        <div className="flex w-full lg:w-auto flex-wrap items-center gap-2">
+          <PeriodoFiltro comTodo value={periodo} onChange={mudarPeriodo} className="w-full sm:w-auto" />
+          <Select value={vendedorId ?? "all"} onValueChange={(v) => grava({ vendas_vendedor: v === "all" ? null : v })}>
+            <SelectTrigger className="h-9 sm:h-8 w-full sm:w-48 text-xs">
+              <span className="flex items-center gap-1.5 truncate"><User className="h-3.5 w-3.5 shrink-0" /><SelectValue /></span>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todos vendedores</SelectItem>
+              {vendedores.map((v) => <SelectItem key={v.id} value={v.id}>{v.full_name || "—"}</SelectItem>)}
+            </SelectContent>
+          </Select>
         <div role="group" className="inline-flex rounded-lg border border-border overflow-hidden text-xs">
           {([["faturamento", "Pelo faturamento"], ["venda", "Pela data da venda"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setVisao(k === "faturamento" ? null : k)} aria-pressed={visao === k}
+            <button key={k} onClick={() => grava({ visao: k === "faturamento" ? null : k })} aria-pressed={visao === k}
                     className={`px-3 py-1.5 font-medium transition-colors ${visao === k ? "bg-primary text-primary-foreground" : "text-board-muted hover:bg-muted/50"}`}>
               {l}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
