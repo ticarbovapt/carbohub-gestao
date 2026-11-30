@@ -267,7 +267,7 @@ export const SECOES_BASE: Secao[] = [
         itens: [
           { n: 1, titulo: "Todos os vendedores", texto: "Filtra a tabela por vendedor." },
           { n: 2, titulo: "Seleção", texto: "Marque as vendas (ou todas) para agir em massa." },
-          { n: 3, titulo: "Atribuir vendedor", texto: "Troca o vendedor das vendas selecionadas de uma vez (e, com isso, de quem é a comissão)." },
+          { n: 3, titulo: "Atribuir vendedor e Exportar Excel", texto: "Com vendas marcadas aparece esta barra. Atribuir vendedor troca o vendedor das selecionadas de uma vez (e, com isso, de quem é a comissão). Exportar Excel baixa uma planilha só com os pedidos marcados: a aba Pedidos (uma linha por pedido: datas, status, se faturou, NF, cliente, cidade, vendedor, pagamento e valores) e a aba Itens (uma linha por produto). Marque o que quiser — os não entregues, os de um vendedor — e exporte." },
           { n: 4, titulo: "Vendedor", texto: "De quem é a venda." },
           { n: 5, titulo: "Criado por", texto: "Quem lançou, quando foi outra pessoa (ex.: o gestor lançando em nome do vendedor). No notebook ele aparece embaixo do vendedor, em laranja, só quando é outra pessoa." },
         ],
