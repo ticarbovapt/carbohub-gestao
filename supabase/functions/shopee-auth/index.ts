@@ -196,12 +196,9 @@ Deno.serve(async (req: Request) => {
   const shopId = url.searchParams.get("shop_id") ?? url.searchParams.get("main_account_id");
 
   try {
-    // ── 1) URL de autorização, para o botão "Conectar" ──────────────────────
-    // ⚠️ `ir` sozinho TAMBÉM entra aqui. Na primeira versão ele estava dentro
-    // deste bloco, então `?ir=1` puro caía na rota de status e devolvia
-    // `no_token` — parecendo que a função não tinha o que autorizar, quando na
-    // verdade ela nem chegou a gerar o link. Quem abre não tem como saber qual
-    // dos dois parâmetros faltava.
+    // ── 1) INÍCIO: URL de autorização ───────────────────────────────────────
+    // `ir` (o antigo 302 direto) também cai aqui — e hoje recebe o mesmo JSON,
+    // ou o 401/403 que diz o que falta, em vez de cair calado no status.
     if (url.searchParams.get("generate_auth_url") || url.searchParams.get("ir")
         || url.searchParams.get("action") === "start") {
       // ⚠️ Iniciar exige gente logada com o app Admin. O início fica GRAVADO:
@@ -279,8 +276,8 @@ Deno.serve(async (req: Request) => {
       }
       // ⚠️ Não valida com chamada à API de propósito: token de 4 h expira o
       // tempo todo, e "expirado" NÃO é "desconectado" — o refresh token
-      // resolve. Apagar a linha aqui (como faz o nuvemshop-auth, onde o token
-      // não expira) destruiria a conexão a cada 4 horas.
+      // resolve. Apagar a linha aqui destruiria a conexão a cada 4 horas (e,
+      // sendo rota pública, deixaria qualquer um derrubá-la).
       const expirado = data.expires_at ? new Date(data.expires_at) < new Date() : false;
       return json({
         ok: true, connected: true, seller_id: data.seller_id,
