@@ -122,6 +122,13 @@ jobs:
           dep melhor-envio-quote --no-verify-jwt
           dep superfrete-quote --no-verify-jwt
           dep create-team-member --no-verify-jwt
+          # "Esqueci a senha" do Hub (e do Controle): chamadas ANTES do login,
+          # por isso --no-verify-jwt. Estavam FORA desta lista — o que estava no
+          # ar era o deploy antigo, e a correção da força bruta do código nunca
+          # subiria. A portaria é o próprio código de 6 dígitos (5 tentativas,
+          # 15 min, 5 pedidos por hora por conta), conferido por dentro.
+          dep request-password-reset --no-verify-jwt
+          dep verify-reset-code --no-verify-jwt
           dep ecommerce-webhook --no-verify-jwt
           dep ecommerce-sync --no-verify-jwt
           # Rastreio do Melhor Envio (Jadlog + Correios). --no-verify-jwt porque

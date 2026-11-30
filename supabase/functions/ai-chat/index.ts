@@ -1,4 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { exigirTimeInterno } from "../_shared/portaria.ts";
+
+// ⚠️ Auditoria de 30/11/2026: esta função não conferia NADA e era um proxy de
+// LLM público com a `LOVABLE_API_KEY` (custo sem teto), aceitando inclusive
+// mensagens `system` vindas do corpo — quem chamasse reescrevia as instruções.
+// Hoje: só pessoa do time interno logada (a anon key não passa) e só os papéis
+// `user`/`assistant` do corpo; o `system` é sempre o NOSSO.
+const PAPEIS_DO_CORPO = new Set(["user", "assistant"]);
+const MAX_MENSAGENS = 60;
+const MAX_CARACTERES = 20_000;
 
 const ALLOWED_ORIGINS = [
   "https://controle.carbohub.com.br",
@@ -49,8 +59,29 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const erro = (mensagem: string, status: number) =>
+    new Response(JSON.stringify({ error: mensagem }), {
+      status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  if (req.method !== "POST") return erro("Use POST", 405);
+
+  const porta = await exigirTimeInterno(req);
+  if (!porta.ok) return erro(porta.mensagem, porta.status);
+
   try {
-    const { messages } = await req.json();
+    const corpo = await req.json().catch(() => null) as { messages?: unknown } | null;
+    const bruto = corpo?.messages;
+    if (!Array.isArray(bruto) || bruto.length === 0) return erro("Envie `messages`.", 400);
+    if (bruto.length > MAX_MENSAGENS) return erro(`No máximo ${MAX_MENSAGENS} mensagens por conversa.`, 400);
+    const messages: { role: string; content: string }[] = [];
+    for (const m of bruto as { role?: unknown; content?: unknown }[]) {
+      const role = String(m?.role ?? "");
+      if (!PAPEIS_DO_CORPO.has(role)) return erro("Papel de mensagem não aceito (só user e assistant).", 400);
+      if (typeof m?.content !== "string") return erro("Conteúdo de mensagem inválido.", 400);
+      if (m.content.length > MAX_CARACTERES) return erro("Mensagem longa demais.", 400);
+      messages.push({ role, content: m.content });
+    }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 

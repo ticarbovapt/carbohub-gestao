@@ -63,15 +63,42 @@ function getCorsHeaders(req: Request) {
   };
 }
 
+// ── Força bruta do código ────────────────────────────────────────────────
+// ⚠️ A busca antiga filtrava pelo PRÓPRIO código (`.eq("code", code)`): chute
+// errado não achava linha nenhuma e o contador de tentativas NUNCA subia — o
+// código de 6 dígitos podia ser varrido em 15 min e trocava a senha de QUALQUER
+// conta (CEO, admin, lojista). Hoje: pega o último código ATIVO só pelo
+// e-mail/usuário, compara em tempo constante e TODA tentativa ocupa uma vaga
+// das 5 antes da comparação. A 5ª errada queima o código.
+const MAX_TENTATIVAS = 5;
+const VALIDADE_MS = 15 * 60 * 1000;
+
+function iguaisEmTempoConstante(a: string, b: string): boolean {
+  const ea = new TextEncoder().encode(a);
+  const eb = new TextEncoder().encode(b);
+  let diff = ea.length ^ eb.length;
+  const n = Math.max(ea.length, eb.length);
+  for (let i = 0; i < n; i++) diff |= (ea[i] ?? 0) ^ (eb[i] ?? 0);
+  return diff === 0;
+}
+
 /**
  * verify-reset-code
  *
  * Public endpoint. Two modes:
  * 1. action="verify" — checks if code is valid (without consuming it)
  * 2. action="reset" — validates code + sets new password + marks code as used
+ *
+ * O campo `email` aceita o e-mail OU o username (o Hub manda o que a pessoa
+ * digitou no "esqueci a senha", e o request-password-reset aceita os dois).
  */
 Deno.serve(async (req: Request): Promise<Response> => {
   const corsHeaders = getCorsHeaders(req);
+  const responder = (status: number, corpo: Record<string, unknown>) =>
+    new Response(JSON.stringify(corpo), {
+      status,
+      headers: { "Content-Type": "application/json", ...corsHeaders },
+    });
 
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
@@ -84,137 +111,166 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const { email, code, password, action = "verify" } = await req.json();
 
-    if (!email || !code) {
-      return new Response(
-        JSON.stringify({ success: false, error: "E-mail e código são obrigatórios" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    if (!email || !code || typeof email !== "string") {
+      return responder(400, { success: false, error: "E-mail e código são obrigatórios" });
+    }
+    if (action !== "verify" && action !== "reset") {
+      return responder(400, { success: false, error: "Ação inválida" });
+    }
+    // Senha inválida é recusada ANTES de tocar no código: não gasta tentativa.
+    if (action === "reset" && (typeof password !== "string" || password.length < 8)) {
+      return responder(400, { success: false, error: "A senha deve ter pelo menos 8 caracteres" });
     }
 
-    // Find matching active code
-    const { data: resetCode, error: findError } = await supabaseAdmin
+    const codigoInformado = String(code).trim();
+    const identificador = email.trim();
+    const codigoInvalido = () =>
+      responder(400, { success: false, error: "Código inválido ou já utilizado" });
+
+    // Último código ATIVO do identificador — nunca filtrado pelo código.
+    let consulta = supabaseAdmin
       .from("password_reset_codes")
-      .select("*")
-      .eq("email", email.toLowerCase())
-      .eq("code", code)
-      .eq("used", false)
+      .select("id, user_id, email, code, expires_at, attempts, created_at")
+      .eq("used", false);
+
+    if (identificador.includes("@")) {
+      consulta = consulta.eq("email", identificador.toLowerCase());
+    } else {
+      const { data: perfil } = await supabaseAdmin
+        .from("profiles")
+        .select("id")
+        .eq("username", identificador.toUpperCase())
+        .maybeSingle();
+      if (!perfil?.id) return codigoInvalido();
+      consulta = consulta.eq("user_id", perfil.id);
+    }
+
+    const { data: resetCode, error: findError } = await consulta
       .order("created_at", { ascending: false })
       .limit(1)
-      .single();
+      .maybeSingle();
 
-    if (findError || !resetCode) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Código inválido ou já utilizado" }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    if (findError || !resetCode) return codigoInvalido();
+
+    const queimar = () =>
+      supabaseAdmin.from("password_reset_codes").update({ used: true }).eq("id", resetCode.id);
+
+    // Expiração: o `expires_at` da linha, e nunca mais que 15 min da criação.
+    const venceEm = Math.min(
+      new Date(resetCode.expires_at).getTime(),
+      new Date(resetCode.created_at).getTime() + VALIDADE_MS,
+    );
+    if (!Number.isFinite(venceEm) || Date.now() > venceEm) {
+      await queimar();
+      return responder(400, { success: false, error: "Código expirado. Solicite um novo código." });
     }
 
-    // Check expiration
-    if (new Date() > new Date(resetCode.expires_at)) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Código expirado. Solicite um novo código." }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    const tentativas = Number(resetCode.attempts ?? 0);
+    if (tentativas >= MAX_TENTATIVAS) {
+      await queimar();
+      return responder(400, {
+        success: false,
+        error: "Número máximo de tentativas excedido. Solicite um novo código.",
+      });
     }
 
-    // Check max attempts (5)
-    if (resetCode.attempts >= 5) {
-      // Mark as used (burned)
+    // Reserva a vaga ANTES de comparar, de forma condicional (só passa quem
+    // leu o mesmo contador). Chutes em paralelo não conseguem dividir a
+    // mesma vaga: quem perde a corrida não chega a comparar.
+    const { data: reservada, error: reservaErr } = await supabaseAdmin
+      .from("password_reset_codes")
+      .update({ attempts: tentativas + 1 })
+      .eq("id", resetCode.id)
+      .eq("attempts", tentativas)
+      .eq("used", false)
+      .select("id");
+
+    if (reservaErr || !reservada || reservada.length === 0) {
+      return responder(429, {
+        success: false,
+        error: "Muitas tentativas ao mesmo tempo. Aguarde um instante e tente de novo.",
+      });
+    }
+
+    if (!iguaisEmTempoConstante(codigoInformado, String(resetCode.code))) {
+      if (tentativas + 1 >= MAX_TENTATIVAS) {
+        await queimar();
+        return responder(400, {
+          success: false,
+          error: "Número máximo de tentativas excedido. Solicite um novo código.",
+        });
+      }
+      return codigoInvalido();
+    }
+
+    // MODE: verify only — o código certo não gasta tentativa (o Controle
+    // confere e depois redefine com o mesmo código).
+    if (action === "verify") {
       await supabaseAdmin
         .from("password_reset_codes")
-        .update({ used: true })
-        .eq("id", resetCode.id);
-      return new Response(
-        JSON.stringify({ success: false, error: "Número máximo de tentativas excedido. Solicite um novo código." }),
-        { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
-    }
-
-    // Increment attempts
-    await supabaseAdmin
-      .from("password_reset_codes")
-      .update({ attempts: resetCode.attempts + 1 })
-      .eq("id", resetCode.id);
-
-    // MODE: verify only
-    if (action === "verify") {
-      return new Response(
-        JSON.stringify({ success: true, message: "Código válido" }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+        .update({ attempts: tentativas })
+        .eq("id", resetCode.id)
+        .eq("attempts", tentativas + 1);
+      return responder(200, { success: true, message: "Código válido" });
     }
 
     // MODE: reset password
-    if (action === "reset") {
-      if (!password || password.length < 8) {
-        return new Response(
-          JSON.stringify({ success: false, error: "A senha deve ter pelo menos 8 caracteres" }),
-          { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-        );
-      }
+    // Consome o código ANTES de trocar a senha (condicional: duas chamadas
+    // com o mesmo código não trocam a senha duas vezes).
+    const { data: consumido } = await supabaseAdmin
+      .from("password_reset_codes")
+      .update({ used: true })
+      .eq("id", resetCode.id)
+      .eq("used", false)
+      .select("id");
+    if (!consumido || consumido.length === 0) return codigoInvalido();
 
-      // Update password via admin API
-      const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(resetCode.user_id, {
-        password,
-      });
+    // Update password via admin API
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(resetCode.user_id, {
+      password,
+    });
 
-      if (updateError) {
-        console.error("Password update error:", updateError);
-        return new Response(
-          JSON.stringify({ success: false, error: "Erro ao redefinir a senha. Tente novamente." }),
-          { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
-        );
-      }
-
-      // Mark code as used
-      await supabaseAdmin
-        .from("password_reset_codes")
-        .update({ used: true })
-        .eq("id", resetCode.id);
-
-      // Clear password_must_change flag
-      await supabaseAdmin
-        .from("profiles")
-        .update({ password_must_change: false })
-        .eq("id", resetCode.user_id);
-
-      // Confirmação/antifraude: avisa a pessoa que a senha foi alterada.
-      // Não bloqueia o fluxo — se o e-mail falhar, o reset já está feito.
-      try {
-        const resendApiKey = Deno.env.get("RESEND_API_KEY");
-        if (resendApiKey && resetCode.email) {
-          const { data: prof } = await supabaseAdmin
-            .from("profiles")
-            .select("full_name")
-            .eq("id", resetCode.user_id)
-            .single();
-          const resend = new Resend(resendApiKey);
-          await resend.emails.send({
-            from: "Grupo Carbo <noreply@carbohub.com.br>",
-            to: [resetCode.email],
-            subject: "Sua senha do CARBO Hub foi alterada",
-            html: senhaAlteradaEmail(prof?.full_name || "Usuário"),
-          });
-        }
-      } catch (mailErr) {
-        console.error("senha_alterada email error:", mailErr);
-      }
-
-      return new Response(
-        JSON.stringify({ success: true, message: "Senha redefinida com sucesso" }),
-        { status: 200, headers: { "Content-Type": "application/json", ...corsHeaders } }
-      );
+    if (updateError) {
+      console.error("Password update error:", updateError.message);
+      // A senha não mudou: devolve o código para a pessoa tentar de novo
+      // (a vaga de tentativa usada continua contada).
+      await supabaseAdmin.from("password_reset_codes").update({ used: false }).eq("id", resetCode.id);
+      return responder(500, { success: false, error: "Erro ao redefinir a senha. Tente novamente." });
     }
 
-    return new Response(
-      JSON.stringify({ success: false, error: "Ação inválida" }),
-      { status: 400, headers: { "Content-Type": "application/json", ...corsHeaders } }
-    );
+    // Clear password_must_change flag
+    await supabaseAdmin
+      .from("profiles")
+      .update({ password_must_change: false })
+      .eq("id", resetCode.user_id);
+
+    // Confirmação/antifraude: avisa a pessoa que a senha foi alterada.
+    // Não bloqueia o fluxo — se o e-mail falhar, o reset já está feito.
+    try {
+      const resendApiKey = Deno.env.get("RESEND_API_KEY");
+      if (resendApiKey && resetCode.email) {
+        const { data: prof } = await supabaseAdmin
+          .from("profiles")
+          .select("full_name")
+          .eq("id", resetCode.user_id)
+          .single();
+        const resend = new Resend(resendApiKey);
+        await resend.emails.send({
+          from: "Grupo Carbo <noreply@carbohub.com.br>",
+          to: [resetCode.email],
+          subject: "Sua senha do CARBO Hub foi alterada",
+          html: senhaAlteradaEmail(prof?.full_name || "Usuário"),
+        });
+      }
+    } catch (mailErr) {
+      console.error("senha_alterada email error:", mailErr);
+    }
+
+    return responder(200, { success: true, message: "Senha redefinida com sucesso" });
   } catch (error: unknown) {
-    console.error("Error in verify-reset-code:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    console.error("Error in verify-reset-code:", error instanceof Error ? error.message : error);
     return new Response(
-      JSON.stringify({ success: false, error: errorMessage }),
+      JSON.stringify({ success: false, error: "Erro ao processar a solicitação. Tente novamente." }),
       { status: 500, headers: { "Content-Type": "application/json", ...getCorsHeaders(req) } }
     );
   }

@@ -1,5 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { exigirTimeInterno } from "../_shared/portaria.ts";
+
+// ⚠️ Auditoria de 30/11/2026: esta função não conferia NADA — qualquer pessoa
+// na internet lia os números (com service role), gastava LLM e gravava por
+// cima. Hoje só pessoa do time interno logada; a anon key não passa.
 import { lerSemTeto } from "../_shared/lerTudo.ts";
 
 const ALLOWED_ORIGINS = [
@@ -29,6 +34,13 @@ serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
 
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  const porta = await exigirTimeInterno(req);
+  if (!porta.ok) {
+    return new Response(JSON.stringify({ error: porta.mensagem }), {
+      status: porta.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
 
   try {
     const supabase = createClient(

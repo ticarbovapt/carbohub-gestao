@@ -26,19 +26,29 @@
 // (rastreio-sync, kanban-n8n, webhooks). Aquelas são chamadas por máquina e se
 // defendem com segredo próprio; esta é chamada por gente logada, e derrubar o
 // WhatsApp da empresa não pode depender de um segredo que anda na URL.
+//
+// ⚠️ E `verify_jwt` SOZINHO NÃO PROTEGIA NADA (auditoria de 30/11/2026): a anon
+// key vai no bundle de todo app e é um JWT válido. Qualquer pessoa na internet
+// pegava o QR (`conectar`) e pareava o PRÓPRIO celular no número da empresa.
+// Hoje a porta é `exigirTimeInterno` (_shared/portaria.ts):
+//   status                           → qualquer pessoa do time interno (a tela
+//                                      de Mensagens ao cliente do admin, do
+//                                      atendimento e do mkt lê o estado);
+//   conectar · desconectar · reiniciar → só quem tem Atendimento ou Admin.
+// E o CORS deixou de ser `*`: só `https://*.carbohub.com.br`.
 // ─────────────────────────────────────────────────────────────────────────────
+
+import { corsCarbohub, exigirTimeInterno } from "../_shared/portaria.ts";
 
 const BASE      = (Deno.env.get("EVOLUTION_URL") ?? "").replace(/\/+$/, "");
 const APIKEY    = Deno.env.get("EVOLUTION_APIKEY") ?? "";
 const INSTANCIA = Deno.env.get("EVOLUTION_INSTANCE") ?? "";
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+/** Ações que mexem na conexão do número da empresa. */
+const ACOES_QUE_MEXEM = ["conectar", "desconectar", "reiniciar"];
+const APPS_QUE_MEXEM = ["carbo_atendimento", "carbo_admin"];
 
-function json(body: unknown, status = 200): Response {
+function resposta(cors: Record<string, string>, body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body, null, 2), {
     status, headers: { "Content-Type": "application/json", ...cors },
   });
@@ -73,7 +83,19 @@ function lerEstado(c: any): string {
 }
 
 Deno.serve(async (req: Request) => {
+  const cors = corsCarbohub(req);
+  const json = (body: unknown, status = 200) => resposta(cors, body, status);
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  if (req.method !== "POST") return json({ erro: "Use POST" }, 405);
+
+  // ── Quem chama: pessoa do time interno (a anon key NÃO passa) ──────────
+  const body = await req.json().catch(() => ({}));
+  const acao = String(body?.acao ?? "status");
+  const mexe = ACOES_QUE_MEXEM.includes(acao);
+  const porta = await exigirTimeInterno(req, mexe
+    ? { apps: APPS_QUE_MEXEM, semApp: "Conectar, desconectar ou reiniciar o WhatsApp é do Atendimento ou do Admin." }
+    : {});
+  if (!porta.ok) return json({ erro: porta.mensagem }, porta.status);
 
   if (!BASE || !APIKEY || !INSTANCIA) {
     return json({
@@ -84,9 +106,6 @@ Deno.serve(async (req: Request) => {
       ].filter(Boolean),
     }, 500);
   }
-
-  const body = await req.json().catch(() => ({}));
-  const acao = String(body?.acao ?? "status");
 
   try {
     // ── Estado da conexão ────────────────────────────────────────────────
