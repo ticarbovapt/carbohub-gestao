@@ -20,6 +20,8 @@ for (const s of SHOTS) {
   const ctx = await b.newContext({ ignoreHTTPSErrors: true, locale: "pt-BR", timezoneId: "America/Sao_Paulo",
     viewport: s.viewport ?? { width: 1440, height: 900 }, deviceScaleFactor: 1.25 });
   const p = await ctx.newPage(); p.setDefaultTimeout(5000);
+  // DOCS_DATA=2026-11-20T15:00:00 fixa o relógio da página (telas que mudam com o dia do mês).
+  if (process.env.DOCS_DATA) await p.clock.setFixedTime(new Date(process.env.DOCS_DATA));
   p.on("pageerror", (e) => console.log("  ERRO", s.chave, e.message));
   await p.addInitScript((pp) => { localStorage.setItem("mock-papel", pp); localStorage.setItem("carbo-theme", "light"); }, s.papel);
   await p.route(/nominatim|tile\.openstreetmap|brasilapi|viacep|dicebear|record_app_access/, (r) => r.fulfill({ status: 200, body: "[]" }));
