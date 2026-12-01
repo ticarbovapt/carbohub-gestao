@@ -52,6 +52,7 @@ export const RPC_FX: Record<string, unknown> = {
     responder_ativo: true, max_caracteres: 1000,
     devolucoes: [{ return_sn: DEV[0].return_sn, status: "REQUESTED", motivo: "ITEM_DAMAGED" }],
     mensagens: [
+      { id: "s0", de_vendedor: null, tipo: "notification", texto: "[aviso da Shopee]", em: ha(60 * 6.5) },
       { id: "s1", de_vendedor: false, tipo: "order", texto: "[pedido 261125XYZ001]", em: ha(60 * 6) },
       { id: "s2", de_vendedor: false, tipo: "text", texto: "Chegou com a tampa quebrada, o que faço?", em: ha(60 * 5) },
       { id: "s3", de_vendedor: true, tipo: "text", texto: "Que pena! Pode abrir a devolução pelo app da Shopee, com uma foto.", em: ha(60 * 4.5) },

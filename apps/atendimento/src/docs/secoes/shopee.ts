@@ -59,9 +59,9 @@ export const SECOES_SHOPEE: Secao[] = [
         titulo: "A conversa aberta",
         print: { chave: "shopee-conversa", legenda: "A conversa do comprador, com a devolução do mesmo pedido em botão acima das mensagens." },
         itens: [
-          { n: 1, titulo: "Devolução do pedido", texto: "Quando há devolução do pedido de que a conversa trata, ela aparece aqui e abre com um clique." },
-          { n: 2, titulo: "Mensagens", texto: "Comprador à esquerda, loja à direita. O que não é texto (pedido, produto, imagem, figurinha) aparece entre colchetes, em cinza." },
-          { n: 3, titulo: "Enviar", texto: "Manda a mensagem ao comprador pelo chat da Shopee (até 1.000 caracteres; o contador mostra quanto cabe). Ela aparece na conversa logo em seguida." },
+          { n: 1, titulo: "Devolução do pedido", texto: "Na coluna da direita, com o responsável (e o Assumir) e o pedido de que a conversa trata. Quando há devolução desse pedido, ela aparece ali e abre com um clique." },
+          { n: 2, titulo: "Mensagens", texto: "Como num chat: comprador à esquerda, loja à direita, aviso automático da Shopee no centro. O que não é texto (pedido, produto, imagem, figurinha) aparece entre colchetes, em itálico." },
+          { n: 3, titulo: "Enviar", texto: "Manda a mensagem ao comprador pelo chat da Shopee (até 1.000 caracteres; o contador mostra quanto cabe). Ctrl+Enter também envia. Ela aparece na conversa logo em seguida." },
         ],
       },
     ],
