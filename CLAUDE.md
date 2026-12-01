@@ -2858,7 +2858,8 @@ vazia (`data: carrinhos = []`).
 `20261168`, `carbo_esteira_vigiar_fontes()` (cron `carbo-esteira-vigiar-fontes-10min`, 9-59/10):
 irmão do vigia do robô (`20261159`), avisa SÓ o TI (1×/h enquanto durar, 1× "normalizada").
 Cobre o que o `pg_cron` marca `succeeded` mesmo falhando: rastreio (mudo > 20 min, HTTP ≠ 200,
-ou 3 rodadas seguidas com `parou_por_tempo`), sync do carrinho (> 45 min sem gravar), fila
+ou 3 rodadas seguidas com `parou_por_tempo`), sync do carrinho (robô sem resposta > 45 min ou HTTP ≠ 200 —
+`20261233`; pela data da tabela dava alarme falso com a loja sem carrinho), fila
 estourando o tempo (≥ 3 em 30 min), `whatsapp-meta` mudo (> 10 min), taxa de `falhou` > 40% com
 ≥ 30 envios em 2 h (o normal é 10–15%: 131049/131026/130472 são decisão da Meta), `ecommerce-sync`
 e a conexão do Bling 2. Lê `net._http_response`, nunca `cron.job_run_details`.
