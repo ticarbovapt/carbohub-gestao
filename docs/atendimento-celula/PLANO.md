@@ -226,12 +226,26 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
     (o pós-venda não tem número).
 - Falta: nada da Etapa 4. O Painel do atendimento (Atendimento) não mudou.
 
-### Etapa 5 — Mercado Livre Full ⬜
-- Reclamações (`/post-purchase/v1/claims`) e mensagens pós-venda dos
-  pedidos Full viram casos na fila do pós-venda; resposta por aqui com as
+### Etapa 5 — Mercado Livre Full 🟨 (5a feita: a SONDA)
+- Objetivo: reclamações (`/post-purchase/v1/claims`) e mensagens pós-venda dos
+  pedidos Full virando casos na fila do pós-venda; resposta por aqui com as
   regras do ML (uma mensagem por vez, 48 h úteis).
 - Altera: o Pós-venda hoje EXCLUI o Full de propósito (`20261172`, 17/11).
-- Antes: conferir se o token das contas do ML tem permissão de ler/responder.
+- **5a (01/12) — a SONDA**: edge function `ml-posvenda` (`{"sonda": true}`,
+  portaria CRON_SECRET, `--no-verify-jwt`, na lista `dep`). Para cada conta
+  ativa do ML lê: `/users/me`; claims abertas (com e sem `player_role`) e as
+  mais recentes; o detalhe, as mensagens e o `detail` de UMA claim; mensagens
+  não lidas (`/messages/unread?tag=post_sale`); a conversa de um pedido
+  recente (`/messages/packs/…`). Devolve código HTTP, total, NOMES dos campos e
+  ids — nenhum texto nem dado de comprador. Não grava nada.
+  Rodar: `supabase/consultas/ml_posvenda_sonda.sql` (BLOCO 1 dispara, BLOCO 2 lê).
+- PRÓXIMO (5b), conforme a sonda: espelho CRU das claims e das mensagens
+  (molde do `payt_eventos`: guarda o corpo, interpreta na leitura), cron de
+  leitura, e a fila do pós-venda passa a mostrar o caso do ML (Full e
+  LogHouse). Responder pelo sistema (5c) só depois de o espelho estar certo.
+- Se a sonda der 401/403 nos endpoints de claims/mensagens: a autorização do
+  app do ML precisa do escopo de pós-venda/mensagens — reconectar a conta em
+  /integracoes depois de ajustar o app no painel de desenvolvedores do ML.
 
 ### Etapa 6 — Shopee ⬜
 - Devoluções/reembolsos como casos; chat se a Shopee liberar (API restrita).
@@ -246,7 +260,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
 - 30/11 — Etapa 2 (distribuição + Minha fila) no ar, DESLIGADA (migração `20261216000000`). Ligar pela tela do Admin.
 - 01/12 — Etapa 3 (monitoria) no ar (migração `20261217000000`).
 - 01/12 — Etapa 4 (painel da célula) no ar (migração `20261218000000`).
-- PRÓXIMO: Etapa 5 (ML Full) — antes, conferir se o token das contas do ML lê/responde reclamações e mensagens.
+- 01/12 — Etapa 5a: sonda `ml-posvenda` no ar. PRÓXIMO: o dono do processo roda `supabase/consultas/ml_posvenda_sonda.sql` e cola o BLOCO 2; com ele, desenhar o espelho (5b).
 - 30/11 — Etapa 1 no ar (PR #974; migração `20261215000000`, tela `/atendimento/equipe`). Check do Supabase veio `skipped`: conferir no banco com o bloco do chat.
 - 30/11 — Plano escrito. Decisões: Etapa 0 desligada; Painel do atendimento
   fica; gestão no Admin; começar pela Etapa 1.
