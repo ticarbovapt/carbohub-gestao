@@ -3352,6 +3352,15 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    reclamação usa `coalesce(pedido_ref, resource_id)`. O ML não tem `/detail`
    de cancelamento (500): não é erro, e a tela mostra "Compra cancelada" com o
    motivo e a `resolution` por extenso.
+   ⚠️ **Para quem dá para escrever na reclamação é o ML que diz, AGORA**
+   (`20261239`, 01/12: "Invalid action send_message_to_complainant for
+   player" depois de o ML aplicar a devolução). `players[respondent]
+   .available_actions`: lista presente sem ação de mensagem = NINGUÉM (antes
+   virava "comprador" por palpite). O `ml-posvenda` relê a reclamação antes de
+   enviar e traduz a recusa (`_shared/mlReclamacao.ts`, ESPELHO de
+   `ml_posvenda_destinos` — mudou um, mude o outro); contestar a decisão do ML
+   é mensagem para a MEDIAÇÃO. O rascunho fica no `localStorage`
+   (`carbo:ml:rascunho:<tipo>:<ref>`) até o ML aceitar.
 9. **Shopee** (Etapa 6, `20261221`): sonda + ESPELHO `shopee_posvenda_*`
    (devoluções e chat), cron `shopee-posvenda-15min`, tela
    `atendimento…/shopee`, dono e fila `shopee` (DESLIGADA). ⚠️ NUNCA renova o

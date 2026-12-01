@@ -40,7 +40,7 @@ const QUEM: Record<string, string> = {
   complainant: "Aguardando comprador", buyer: "Aguardando comprador", mediator: "Com o Mercado Livre",
 };
 const PAPEL: Record<string, string> = { complainant: "Comprador", respondent: "Você", mediator: "Mercado Livre" };
-const DESTINO: Record<string, string> = { complainant: "Comprador", mediator: "Mercado Livre" };
+const DESTINO: Record<string, string> = { complainant: "Comprador", mediator: "Mediação do Mercado Livre" };
 const STATUS_PEDIDO: Record<string, string> = {
   paid: "Pago", shipped: "Enviado", delivered: "Entregue", cancelled: "Cancelado", pending: "Pendente",
 };
@@ -322,13 +322,27 @@ function Responsavel({ tipo, ref_, seller, responsavel, nome, eu }: {
   );
 }
 
+// O rascunho fica no navegador até o ML aceitar: recusa (etapa que mudou,
+// rede) não pode apagar o que a pessoa escreveu.
+const chaveRascunho = (tipo: TipoML, ref: string) => `carbo:ml:rascunho:${tipo}:${ref}`;
+function lerRascunho(tipo: TipoML, ref: string) {
+  try { return localStorage.getItem(chaveRascunho(tipo, ref)) ?? ""; } catch { return ""; }
+}
+function gravarRascunho(tipo: TipoML, ref: string, texto: string) {
+  try {
+    if (texto) localStorage.setItem(chaveRascunho(tipo, ref), texto);
+    else localStorage.removeItem(chaveRascunho(tipo, ref));
+  } catch { /* sem armazenamento: segue só na tela */ }
+}
+
 /** A caixa de resposta. Some quando o envio está desligado ou o ML não aceita. */
 function Responder({ tipo, ref_, seller, max, destinos }: {
   tipo: TipoML; ref_: string; seller: number; max: number; destinos?: string[];
 }) {
-  const [texto, setTexto] = useState("");
+  const [texto, setTextoTela] = useState(() => lerRascunho(tipo, ref_));
+  const setTexto = (t: string) => { setTextoTela(t); gravarRascunho(tipo, ref_, t); };
   const [para, setPara] = useState(destinos?.[0] ?? "");
-  useEffect(() => { setTexto(""); }, [ref_]);
+  useEffect(() => { setTextoTela(lerRascunho(tipo, ref_)); }, [tipo, ref_]);
   useEffect(() => { if (destinos && !destinos.includes(para)) setPara(destinos[0] ?? ""); }, [destinos, para]);
   const enviar = useResponderML();
   const passou = texto.length > max;
@@ -342,6 +356,9 @@ function Responder({ tipo, ref_, seller, max, destinos }: {
             {destinos.map((k) => <SelectItem key={k} value={k}>{DESTINO[k] ?? k}</SelectItem>)}
           </SelectContent>
         </Select>
+      )}
+      {destinos && destinos.length === 1 && (
+        <div className="text-xs text-muted-foreground">Para: <span className="font-medium text-foreground">{DESTINO[destinos[0]] ?? destinos[0]}</span></div>
       )}
       <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3}
         placeholder={destinos && destinos.length === 1 ? `Mensagem para ${DESTINO[destinos[0]] ?? destinos[0]}` : "Mensagem"} />
@@ -457,6 +474,11 @@ function DetalheReclamacao({ id, fechar, abrirConversa, variasContas }: {
             )}
             {r.responder_ativo && aberta && r.destinos.length > 0 && (
               <Responder tipo="reclamacao" ref_={String(r.claim_id)} seller={r.seller_id} max={2000} destinos={r.destinos} />
+            )}
+            {r.responder_ativo && aberta && r.destinos.length === 0 && (
+              <p className="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
+                Nesta etapa o Mercado Livre não aceita mensagem nesta reclamação.
+              </p>
             )}
             {r.conversa && (
               <Button variant="outline" className="gap-2" onClick={() => abrirConversa(`${r.conversa!.pack_id}:${r.conversa!.seller_id}`)}>

@@ -57,8 +57,8 @@ export const SECOES_MERCADO_LIVRE: Secao[] = [
           { n: 5, titulo: "Mensagens da reclamação", texto: "O que o comprador, você e o Mercado Livre escreveram dentro da reclamação, na ordem. O clipe indica quantos anexos (fotos) a mensagem tem; os anexos se veem no Mercado Livre." },
           { n: 6, titulo: "Conversa do pedido", texto: "Quando o comprador também escreveu pelo pedido, o botão abre essa conversa." },
           { n: 7, titulo: "Assumir", texto: "Torna você o responsável. Se outra pessoa assumiu enquanto a tela estava aberta, aparece quem foi e nada muda." },
-          { n: 8, titulo: "Para quem", texto: "Comprador ou Mercado Livre (o mediador). Só aparecem os destinos que o Mercado Livre aceita naquela etapa; com um só, o seletor some." },
-          { n: 9, titulo: "Enviar", texto: "Manda a mensagem para dentro da reclamação no Mercado Livre (até 2.000 caracteres). Ela aparece nas mensagens da reclamação logo em seguida. Reclamação encerrada não tem caixa de resposta." },
+          { n: 8, titulo: "Para quem", texto: "Comprador ou Mediação do Mercado Livre. Só aparecem os destinos que o Mercado Livre aceita naquela etapa; com um só, aparece “Para:” com o destino. Depois que o Mercado Livre decide (por exemplo, aplica a devolução), o comprador costuma sair da lista: para contestar a decisão, escreva para a mediação. Se nenhum destino é aceito, a tela diz que o Mercado Livre não aceita mensagem nesta etapa." },
+          { n: 9, titulo: "Enviar", texto: "Manda a mensagem para dentro da reclamação no Mercado Livre (até 2.000 caracteres). Ela aparece nas mensagens da reclamação logo em seguida. Antes de enviar, o sistema confere no Mercado Livre se o destino ainda vale; se a etapa mudou, ele avisa para quem dá e o texto continua escrito (o rascunho fica guardado no navegador até sair). Reclamação encerrada não tem caixa de resposta." },
         ],
       },
       {
