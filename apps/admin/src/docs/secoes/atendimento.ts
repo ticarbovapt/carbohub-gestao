@@ -51,6 +51,31 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     ],
   },
   {
+    id: "atendimento-csat",
+    titulo: "CSAT",
+    rota: "/atendimento/csat",
+    resumo:
+      "A pesquisa de satisfação que o cliente recebe depois do atendimento no CarboZé SAC: a nota de 1 a 5, por atendente e no período. A mesma tela aparece para quem atende, na aba CSAT da tela da célula do Painel do atendimento, só com os próprios números.",
+    regras: {
+      colaborador: ["Quem tem o Admin vê a tela inteira."],
+      gestor: ["Vê a célula inteira ou uma pessoa, e liga ou desliga a pesquisa."],
+    },
+    blocos: [
+      {
+        titulo: "A pesquisa de satisfação",
+        print: { chave: "atend-csat", legenda: "CSAT: a nota que o cliente deu ao atendimento do CarboZé SAC." },
+        itens: [
+          { n: 1, titulo: "Pesquisa ligada | desligada", texto: "Liga ou desliga o envio da pesquisa. Desligada, nada sai; o que já foi respondido continua na tela." },
+          { n: 2, titulo: "Atendente", texto: "Toda a célula ou uma pessoa." },
+          { n: 3, titulo: "CSAT", texto: "De quem respondeu, quantos deram nota 4 ou 5. Ao lado: a nota média, quantos responderam e quantos ficaram insatisfeitos (nota 1 ou 2)." },
+          { n: 4, titulo: "Por atendente", texto: "O CSAT, a média e as respostas de cada um. Clicar no nome filtra a tela por aquela pessoa." },
+          { n: 5, titulo: "Últimas avaliações", texto: "Cada nota, de quem e quando. O nome do cliente abre a conversa no Atendimento." },
+          { titulo: "Quando a pesquisa sai", texto: "Alguns minutos depois que a conversa do CarboZé SAC é marcada como resolvida, se alguém do time respondeu e a janela de 24 h do WhatsApp ainda está aberta. O cliente toca em “Avaliar” e escolhe a nota de 1 a 5; a nota não reabre a conversa. Cada cliente recebe no máximo uma pesquisa por semana, e a nota vale para quem marcou a conversa como resolvida." },
+        ],
+      },
+    ],
+  },
+  {
     id: "atendimento-equipe",
     titulo: "Equipe do atendimento",
     rota: "/atendimento/equipe",

@@ -4,6 +4,7 @@
 // tudo é deslocado para "agora", senão a fila diria que esperam há dias.
 import dados from "./fx_painel_dados.json";
 import pessoa from "./fx_painel_pessoa.json";
+import { csatResumo } from "./fx_csat";
 
 const ISO = /^\d{4}-\d{2}-\d{2}T/;
 const desloca = <T,>(v: T, ms: number): T => {
@@ -32,6 +33,7 @@ const celula = (a: { p_pessoa?: string | null }) => {
 export const RPC_FX: Record<string, unknown> = {
   carbo_atendimento_painel: () => desloca(dados, delta()),
   carbo_atendimento_painel_celula: celula,
+  carbo_atend_csat_resumo: csatResumo,
   carbo_atendimento_pessoa: (a: { p_pessoa?: string }) => desloca(a.p_pessoa === PRIMEIRA ? pessoa : VAZIO, delta()),
   carbo_atendimento_config_definir: null,
 };

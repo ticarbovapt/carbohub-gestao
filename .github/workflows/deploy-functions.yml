@@ -211,6 +211,10 @@ jobs:
           # --no-verify-jwt: quem chama é pg_cron/SQL Editor com o X-Cron-Secret;
           # FECHA sem ele (500 ausente, 401 errado).
           dep shopee-posvenda --no-verify-jwt
+          # Etapa 7b da célula: a pesquisa de satisfação (CSAT) depois do
+          # atendimento (cron whatsapp-csat-2min). Nasce DESLIGADA no banco.
+          # --no-verify-jwt: quem chama é pg_cron com o X-Cron-Secret; FECHA sem ele.
+          dep whatsapp-csat --no-verify-jwt
           # NFS-e Nacional (ADN) — fase 0, a SONDA: só LÊ, não grava nada.
           # --no-verify-jwt porque quem chama é curl/pg_cron com o X-Cron-Secret,
           # sem Authorization. A portaria é o CRON_SECRET, validado por dentro.

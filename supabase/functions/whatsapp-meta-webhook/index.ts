@@ -120,6 +120,7 @@ Deno.serve(async (req: Request) => {
   const midiasAGuardar: string[] = [];
   // Mensagens que podem receber o aviso "fale com o SAC" (20261214).
   const paraRedirecionar: { numeroId: string; waId: string; wamid: string }[] = [];
+  const paraAgradecer: { numeroId: string; waId: string; texto: string; csatId: string; nota: number }[] = [];
   const falhas: Array<{ chave: string; motivo: string }> = [];
 
   for (const entry of payload?.entry ?? []) {
@@ -198,6 +199,27 @@ Deno.serve(async (req: Request) => {
               wa_id: acao.waId, nome: acao.nome, last_inbound_at: acao.quando,
             }, { onConflict: "numero_id,wa_id" });
             if (e2) throw new Error(`contato ${acao.waId}: ${e2.message}`);
+
+            // ⚠️ (01/12/2026) A NOTA da pesquisa de satisfação (`csat:<id>:<nota>`,
+            // 20261228) vai à pesquisa e NÃO vira mensagem da conversa: senão o
+            // toque reabriria a conversa resolvida e contaria como "pede
+            // resposta". O agradecimento (com a nota) é o que aparece nela.
+            // Pesquisa que o banco não aceita (vencida, sem a função): segue
+            // como mensagem comum — nunca some.
+            const csat = respostaDoCsat(acao.payload);
+            if (csat) {
+              const { data: rc, error: eCs } = await supabase.rpc("carbo_atend_csat_responder", {
+                p_id: csat.id, p_nota: csat.nota, p_numero_id: numeroId, p_wa_id: acao.waId,
+                p_wamid: acao.wamid, p_quando: acao.quando,
+              });
+              const r = rc as { ok?: boolean; agradecimento?: string | null } | null;
+              if (!eCs && r?.ok) {
+                inbound++;
+                if (r.agradecimento) paraAgradecer.push({ numeroId, waId: acao.waId, texto: r.agradecimento, csatId: csat.id, nota: csat.nota });
+                continue;
+              }
+              if (eCs && eCs.code !== "PGRST202") console.error("[webhook] csat", eCs.message);
+            }
 
             // ⚠️ A CONVERSA. Número da Cloud API não aparece na Caixa de
             // Entrada do Business Suite, e a Cloud API não tem endpoint de
@@ -288,8 +310,49 @@ Deno.serve(async (req: Request) => {
     const tarefa = redirecionar(paraRedirecionar);
     if (rt?.waitUntil) rt.waitUntil(tarefa); else await tarefa;
   }
+  if (paraAgradecer.length && TOKEN) {
+    const rt = (globalThis as any).EdgeRuntime;
+    const tarefa = agradecer(paraAgradecer);
+    if (rt?.waitUntil) rt.waitUntil(tarefa); else await tarefa;
+  }
   return json(resumo);
 });
+
+/** A nota tocada na lista da pesquisa (`csat:<uuid>:<1-5>`), ou nulo. */
+// deno-lint-ignore no-explicit-any
+export function respostaDoCsat(msg: any): { id: string; nota: number } | null {
+  const id = String(msg?.interactive?.list_reply?.id ?? msg?.interactive?.button_reply?.id ?? "");
+  const m = id.match(/^csat:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}):([1-5])$/);
+  return m ? { id: m[1], nota: Number(m[2]) } : null;
+}
+
+/** O agradecimento da pesquisa, depois de responder à Meta (a janela acabou de abrir). */
+async function agradecer(lista: { numeroId: string; waId: string; texto: string; csatId: string; nota: number }[]) {
+  for (const it of lista) {
+    try {
+      const payload = {
+        messaging_product: "whatsapp", recipient_type: "individual",
+        to: it.waId, type: "text", text: { preview_url: false, body: it.texto },
+      };
+      const res = await fetch(`https://graph.facebook.com/${VERSAO}/${it.numeroId}/messages`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const corpo = await res.json().catch(() => ({}));
+      const wamid = res.ok ? (corpo?.messages?.[0]?.id ?? null) : null;
+      if (!wamid) { console.error("[csat] agradecimento", it.csatId, corpo?.error?.message ?? res.status); continue; }
+      const { error } = await supabase.from("carbo_wa_mensagens").upsert({
+        wamid, wa_id: it.waId, numero_id: it.numeroId, direcao: "saida", tipo: "text", texto: it.texto,
+        ocorrido_em: new Date().toISOString(),
+        payload: { ...payload, automatico: "csat_obrigado", csat_id: it.csatId, nota: it.nota },
+      }, { onConflict: "wamid" });
+      if (error) console.error("[csat] agradeceu mas não gravou", wamid, error.message);
+    } catch (e) {
+      console.error("[csat] agradecimento", it.csatId, (e as Error)?.message ?? e);
+    }
+  }
+}
 
 async function redirecionar(lista: { numeroId: string; waId: string; wamid: string }[]) {
   for (const it of lista) {
