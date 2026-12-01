@@ -1,0 +1,683 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin → Atendimento → Monitoria (`/atendimento/monitoria`).
+// Plano: docs/atendimento-celula/PLANO.md (Etapa 3).
+//
+// Estado na URL: ?semana=<domingo> ?pessoa= ?status= ?pagina= ?item=<id> ?painel=checklist
+// ⚠️ Lista, contagens, médias e a NOTA vêm do banco (20261217). A prévia da nota
+//    na avaliação usa lib/monitoriaNota.ts, espelho da regra do banco.
+// ─────────────────────────────────────────────────────────────────────────────
+import { useEffect, useMemo, useState } from "react";
+import { useParamUrl, confirmar, pedirTexto } from "@carbo/shell";
+import { toast } from "sonner";
+import {
+  ClipboardCheck, Shuffle, ListChecks, ChevronLeft, ChevronRight, Loader2, MessageCircle, PackageX,
+  ExternalLink, ArrowUp, ArrowDown, Pencil, Plus, AlertTriangle, CheckCircle2,
+} from "lucide-react";
+import { CarboPageHeader } from "@/components/ui/carbo-page-header";
+import { CarboBadge } from "@/components/ui/carbo-badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { ProfileAvatar } from "@/components/ui/profile-avatar";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  usePainelMonitoria, useItemMonitoria, useCriterios, useSortear, useAvaliar, useDescartar,
+  useSalvarCriterio, useOrdenarCriterios, useSalvarConfigMonitoria,
+  type ItemMonitoria, type CriterioCadastro, type StatusMonitoria, type LinhaMonitoria,
+} from "@/hooks/useMonitoria";
+import { notaDaMonitoria, corDaNota, type RespostaCriterio } from "@/lib/monitoriaNota";
+
+const POR_PAGINA = 50;
+const ATENDIMENTO = "https://atendimento.carbohub.com.br";
+
+const ABAS: { valor: StatusMonitoria | "todas"; rotulo: string }[] = [
+  { valor: "pendente", rotulo: "A avaliar" },
+  { valor: "avaliada", rotulo: "Avaliadas" },
+  { valor: "descartada", rotulo: "Descartadas" },
+  { valor: "todas", rotulo: "Todas" },
+];
+
+const dataBR = (iso: string) => { const [a, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}/${a.slice(2)}`; };
+const diaMes = (iso: string) => { const [, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}`; };
+const horaBR = (iso: string) =>
+  new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const somaDias = (iso: string, n: number) => {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const erroDe = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const humano = (s: string | null | undefined) => (s ? s.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "");
+
+function Nota({ nota, falha, grande }: { nota: number | null; falha?: boolean; grande?: boolean }) {
+  if (nota == null) return <span className="text-muted-foreground">—</span>;
+  return (
+    <span className={`tabular-nums font-semibold ${grande ? "text-2xl" : ""} ${corDaNota(nota)}`}>
+      {nota.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}
+      {falha && <AlertTriangle className="inline h-3.5 w-3.5 ml-1 -mt-0.5" aria-label="Falha crítica" />}
+    </span>
+  );
+}
+
+export default function AtendimentoMonitoria() {
+  const [semanaUrl, setSemana] = useParamUrl("semana", "");
+  const [pessoa, setPessoa] = useParamUrl("pessoa", "");
+  const [status, setStatus] = useParamUrl("status", "pendente");
+  const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
+  const [item, setItem] = useParamUrl("item", "");
+  const [painel, setPainel] = useParamUrl("painel", "");
+  const pagina = Math.max(1, Number(paginaUrl) || 1);
+
+  const q = usePainelMonitoria({ semana: semanaUrl, pessoa, status, pagina, porPagina: POR_PAGINA });
+  const d = q.data;
+  const sortear = useSortear();
+  const paginas = d ? Math.max(1, Math.ceil(d.total / d.por_pagina)) : 1;
+  const semanaAtual = d ? d.semana : null;
+  const ehEstaSemana = d ? d.semana > somaDias(d.hoje, -7) : true;
+
+  const irSemana = (n: number) => {
+    if (!semanaAtual) return;
+    setSemana(somaDias(semanaAtual, n));
+    setPagina(null);
+  };
+
+  const fazerSorteio = async () => {
+    if (!d) return;
+    const ok = await confirmar({
+      titulo: `Sortear a semana de ${diaMes(d.semana)} a ${diaMes(d.semana_fim)}?`,
+      mensagem: `Completa até ${d.config.por_semana} atendimentos encerrados por atendente. O que já foi sorteado continua.`,
+      confirmar: "Sortear",
+    });
+    if (!ok) return;
+    sortear.mutate({ semana: d.semana }, {
+      onSuccess: (r) => r.sorteadas > 0
+        ? toast.success(`${r.sorteadas} sorteado${r.sorteadas > 1 ? "s" : ""}.`)
+        : toast.info("Nada novo para sortear."),
+      onError: (e) => toast.error(erroDe(e)),
+    });
+  };
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 py-6 space-y-5">
+      <CarboPageHeader
+        icon={ClipboardCheck}
+        title="Monitoria"
+        actions={
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setPainel("checklist")} className="gap-2">
+              <ListChecks className="h-4 w-4" /><span>Checklist</span>
+            </Button>
+            <Button onClick={fazerSorteio} disabled={!d || sortear.isPending} className="gap-2">
+              <Shuffle className="h-4 w-4" /><span>Sortear</span>
+            </Button>
+          </div>
+        }
+      />
+
+      {/* Semana */}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => irSemana(-7)} aria-label="Semana anterior">
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+        <div className="min-w-[10rem] text-center font-medium tabular-nums">
+          {d ? `${dataBR(d.semana)} a ${dataBR(d.semana_fim)}` : "…"}
+        </div>
+        <Button variant="outline" size="icon" className="h-9 w-9" onClick={() => irSemana(7)} disabled={ehEstaSemana} aria-label="Próxima semana">
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+        {d && !ehEstaSemana && (
+          <Button variant="ghost" size="sm" onClick={() => { setSemana(null); setPagina(null); }}>Esta semana</Button>
+        )}
+        {d && (
+          <span className="ml-auto text-xs text-muted-foreground">
+            {d.config.por_semana} por atendente · {d.config.sorteio_automatico ? "sorteio toda segunda" : "sorteio automático desligado"}
+          </span>
+        )}
+      </div>
+
+      {q.error ? (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          Não foi possível ler a monitoria: {erroDe(q.error)}
+        </div>
+      ) : q.isLoading || !d ? (
+        <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
+      ) : (
+        <>
+          {/* Por atendente */}
+          {d.pessoas.length === 0 ? (
+            <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+              Nenhum atendente na equipe. Monte a equipe em Atendimento → Equipe.
+            </div>
+          ) : (
+            <div className="rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Atendente</TableHead>
+                    <TableHead className="text-right">Avaliadas</TableHead>
+                    <TableHead className="text-right">Média</TableHead>
+                    <TableHead className="text-right">Ciência</TableHead>
+                    <TableHead className="text-right">Ainda dá para sortear</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {d.pessoas.map((p) => (
+                    <TableRow key={p.user_id} data-state={pessoa === p.user_id ? "selected" : undefined}
+                      className="cursor-pointer"
+                      onClick={() => { setPessoa(pessoa === p.user_id ? null : p.user_id); setPagina(null); }}>
+                      <TableCell>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <ProfileAvatar avatarUrl={p.avatar_url} fullName={p.nome} userId={p.user_id} size={28} />
+                          <span className="font-medium truncate">{p.nome}</span>
+                          {!p.ativo && <CarboBadge variant="draft">fora da equipe</CarboBadge>}
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {p.avaliadas}<span className="text-muted-foreground"> de {p.sorteadas}</span>
+                      </TableCell>
+                      <TableCell className="text-right"><Nota nota={p.media} /></TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {p.avaliadas === 0 ? <span className="text-muted-foreground">—</span>
+                          : <>{p.cientes}<span className="text-muted-foreground"> de {p.avaliadas}</span></>}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums text-muted-foreground">{p.disponiveis}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          {/* Abas */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap gap-1 rounded-lg border p-1 w-fit" role="tablist">
+              {ABAS.map((a) => (
+                <button key={a.valor} role="tab" aria-selected={status === a.valor}
+                  onClick={() => { setStatus(a.valor === "pendente" ? null : a.valor); setPagina(null); }}
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                    status === a.valor ? "bg-carbo-green/10 text-carbo-green" : "text-muted-foreground hover:bg-muted"}`}>
+                  <span>{a.rotulo}</span>
+                  <span className="tabular-nums opacity-70">{d.contagens[a.valor] ?? 0}</span>
+                </button>
+              ))}
+            </div>
+            {pessoa && (
+              <CarboBadge variant="info" className="gap-1 cursor-pointer" onClick={() => { setPessoa(null); setPagina(null); }}>
+                {d.pessoas.find((p) => p.user_id === pessoa)?.nome ?? "Pessoa"} ✕
+              </CarboBadge>
+            )}
+          </div>
+
+          {d.linhas.length === 0 ? (
+            <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+              {d.contagens.todas === 0 ? "Nada sorteado nesta semana." : "Nada aqui."}
+            </div>
+          ) : (
+            <div className="rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Atendente</TableHead>
+                    <TableHead>Atendimento</TableHead>
+                    <TableHead>Encerrado</TableHead>
+                    <TableHead className="text-right">Nota</TableHead>
+                    <TableHead>Ciência</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {d.linhas.map((l) => <LinhaItem key={l.id} l={l} onAbrir={() => setItem(l.id)} />)}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+          {paginas > 1 && (
+            <div className="flex items-center justify-end gap-2 text-sm">
+              <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(String(pagina - 1))}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="tabular-nums text-muted-foreground">{pagina} de {paginas}</span>
+              <Button variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+
+      {item && <DialogoAvaliar id={item} onFechar={() => setItem(null)} />}
+      {painel === "checklist" && <DialogoChecklist onFechar={() => setPainel(null)} />}
+    </main>
+  );
+}
+
+function LinhaItem({ l, onAbrir }: { l: LinhaMonitoria; onAbrir: () => void }) {
+  return (
+    <TableRow className="cursor-pointer" onClick={onAbrir}>
+      <TableCell className="font-medium">{l.nome}</TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2 min-w-0">
+          {l.item_tipo === "conversa"
+            ? <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="Conversa" />
+            : <PackageX className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="Caso de pós-venda" />}
+          <span className="truncate">{l.cliente ?? "Cliente"}</span>
+        </div>
+      </TableCell>
+      <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{horaBR(l.encerrado_em)}</TableCell>
+      <TableCell className="text-right">
+        {l.status === "pendente" ? <CarboBadge variant="warning">A avaliar</CarboBadge>
+          : l.status === "descartada" ? <CarboBadge variant="draft">Descartada</CarboBadge>
+          : <Nota nota={l.nota} falha={l.falha_critica} />}
+      </TableCell>
+      <TableCell>
+        {l.status !== "avaliada" ? null
+          : l.ciente_em ? <CarboBadge variant="completed">Ciente{l.tem_resposta ? " · respondeu" : ""}</CarboBadge>
+          : <CarboBadge variant="outline">Aguardando</CarboBadge>}
+      </TableCell>
+    </TableRow>
+  );
+}
+
+// ── Avaliar um atendimento ──────────────────────────────────────────────────
+function DialogoAvaliar({ id, onFechar }: { id: string; onFechar: () => void }) {
+  const q = useItemMonitoria(id);
+  const it = q.data;
+  return (
+    <Dialog open onOpenChange={(v) => !v && onFechar()}>
+      <DialogContent className="sm:max-w-6xl max-h-[92vh] overflow-hidden flex flex-col p-0 gap-0">
+        <DialogHeader className="px-6 pt-6 pb-3 border-b">
+          <DialogTitle className="flex flex-wrap items-center gap-2">
+            {it?.item_tipo === "caso" ? <PackageX className="h-5 w-5" /> : <MessageCircle className="h-5 w-5" />}
+            <span>{it ? `${it.cliente ?? "Cliente"} · ${it.nome ?? ""}` : "Carregando…"}</span>
+          </DialogTitle>
+          {it && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              <span>{it.item_tipo === "caso" ? "Caso de pós-venda" : `Conversa${it.numero_rotulo ? ` · ${it.numero_rotulo}` : ""}`}</span>
+              <span>encerrado {horaBR(it.encerrado_em)}</span>
+              <a className="inline-flex items-center gap-1 text-carbo-blue hover:underline" target="_blank" rel="noreferrer"
+                href={it.item_tipo === "caso"
+                  ? `${ATENDIMENTO}/pos-venda?pedido=${it.conteudo?.caso?.bling_id ?? ""}`
+                  : `${ATENDIMENTO}/conversas?numero=${it.numero_id}&de=${it.wa_id}`}>
+                <ExternalLink className="h-3 w-3" />Abrir no Atendimento
+              </a>
+            </div>
+          )}
+        </DialogHeader>
+        {q.error ? (
+          <div className="m-6 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{erroDe(q.error)}</div>
+        ) : !it ? (
+          <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] min-h-0 flex-1 overflow-auto lg:overflow-hidden">
+            <div className="min-h-0 lg:overflow-auto border-b lg:border-b-0 lg:border-r bg-muted/30 p-4">
+              {it.item_tipo === "conversa" ? <ConteudoConversa it={it} /> : <ConteudoCaso it={it} />}
+            </div>
+            <div className="min-h-0 lg:overflow-auto p-4">
+              <FormAvaliacao it={it} onFechar={onFechar} />
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const TIPO_MSG: Record<string, string> = {
+  image: "Imagem", audio: "Áudio", document: "Documento", video: "Vídeo", sticker: "Figurinha",
+  location: "Localização", reaction: "Reação", template: "Mensagem automática", button: "Botão", contacts: "Contato",
+};
+
+function ConteudoConversa({ it }: { it: ItemMonitoria }) {
+  const msgs = it.conteudo?.mensagens ?? [];
+  if (msgs.length === 0) return <p className="text-sm text-muted-foreground">Nenhuma mensagem no período desta conversa.</p>;
+  return (
+    <div className="space-y-2">
+      {msgs.map((m) => {
+        const nossa = m.direcao === "saida";
+        const auto = nossa && !m.enviado_por_nome;
+        return (
+          <div key={m.wamid} className={`flex ${nossa ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm shadow-sm ${
+              auto ? "bg-muted text-muted-foreground" : nossa ? "bg-carbo-green/15" : "bg-background"}`}>
+              {m.tipo !== "text" && TIPO_MSG[m.tipo] && (
+                <div className="text-xs font-medium text-muted-foreground">[{TIPO_MSG[m.tipo]}]</div>
+              )}
+              {m.texto && <div className="whitespace-pre-wrap break-words">{m.texto}</div>}
+              <div className="mt-1 text-[11px] text-muted-foreground text-right">
+                {nossa ? (m.enviado_por_nome ?? "automático") + " · " : ""}{horaBR(m.ocorrido_em)}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const ACAO_CASO: Record<string, string> = {
+  abriu: "Abriu o caso", respondeu: "Respondeu", mudou_tipo: "Mudou o tipo", voltou: "Voltou um passo",
+  nota: "Anotação", encerrou: "Encerrou", atribuiu: "Trocou o responsável",
+};
+
+function ConteudoCaso({ it }: { it: ItemMonitoria }) {
+  const c = it.conteudo?.caso;
+  const hist = it.conteudo?.historico ?? [];
+  return (
+    <div className="space-y-4">
+      {c && (
+        <div className="rounded-lg border bg-background p-3 text-sm space-y-1">
+          <div className="font-medium">{humano(c.tipo)}{c.pedido_loja ? ` · ${c.pedido_loja}` : ""}</div>
+          <div className="text-muted-foreground">
+            Aberto {horaBR(c.aberto_em)}{c.encerrado_em ? ` · encerrado ${horaBR(c.encerrado_em)}` : ""}
+            {c.desfecho ? ` · ${humano(c.desfecho)}` : ""}
+            {c.valor != null ? ` · R$ ${Number(c.valor).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : ""}
+          </div>
+        </div>
+      )}
+      <ol className="space-y-2">
+        {hist.map((h, i) => (
+          <li key={i} className="rounded-lg border bg-background p-3 text-sm">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-medium">{ACAO_CASO[h.acao] ?? humano(h.acao)}</span>
+              <span className="text-xs text-muted-foreground">{h.por_nome ?? "Sistema"} · {horaBR(h.em)}</span>
+            </div>
+            {(h.passo || h.opcao) && (
+              <div className="text-muted-foreground">{[humano(h.passo), humano(h.opcao), h.desfecho ? humano(h.desfecho) : null].filter(Boolean).join(" → ")}</div>
+            )}
+            {h.campos && Object.keys(h.campos).length > 0 && (
+              <div className="mt-1 text-xs text-muted-foreground">
+                {Object.entries(h.campos).map(([k, v]) => <div key={k}><span className="font-medium">{humano(k)}:</span> {String(v)}</div>)}
+              </div>
+            )}
+            {h.nota && <div className="mt-1 whitespace-pre-wrap">{h.nota}</div>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function FormAvaliacao({ it, onFechar }: { it: ItemMonitoria; onFechar: () => void }) {
+  const [resp, setResp] = useState<Record<string, RespostaCriterio | undefined>>(() =>
+    Object.fromEntries(it.criterios.map((c) => [c.criterio_id, c.resposta])));
+  const [obs, setObs] = useState<Record<string, string>>(() =>
+    Object.fromEntries(it.criterios.map((c) => [c.criterio_id, c.obs ?? ""])));
+  const [comentario, setComentario] = useState(it.comentario ?? "");
+  const avaliar = useAvaliar();
+  const descartar = useDescartar();
+
+  const previa = useMemo(() => notaDaMonitoria(it.criterios.map((c) => ({ ...c, resposta: resp[c.criterio_id] }))), [it.criterios, resp]);
+  const faltam = it.criterios.filter((c) => !resp[c.criterio_id]).length;
+
+  if (it.status === "descartada") {
+    return (
+      <div className="space-y-2 text-sm">
+        <CarboBadge variant="draft">Descartada</CarboBadge>
+        <p className="text-muted-foreground">{it.descarte_motivo}</p>
+        <p className="text-xs text-muted-foreground">{it.avaliador_nome}</p>
+      </div>
+    );
+  }
+
+  const salvar = () => {
+    avaliar.mutate({
+      id: it.id, comentario,
+      respostas: it.criterios.map((c) => ({ criterio_id: c.criterio_id, resposta: resp[c.criterio_id]!, obs: obs[c.criterio_id] || null })),
+    }, {
+      onSuccess: (r) => { toast.success(`Avaliado: ${r.nota.toLocaleString("pt-BR")}.`); onFechar(); },
+      onError: (e) => toast.error(erroDe(e)),
+    });
+  };
+  const fazerDescarte = async () => {
+    const motivo = await pedirTexto({ titulo: "Descartar este atendimento?", rotulo: "Motivo", confirmar: "Descartar", obrigatorio: true });
+    if (!motivo) return;
+    descartar.mutate({ id: it.id, motivo }, {
+      onSuccess: (r) => { toast.success(r.nova > 0 ? "Descartado. Outro foi sorteado no lugar." : "Descartado."); onFechar(); },
+      onError: (e) => toast.error(erroDe(e)),
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      {it.status === "avaliada" && (
+        <div className="rounded-lg border p-3 text-sm space-y-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-muted-foreground">Avaliado por {it.avaliador_nome} · {it.avaliada_em ? horaBR(it.avaliada_em) : ""}</span>
+            {it.ciente_em
+              ? <CarboBadge variant="completed" className="gap-1"><CheckCircle2 className="h-3 w-3" />Ciente {horaBR(it.ciente_em)}</CarboBadge>
+              : <CarboBadge variant="outline">Aguardando ciência</CarboBadge>}
+          </div>
+          {it.resposta_atendente && (
+            <div className="rounded-md bg-muted/50 p-2">
+              <div className="text-xs font-medium text-muted-foreground">{it.nome} respondeu</div>
+              <div className="whitespace-pre-wrap">{it.resposta_atendente}</div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {it.criterios.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Nenhum critério ativo no checklist.</p>
+      ) : (
+        <ol className="space-y-3">
+          {it.criterios.map((c, i) => (
+            <li key={c.criterio_id} className="space-y-1.5">
+              <div className="flex items-start gap-2">
+                <span className="text-xs text-muted-foreground tabular-nums mt-0.5">{i + 1}.</span>
+                <div className="min-w-0 flex-1">
+                  <div className="text-sm font-medium">
+                    {c.titulo}
+                    {c.critico && <CarboBadge variant="destructive" className="ml-2 align-middle">crítico</CarboBadge>}
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">peso {c.peso}</span>
+                  </div>
+                  {c.descricao && <div className="text-xs text-muted-foreground">{c.descricao}</div>}
+                </div>
+              </div>
+              <div className="ml-5 flex gap-1" role="radiogroup" aria-label={c.titulo}>
+                {(["sim", "nao", "na"] as RespostaCriterio[]).map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={resp[c.criterio_id] === v}
+                    onClick={() => setResp((r) => ({ ...r, [c.criterio_id]: v }))}
+                    className={`rounded-md border px-3 py-1 text-xs font-medium transition-colors ${
+                      resp[c.criterio_id] === v
+                        ? v === "sim" ? "border-success bg-success/10 text-success"
+                          : v === "nao" ? "border-destructive bg-destructive/10 text-destructive"
+                          : "border-foreground/30 bg-muted text-foreground"
+                        : "text-muted-foreground hover:bg-muted"}`}>
+                    {v === "sim" ? "Sim" : v === "nao" ? "Não" : "Não se aplica"}
+                  </button>
+                ))}
+              </div>
+              {resp[c.criterio_id] === "nao" && (
+                <Input className="ml-5 w-[calc(100%-1.25rem)] h-8 text-sm" placeholder="O que faltou"
+                  value={obs[c.criterio_id] ?? ""} onChange={(e) => setObs((o) => ({ ...o, [c.criterio_id]: e.target.value }))} />
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="space-y-1.5">
+        <Label htmlFor="monit-comentario">Comentário para o atendente</Label>
+        <Textarea id="monit-comentario" rows={3} value={comentario} onChange={(e) => setComentario(e.target.value)} />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+        <div className="text-sm">
+          Nota <Nota nota={previa.nota} falha={previa.falhaCritica} grande />
+          {previa.falhaCritica && <div className="text-xs text-destructive">Falha em critério crítico</div>}
+        </div>
+        <div className="flex gap-2">
+          {it.status === "pendente" && (
+            <Button variant="ghost" onClick={fazerDescarte} disabled={descartar.isPending}>Descartar</Button>
+          )}
+          <Button onClick={salvar} disabled={faltam > 0 || previa.nota == null || avaliar.isPending}>
+            {faltam > 0 ? `Faltam ${faltam}` : it.status === "avaliada" ? "Salvar nova avaliação" : "Salvar avaliação"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Checklist e configuração ────────────────────────────────────────────────
+function DialogoChecklist({ onFechar }: { onFechar: () => void }) {
+  const q = useCriterios(true);
+  const ordenar = useOrdenarCriterios();
+  const salvarConfig = useSalvarConfigMonitoria();
+  const [editando, setEditando] = useState<CriterioCadastro | "novo" | null>(null);
+  const [porSemana, setPorSemana] = useState("");
+  const [automatico, setAutomatico] = useState(true);
+  useEffect(() => {
+    if (q.data) { setPorSemana(String(q.data.config.por_semana)); setAutomatico(q.data.config.sorteio_automatico); }
+  }, [q.data]);
+
+  const ativos = (q.data?.criterios ?? []).filter((c) => c.ativo);
+  const inativos = (q.data?.criterios ?? []).filter((c) => !c.ativo);
+  const mover = (i: number, dir: -1 | 1) => {
+    const ids = ativos.map((c) => c.id);
+    const j = i + dir;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    ordenar.mutate({ ids: [...ids, ...inativos.map((c) => c.id)] }, { onError: (e) => toast.error(erroDe(e)) });
+  };
+  const mudouConfig = q.data && (Number(porSemana) !== q.data.config.por_semana || automatico !== q.data.config.sorteio_automatico);
+  const n = Number(porSemana);
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onFechar()}>
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-auto">
+        <DialogHeader><DialogTitle>Checklist da monitoria</DialogTitle></DialogHeader>
+        {q.error ? (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{erroDe(q.error)}</div>
+        ) : !q.data ? (
+          <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-end gap-4 rounded-lg border p-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="monit-por-semana">Por atendente, por semana</Label>
+                <Input id="monit-por-semana" type="number" min={1} max={50} className="w-24"
+                  value={porSemana} onChange={(e) => setPorSemana(e.target.value)} />
+              </div>
+              <label className="flex items-center gap-2 text-sm pb-2">
+                <Switch checked={automatico} onCheckedChange={setAutomatico} />
+                <span>Sortear toda segunda</span>
+              </label>
+              {mudouConfig && (
+                <Button size="sm" className="mb-1" disabled={!(n >= 1 && n <= 50) || salvarConfig.isPending}
+                  onClick={() => salvarConfig.mutate({ porSemana: n, automatico }, {
+                    onSuccess: () => toast.success("Salvo."), onError: (e) => toast.error(erroDe(e)) })}>
+                  Salvar
+                </Button>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold">Critérios</h3>
+                <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setEditando("novo")}>
+                  <Plus className="h-3.5 w-3.5" /><span>Novo critério</span>
+                </Button>
+              </div>
+              <ul className="divide-y rounded-lg border">
+                {ativos.map((c, i) => (
+                  <li key={c.id} className="flex items-center gap-2 px-3 py-2">
+                    <div className="flex flex-col">
+                      <button className="text-muted-foreground hover:text-foreground disabled:opacity-30" disabled={i === 0 || ordenar.isPending}
+                        onClick={() => mover(i, -1)} aria-label="Subir"><ArrowUp className="h-3.5 w-3.5" /></button>
+                      <button className="text-muted-foreground hover:text-foreground disabled:opacity-30" disabled={i === ativos.length - 1 || ordenar.isPending}
+                        onClick={() => mover(i, 1)} aria-label="Descer"><ArrowDown className="h-3.5 w-3.5" /></button>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-medium">
+                        {c.titulo}
+                        {c.critico && <CarboBadge variant="destructive" className="ml-2 align-middle">crítico</CarboBadge>}
+                      </div>
+                      {c.descricao && <div className="text-xs text-muted-foreground line-clamp-1">{c.descricao}</div>}
+                    </div>
+                    <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">peso {c.peso}</span>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditando(c)} aria-label="Editar">
+                      <Pencil className="h-3.5 w-3.5" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+              {inativos.length > 0 && (
+                <div className="space-y-1">
+                  <div className="text-xs font-medium text-muted-foreground">Desativados</div>
+                  <ul className="divide-y rounded-lg border">
+                    {inativos.map((c) => (
+                      <li key={c.id} className="flex items-center gap-2 px-3 py-2 text-sm text-muted-foreground">
+                        <span className="min-w-0 flex-1 truncate">{c.titulo}</span>
+                        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditando(c)} aria-label="Editar">
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        {editando && <DialogoCriterio criterio={editando === "novo" ? null : editando} onFechar={() => setEditando(null)} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function DialogoCriterio({ criterio, onFechar }: { criterio: CriterioCadastro | null; onFechar: () => void }) {
+  const [titulo, setTitulo] = useState(criterio?.titulo ?? "");
+  const [descricao, setDescricao] = useState(criterio?.descricao ?? "");
+  const [peso, setPeso] = useState(String(criterio?.peso ?? 1));
+  const [critico, setCritico] = useState(criterio?.critico ?? false);
+  const [ativo, setAtivo] = useState(criterio?.ativo ?? true);
+  const salvar = useSalvarCriterio();
+  const p = Number(peso);
+  const valido = titulo.trim().length >= 2 && p >= 1 && p <= 10;
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onFechar()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader><DialogTitle>{criterio ? "Editar critério" : "Novo critério"}</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="crit-titulo">Critério</Label>
+            <Input id="crit-titulo" value={titulo} maxLength={120} onChange={(e) => setTitulo(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="crit-desc">O que observar</Label>
+            <Textarea id="crit-desc" rows={3} maxLength={1000} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+          </div>
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="crit-peso">Peso (1 a 10)</Label>
+              <Input id="crit-peso" type="number" min={1} max={10} className="w-24" value={peso} onChange={(e) => setPeso(e.target.value)} />
+            </div>
+            <label className="flex items-center gap-2 text-sm pb-2">
+              <Switch checked={critico} onCheckedChange={setCritico} /><span>Crítico (“Não” zera a nota)</span>
+            </label>
+          </div>
+          {criterio && (
+            <label className="flex items-center gap-2 text-sm">
+              <Switch checked={ativo} onCheckedChange={setAtivo} /><span>Ativo</span>
+            </label>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onFechar}>Cancelar</Button>
+          <Button disabled={!valido || salvar.isPending}
+            onClick={() => salvar.mutate({ id: criterio?.id ?? null, titulo: titulo.trim(), descricao, peso: p, critico, ativo }, {
+              onSuccess: () => { toast.success("Critério salvo."); onFechar(); },
+              onError: (e) => toast.error(erroDe(e)),
+            })}>
+            Salvar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

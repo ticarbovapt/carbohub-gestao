@@ -10,6 +10,7 @@ import Vender from "./pages/Vender";
 import Chat from "./pages/Chat";
 import Conversas from "./pages/Conversas";
 import MinhaFila from "./pages/MinhaFila";
+import MinhasMonitorias from "./pages/MinhasMonitorias";
 import EsteiraOnline from "./pages/EsteiraOnline";
 import MensagensCliente from "./pages/MensagensCliente";
 import PainelAtendimento from "./pages/PainelAtendimento";
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/chat" element={<Chat />} />
         <Route path="/conversas" element={<Conversas />} />
         <Route path="/minha-fila" element={<MinhaFila />} />
+        <Route path="/monitoria" element={<MinhasMonitorias />} />
         {/* ⚠️ O caminho é `/ecommerce/...`, e não `/esteira`, DE PROPÓSITO.
             As telas portadas são byte a byte idênticas às do admin e trazem os
             links internos escritos dentro (`/ecommerce/esteira`,

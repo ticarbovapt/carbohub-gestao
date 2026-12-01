@@ -50,3 +50,52 @@ export const SHOTS = [
   { chave: "atend-equipe-historico", papel: "gestor", url: U + "?pessoa=u-colab&painel=historico", viewport: MEDIO, espera: 900,
     clip: (p) => [dlg(p)], marcas: [] },
 ];
+
+// ── Monitoria (Etapa 3) ─────────────────────────────────────────────────────
+const M = "/atendimento/monitoria";
+const ld = (t) => (p) => p.locator("main table").nth(1).locator("tbody tr").filter({ hasText: t }).first();
+SHOTS.push(
+  { chave: "atend-monitoria", papel: "gestor", url: `${M}?status=todas`, viewport: MEDIO, espera: 900,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main table").nth(1)], marcas: [
+    [1, (p) => p.getByRole("button", { name: "Sortear" })],
+    [2, (p) => p.getByRole("button", { name: "Checklist" })],
+    [3, (p) => p.getByRole("button", { name: "Semana anterior" })],
+    [4, (p) => p.locator("main table").first().locator("tbody tr").first()],
+    [5, (p) => p.locator("main table").first().locator("thead th").nth(4)],
+    [6, (p) => p.locator('main [role="tablist"]')],
+    [7, (p) => ld("Carla Mendes")(p).locator("td").nth(3)],
+    [8, (p) => ld("Igor Nunes")(p).locator("td").nth(3)],
+    [9, (p) => ld("Fernanda Luz")(p).locator("td").nth(4)],
+  ] },
+  { chave: "atend-monitoria-avaliar", papel: "gestor", url: `${M}?item=mo1`, viewport: { width: 1440, height: 1500 }, espera: 900,
+    antes: async (p) => {
+      const d = dlg(p);
+      const grupos = d.locator('[role="radiogroup"]');
+      const n = await grupos.count();
+      for (let i = 0; i < n; i++) await grupos.nth(i).getByRole("radio", { name: i === 1 ? "Não" : i === 3 ? "Não se aplica" : "Sim", exact: true }).click();
+      await d.getByPlaceholder("O que faltou").fill("Não perguntou o número do pedido antes de procurar.");
+      await d.getByLabel("Comentário para o atendente").fill("Boa condução. Antes de procurar, peça o número do pedido.");
+      await p.waitForTimeout(300);
+    },
+    clip: (p) => dlg(p), marcas: [
+    [1, (p) => dlg(p).getByRole("link", { name: /Abrir no Atendimento/ })],
+    [2, (p) => dlg(p).locator(".bg-muted\\/30").first()],
+    [3, (p) => dlg(p).locator('[role="radiogroup"]').first()],
+    [4, (p) => dlg(p).getByText("crítico", { exact: true }).first()],
+    [5, (p) => dlg(p).getByPlaceholder("O que faltou")],
+    [6, (p) => dlg(p).getByLabel("Comentário para o atendente")],
+    [7, (p) => dlg(p).getByText(/^Nota/).first()],
+    [8, (p) => dlg(p).getByRole("button", { name: "Descartar" })],
+    [9, (p) => dlg(p).getByRole("button", { name: /Salvar avaliação/ })],
+  ] },
+  { chave: "atend-monitoria-checklist", papel: "gestor", url: `${M}?painel=checklist`, viewport: { width: 1440, height: 1100 }, espera: 700,
+    clip: (p) => dlg(p), marcas: [
+    [1, (p) => dlg(p).getByLabel("Por atendente, por semana")],
+    [2, (p) => dlg(p).getByRole("switch").first()],
+    [3, (p) => dlg(p).getByRole("button", { name: "Novo critério" })],
+    [4, (p) => dlg(p).getByRole("button", { name: "Descer" }).first()],
+    [5, (p) => dlg(p).getByText("crítico", { exact: true }).first()],
+    [6, (p) => dlg(p).getByRole("button", { name: "Editar" }).first()],
+    [7, (p) => dlg(p).getByText("Desativados")],
+  ] },
+);

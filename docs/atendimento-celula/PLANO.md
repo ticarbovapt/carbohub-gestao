@@ -148,10 +148,54 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
 - Falta: nada da Etapa 2. Transferir conversa/caso a um colega já existe nas
   Conversas (dono) e no Pós-venda (Pegar/transferir).
 
-### Etapa 3 — Monitoria de qualidade ⬜
-- Sorteio semanal de 5 atendimentos ENCERRADOS por atendente (conversas do
-  SAC + casos), checklist CADASTRADO pelo gestor, nota 0–100 e comentário.
-  Avaliação no Admin; o atendente vê só as dele no Atendimento e dá ciência.
+### Etapa 3 — Monitoria de qualidade ✅ (PR desta etapa, 01/12)
+- **O que faz**: toda segunda 06:23 (Brasília) sorteia N (padrão 5) atendimentos
+  ENCERRADOS na semana anterior (domingo a sábado) por ATENDENTE: conversa que
+  a pessoa marcou RESOLVIDA (histórico de status, origem 'tela', num número de
+  fila do WhatsApp) e caso de pós-venda que ela ENCERROU (menos o cancelado).
+  O gestor avalia no Admin (Atendimento → Monitoria) por um CHECKLIST
+  cadastrado (peso 1–10, crítico); o atendente vê as dele em Atendimento →
+  Minhas monitorias e dá ciência (com resposta opcional). Minha fila mostra a
+  faixa "N monitorias esperando sua ciência".
+- **Desenho** (migração `20261217000000_atendimento_monitoria.sql`):
+  ```
+  carbo_atend_monit_config     linha única: por_semana (5), sorteio_automatico (true)
+  carbo_atend_monit_criterios  o CHECKLIST (8 de partida; desativar, nunca apagar)
+  carbo_atend_monitorias       um item sorteado; item_ref único ('conv:<hist_id>' | 'caso:<id>')
+                               respostas CONGELADAS na avaliação; nota/falha_critica; ciência
+  carbo_atend_semana(d)        o domingo da semana
+  carbo_atend_monit_candidatos(semana, user)   o que pode ser sorteado (interna)
+  carbo_atend_monit_nota(jsonb)   a regra ÚNICA da nota (a tela espelha em lib/monitoriaNota.ts)
+  carbo_atend_monit_sortear_interno / _sorteio_semanal   cron `carbo-atend-monitoria-semanal` (23 9 * * 1)
+  Admin: carbo_atend_monit_painel, _sortear, _item, _avaliar, _descartar,
+         _criterios_lista, _criterio_salvar, _criterio_ordem, _config_salvar
+  Atendimento: carbo_atend_minhas_monitorias, carbo_atend_monit_ciente
+               (+ carbo_atend_monit_item: o atendente lê só a DELE, já avaliada)
+  ```
+- **Nota** = peso dos "Sim" ÷ peso dos "Sim"+"Não" × 100; "Não se aplica" fora;
+  "Não" em crítico ⇒ 0 (falha crítica).
+- Testado num Postgres 16 local: candidatos (uma por conversa na semana, a
+  última resolução; caso cancelado fora; resolução automática fora; número
+  fora das filas fora), sorteio completa até N e não duplica, Líder fora,
+  descartar sorteia outro no lugar, avaliar vazio/tudo N/A recusa, nota 85,7 e
+  0 (crítico) conferidas, reavaliar usa os critérios congelados e pede ciência
+  de novo, atendente não vê pendente nem a de colega, sem o app recusa, a
+  tabela fechada para `authenticated`. Escala: 50 atendentes × 300 resoluções
+  na semana ⇒ sorteio 164 ms, painel 90 ms.
+- Decisões tomadas sem perguntar (revisáveis):
+  - Semana de DOMINGO a sábado (a mesma do Pós-venda).
+  - Conversa conta pela RESOLUÇÃO feita pela pessoa; a janela lida vai da
+    resolução anterior (até 14 dias) até ela. Conversa que a pessoa só
+    respondeu, sem resolver, não entra.
+  - O Líder não é sorteado; o gestor não avalia o próprio atendimento.
+  - Sorteio automático nasce LIGADO (não muda nada que existe; sem equipe,
+    não sorteia nada). Desliga no Checklist.
+  - 8 critérios de partida (editáveis): cumprimento, entendeu a necessidade,
+    informação correta (CRÍTICO), roteiro do caso, português/tom, tempo,
+    resolveu/próximo passo, encerrou confirmando.
+  - Sem aviso no sininho por enquanto (gerador novo exige cadastro em
+    `carbo_notif_tipos` + os 8 `NotificationBell`): o aviso é a faixa na Minha fila.
+- Falta: nada da Etapa 3. Possível depois: aviso no sininho; contestar a nota.
 
 ### Etapa 4 — Painel da célula (Admin) ⬜
 - Por atendente e por semana: volume, tempo de resposta, resolvido no 1º
@@ -176,7 +220,8 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
 
 ## Diário (mais recente em cima)
 - 30/11 — Etapa 2 (distribuição + Minha fila) no ar, DESLIGADA (migração `20261216000000`). Ligar pela tela do Admin.
-- PRÓXIMO: Etapa 3 (monitoria: 5 por atendente por semana).
+- 01/12 — Etapa 3 (monitoria) no ar (migração `20261217000000`).
+- PRÓXIMO: Etapa 4 (painel da célula no Admin).
 - 30/11 — Etapa 1 no ar (PR #974; migração `20261215000000`, tela `/atendimento/equipe`). Check do Supabase veio `skipped`: conferir no banco com o bloco do chat.
 - 30/11 — Plano escrito. Decisões: Etapa 0 desligada; Painel do atendimento
   fica; gestão no Admin; começar pela Etapa 1.

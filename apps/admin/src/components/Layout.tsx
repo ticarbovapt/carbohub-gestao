@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   Globe, Target,
   Store, Building2, LineChart, Trophy, BarChart3, BadgePercent, Tags, MessagesSquare,
-  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset,
+  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck,
 } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -66,6 +66,7 @@ export function Layout() {
     ] },
     { label: "Atendimento", items: [
         { to: "/atendimento/equipe", label: "Equipe", icon: Headset },
+        { to: "/atendimento/monitoria", label: "Monitoria", icon: ClipboardCheck },
     ] },
     { label: "Configurações", items: [
         { to: "/configurar-metas", label: "Configurar Metas", icon: Target },

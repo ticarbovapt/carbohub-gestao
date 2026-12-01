@@ -30,3 +30,41 @@ export const RPC_FX: Record<string, unknown> = {
   }),
   carbo_atend_eu_pausar: () => null,
 };
+
+// ── Minhas monitorias (Etapa 3) ─────────────────────────────────────────────
+const domingo = (() => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - d.getDay() - 7); return d.toISOString().slice(0, 10); })();
+const domAnt = (() => { const d = new Date(`${domingo}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); })();
+const MONIT = [
+  { id: "mm1", semana: domingo, item_tipo: "conversa", cliente: "Carla Mendes", encerrado_em: ha(60 * 24 * 5), nota: 81.8, falha_critica: false, avaliada_em: ha(60 * 3), ciente_em: null, avaliador_nome: "Marina Alves" },
+  { id: "mm2", semana: domingo, item_tipo: "caso", cliente: "Helena Costa", encerrado_em: ha(60 * 24 * 6), nota: 100, falha_critica: false, avaliada_em: ha(60 * 4), ciente_em: ha(60 * 2), avaliador_nome: "Marina Alves" },
+  { id: "mm3", semana: domAnt, item_tipo: "conversa", cliente: "Gustavo Rocha", encerrado_em: ha(60 * 24 * 11), nota: 92.9, falha_critica: false, avaliada_em: ha(60 * 24 * 6), ciente_em: ha(60 * 24 * 5), avaliador_nome: "Marina Alves" },
+  { id: "mm4", semana: domAnt, item_tipo: "conversa", cliente: "Otávio Reis", encerrado_em: ha(60 * 24 * 12), nota: 0, falha_critica: true, avaliada_em: ha(60 * 24 * 6), ciente_em: ha(60 * 24 * 5), avaliador_nome: "Marina Alves" },
+];
+const MSG = (wamid: string, direcao: string, texto: string | null, min: number, por: string | null = null, tipo = "text") =>
+  ({ wamid, direcao, tipo, texto, ocorrido_em: ha(60 * 24 * 5 - min), enviado_por_nome: por, etapa: null });
+const CRIT = [
+  ["k1", "Cumprimentou e se apresentou", 1, false, "sim"], ["k2", "Entendeu o que o cliente precisava", 2, false, "nao"],
+  ["k3", "Informação correta", 3, true, "sim"], ["k4", "Seguiu o roteiro do caso", 2, false, "na"],
+  ["k5", "Português e tom adequados", 1, false, "sim"], ["k6", "Respondeu no tempo certo", 1, false, "sim"],
+  ["k7", "Resolveu ou deu o próximo passo", 2, false, "sim"], ["k8", "Encerrou confirmando com o cliente", 1, false, "sim"],
+] as const;
+Object.assign(RPC_FX, {
+  carbo_atend_minhas_monitorias: () => ({ a_dar_ciencia: 1, media_4_semanas: 68.7, total: MONIT.length, pagina: 1, por_pagina: 30, linhas: MONIT }),
+  carbo_atend_monit_item: (a: Record<string, unknown>) => {
+    const l = MONIT.find((x) => x.id === a.p_id) ?? MONIT[0];
+    return {
+      id: l.id, item_tipo: "conversa", numero_id: SAC, wa_id: "5584900000001", numero_rotulo: "CarboZé SAC",
+      cliente: l.cliente, encerrado_em: l.encerrado_em, nota: l.nota, falha_critica: l.falha_critica,
+      comentario: "Boa condução. Antes de procurar, peça o número do pedido: economiza uma volta.",
+      avaliador_nome: l.avaliador_nome, avaliada_em: l.avaliada_em, ciente_em: l.ciente_em, resposta_atendente: null,
+      criterios: CRIT.map(([criterio_id, titulo, peso, critico, resposta]) => ({ criterio_id, titulo, peso, critico, resposta,
+        obs: resposta === "nao" ? "Não perguntou o número do pedido antes de procurar." : null })),
+      conteudo: { mensagens: [
+        MSG("w1", "entrada", "Boa tarde! Comprei o kit de 5 frascos na terça e ainda não chegou. Vocês conseguem ver?", 0),
+        MSG("w2", "saida", "Boa tarde, Carla! Aqui é o Rafael, do CarboZé. Vou olhar agora, um minuto.", 3, "Rafael Costa"),
+        MSG("w3", "saida", "Seu pedido #48211 saiu na quarta pela Jadlog e está em trânsito para Natal. A previsão é sexta-feira.", 20, "Rafael Costa"),
+        MSG("w4", "entrada", "Combinado, obrigada!", 35),
+      ] },
+    };
+  },
+});

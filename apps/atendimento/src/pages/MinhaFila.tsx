@@ -5,11 +5,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ListTodo, Pause, Play, Loader2, MessageCircle, PackageX } from "lucide-react";
+import { ListTodo, Pause, Play, Loader2, MessageCircle, PackageX, ClipboardCheck } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import { useMinhaFila, usePausarEu } from "@/hooks/useMinhaFila";
+import { useMinhasMonitorias } from "@/hooks/useMinhasMonitorias";
 import { passoDe, rotuloTipo } from "@/lib/posvendaCasos";
 
 const MOTIVO: Record<string, string> = { folga: "Folga", ferias: "Férias", atestado: "Atestado", outro: "Ausente" };
@@ -30,6 +31,7 @@ function haQuanto(iso: string) {
 export default function MinhaFila() {
   const q = useMinhaFila();
   const pausar = usePausarEu();
+  const monit = useMinhasMonitorias(1);
   const d = q.data;
   const m = d?.membro ?? null;
 
@@ -74,6 +76,15 @@ export default function MinhaFila() {
               <span className="text-muted-foreground tabular-nums">· {d.conversas_total + d.casos.filter((c) => !c.estado || c.estado === "em_atendimento").length} de {m.capacidade} abertos</span>
             )}
           </div>
+
+          {(monit.data?.a_dar_ciencia ?? 0) > 0 && (
+            <Link to="/monitoria" className="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm hover:bg-warning/15">
+              <ClipboardCheck className="h-4 w-4 text-warning-foreground" />
+              <span>
+                {monit.data!.a_dar_ciencia === 1 ? "1 monitoria esperando sua ciência" : `${monit.data!.a_dar_ciencia} monitorias esperando sua ciência`}
+              </span>
+            </Link>
+          )}
 
           <section className="rounded-lg border">
             <header className="flex items-center gap-2 border-b px-4 py-3">

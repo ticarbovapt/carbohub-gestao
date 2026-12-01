@@ -3314,6 +3314,13 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    Atendimento → Minha fila (`/minha-fila`). ⚠️ A carga (`carbo_atend_carga`)
    e a Minha fila contam conversa pela régua de "esperando" do
    `carbo_wa_pendentes_por_numero`: mudou uma, confira as outras.
+6. **Monitoria** (Etapa 3, `20261217`): sorteio semanal (cron
+   `carbo-atend-monitoria-semanal`, segunda 06:23) de N atendimentos ENCERRADOS
+   por atendente (conversa RESOLVIDA pela pessoa · caso que ela ENCERROU);
+   avaliação no Admin (`/atendimento/monitoria`) por checklist CADASTRADO;
+   ciência no Atendimento (`/monitoria`). ⚠️ A nota mora em
+   `carbo_atend_monit_nota`; `apps/admin/src/lib/monitoriaNota.ts` é o
+   espelho da prévia. ⚠️ Os critérios ficam CONGELADOS na avaliação.
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada
