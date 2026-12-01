@@ -644,7 +644,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (usernameError || !username) {
       console.error("Username generation error:", usernameError);
       return new Response(
-        JSON.stringify({ success: false, error: "Failed to generate username" }),
+        JSON.stringify({
+          success: false,
+          error: `Falha ao gerar o login (${deptPrefix}): ${usernameError?.message ?? "sem resposta"}`,
+        }),
         { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
@@ -661,9 +664,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
 
     if (authError) {
+      console.error("createUser error:", username, authError.message);
+      // Login cujo e-mail provisório já existe no Auth (conta sem perfil, ou
+      // perfil que perdeu o username): o gerador o considerou livre. Dizer
+      // QUAL é o que deixa o TI resolver; "non-2xx" sozinho não diz nada.
+      const jaExiste = /already (been )?registered|already exists/i.test(authError.message);
       return new Response(
-        JSON.stringify({ success: false, error: `Failed to create user: ${authError.message}` }),
-        { status: 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        JSON.stringify({
+          success: false,
+          error: jaExiste
+            ? `O login ${username} já existe no Auth sem perfil correspondente (${placeholderEmail}). Avise o TI para liberar esse número.`
+            : `Falha ao criar o usuário no Auth: ${authError.message}`,
+        }),
+        { status: jaExiste ? 409 : 500, headers: { "Content-Type": "application/json", ...corsHeaders } }
       );
     }
 
