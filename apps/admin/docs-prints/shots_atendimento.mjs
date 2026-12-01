@@ -176,6 +176,23 @@ SHOTS.push(
     [3, (p) => p.locator("main").getByText("CSAT", { exact: true }).nth(1)],
     [4, (p) => p.getByRole("heading", { name: "Por atendente" })],
     [5, (p) => p.getByRole("heading", { name: /Últimas avaliações/ })],
+    [6, (p) => p.locator("main").getByRole("button", { name: /Notas baixas/ })],
+  ] },
+  { chave: "atend-csat-notas", papel: "gestor", url: "/atendimento/csat?ver=notas", viewport: { width: 1280, height: 900 }, espera: 900,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main section").first()], marcas: [
+    [1, (p) => p.locator("main").getByRole("button", { name: /Abertas/ })],
+    [2, (p) => p.locator("main section li").first().locator("button span").first()],
+    [3, (p) => p.locator("main section li").first().getByText("Ana Souza")],
+    [4, (p) => p.locator("main section li").first().getByText("A tratar")],
+  ] },
+  { chave: "atend-csat-nota", papel: "gestor", url: "/atendimento/csat?ver=notas&nota=nb-2", viewport: { width: 1280, height: 900 }, espera: 900,
+    antes: async (p) => { await p.getByRole("button", { name: "Encerrar" }).click(); await p.waitForTimeout(300); await p.getByRole("radio", { name: "Cliente recuperado" }).click(); },
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator('[role="dialog"]').getByRole("link", { name: /Abrir a conversa/ })],
+    [2, (p) => p.locator('[role="dialog"] ol')],
+    [3, (p) => p.locator('[role="dialog"] [role="radiogroup"]')],
+    [4, (p) => p.locator('[role="dialog"] textarea')],
+    [5, (p) => p.locator('[role="dialog"]').getByRole("button", { name: "Encerrar" })],
   ] },
 );
 

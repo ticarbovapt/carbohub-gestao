@@ -6,6 +6,7 @@ import {
   Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio,
 } from "lucide-react";
 import { useEscaladosAbertos } from "@/hooks/useEscalados";
+import { useNotasBaixasATratar } from "@/hooks/useCsatNotasBaixas";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -25,6 +26,19 @@ function BolinhaEscalados() {
   return (
     <span title={`${n} escalado${n > 1 ? "s" : ""} aguardando`}
           className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-500
+                     px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums">
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
+
+/** Notas baixas do CSAT que ninguém pegou ainda (Atendimento → CSAT → Notas baixas). */
+function BolinhaNotasBaixas() {
+  const { data: n } = useNotasBaixasATratar();
+  if (!n) return null;
+  return (
+    <span title={`${n} nota${n > 1 ? "s" : ""} baixa${n > 1 ? "s" : ""} a tratar`}
+          className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500
                      px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums">
       {n > 99 ? "99+" : n}
     </span>
@@ -84,7 +98,7 @@ export function Layout() {
         { to: "/atendimento/escalados", label: "Escalados", icon: ArrowUpCircle, badge: <BolinhaEscalados /> },
         { to: "/atendimento/equipe", label: "Equipe", icon: Headset },
         { to: "/atendimento/monitoria", label: "Monitoria", icon: ClipboardCheck },
-        { to: "/atendimento/csat", label: "CSAT", icon: Star },
+        { to: "/atendimento/csat", label: "CSAT", icon: Star, badge: <BolinhaNotasBaixas /> },
     ] },
     { label: "Configurações", items: [
         { to: "/configurar-metas", label: "Configurar Metas", icon: Target },

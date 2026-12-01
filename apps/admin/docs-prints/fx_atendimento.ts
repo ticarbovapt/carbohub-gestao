@@ -345,3 +345,31 @@ Object.assign(RPC_FX, {
   carbo_atend_meta_ler: metaLer,
   carbo_atend_meta_definir: { ok: true },
 });
+
+// Notas baixas do CSAT (Etapa 9.2, 20261243). Clientes fictícios.
+const agoraMenos = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+const notasBaixas = [
+  { id: "nb-1", numero_id: "SAC", wa_id: "5584900000101", nota: 1, respondido_em: agoraMenos(2), resolvido_em: agoraMenos(3),
+    atendente: "u-marina", atendente_nome: "Marina Alves", cliente: "Ana Souza", numero: "CarboZé SAC",
+    situacao: "a_tratar", desfecho: null, obs: null, responsavel: null, responsavel_nome: null, atualizado_em: null },
+  { id: "nb-2", numero_id: "SAC", wa_id: "5584900000102", nota: 2, respondido_em: agoraMenos(20), resolvido_em: agoraMenos(22),
+    atendente: "u-rafael", atendente_nome: "Rafael Costa", cliente: "Bruno Lima", numero: "CarboZé SAC",
+    situacao: "em_contato", desfecho: null, obs: "Liguei, pediu retorno amanhã", responsavel: "u-gestor", responsavel_nome: "Gestor da célula", atualizado_em: agoraMenos(5),
+    historico: [{ em: agoraMenos(5), por_nome: "Gestor da célula", acao: "em_contato", desfecho: null, obs: "Liguei, pediu retorno amanhã" }] },
+  { id: "nb-3", numero_id: "SAC", wa_id: "5584900000103", nota: 1, respondido_em: agoraMenos(70), resolvido_em: agoraMenos(72),
+    atendente: "u-marina", atendente_nome: "Marina Alves", cliente: "Carla Mendes", numero: "CarboZé SAC",
+    situacao: "encerrado", desfecho: "recuperado", obs: "Reenviamos o produto", responsavel: "u-gestor", responsavel_nome: "Gestor da célula", atualizado_em: agoraMenos(30) },
+];
+Object.assign(RPC_FX, {
+  carbo_atend_csat_detratores: (a: { p_status?: string; p_id?: string }) => {
+    const todos = notasBaixas;
+    const itens = a?.p_id ? todos.filter((n) => n.id === a.p_id)
+      : a?.p_status === "encerrados" ? todos.filter((n) => n.situacao === "encerrado")
+      : a?.p_status === "a_tratar" ? todos.filter((n) => n.situacao === "a_tratar")
+      : a?.p_status === "todos" ? todos
+      : todos.filter((n) => n.situacao !== "encerrado");
+    return { limite: 2, total: itens.length, pagina: 1, por_pagina: 30,
+      contagens: { a_tratar: 1, em_contato: 1, encerrados: 1 }, itens };
+  },
+  carbo_atend_csat_tratar: { ok: true, situacao: "em_contato" },
+});

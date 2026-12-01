@@ -473,7 +473,15 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
    dois (`respondidasTotal`); as outras metas continuam do WhatsApp.
    ⚠️ Resposta dada direto no painel do ML/Shopee não tem dono e não conta.
    ⚠️ Monitoria ainda não sorteia atendimento de marketplace.
-2. ⏳ Nota baixa no CSAT vira tarefa do gestor (aviso + lista + desfecho).
+2. ✅ Nota baixa no CSAT vira tarefa do gestor (`20261243000000`). Nota até
+   `carbo_atend_csat_config.detrator_ate` (padrão 2) avisa os gestores dos
+   alertas (`atend_csat_nota_baixa`, gatilho na TRANSIÇÃO para nota baixa) e
+   entra em Admin → Atendimento → CSAT → Notas baixas (`?ver=notas&nota=`):
+   a tratar → em contato → encerrada com desfecho (recuperado · sem retorno ·
+   não procede, com motivo · virou caso), reabrir e anotar; histórico em
+   `carbo_atend_csat_trato_hist`. Bolinha vermelha no item CSAT do menu.
+   ⚠️ "A tratar" = SEM linha em `carbo_atend_csat_trato`. ⚠️ A troca exige a
+   situação que a tela mostrava (`p_esperado`).
 3. ⏳ Motivo e desfecho ao resolver (tabulação, cadastro).
 4. ⏳ Resumo semanal automático ao gestor.
 5. ⏳ Registro de feedback 1:1 por atendente.
@@ -484,6 +492,7 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 9.2: nota baixa no CSAT vira tarefa do gestor (`20261243000000`): aviso, lista "Notas baixas" e desfecho no Admin.
 - 01/12 — Etapa 9.1: ML e Shopee no placar do atendente (`20261242000000`): painel da célula, meta de respondidas e planilha.
 - 01/12 — Conversas: busca no histórico inteiro e telefone com/sem o 9 (`20261241000000`, #1007). Item 7 ADIADO pela medição (1 aberta, em mediação, sem ação do vendedor; nada escalado).
 - 01/12 — Etapa 8.6: exportar o Painel da célula em planilha (só tela). PRÓXIMO: ações do ML nos Escalados (sonda antes).
