@@ -216,7 +216,8 @@ export default function Metas() {
   }, [semanaUrl]);
   const setWeekStart = (f: (w: Date) => Date) => setSemanaUrl(format(f(weekStart), "yyyy-MM-dd"));
 
-  const { isGestor } = useAuth();
+  const { isGestor, user } = useAuth();
+  const meuId = user?.id ?? null;
 
   // VALOR EM R$ só para GESTOR (pedido do dono do processo, 13/10/2026):
   // colaborador vê só o %, para não saber a meta do colega.
@@ -225,6 +226,10 @@ export default function Metas() {
   // zerados para quem não é gestor (`useMetas.ts`). Esta flag só decide o que
   // a tela desenha — sem ela o colaborador veria "R$ 0 / R$ 0", não a meta.
   const canSeeValues: boolean = isGestor;
+  // A PRÓPRIA linha mostra R$ para todo mundo (pedido do dono do processo,
+  // 01/12/2026): o vendedor vê quanto falta e quanto precisa por dia; dos
+  // colegas, só o %. O servidor devolve os R$ da linha de quem pergunta.
+  const veValoresDe = (vendedorId: string) => isGestor || vendedorId === meuId;
 
   // ⚠️ `isGestor` continua decidindo o ESCOPO — time inteiro × meta própria —
   // e os rótulos. Eram a MESMA flag, e por isso desligar o valor trocaria
@@ -271,12 +276,16 @@ export default function Metas() {
   const sorted = [...targetsData].sort((a, b) => (b.pct_amount || 0) - (a.pct_amount || 0));
   const filteredTargets = teamFilter === "todos" ? sorted : sorted.filter((t) => t.vendedor?.department === teamFilter || t.vendedor?.secondary_department === teamFilter);
 
-  const totalTarget = targetsData.reduce((s, t) => s + t.target_amount, 0);
-  const totalActual = targetsData.reduce((s, t) => s + (t.actual_amount || 0), 0);
+  // Colaborador: o cartão do topo é a meta DELE ("Sua meta do mês"); antes
+  // mostrava o % do time com esse rótulo.
+  const minha = isGestor ? null : targetsData.find((t) => t.vendedor_id === meuId) ?? null;
+  const valoresNoTopo = isGestor || !!minha;
+  const totalTarget = minha ? minha.target_amount : targetsData.reduce((s, t) => s + t.target_amount, 0);
+  const totalActual = minha ? (minha.actual_amount || 0) : targetsData.reduce((s, t) => s + (t.actual_amount || 0), 0);
   // % do time vem do servidor — funciona mesmo sem os R$ (não-gestor).
-  const teamPct = metas[0]?.team_pct ?? 0;
+  const teamPct = minha ? (minha.pct_amount || 0) : (metas[0]?.team_pct ?? 0);
   const hitting = targetsData.filter((t) => (t.pct_amount || 0) >= 100).length;
-  const totalColor = canSeeValues
+  const totalColor = valoresNoTopo
     ? getProgressColor(totalActual, totalTarget, dayOfMonth, daysInMonth)
     : (teamPct > 0 ? getProgressColor(teamPct, 100, dayOfMonth, daysInMonth) : "gray");
   const totalColors = COLOR_MAP[totalColor];
@@ -284,7 +293,7 @@ export default function Metas() {
   const teamRemaining = Math.max(0, totalTarget - totalActual);
   const teamDailyNeeded = isCurrentMonth && remainingDays > 0 && teamRemaining > 0 ? Math.ceil(teamRemaining / remainingDays) : 0;
   const teamProjPct = isCurrentMonth && dayOfMonth > 2 && teamPct > 0 ? (teamPct * daysInMonth) / dayOfMonth : null;
-  const teamProjected = canSeeValues && teamProjPct !== null && totalActual > 0 ? Math.round((totalActual / dayOfMonth) * daysInMonth) : null;
+  const teamProjected = valoresNoTopo && teamProjPct !== null && totalActual > 0 ? Math.round((totalActual / dayOfMonth) * daysInMonth) : null;
   const teamProjKey = (teamProjPct === null ? "gray" : teamProjPct >= 100 ? "green" : teamProjPct >= 85 ? "yellow" : "red") as keyof typeof COLOR_MAP;
   const teamProjColors = COLOR_MAP[teamProjKey];
 
@@ -295,7 +304,9 @@ export default function Metas() {
     rank: idx + 1,
     vendedor_id: t.vendedor_id,
     total: t.actual_amount || 0,
-    pct: t.target_amount > 0 ? ((t.actual_amount || 0) / t.target_amount) * 100 : null,
+    // % do SERVIDOR: sem os R$ dos colegas, a conta local dava nulo e o pódio
+    // mostrava o número só da própria pessoa.
+    pct: t.pct_amount ?? null,
     profile: t.vendedor || null,
   }));
 
@@ -364,7 +375,7 @@ export default function Metas() {
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3">
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-wider">{isGestor ? "Total do Time" : "Sua meta do mês"}</p>
-                  {canSeeValues ? (
+                  {valoresNoTopo ? (
                     <div className="flex flex-wrap items-end gap-x-2 mt-0.5">
                       <p className={`text-2xl font-bold tabular-nums ${totalColors.text}`}>{fmtBRL(totalActual)}</p>
                       <p className="text-muted-foreground mb-0.5">/ {fmtBRL(totalTarget)}</p>
@@ -380,7 +391,7 @@ export default function Metas() {
                       <p className="text-[10px] text-muted-foreground">restantes</p>
                     </div>
                   )}
-                  {canSeeValues && teamDailyNeeded > 0 && (
+                  {valoresNoTopo && teamDailyNeeded > 0 && (
                     <div className="text-center">
                       <p className="text-sm font-bold tabular-nums text-amber-500 flex items-center gap-0.5"><Zap className="h-3 w-3" /> {fmtBRL(teamDailyNeeded)}</p>
                       <p className="text-[10px] text-muted-foreground">precisa/dia</p>
@@ -404,7 +415,7 @@ export default function Metas() {
                 <div className="flex items-center gap-1.5 text-xs mt-2 pt-2 border-t border-border/50">
                   <TrendingUp className="h-3 w-3 text-muted-foreground shrink-0" />
                   <span className="text-muted-foreground">Projeção {isGestor ? "do time " : ""}ao fim do mês:</span>
-                  {canSeeValues && <span className={`font-bold ${teamProjColors.text}`}>{fmtBRL(teamProjected)}</span>}
+                  {valoresNoTopo && <span className={`font-bold ${teamProjColors.text}`}>{fmtBRL(teamProjected)}</span>}
                   <CarboBadge variant={teamProjColors.badge} size="sm">{fmtPct(teamProjPct)}</CarboBadge>
                 </div>
               )}
@@ -437,6 +448,7 @@ export default function Metas() {
                 const projPct = isCurrentMonth && dayOfMonth > 2 && pctVal > 0 ? (pctVal * daysInMonth) / dayOfMonth : null;
                 const projKey = (projPct === null ? "gray" : projPct >= 100 ? "green" : projPct >= 85 ? "yellow" : "red") as keyof typeof COLOR_MAP;
                 const projColors = COLOR_MAP[projKey];
+                const veValores = veValoresDe(t.vendedor_id);
                 const rankBadge = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}º`;
                 return (
                   <CarboCard key={t.id} className={`border-l-2 ${color === "red" ? "border-l-red-500" : color === "yellow" ? "border-l-amber-500" : color === "green" ? "border-l-green-500" : "border-l-transparent"}`}>
@@ -448,7 +460,7 @@ export default function Metas() {
                           <div className="flex flex-wrap items-center justify-between gap-x-2">
                             <p className="font-semibold text-sm truncate">{t.vendedor?.full_name || "—"}</p>
                             <div className="flex flex-wrap items-center gap-x-2 min-w-0">
-                              {canSeeValues && <span className={`text-sm font-bold tabular-nums ${colors.text}`}>{fmtBRL(actual)}<span className="text-[10px] font-normal text-muted-foreground"> /{fmtBRL(target)}</span></span>}
+                              {veValores && <span className={`text-sm font-bold tabular-nums ${colors.text}`}>{fmtBRL(actual)}<span className="text-[10px] font-normal text-muted-foreground"> /{fmtBRL(target)}</span></span>}
                               <CarboBadge variant={colors.badge} size="sm">{fmtPct(pctVal)}</CarboBadge>
                             </div>
                           </div>
@@ -457,11 +469,11 @@ export default function Metas() {
                             {expectedPct > 0 && expectedPct < 100 && <div className="absolute top-0 bottom-0 w-0.5 bg-foreground/40" style={{ left: `${expectedPct}%` }} />}
                           </div>
                           <div className="flex items-center gap-x-3 gap-y-0 flex-wrap text-[11px] text-muted-foreground mt-0.5">
-                            {canSeeValues && remaining > 0 && <span>Faltam {fmtBRL(remaining)}</span>}
-                            {canSeeValues && dailyNeeded > 0 && <span className="inline-flex items-center gap-0.5 text-amber-500 font-medium"><Zap className="h-2.5 w-2.5" /> {fmtBRL(dailyNeeded)}/dia</span>}
+                            {veValores && remaining > 0 && <span>Faltam {fmtBRL(remaining)}</span>}
+                            {veValores && dailyNeeded > 0 && <span className="inline-flex items-center gap-0.5 text-amber-500 font-medium"><Zap className="h-2.5 w-2.5" /> {fmtBRL(dailyNeeded)}/dia</span>}
                             {projPct !== null && <span style={{ color: projColors.bar }} className="font-medium">proj. {fmtPct(projPct)}</span>}
-                            {canSeeValues && t.target_qty > 0 && <span>{t.actual_qty || 0}/{t.target_qty} ped.</span>}
-                            {canSeeValues && <DeltaBadge current={actual} prev={prevActual} />}
+                            {veValores && t.target_qty > 0 && <span>{t.actual_qty || 0}/{t.target_qty} ped.</span>}
+                            {veValores && <DeltaBadge current={actual} prev={prevActual} />}
                           </div>
                         </div>
                       </div>

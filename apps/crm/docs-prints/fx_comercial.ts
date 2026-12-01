@@ -14,7 +14,7 @@ const CARLA = { id: "u-v5", full_name: "Carla Mendes", avatar_url: av("Carla Men
 const PATRICIA = { id: "u-v6", full_name: "Patrícia Rocha", avatar_url: av("Patrícia Rocha", "#6366F1") };
 
 // ── Metas (crm_metas_board) ─────────────────────────────────────────────────
-// O servidor só manda R$ para gestor; para o colaborador os valores vêm nulos.
+// O servidor só manda R$ para gestor e para a linha do próprio colaborador.
 const vend = (u: { id: string; full_name: string; avatar_url: string }, dep: string, meta: number, real: number, prev: number, sem: number, qtd: number) => ({ u, dep, meta, real, prev, sem, qtd });
 const METAS = [
   vend(U.colab, "cgc", 40000, 31200, 27800, 9100, 14),
@@ -25,15 +25,16 @@ const METAS = [
 ];
 const tt = METAS.reduce((s, m) => s + m.meta, 0);
 const ta = METAS.reduce((s, m) => s + m.real, 0);
-const metasBoard = () => METAS.map((m) => ({
+// A linha de quem está logado vem com os R$ também (20261235).
+const metasBoard = () => METAS.map((m) => { const V = G || m.u.id === U.colab.id; return {
   vendedor_id: m.u.id, full_name: m.u.full_name, avatar_url: m.u.avatar_url || null,
   department: m.dep, secondary_department: null,
-  target_amount: G ? m.meta : null, actual_amount: G ? m.real : null, prev_amount: G ? m.prev : null,
-  week_amount: G ? m.sem : null, actual_qty: G ? m.qtd : null,
+  target_amount: V ? m.meta : null, actual_amount: V ? m.real : null, prev_amount: V ? m.prev : null,
+  week_amount: V ? m.sem : null, actual_qty: V ? m.qtd : null,
   pct_amount: Math.round((m.real / m.meta) * 1000) / 10,
   pct_week: Math.round(((m.sem * 4) / m.meta) * 1000) / 10,
   team_target: G ? tt : null, team_actual: G ? ta : null, team_pct: Math.round((ta / tt) * 1000) / 10,
-}));
+}; });
 
 // ── Pontos de Venda (carbo_pdvs_painel) ─────────────────────────────────────
 const mix = (a: string, b: string, c: string, pa: number | null = null, pb: number | null = null, pc: number | null = null) => ({

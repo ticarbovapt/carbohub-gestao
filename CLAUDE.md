@@ -7283,8 +7283,10 @@ Mesmo molde da do Pré-Vendas (seção acima), com o motor COPIADO para `apps/cr
    `Cannot access 'ch'` no Sales) e tem `schema()` (a OS lê `licenciados`).
 4. ⚠️ Vite recarregando no meio da captura dá `useAuth deve ser usado dentro de
    AuthProvider` — não é defeito, refaça o print.
-5. Achados na leitura, NÃO corrigidos (a doc descreve o que a tela faz): o cartão
-   "Sua meta do mês" mostra o % do TIME; o rodapé das Metas diz "status pedido" e
+5. ✅ **Metas (01/12/2026, `20261235`)**: o vendedor vê os R$ da PRÓPRIA linha
+   (meta, falta, R$/dia, mês anterior) e o cartão "Sua meta do mês" é a meta
+   dele; dos colegas, só o %. A `crm_metas_board` libera os valores da linha
+   `r.id = auth.uid()`. Achados na leitura, NÃO corrigidos: o rodapé das Metas diz "status pedido" e
    a RPC conta só faturado sem serviço; o vendedor cria PDV e não edita.
 
 ### Documentação do Ops — `/documentacao` (26/10/2026)

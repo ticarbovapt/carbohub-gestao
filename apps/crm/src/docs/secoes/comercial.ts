@@ -18,8 +18,8 @@ export const SECOES_COMERCIAL: Secao[] = [
       "Mostra quanto cada vendedor já cumpriu da meta do mês e da semana, com o ranking do time. A tela é só para acompanhar: a meta é definida pela gestão, no Carbo Ops.",
     regras: {
       colaborador: [
-        "Você vê o ranking do time inteiro, mas só em percentual (%): o valor em R$ da meta e do realizado dos colegas não aparece — nem o seu.",
-        "O cartão de cima mostra o percentual cumprido pelo time no mês; o seu está na sua linha da lista.",
+        "Você vê o ranking do time inteiro, mas só em percentual (%): o valor em R$ da meta e do realizado dos colegas não aparece.",
+        "A sua meta aparece em R$: no cartão de cima e na sua linha da lista, com quanto falta e quanto precisa vender por dia.",
         "Ninguém altera meta por aqui.",
       ],
       gestor: [
@@ -37,9 +37,9 @@ export const SECOES_COMERCIAL: Secao[] = [
           { n: 2, titulo: "Mês", texto: "As setas voltam e avançam o mês. Não dá para ir além do mês atual." },
           { n: 3, titulo: "Time", texto: "Todos, CGC ou Expansão: mostra só os vendedores daquele time." },
           { n: 4, titulo: "Esperado hoje", texto: "Quanto da meta já deveria estar feito pelo dia do mês (ex.: no dia 26 de 31, 83,9%). É a régua das cores: verde = no ritmo ou acima, amarelo = até 15 pontos abaixo, vermelho = mais que isso abaixo. O tracinho cinza na barra marca esse ponto." },
-          { n: 5, titulo: "Cartão do mês", texto: "O percentual cumprido pelo time, os dias que faltam e a projeção: se o ritmo continuar igual, com quanto o mês fecha." },
+          { n: 5, titulo: "Cartão do mês", texto: "A sua meta: quanto você já vendeu sobre a meta, os dias que faltam, quanto precisa vender por dia e a projeção — se o ritmo continuar igual, com quanto o mês fecha." },
           { n: 6, titulo: "Top 3 do Mês", texto: "O pódio de quem está mais perto (ou acima) da própria meta." },
-          { n: 7, titulo: "Linha do vendedor", texto: "Posição no ranking, nome, barra de progresso e o percentual cumprido. O ranking é por percentual da meta de cada um, não por valor vendido." },
+          { n: 7, titulo: "Linha do vendedor", texto: "Posição no ranking, nome, barra de progresso e o percentual cumprido. O ranking é por percentual da meta de cada um, não por valor vendido. Na sua linha aparecem também os valores: quanto falta, quanto precisa por dia e a comparação com o mês anterior." },
           { n: 8, titulo: "Projeção", texto: "Com quanto da meta a pessoa termina o mês se mantiver o ritmo de agora." },
           { titulo: "O que conta como realizado", texto: "Conta a venda faturada (com nota fiscal emitida), na data da venda. Orçamento e pedido cancelado não contam, e a parte de serviço de descarbonização fica de fora. Venda que ainda espera a nota entra quando a nota sai." },
         ],
