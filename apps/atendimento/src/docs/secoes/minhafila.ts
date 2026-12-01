@@ -39,9 +39,54 @@ export const SECOES_MINHA_FILA: Secao[] = [
         ],
       },
       {
+        titulo: "Monitoria esperando ciência",
+        texto: "Quando a gestão avalia um atendimento seu e você ainda não deu ciência, aparece uma faixa no topo da Minha fila. Ela leva a Minhas monitorias.",
+      },
+      {
         titulo: "Quando você fica ausente",
         texto:
           "Com a distribuição ligada, no dia em que começa uma ausência registrada pelo gestor (folga, férias, atestado) os seus casos abertos e as conversas em que o cliente espera resposta vão para quem está disponível. A conversa em que você está aguardando o cliente fica com você. O gestor também pode redistribuir tudo o que está com você a qualquer momento.",
+      },
+    ],
+  },
+  {
+    id: "minhas-monitorias",
+    titulo: "Minhas monitorias",
+    rota: "/monitoria",
+    resumo:
+      "As avaliações de qualidade dos seus atendimentos. Toda semana a gestão sorteia alguns atendimentos que você encerrou (conversas que você resolveu e casos de pós-venda que você encerrou), lê e avalia por um checklist. Aqui você vê a nota, o que foi bem, o que faltou, e dá ciência.",
+    regras: {
+      colaborador: [
+        "Fica no menu, em Acompanhamento.",
+        "Só aparecem as JÁ avaliadas, e só as suas. O que foi sorteado e ainda não foi avaliado não aparece.",
+      ],
+      gestor: [
+        "Mostra só as SUAS avaliações, como para qualquer atendente. O sorteio, a avaliação e o checklist ficam no Admin, em Atendimento → Monitoria.",
+      ],
+    },
+    blocos: [
+      {
+        titulo: "A lista",
+        print: { chave: "minhas-monitorias", legenda: "Quatro avaliações, uma ainda esperando ciência." },
+        itens: [
+          { n: 1, titulo: "Média das últimas 4 semanas", texto: "A média das notas das avaliações das últimas quatro semanas. Verde a partir de 90, amarela de 70 a 89, vermelha abaixo de 70." },
+          { n: 2, titulo: "Esperando sua ciência", texto: "Quantas avaliações você ainda não leu e confirmou." },
+          { n: 3, titulo: "Avaliação", texto: "O cliente, a semana e quando o atendimento foi encerrado. Clique para abrir. As que esperam ciência vêm primeiro." },
+          { n: 4, titulo: "Dar ciência", texto: "Ainda não confirmada. Depois de confirmar, vira “Ciente”." },
+          { n: 5, titulo: "Falha crítica", texto: "O triângulo diz que um critério crítico (informação errada, por exemplo) recebeu “Não”, e isso zera a nota." },
+        ],
+      },
+      {
+        titulo: "A avaliação aberta",
+        print: { chave: "minhas-monitorias-item", legenda: "A conversa avaliada à esquerda, a avaliação à direita." },
+        itens: [
+          { n: 1, titulo: "O atendimento", texto: "A conversa como ela estava quando você a resolveu, ou o passo a passo do caso de pós-venda." },
+          { n: 2, titulo: "Nota", texto: "O peso dos critérios com “Sim” dividido pelo peso dos “Sim” e “Não”, vezes 100. “N/A” (não se aplica) fica fora da conta." },
+          { n: 3, titulo: "Critério com “Não”", texto: "Logo abaixo vem o que faltou, escrito por quem avaliou." },
+          { n: 4, titulo: "Comentário", texto: "O retorno de quem avaliou." },
+          { n: 5, titulo: "Sua resposta", texto: "Opcional: uma dúvida, uma explicação ou um combinado. Vai junto com a ciência e quem avaliou lê no Admin." },
+          { n: 6, titulo: "Dar ciência", texto: "Confirma que você leu. Se a gestão reavaliar depois, a avaliação volta a pedir ciência." },
+        ],
       },
     ],
   },

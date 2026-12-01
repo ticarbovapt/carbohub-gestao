@@ -78,4 +78,61 @@ export const SECOES_ATENDIMENTO: Secao[] = [
       },
     ],
   },
+  {
+    id: "atendimento-monitoria",
+    titulo: "Monitoria",
+    rota: "/atendimento/monitoria",
+    resumo:
+      "A avaliação de qualidade do atendimento. Toda segunda o sistema sorteia, para cada atendente da equipe, atendimentos ENCERRADOS por ele na semana anterior (conversas que ele marcou como resolvidas e casos de pós-venda que ele encerrou). Você lê o atendimento, responde o checklist e o sistema dá a nota. O atendente vê as dele, já avaliadas, no Atendimento, em Minhas monitorias, e dá ciência.",
+    regras: {
+      colaborador: ["Quem tem o Admin sorteia, avalia e edita o checklist."],
+      gestor: ["Vê exatamente a mesma tela de quem tem o Admin."],
+    },
+    blocos: [
+      {
+        titulo: "A semana",
+        print: { chave: "atend-monitoria", legenda: "A semana passada, com três atendimentos ainda a avaliar e quatro avaliados." },
+        itens: [
+          { n: 1, titulo: "Sortear", texto: "Completa a semana na tela até o número por atendente (padrão 5). O que já foi sorteado continua; sortear de novo só preenche o que falta. Serve para a semana atual (parcial) e para semanas passadas. O sorteio automático de segunda faz a mesma coisa com a semana anterior." },
+          { n: 2, titulo: "Checklist", texto: "Os critérios da avaliação, quantos sortear por semana e o sorteio automático. Veja “O checklist”, abaixo." },
+          { n: 3, titulo: "Semana", texto: "As setas andam semana a semana (domingo a sábado). “Esta semana” volta para a atual. A semana fica no endereço, para mandar o link." },
+          { n: 4, titulo: "Por atendente", texto: "Quantos já foram avaliados de quantos foram sorteados, a média das notas da semana e quantos ele já deu ciência. Clique na linha para ver só os atendimentos dele; clique de novo para voltar a todos." },
+          { n: 5, titulo: "Ainda dá para sortear", texto: "Quantos atendimentos encerrados da pessoa na semana ainda não foram sorteados. Zero significa que tudo o que ela encerrou já está na lista: com pouco movimento, a semana pode ter menos que o número padrão." },
+          { n: 6, titulo: "A avaliar · Avaliadas · Descartadas · Todas", texto: "A lista abre em A avaliar. Cada aba mostra quantos tem." },
+          { n: 7, titulo: "A avaliar", texto: "Clique na linha para ler o atendimento e avaliar." },
+          { n: 8, titulo: "Nota", texto: "Verde a partir de 90, amarela de 70 a 89, vermelha abaixo de 70. O triângulo é falha em critério crítico (nota zero)." },
+          { n: 9, titulo: "Ciência", texto: "“Aguardando” até o atendente ler e confirmar. “Respondeu” quando ele escreveu algo junto da ciência — abra a avaliação para ler." },
+        ],
+      },
+      {
+        titulo: "Avaliar",
+        texto: "A janela abre com o atendimento à esquerda e o checklist à direita.",
+        print: { chave: "atend-monitoria-avaliar", legenda: "Uma conversa sendo avaliada: um “Não”, um “Não se aplica” e o resto “Sim”." },
+        itens: [
+          { n: 1, titulo: "Abrir no Atendimento", texto: "A conversa ou o pedido no app Atendimento, para ver foto, áudio e o resto do histórico." },
+          { n: 2, titulo: "O atendimento", texto: "Conversa: as mensagens desde a resolução anterior daquela conversa (até 14 dias antes) até o momento em que a pessoa a resolveu. Em cinza, as mensagens automáticas. Caso de pós-venda: o resumo do caso e cada passo, com quem fez." },
+          { n: 3, titulo: "Sim · Não · Não se aplica", texto: "Responda todos. “Não se aplica” fica fora da conta (um caso que não tinha roteiro, por exemplo)." },
+          { n: 4, titulo: "Crítico", texto: "Um “Não” em critério crítico zera a nota, qualquer que seja o resto." },
+          { n: 5, titulo: "O que faltou", texto: "Aparece quando você marca “Não”. O atendente lê junto com a nota." },
+          { n: 6, titulo: "Comentário", texto: "O retorno para o atendente: o que foi bem e o que mudar." },
+          { n: 7, titulo: "Nota", texto: "Muda enquanto você marca. É o peso dos critérios “Sim” dividido pelo peso dos “Sim” e “Não”, vezes 100." },
+          { n: 8, titulo: "Descartar", texto: "Para o que não serve para avaliar (conversa de teste, engano). Pede o motivo e sorteia outro atendimento da mesma pessoa no lugar, se houver." },
+          { n: 9, titulo: "Salvar avaliação", texto: "Só libera com todos os critérios respondidos. Dá para reavaliar depois: os critérios continuam os daquela avaliação, mesmo que o checklist mude, e o atendente precisa dar ciência de novo." },
+        ],
+      },
+      {
+        titulo: "O checklist",
+        print: { chave: "atend-monitoria-checklist", legenda: "O checklist com os oito critérios de partida e um desativado." },
+        itens: [
+          { n: 1, titulo: "Por atendente, por semana", texto: "Quantos atendimentos sortear de cada pessoa (1 a 50)." },
+          { n: 2, titulo: "Sortear toda segunda", texto: "Ligado, toda segunda às 06:23 o sistema sorteia a semana anterior sozinho. Desligado, só quando você clicar em Sortear." },
+          { n: 3, titulo: "Novo critério", texto: "Título, o que observar, peso de 1 a 10 e se é crítico. Entra no fim da lista." },
+          { n: 4, titulo: "Ordem", texto: "As setas sobem e descem o critério. É a ordem em que ele aparece na avaliação." },
+          { n: 5, titulo: "Crítico", texto: "Critério em que um “Não” zera a nota." },
+          { n: 6, titulo: "Editar", texto: "Muda título, descrição, peso, crítico ou desativa. Avaliação já feita não muda: os critérios ficam guardados nela como eram." },
+          { n: 7, titulo: "Desativados", texto: "Não aparecem nas avaliações novas. Para voltar, edite e ligue “Ativo”." },
+        ],
+      },
+    ],
+  },
 ];

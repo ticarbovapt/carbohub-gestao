@@ -15,3 +15,24 @@ export const SHOTS = [
     [7, (p) => main(p).getByText("Aguardando cliente")],
   ] },
 ];
+
+const dlg = (p) => p.locator('[role="dialog"]').last();
+SHOTS.push(
+  { chave: "minhas-monitorias", url: "/monitoria", viewport: TELA, pad: 8,
+    clip: (p) => [p.getByRole("heading", { name: "Minhas monitorias" }), main(p).locator("ul").first()], marcas: [
+    [1, (p) => main(p).getByText("Média das últimas 4 semanas")],
+    [2, (p) => main(p).getByText("Esperando sua ciência")],
+    [3, (p) => main(p).locator("ul li").first()],
+    [4, (p) => main(p).getByText("Dar ciência").first()],
+    [5, (p) => main(p).locator("ul li").nth(3).locator("span.tabular-nums").first()],
+  ] },
+  { chave: "minhas-monitorias-item", url: "/monitoria?item=mm1", viewport: { width: 1440, height: 1200 }, espera: 600,
+    clip: (p) => dlg(p), marcas: [
+    [1, (p) => dlg(p).locator(".bg-muted\\/30").first()],
+    [2, (p) => dlg(p).getByText("Nota", { exact: true })],
+    [3, (p) => dlg(p).locator("ol li").nth(1)],
+    [4, (p) => dlg(p).getByText("Comentário", { exact: true })],
+    [5, (p) => dlg(p).getByLabel("Sua resposta (opcional)")],
+    [6, (p) => dlg(p).getByRole("button", { name: "Dar ciência" })],
+  ] },
+);

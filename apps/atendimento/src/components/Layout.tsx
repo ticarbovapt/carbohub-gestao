@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, type LucideIcon } from "lucide-react";
+import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, type LucideIcon } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -118,6 +118,7 @@ export function Layout() {
     { label: "Acompanhamento", items: [
         { to: "/painel", label: "Painel do atendimento", icon: Gauge },
         { to: "/pos-venda/acompanhamento", label: "Painel do pós-venda", icon: BarChart3 },
+        { to: "/monitoria", label: "Minhas monitorias", icon: ClipboardCheck },
     ] },
     { label: "Ajuda", items: [
         { to: "/documentacao", label: "Documentação", icon: BookOpen },

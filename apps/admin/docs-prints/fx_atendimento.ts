@@ -76,3 +76,82 @@ export const RPC_FX: Record<string, unknown> = {
   }),
   carbo_atend_redistribuir: (a: Record<string, unknown>) => ({ conversas: 7, casos: 2, sem_ninguem: 0, ensaio: !!a.p_ensaio }),
 };
+
+// ── Monitoria (Etapa 3) ─────────────────────────────────────────────────────
+const domingo = (() => { const d = new Date(hoje); d.setDate(d.getDate() - d.getDay() - 7); return d.toISOString().slice(0, 10); })();
+const somaD = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const CRITERIOS = [
+  { id: "k1", titulo: "Cumprimentou e se apresentou", descricao: "Saudação cordial, com o nome do cliente quando possível.", peso: 1, critico: false, ordem: 10, ativo: true },
+  { id: "k2", titulo: "Entendeu o que o cliente precisava", descricao: "Fez as perguntas certas antes de responder; não respondeu outra coisa.", peso: 2, critico: false, ordem: 20, ativo: true },
+  { id: "k3", titulo: "Informação correta", descricao: "Prazo, política, produto e procedimento certos. Informação errada zera a nota.", peso: 3, critico: true, ordem: 30, ativo: true },
+  { id: "k4", titulo: "Seguiu o roteiro do caso", descricao: "No pós-venda, o passo a passo do tipo de caso (fotos, prazos, Financeiro).", peso: 2, critico: false, ordem: 40, ativo: true },
+  { id: "k5", titulo: "Português e tom adequados", descricao: "Educado, claro, sem gíria nem erro que atrapalhe a leitura.", peso: 1, critico: false, ordem: 50, ativo: true },
+  { id: "k6", titulo: "Respondeu no tempo certo", descricao: "Sem deixar o cliente esperando sem necessidade.", peso: 1, critico: false, ordem: 60, ativo: true },
+  { id: "k7", titulo: "Resolveu ou deu o próximo passo", descricao: "O cliente saiu sabendo o que acontece e quando.", peso: 2, critico: false, ordem: 70, ativo: true },
+  { id: "k8", titulo: "Encerrou confirmando com o cliente", descricao: "Perguntou se ficou alguma dúvida antes de resolver.", peso: 1, critico: false, ordem: 80, ativo: true },
+  { id: "k9", titulo: "Usou a mensagem padrão do fluxo", descricao: null, peso: 1, critico: false, ordem: 90, ativo: false },
+];
+const em = (dias: number, h: number) => { const d = new Date(`${somaD(domingo, dias)}T${String(h).padStart(2, "0")}:20:00-03:00`); return d.toISOString(); };
+const L = (id: string, u: { id: string; full_name: string }, tipo: string, cliente: string, quando: string, status: string, extra: Record<string, unknown> = {}) => ({
+  id, user_id: u.id, nome: u.full_name, item_tipo: tipo, cliente, encerrado_em: quando, status, nota: null,
+  falha_critica: false, ciente_em: null, tem_resposta: false, sorteada_por: null, ...extra,
+});
+const LINHAS = [
+  L("mo1", U.colab, "conversa", "Carla Mendes", em(4, 15), "pendente"),
+  L("mo2", U.colab, "caso", "Helena Costa", em(3, 11), "pendente"),
+  L("mo3", U.closer, "conversa", "Diego Prado", em(2, 16), "pendente"),
+  L("mo4", U.colab, "conversa", "Fernanda Luz", em(5, 10), "avaliada", { nota: 92.9, ciente_em: ha(60 * 20), tem_resposta: true }),
+  L("mo5", U.colab, "conversa", "Gustavo Rocha", em(1, 14), "avaliada", { nota: 78.6 }),
+  L("mo6", U.closer, "caso", "Igor Nunes", em(2, 9), "avaliada", { nota: 0, falha_critica: true }),
+  L("mo7", U.closer, "conversa", "Lívia Prates", em(4, 17), "avaliada", { nota: 100, ciente_em: ha(60 * 5) }),
+];
+const PESSOAS_M = [
+  { user_id: U.colab.id, nome: U.colab.full_name, avatar_url: U.colab.avatar_url, ativo: true, sorteadas: 5, avaliadas: 2, descartadas: 0, cientes: 1, media: 85.8, disponiveis: 14 },
+  { user_id: U.vend2.id, nome: U.vend2.full_name, avatar_url: U.vend2.avatar_url, ativo: true, sorteadas: 2, avaliadas: 0, descartadas: 0, cientes: 0, media: null, disponiveis: 0 },
+  { user_id: U.closer.id, nome: U.closer.full_name, avatar_url: U.closer.avatar_url, ativo: true, sorteadas: 5, avaliadas: 3, descartadas: 1, cientes: 1, media: 66.7, disponiveis: 6 },
+];
+function painelMonit(a: Record<string, unknown>) {
+  const st = (a.p_status as string) || "";
+  const pes = (a.p_pessoa as string) || "";
+  const base = LINHAS.filter((l) => !pes || l.user_id === pes);
+  const linhas = base.filter((l) => !st || st === "todas" || l.status === st);
+  return {
+    semana: domingo, semana_fim: somaD(domingo, 6), hoje: hoje.toISOString().slice(0, 10),
+    config: { por_semana: 5, sorteio_automatico: true }, pessoas: PESSOAS_M,
+    contagens: { pendente: base.filter((l) => l.status === "pendente").length, avaliada: base.filter((l) => l.status === "avaliada").length,
+                 descartada: 1, todas: base.length + 1 },
+    total: linhas.length, pagina: 1, por_pagina: 50, linhas,
+  };
+}
+const MSGS = [
+  { wamid: "w1", direcao: "entrada", tipo: "text", texto: "Boa tarde! Comprei o kit de 5 frascos na terça e ainda não chegou. Vocês conseguem ver?", ocorrido_em: em(4, 13), enviado_por_nome: null, etapa: null },
+  { wamid: "w2", direcao: "saida", tipo: "text", texto: "Boa tarde, Carla! Aqui é o Rafael, do CarboZé. Vou olhar agora, um minuto.", ocorrido_em: em(4, 13), enviado_por_nome: "Rafael Costa", etapa: null },
+  { wamid: "w3", direcao: "saida", tipo: "text", texto: "Seu pedido #48211 saiu na quarta pela Jadlog e está em trânsito para Natal. A previsão é sexta-feira.", ocorrido_em: em(4, 14), enviado_por_nome: "Rafael Costa", etapa: null },
+  { wamid: "w4", direcao: "entrada", tipo: "image", texto: null, ocorrido_em: em(4, 14), enviado_por_nome: null, etapa: null },
+  { wamid: "w5", direcao: "entrada", tipo: "text", texto: "Esse é o rastreio que recebi, está parado desde ontem.", ocorrido_em: em(4, 14), enviado_por_nome: null, etapa: null },
+  { wamid: "w6", direcao: "saida", tipo: "text", texto: "Vi aqui: ele passou pelo centro de distribuição hoje cedo. Se não chegar até sexta, me chama que eu abro a reclamação com a transportadora.", ocorrido_em: em(4, 15), enviado_por_nome: "Rafael Costa", etapa: null },
+  { wamid: "w7", direcao: "entrada", tipo: "text", texto: "Combinado, obrigada!", ocorrido_em: em(4, 15), enviado_por_nome: null, etapa: null },
+];
+const crit = (respostas?: Record<string, string>) => CRITERIOS.filter((c) => c.ativo).map((c) => ({
+  criterio_id: c.id, titulo: c.titulo, descricao: c.descricao, peso: c.peso, critico: c.critico,
+  ...(respostas ? { resposta: respostas[c.id] ?? "sim", obs: respostas[c.id] === "nao" ? "Não perguntou o número do pedido antes de procurar." : null } : {}),
+}));
+function itemMonit(a: Record<string, unknown>) {
+  const l = LINHAS.find((x) => x.id === a.p_id) ?? LINHAS[0];
+  const avaliada = l.status === "avaliada";
+  return {
+    id: l.id, semana: domingo, user_id: l.user_id, nome: l.nome, item_tipo: "conversa", numero_id: "1347087218483622",
+    wa_id: "5584900000001", caso_id: null, numero_rotulo: "CarboZé SAC", cliente: l.cliente, encerrado_em: l.encerrado_em,
+    janela_de: em(4, 12), status: l.status, nota: l.nota, falha_critica: l.falha_critica,
+    comentario: avaliada ? "Boa condução. Antes de procurar, peça o número do pedido: economiza uma volta." : null,
+    avaliador_nome: avaliada ? U.gestor.full_name : null, avaliada_em: avaliada ? ha(60 * 30) : null, editada_em: null,
+    descarte_motivo: null, ciente_em: l.ciente_em, resposta_atendente: l.tem_resposta ? "Entendi, vou pedir o número primeiro." : null,
+    criterios: crit(avaliada ? { k2: "nao", k4: "na" } : undefined),
+    conteudo: { mensagens: MSGS },
+  };
+}
+Object.assign(RPC_FX, {
+  carbo_atend_monit_painel: painelMonit,
+  carbo_atend_monit_item: itemMonit,
+  carbo_atend_monit_criterios_lista: () => ({ config: { por_semana: 5, sorteio_automatico: true }, criterios: CRITERIOS }),
+});

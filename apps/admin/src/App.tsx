@@ -25,6 +25,7 @@ import DashboardsMetas from "./pages/DashboardsMetas";
 import Suprimentos from "./pages/Suprimentos";
 import Chat from "./pages/Chat";
 import AtendimentoEquipe from "./pages/AtendimentoEquipe";
+import AtendimentoMonitoria from "./pages/AtendimentoMonitoria";
 import CallTest from "./pages/CallTest";
 import { isCarbohubDomain, goToHubLogin } from "@/lib/sso";
 import { PaginaNaoEncontrada, IrPara } from "@carbo/shell";
@@ -107,6 +108,7 @@ export default function App() {
         <Route path="/placar-de-metas" element={<DashboardsMetas />} />
         <Route path="/suprimentos" element={<Suprimentos />} />
         <Route path="/atendimento/equipe" element={<AtendimentoEquipe />} />
+        <Route path="/atendimento/monitoria" element={<AtendimentoMonitoria />} />
 
         {/* ⚠️ Endereços ANTIGOS (até 29/10/2026). Ficam para sempre: favorito,
             link no chat, no sininho e em outro app continuam abrindo. `IrPara`
