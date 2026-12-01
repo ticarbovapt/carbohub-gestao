@@ -6,10 +6,13 @@
 // ⚠️ Tudo vem agregado do banco (20261218), com as MESMAS definições do Painel
 //    do atendimento (rodadas, horário útil, FCR maduro). Aqui só divide e formata.
 // ⚠️ "Dentro da meta": da PESSOA ÷ as respondidas dela; do TIME ÷ a base do SLA.
+// ⚠️ METAS (20261237): vêm numa leitura À PARTE (`useMetasPainel`); falhou ⇒ o
+//    painel segue sem elas. A comparação é `lib/metaAtendente.ts`. Semana em
+//    andamento mostra a meta sem julgar (verde/vermelho só na semana fechada).
 // ─────────────────────────────────────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2 } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2, Target } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +22,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { usePainelCelula, type LinhaCelula, type PessoaCelula } from "@/hooks/usePainelCelula";
 import { corDaNota } from "@/lib/monitoriaNota";
 import { ConfigDialog, useConfigAtendimento } from "@/components/atendimento/ConfigDialog";
+import { DialogoMetas } from "@/components/atendimento/DialogoMetas";
+import { useMetasPainel } from "@/hooks/useMetasAtendente";
+import {
+  alvo, avaliar, fmtMeta, metaDoTime, placar, realizado,
+  type CampoMeta, type MetaSemana, type Resultado,
+} from "@/lib/metaAtendente";
+
+const COR_RESULTADO: Record<Exclude<Resultado, null>, string> = { atingiu: "text-success", faltou: "text-destructive" };
+type MetaDaLinha = Pick<MetaSemana, "meta" | "fator"> | null;
 
 const diaMes = (iso: string) => { const [, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}`; };
 const somaDias = (iso: string, n: number) => {
@@ -47,19 +59,19 @@ const VAZIA: Omit<LinhaCelula, "semana" | "chave"> = {
 };
 
 /** Os indicadores da visão "semana a semana". `menor` = quanto menor, melhor. */
-const INDICADORES: { valor: string; rotulo: string; menor?: boolean;
+const INDICADORES: { valor: string; rotulo: string; menor?: boolean; campo?: CampoMeta;
   calc: (l: LinhaCelula, time: boolean) => number | null; fmt: (v: number | null) => string }[] = [
-  { valor: "respondidas", rotulo: "Respondidas", calc: (l) => l.respondidas, fmt: (v) => num(v) },
-  { valor: "tempo", rotulo: "Tempo de resposta", menor: true, calc: (l) => l.tmr_util_mediana, fmt: fmtMin },
-  { valor: "meta", rotulo: "Dentro da meta", calc: (l, t) => pct(l.dentro_meta, t ? l.sla_base : l.respondidas), fmt: fmtPct },
-  { valor: "fcr", rotulo: "Resolvidas no 1º contato", calc: (l) => pct(l.fcr, l.fcr_base), fmt: fmtPct },
-  { valor: "sem_resposta", rotulo: "Fechadas sem resposta", menor: true, calc: (l) => l.fechadas_sem_resposta, fmt: (v) => num(v) },
+  { valor: "respondidas", rotulo: "Respondidas", campo: "respondidas", calc: (l) => l.respondidas, fmt: (v) => num(v) },
+  { valor: "tempo", rotulo: "Tempo de resposta", menor: true, campo: "tmr_util_max", calc: (l) => l.tmr_util_mediana, fmt: fmtMin },
+  { valor: "meta", rotulo: "Dentro da meta", campo: "dentro_meta_pct", calc: (l, t) => pct(l.dentro_meta, t ? l.sla_base : l.respondidas), fmt: fmtPct },
+  { valor: "fcr", rotulo: "Resolvidas no 1º contato", campo: "fcr_pct", calc: (l) => pct(l.fcr, l.fcr_base), fmt: fmtPct },
+  { valor: "sem_resposta", rotulo: "Fechadas sem resposta", menor: true, campo: "sem_resposta_max", calc: (l) => l.fechadas_sem_resposta, fmt: (v) => num(v) },
   { valor: "resolvidas", rotulo: "Conversas resolvidas", calc: (l) => l.resolvidas, fmt: (v) => num(v) },
   { valor: "reabertas", rotulo: "Reabertas", menor: true, calc: (l) => pct(l.reabertas_maduras, l.resolvidas_maduras), fmt: fmtPct },
-  { valor: "casos", rotulo: "Casos encerrados", calc: (l) => l.casos_encerrados, fmt: (v) => num(v) },
+  { valor: "casos", rotulo: "Casos encerrados", campo: "casos_encerrados", calc: (l) => l.casos_encerrados, fmt: (v) => num(v) },
   { valor: "caso_tempo", rotulo: "Tempo do caso", menor: true, calc: (l) => l.caso_horas_mediana, fmt: fmtHoras },
   { valor: "reembolsos", rotulo: "Reembolsos pedidos", calc: (l) => l.reembolsos, fmt: (v) => num(v) },
-  { valor: "monitoria", rotulo: "Nota da monitoria", calc: (l) => l.monit_media, fmt: (v) => num(v, 1) },
+  { valor: "monitoria", rotulo: "Nota da monitoria", campo: "monit_nota", calc: (l) => l.monit_media, fmt: (v) => num(v, 1) },
   { valor: "mensagens", rotulo: "Mensagens enviadas", calc: (l) => l.mensagens, fmt: (v) => num(v) },
 ];
 
@@ -72,6 +84,16 @@ export default function AtendimentoPainel() {
 
   const q = usePainelCelula({ semanas, numero });
   const d = q.data;
+  const qm = useMetasPainel(semanas);
+  const metas = qm.data?.metas ?? [];
+  const idxMeta = useMemo(() => {
+    const m = new Map<string, MetaSemana>();
+    for (const x of qm.data?.metas ?? []) m.set(`${x.semana}|${x.chave}`, x);
+    return m;
+  }, [qm.data]);
+  const metaDe = (semana: string, chave: string): MetaDaLinha =>
+    chave === "*" ? metaDoTime(semana, metas) : idxMeta.get(`${semana}|${chave}`) ?? null;
+  const [metasAbertas, setMetasAbertas] = useState(false);
 
   const idx = useMemo(() => {
     const m = new Map<string, LinhaCelula>();
@@ -96,6 +118,7 @@ export default function AtendimentoPainel() {
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-5">
       {cfg.data && <ConfigDialog aberto={configAberta} onAberto={setConfigAberta} config={cfg.data} />}
+      {metasAbertas && <DialogoMetas userId={null} onFechar={() => setMetasAbertas(false)} />}
       <CarboPageHeader
         icon={BarChart3}
         title="Painel da célula"
@@ -116,6 +139,9 @@ export default function AtendimentoPainel() {
                 {[4, 8, 12, 26].map((n) => <SelectItem key={n} value={String(n)}>Últimas {n} semanas</SelectItem>)}
               </SelectContent>
             </Select>
+            <Button variant="outline" onClick={() => setMetasAbertas(true)}>
+              <Target className="mr-1.5 h-4 w-4" /><span>Metas</span>
+            </Button>
             {cfg.data && (
               <Button variant="outline" onClick={() => setConfigAberta(true)}>
                 <Settings2 className="mr-1.5 h-4 w-4" /><span>Horário e metas</span>
@@ -161,6 +187,7 @@ export default function AtendimentoPainel() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Atendente</TableHead>
+                      <TableHead className="text-right">Metas</TableHead>
                       <TableHead className="text-right">Respondidas</TableHead>
                       <TableHead className="text-right">Tempo de resposta</TableHead>
                       <TableHead className="text-right">Dentro da meta</TableHead>
@@ -173,8 +200,11 @@ export default function AtendimentoPainel() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {pessoas.map((p) => <LinhaPessoa key={p.user_id} p={p} l={linha(semana, p.user_id)} />)}
-                    <LinhaPessoa time l={linha(semana, "*")} />
+                    {pessoas.map((p) => (
+                      <LinhaPessoa key={p.user_id} p={p} l={linha(semana, p.user_id)}
+                        meta={p.na_equipe && p.papel === "atendente" ? metaDe(semana, p.user_id) : null} andamento={emAndamento} />
+                    ))}
+                    <LinhaPessoa time l={linha(semana, "*")} meta={metaDe(semana, "*")} andamento={emAndamento} />
                   </TableBody>
                 </Table>
               </div>
@@ -210,10 +240,14 @@ export default function AtendimentoPainel() {
                       <TableCell className="whitespace-nowrap">{r.nome}</TableCell>
                       {lista.map((s) => {
                         const v = ind.calc(linha(s, r.chave), r.time);
+                        const fechada = s !== lista[lista.length - 1];
+                        const m = ind.campo ? alvo(ind.campo, metaDe(s, r.chave)) : null;
+                        const res = ind.campo && fechada ? avaliar(ind.campo, v, m) : null;
                         return (
                           <TableCell key={s} className={`text-right tabular-nums ${s === semana ? "bg-carbo-green/5" : ""} ${
-                            ind.valor === "monitoria" ? corDaNota(v) : ""}`}>
+                            res ? COR_RESULTADO[res] : ind.valor === "monitoria" ? corDaNota(v) : ""}`}>
                             {ind.fmt(v)}
+                            {m != null && <div className="whitespace-nowrap text-[11px] font-normal text-muted-foreground">meta {fmtMeta(ind.campo!, m)}</div>}
                           </TableCell>
                         );
                       })}
@@ -271,7 +305,25 @@ function Cartoes({ atual, ant }: { atual: LinhaCelula; ant: LinhaCelula | null }
 }
 const diff = (a: number | null, b: number | null) => (a == null || b == null ? null : a - b);
 
-function LinhaPessoa({ p, l, time }: { p?: PessoaCelula; l: LinhaCelula; time?: boolean }) {
+/** O valor da célula com a meta embaixo (verde/vermelho só na semana fechada). */
+function ComMeta({ campo, l, time, meta, andamento, children, classe = "" }: {
+  campo: CampoMeta; l: LinhaCelula; time?: boolean; meta: MetaDaLinha; andamento: boolean;
+  children: React.ReactNode; classe?: string;
+}) {
+  const m = alvo(campo, meta);
+  const res = andamento ? null : avaliar(campo, realizado(campo, l, !!time), m);
+  return (
+    <TableCell className={`text-right tabular-nums ${res ? COR_RESULTADO[res] : classe}`}>
+      {children}
+      {m != null && <div className="whitespace-nowrap text-[11px] font-normal text-muted-foreground">meta {fmtMeta(campo, m)}</div>}
+    </TableCell>
+  );
+}
+
+function LinhaPessoa({ p, l, time, meta, andamento }: {
+  p?: PessoaCelula; l: LinhaCelula; time?: boolean; meta: MetaDaLinha; andamento: boolean;
+}) {
+  const pl = placar(l, meta, !!time);
   return (
     <TableRow className={time ? "bg-muted/40 font-medium" : ""}>
       <TableCell>
@@ -287,24 +339,31 @@ function LinhaPessoa({ p, l, time }: { p?: PessoaCelula; l: LinhaCelula; time?: 
           </div>
         )}
       </TableCell>
-      <TableCell className="text-right tabular-nums">{num(l.respondidas)}</TableCell>
-      <TableCell className="text-right tabular-nums">{fmtMin(l.tmr_util_mediana)}</TableCell>
-      <TableCell className="text-right tabular-nums">{fmtPct(pct(l.dentro_meta, time ? l.sla_base : l.respondidas))}</TableCell>
-      <TableCell className="text-right tabular-nums">{fmtPct(pct(l.fcr, l.fcr_base))}</TableCell>
-      <TableCell className={`text-right tabular-nums ${l.fechadas_sem_resposta > 0 ? "text-destructive" : ""}`}>{num(l.fechadas_sem_resposta)}</TableCell>
+      <TableCell className={`text-right tabular-nums whitespace-nowrap ${
+        !pl || andamento ? "text-muted-foreground" : pl.atingiu === pl.total ? "text-success" : "text-destructive"}`}>
+        {pl ? `${pl.atingiu} de ${pl.total}` : "—"}
+      </TableCell>
+      <ComMeta campo="respondidas" l={l} time={time} meta={meta} andamento={andamento}>{num(l.respondidas)}</ComMeta>
+      <ComMeta campo="tmr_util_max" l={l} time={time} meta={meta} andamento={andamento}>{fmtMin(l.tmr_util_mediana)}</ComMeta>
+      <ComMeta campo="dentro_meta_pct" l={l} time={time} meta={meta} andamento={andamento}>
+        {fmtPct(pct(l.dentro_meta, time ? l.sla_base : l.respondidas))}
+      </ComMeta>
+      <ComMeta campo="fcr_pct" l={l} time={time} meta={meta} andamento={andamento}>{fmtPct(pct(l.fcr, l.fcr_base))}</ComMeta>
+      <ComMeta campo="sem_resposta_max" l={l} time={time} meta={meta} andamento={andamento}
+        classe={l.fechadas_sem_resposta > 0 ? "text-destructive" : ""}>{num(l.fechadas_sem_resposta)}</ComMeta>
       <TableCell className="text-right tabular-nums">{fmtPct(pct(l.reabertas_maduras, l.resolvidas_maduras))}</TableCell>
-      <TableCell className="text-right tabular-nums">
+      <ComMeta campo="casos_encerrados" l={l} time={time} meta={meta} andamento={andamento}>
         {num(l.casos_encerrados)}
         {l.caso_horas_mediana != null && <div className="text-xs text-muted-foreground">{fmtHoras(l.caso_horas_mediana)}</div>}
-      </TableCell>
+      </ComMeta>
       <TableCell className="text-right tabular-nums">
         {num(l.reembolsos)}
         {l.reembolsos > 0 && <div className="text-xs text-muted-foreground">{brl(l.reembolsos_valor)}</div>}
       </TableCell>
-      <TableCell className={`text-right tabular-nums ${corDaNota(l.monit_media)}`}>
+      <ComMeta campo="monit_nota" l={l} time={time} meta={meta} andamento={andamento} classe={corDaNota(l.monit_media)}>
         {num(l.monit_media, 1)}
         {l.monit_avaliadas > 0 && <div className="text-xs text-muted-foreground">{l.monit_avaliadas} aval.</div>}
-      </TableCell>
+      </ComMeta>
     </TableRow>
   );
 }

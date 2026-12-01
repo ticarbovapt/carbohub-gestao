@@ -269,3 +269,39 @@ function painelCelula(a: Record<string, unknown>) {
   };
 }
 Object.assign(RPC_FX, { carbo_atend_celula_painel: painelCelula });
+
+// ── Metas por atendente (20261237) — FICTÍCIAS ──────────────────────────────
+function metasPainel(a: Record<string, unknown>) {
+  const p = painelCelula(a);
+  const equipe = { respondidas: 45, dentro_meta_pct: 85, tmr_util_max: 20, fcr_pct: 55, sem_resposta_max: 2, casos_encerrados: 6, monit_nota: 80 };
+  const metas: Record<string, unknown>[] = [];
+  for (const s of p.semanas) {
+    metas.push({ semana: s, chave: "*", meta: equipe, proprios: [], dias_semana: 5, dias_pessoa: 5, fator: 1 });
+    for (const u of [U.colab, U.vend2, U.closer]) {
+      const proprio = u === U.colab ? { respondidas: 55 } : {};
+      // Ana de atestado nas duas últimas semanas: sem meta de volume.
+      const fora = u === U.vend2 && s >= somaD(p.semanas[p.semanas.length - 1], -7);
+      metas.push({ semana: s, chave: u.id, meta: { ...equipe, ...proprio }, proprios: Object.keys(proprio),
+        dias_semana: 5, dias_pessoa: fora ? 0 : 5, fator: fora ? 0 : 1 });
+    }
+  }
+  return { semanas: p.semanas, metas };
+}
+const semanaAtual = (() => { const d = new Date(hoje); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); })();
+const META_EQUIPE = { respondidas: 45, dentro_meta_pct: 85, tmr_util_max: 20, fcr_pct: 55, sem_resposta_max: 2, casos_encerrados: 6, monit_nota: 80, vigente_desde: somaD(semanaAtual, -21) };
+function metaLer(a: Record<string, unknown>) {
+  const pessoa = a.p_user as string | null;
+  const propria = pessoa === U.colab.id
+    ? { respondidas: 55, dentro_meta_pct: null, tmr_util_max: null, fcr_pct: null, sem_resposta_max: null, casos_encerrados: null, monit_nota: null, vigente_desde: somaD(semanaAtual, -14) }
+    : null;
+  const hist = pessoa
+    ? (propria ? [{ vigente_desde: propria.vigente_desde, valores: { respondidas: 55 }, atualizado_em: ha(60 * 24 * 14), por_nome: U.gestor.full_name }] : [])
+    : [{ vigente_desde: META_EQUIPE.vigente_desde, valores: { ...META_EQUIPE, vigente_desde: undefined }, atualizado_em: ha(60 * 24 * 21), por_nome: U.gestor.full_name }];
+  return { semana_atual: semanaAtual, proxima_semana: somaD(semanaAtual, 7), equipe: META_EQUIPE, equipe_proxima: META_EQUIPE,
+    propria, propria_proxima: propria, historico: hist };
+}
+Object.assign(RPC_FX, {
+  carbo_atend_metas_painel: metasPainel,
+  carbo_atend_meta_ler: metaLer,
+  carbo_atend_meta_definir: { ok: true },
+});

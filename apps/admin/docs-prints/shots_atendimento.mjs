@@ -13,6 +13,7 @@ export const SHOTS = [
     [2, (p) => p.locator("main button[aria-pressed]").first()],
     [11, (p) => p.getByRole("switch").first()],
     [12, (p) => p.locator("main button[role=combobox]").first()],
+    [13, (p) => p.getByRole("button", { name: "Metas da equipe" })],
     [3, (p) => p.locator('main [role="tablist"]')],
     [4, (p) => p.getByPlaceholder("Buscar pessoa")],
     [5, (p) => linha("Marina Alves")(p).locator("td").nth(0)],
@@ -30,6 +31,7 @@ export const SHOTS = [
     [3, (p) => p.getByRole("menuitem", { name: "Histórico" })],
     [4, (p) => p.getByRole("menuitem", { name: "Redistribuir abertos" })],
     [5, (p) => p.getByRole("menuitem", { name: "Tirar da equipe" })],
+    [6, (p) => p.getByRole("menuitem", { name: "Metas" })],
   ] },
   { chave: "atend-equipe-novo", papel: "gestor", url: U + "?painel=novo", viewport: MEDIO, espera: 900,
     clip: (p) => [dlg(p)], marcas: [
@@ -114,6 +116,9 @@ SHOTS.push(
     [6, (p) => p.locator("main .grid > div").filter({ hasText: "Nota da monitoria" }).first()],
     [7, (p) => secaoP("Por atendente")(p).locator("tbody tr").filter({ hasText: "Ana Souza" }).first()],
     [8, (p) => secaoP("Por atendente")(p).locator("tbody tr").last()],
+    [9, (p) => secaoP("Por atendente")(p).locator("tbody tr").filter({ hasText: "Rafael Costa" }).first().locator("td").nth(1)],
+    [10, (p) => secaoP("Por atendente")(p).locator("tbody tr").filter({ hasText: "Rafael Costa" }).first().locator("td").nth(2)],
+    [11, (p) => p.getByRole("button", { name: "Metas", exact: true })],
   ] },
   { chave: "atend-painel-semanas", papel: "gestor", url: `${P}?indicador=tempo`, viewport: { width: 1440, height: 1500 }, espera: 900,
     clip: (p) => secaoP("Semana a semana")(p), marcas: [
@@ -194,5 +199,22 @@ SHOTS.push(
     [4, (p) => p.locator('[role="dialog"]').getByText(/Avisar mensagem de risco/).locator("..")],
     [5, (p) => p.locator('[role="dialog"]').getByText("Só no horário de atendimento").locator("..")],
     [6, (p) => p.locator('[role="dialog"]').getByText("Recebem").locator("..")],
+  ] },
+);
+
+// Meta por atendente (20261237).
+SHOTS.push(
+  { chave: "atend-metas", papel: "gestor", url: "/atendimento/equipe?painel=metas", viewport: { width: 1440, height: 1000 }, espera: 900,
+    clip: (p) => dlg(p), pad: 0, marcas: [
+    [1, (p) => dlg(p).locator("#meta-desde")],
+    [2, (p) => dlg(p).locator("#meta-respondidas").locator("..")],
+    [3, (p) => dlg(p).locator("#meta-tmr_util_max").locator("..")],
+    [4, (p) => dlg(p).locator("#meta-monit_nota").locator("..")],
+    [5, (p) => dlg(p).getByText(/^Vigências/)],
+  ] },
+  { chave: "atend-metas-pessoa", papel: "gestor", url: "/atendimento/equipe?pessoa=u-colab&painel=metas", viewport: { width: 1440, height: 1000 }, espera: 900,
+    clip: (p) => dlg(p), pad: 0, marcas: [
+    [1, (p) => dlg(p).locator("#meta-respondidas")],
+    [2, (p) => dlg(p).locator("#meta-dentro_meta_pct")],
   ] },
 );
