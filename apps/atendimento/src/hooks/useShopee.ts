@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Shopee → devoluções/reembolsos e chat do vendedor (Etapa 6b da célula,
 // docs/atendimento-celula/PLANO.md). LÊ o espelho `shopee_posvenda_*` (cron
-// `shopee-posvenda-15min`) e ASSUME (dono). Responder é a 6c.
+// `shopee-posvenda-15min`), ASSUME (dono) e, na 6c, RESPONDE pelo chat
+// (`shopee-posvenda`, acao "responder", com o JWT de quem clicou).
 // ⚠️ Funções jsonb, paginadas no banco; erro SOBE (nunca vira lista vazia).
 // ─────────────────────────────────────────────────────────────────────────────
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
@@ -42,6 +43,8 @@ export interface DevolucaoDetalheShopee extends Omit<DevolucaoShopee, "itens"> {
 export interface ConversaDetalheShopee extends Dono {
   conversation_id: string; comprador: string | null; nao_lidas: number; verificado_em: string | null;
   pedido_sn: string | null; pedido: PedidoShopee | null; esperando: boolean; eu: string | null;
+  /** Ausentes antes da 20261223. */
+  responder_ativo?: boolean; max_caracteres?: number;
   devolucoes: { return_sn: string; status: string | null; motivo: string | null }[];
   mensagens: { id: string; de_vendedor: boolean | null; tipo: string | null; texto: string | null; em: string | null }[];
 }
@@ -100,6 +103,29 @@ export function useAssumirShopee() {
         const m = /mudou_de_dono:\s*(.*)/.exec(error.message);
         throw new Error(m ? `${m[1]} assumiu antes.` : error.message);
       }
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["shopee-posvenda"] });
+      qc.invalidateQueries({ queryKey: ["minha-fila"] });
+    },
+  });
+}
+
+/** Manda UMA mensagem ao comprador pelo chat da Shopee. Quem relê as mensagens é a função. */
+export function useResponderShopee() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: { conversation_id: string; texto: string }) => {
+      const res = await supabase.functions.invoke("shopee-posvenda", {
+        body: { acao: "responder", conversation_id: a.conversation_id, texto: a.texto },
+      });
+      if (res.error) {
+        const ctx = (res.error as { context?: Response }).context;
+        const corpo = ctx ? await ctx.json().catch(() => null) : null;
+        throw new Error(corpo?.erro || res.error.message || "Não foi possível enviar.");
+      }
+      const d = res.data as { ok: boolean; erro?: string | null };
+      if (!d?.ok) throw new Error(d?.erro || "A Shopee recusou a mensagem.");
     },
     onSettled: () => {
       qc.invalidateQueries({ queryKey: ["shopee-posvenda"] });

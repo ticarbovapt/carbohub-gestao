@@ -24,9 +24,10 @@ export const SHOTS = [
     [5, (p) => dlg(p).getByText("Itens devolvidos")],
     [6, (p) => dlg(p).getByRole("button", { name: /Conversa com o comprador/ })],
   ] },
-  { chave: "shopee-conversa", url: "/shopee?aba=mensagens&conversa=4706615164342644702", viewport: { width: 1440, height: 1100 }, espera: 600,
+  { chave: "shopee-conversa", url: "/shopee?aba=mensagens&conversa=4706615164342644702", viewport: { width: 1440, height: 1400 }, espera: 600,
     clip: (p) => dlg(p), marcas: [
     [1, (p) => dlg(p).getByRole("button", { name: /Produto danificado/ })],
     [2, (p) => dlg(p).getByText("[pedido 261125XYZ001]")],
+    [3, (p) => dlg(p).getByRole("button", { name: "Enviar" })],
   ] },
 ];
