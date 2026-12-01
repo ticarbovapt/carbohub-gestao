@@ -294,16 +294,32 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   app do ML precisa do escopo de pós-venda/mensagens — reconectar a conta em
   /integracoes depois de ajustar o app no painel de desenvolvedores do ML.
 
-### Etapa 6 — Shopee ⬜
-- Devoluções/reembolsos como casos; chat se a Shopee liberar (API restrita).
-- Antes: o dono do processo conferir as permissões do app na Shopee Open
-  Platform.
+### Etapa 6 — Shopee 🟨 (6a sonda ⬜ no ar, aguardando o resultado)
+- Objetivo: devoluções/reembolsos e cancelamentos pedidos pelo comprador como
+  itens da célula (dono, fila, Minha fila), no molde do ML; chat só se a
+  Shopee liberar a API do chat do vendedor (restrita a parceiros).
+- **6a (01/12) — a SONDA**: edge function `shopee-posvenda` (`{"sonda": true}`,
+  portaria CRON_SECRET, `--no-verify-jwt`, na lista `dep`). Lê, sem gravar:
+  `shop/get_shop_info` (controle), `returns/get_return_list` (sem filtro e nos
+  últimos 15 dias), `get_return_detail` e `get_available_solutions` de UMA
+  devolução, `order/get_order_list` com `IN_CANCEL`, e o chat
+  (`sellerchat/get_unread_conversation_count`, `get_conversation_list`,
+  `get_message`). Devolve código HTTP, o `error` da Shopee, totais, NOMES dos
+  campos e ids — nenhum texto nem dado de comprador.
+  ⚠️ NUNCA renova o token (refresh rotativo; quem renova é o `ecommerce-sync`):
+  perto de vencer, diz "rode de novo em 5 min".
+  Rodar: `supabase/consultas/shopee_posvenda_sonda.sql` (BLOCO 1 dispara, BLOCO 2 lê).
+- PRÓXIMO: com o BLOCO 2, desenhar o espelho (6b) do que a autorização lê.
+  `error_permission`/`error_auth` num endpoint ⇒ a permissão do app não cobre
+  aquela API no Shopee Open Platform (o dono do processo confere lá e, se mudar,
+  reconecta a loja).
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 6a: sonda `shopee-posvenda` (devoluções, cancelamentos, chat). PRÓXIMO: o dono do processo roda `supabase/consultas/shopee_posvenda_sonda.sql` e cola o BLOCO 2.
 - 01/12 — Etapa 5c: LogHouse fora; dono, "Assumir", responder pelo sistema e fila `ml_full` na distribuição (migração `20261220000000`). Responder e distribuição nascem DESLIGADOS. Ligar com `supabase/consultas/ml_posvenda_responder.sql` e Admin → Equipe.
 - 01/12 — 5b conferida em produção: 5/5 no BLOCO 1; 1ª rodada leu 17 reclamações (LogHouse) e 23 (Full), detalhou as 40, 16 mensagens de reclamação, 3 conversas não lidas; rodadas seguintes sem erro. A fila de conversas do Full ainda drena 40 por rodada (muitos pedidos em 30 dias). PRÓXIMO: 5c (responder pelo sistema) depende de confirmação do dono do processo.
 - 01/12 — Etapa 5b: espelho do pós-venda do ML + tela `/mercado-livre` no Atendimento (migração `20261219000000`). Conferir com `supabase/consultas/ml_posvenda_espelho.sql`.
