@@ -99,3 +99,26 @@ SHOTS.push(
     [7, (p) => dlg(p).getByText("Desativados")],
   ] },
 );
+
+// ── Painel da célula (Etapa 4) ──────────────────────────────────────────────
+const P = "/atendimento/painel";
+const secaoP = (t) => (p) => p.locator("section").filter({ has: p.locator("h2", { hasText: t }) }).first();
+SHOTS.push(
+  { chave: "atend-painel", papel: "gestor", url: P, viewport: { width: 1440, height: 1300 }, espera: 900,
+    clip: (p) => [p.locator("main h1").first(), secaoP("Por atendente")(p)], marcas: [
+    [1, (p) => p.getByRole("combobox", { name: "Período" })],
+    [2, (p) => p.getByRole("button", { name: "Semana anterior" })],
+    [3, (p) => p.locator("main .grid > div").filter({ hasText: "Respondidas" }).first()],
+    [4, (p) => p.locator("main .grid > div").filter({ hasText: "Dentro da meta" }).first()],
+    [5, (p) => p.locator("main .grid > div").filter({ hasText: "Resolvidas no 1º contato" }).first()],
+    [6, (p) => p.locator("main .grid > div").filter({ hasText: "Nota da monitoria" }).first()],
+    [7, (p) => secaoP("Por atendente")(p).locator("tbody tr").filter({ hasText: "Ana Souza" }).first()],
+    [8, (p) => secaoP("Por atendente")(p).locator("tbody tr").last()],
+  ] },
+  { chave: "atend-painel-semanas", papel: "gestor", url: `${P}?indicador=tempo`, viewport: { width: 1440, height: 1500 }, espera: 900,
+    clip: (p) => secaoP("Semana a semana")(p), marcas: [
+    [1, (p) => p.getByRole("combobox", { name: "Indicador" })],
+    [2, (p) => secaoP("Semana a semana")(p).locator("thead th").nth(7)],
+    [3, (p) => secaoP("Semana a semana")(p).locator("tbody tr").last()],
+  ] },
+);

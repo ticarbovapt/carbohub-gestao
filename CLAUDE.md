@@ -3321,6 +3321,10 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ciência no Atendimento (`/monitoria`). ⚠️ A nota mora em
    `carbo_atend_monit_nota`; `apps/admin/src/lib/monitoriaNota.ts` é o
    espelho da prévia. ⚠️ Os critérios ficam CONGELADOS na avaliação.
+7. **Painel da célula** (Etapa 4, `20261218`, Admin `/atendimento/painel`):
+   `carbo_atend_celula_painel` agrega por pessoa × semana a MESMA base do
+   Painel do atendimento (`carbo_atendimento_rodadas`, horário/meta, FCR
+   maduro). ⚠️ Mudou uma definição lá (rodada, FCR, reabertura), confira aqui.
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada

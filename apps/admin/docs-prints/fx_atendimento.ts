@@ -155,3 +155,63 @@ Object.assign(RPC_FX, {
   carbo_atend_monit_item: itemMonit,
   carbo_atend_monit_criterios_lista: () => ({ config: { por_semana: 5, sorteio_automatico: true }, criterios: CRITERIOS }),
 });
+
+// ── Painel da célula (Etapa 4) ──────────────────────────────────────────────
+function painelCelula(a: Record<string, unknown>) {
+  const n = Number(a.p_semanas) || 8;
+  const ult = (() => { const d = new Date(hoje); d.setDate(d.getDate() - d.getDay()); return d.toISOString().slice(0, 10); })();
+  const semanas = Array.from({ length: n }, (_, i) => somaD(ult, -7 * (n - 1 - i)));
+  // Números FICTÍCIOS, com tendência suave e um pouco de ruído determinístico.
+  const ruido = (i: number, k: number) => ((Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1 + 1) % 1;
+  const base = (s: string, i: number, chave: string, k: number, peso: number) => {
+    const parcial = s === ult ? 0.45 : 1;
+    const r = (x: number) => Math.round(x * parcial);
+    const resp = r(peso * (38 + i * 2 + ruido(i, k) * 10));
+    const dentro = Math.round(resp * (0.74 + ruido(i, k + 1) * 0.2));
+    const fsr = Math.round(ruido(i, k + 2) * (peso < 0.9 ? 4 : 2));
+    const encerr = r(peso * (6 + ruido(i, k + 3) * 5));
+    return {
+      semana: s, chave, respondidas: resp, primeiras: Math.round(resp * 0.6), dentro_meta: dentro,
+      tmr_util_mediana: Math.round((9 + ruido(i, k + 4) * 14) * 10) / 10, tmr_util_p90: Math.round((40 + ruido(i, k + 5) * 80) * 10) / 10,
+      tmr_mediana: Math.round((14 + ruido(i, k + 4) * 30) * 10) / 10,
+      pedem: resp + fsr + 2, pedem_encerradas: resp + fsr + 1, sla_base: resp + fsr + 1, perdidas: 1, fechadas_sem_resposta: fsr,
+      fcr: s >= somaD(ult, -7) ? 0 : Math.round(resp * 0.5 * (0.8 + ruido(i, k + 6) * 0.3)), fcr_base: s >= somaD(ult, -7) ? 0 : Math.round(resp * 0.6),
+      mensagens: resp * 4, falharam: Math.round(ruido(i, k + 7) * 2), resolvidas: Math.round(resp * 0.8),
+      resolvidas_maduras: s >= somaD(ult, -7) ? 0 : Math.round(resp * 0.8), reabertas_maduras: s >= somaD(ult, -7) ? 0 : Math.round(resp * 0.08),
+      casos_abertos: encerr + 1, casos_encerrados: encerr, caso_horas_mediana: Math.round((20 + ruido(i, k + 8) * 50) * 10) / 10,
+      reembolsos: Math.round(ruido(i, k + 9) * 3), reembolsos_valor: Math.round(ruido(i, k + 9) * 3) * 149.5,
+      monit_avaliadas: s === ult ? 0 : 5, monit_media: s === ult ? null : Math.round((72 + ruido(i, k + 10) * 26) * 10) / 10, monit_falhas: 0,
+    };
+  };
+  const pes = [{ u: U.colab, peso: 1.1, k: 1 }, { u: U.vend2, peso: 0.9, k: 20 }, { u: U.closer, peso: 0.7, k: 40 }];
+  const linhas: Record<string, unknown>[] = [];
+  semanas.forEach((s, i) => {
+    const ls = pes.map((p) => {
+      const l = base(s, i, p.u.id, p.k, p.peso);
+      if (p.u === U.vend2 && s >= somaD(ult, -7)) { Object.keys(l).forEach((key) => { if (typeof (l as Record<string, unknown>)[key] === "number") (l as Record<string, unknown>)[key] = 0; }); (l as Record<string, unknown>).tmr_util_mediana = null; (l as Record<string, unknown>).monit_media = null; (l as Record<string, unknown>).caso_horas_mediana = null; }
+      return l;
+    });
+    linhas.push(...ls);
+    const soma = (k: string) => ls.reduce((t, l) => t + Number((l as Record<string, unknown>)[k] ?? 0), 0);
+    const t: Record<string, unknown> = { semana: s, chave: "*" };
+    for (const k of Object.keys(ls[0])) if (typeof (ls[0] as Record<string, unknown>)[k] === "number") t[k] = soma(k);
+    t.tmr_util_mediana = ls[0].tmr_util_mediana; t.tmr_util_p90 = ls[0].tmr_util_p90; t.tmr_mediana = ls[0].tmr_mediana;
+    t.caso_horas_mediana = ls[0].caso_horas_mediana;
+    const mon = ls.filter((l) => l.monit_media != null);
+    t.monit_media = mon.length ? Math.round((mon.reduce((x, l) => x + Number(l.monit_media), 0) / mon.length) * 10) / 10 : null;
+    linhas.push(t);
+  });
+  return {
+    gerado_em: new Date().toISOString(), hoje: hoje.toISOString().slice(0, 10), semanas,
+    config: { meta_resposta_min: 15, meta_sla_pct: 90, hora_inicio: "08:00", hora_fim: "18:00" },
+    numeros: [{ id: "1347087218483622", rotulo: "CarboZé SAC" }], numero: null,
+    pessoas: [
+      { user_id: U.gestor.id, nome: U.gestor.full_name, avatar_url: U.gestor.avatar_url, papel: "lider", ativo: true, na_equipe: true },
+      { user_id: U.colab.id, nome: U.colab.full_name, avatar_url: U.colab.avatar_url, papel: "atendente", ativo: true, na_equipe: true },
+      { user_id: U.vend2.id, nome: U.vend2.full_name, avatar_url: U.vend2.avatar_url, papel: "atendente", ativo: true, na_equipe: true },
+      { user_id: U.closer.id, nome: U.closer.full_name, avatar_url: U.closer.avatar_url, papel: "atendente", ativo: true, na_equipe: true },
+    ],
+    linhas,
+  };
+}
+Object.assign(RPC_FX, { carbo_atend_celula_painel: painelCelula });

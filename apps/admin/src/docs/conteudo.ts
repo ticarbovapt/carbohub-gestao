@@ -28,7 +28,7 @@ const ORDEM = ["comece", "navegacao", "chat",
   "dashboard-comercial", "dados-comerciais", "aprovacoes", "precos",
   "mapa-conquista", "painel-lojas", "painel-licenciados", "painel-metas", "painel-suprimentos",
   "vendas-online", "esteira", "mensagens", "metas-ecommerce", "anuncios",
-  "atendimento-equipe", "atendimento-monitoria",
+  "atendimento-painel", "atendimento-equipe", "atendimento-monitoria",
   "configurar-metas", "vender", "equipe", "bugs", "perfil"];
 const pos = (id: string) => (ORDEM.indexOf(id) === -1 ? ORDEM.length : ORDEM.indexOf(id));
 

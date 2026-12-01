@@ -1,0 +1,300 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin → Atendimento → Painel da célula (`/atendimento/painel`).
+// Plano: docs/atendimento-celula/PLANO.md (Etapa 4).
+//
+// Estado na URL: ?semanas=8 ?numero= ?semana=<domingo> ?indicador=
+// ⚠️ Tudo vem agregado do banco (20261218), com as MESMAS definições do Painel
+//    do atendimento (rodadas, horário útil, FCR maduro). Aqui só divide e formata.
+// ⚠️ "Dentro da meta": da PESSOA ÷ as respondidas dela; do TIME ÷ a base do SLA.
+// ─────────────────────────────────────────────────────────────────────────────
+import { useMemo } from "react";
+import { useParamUrl } from "@carbo/shell";
+import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp } from "lucide-react";
+import { CarboPageHeader } from "@/components/ui/carbo-page-header";
+import { CarboBadge } from "@/components/ui/carbo-badge";
+import { Button } from "@/components/ui/button";
+import { ProfileAvatar } from "@/components/ui/profile-avatar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { usePainelCelula, type LinhaCelula, type PessoaCelula } from "@/hooks/usePainelCelula";
+import { corDaNota } from "@/lib/monitoriaNota";
+
+const diaMes = (iso: string) => { const [, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}`; };
+const somaDias = (iso: string, n: number) => {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
+};
+const erroDe = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const num = (n: number | null | undefined, casas = 0) =>
+  n == null ? "—" : n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const pct = (a: number, b: number) => (b > 0 ? (100 * a) / b : null);
+const fmtPct = (v: number | null) => (v == null ? "—" : `${Math.round(v)}%`);
+function fmtMin(m: number | null | undefined) {
+  if (m == null) return "—";
+  if (m < 60) return `${Math.round(m)} min`;
+  if (m < 1440) { const h = Math.floor(m / 60); const r = Math.round(m % 60); return r ? `${h} h ${String(r).padStart(2, "0")}` : `${h} h`; }
+  return `${(m / 1440).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} d`;
+}
+const fmtHoras = (h: number | null | undefined) => (h == null ? "—" : fmtMin(h * 60));
+const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const VAZIA: Omit<LinhaCelula, "semana" | "chave"> = {
+  respondidas: 0, primeiras: 0, dentro_meta: 0, tmr_util_mediana: null, tmr_util_p90: null, tmr_mediana: null,
+  pedem: 0, pedem_encerradas: 0, sla_base: 0, perdidas: 0, fechadas_sem_resposta: 0, fcr: 0, fcr_base: 0,
+  mensagens: 0, falharam: 0, resolvidas: 0, resolvidas_maduras: 0, reabertas_maduras: 0,
+  casos_abertos: 0, casos_encerrados: 0, caso_horas_mediana: null, reembolsos: 0, reembolsos_valor: 0,
+  monit_avaliadas: 0, monit_media: null, monit_falhas: 0,
+};
+
+/** Os indicadores da visão "semana a semana". `menor` = quanto menor, melhor. */
+const INDICADORES: { valor: string; rotulo: string; menor?: boolean;
+  calc: (l: LinhaCelula, time: boolean) => number | null; fmt: (v: number | null) => string }[] = [
+  { valor: "respondidas", rotulo: "Respondidas", calc: (l) => l.respondidas, fmt: (v) => num(v) },
+  { valor: "tempo", rotulo: "Tempo de resposta", menor: true, calc: (l) => l.tmr_util_mediana, fmt: fmtMin },
+  { valor: "meta", rotulo: "Dentro da meta", calc: (l, t) => pct(l.dentro_meta, t ? l.sla_base : l.respondidas), fmt: fmtPct },
+  { valor: "fcr", rotulo: "Resolvidas no 1º contato", calc: (l) => pct(l.fcr, l.fcr_base), fmt: fmtPct },
+  { valor: "sem_resposta", rotulo: "Fechadas sem resposta", menor: true, calc: (l) => l.fechadas_sem_resposta, fmt: (v) => num(v) },
+  { valor: "resolvidas", rotulo: "Conversas resolvidas", calc: (l) => l.resolvidas, fmt: (v) => num(v) },
+  { valor: "reabertas", rotulo: "Reabertas", menor: true, calc: (l) => pct(l.reabertas_maduras, l.resolvidas_maduras), fmt: fmtPct },
+  { valor: "casos", rotulo: "Casos encerrados", calc: (l) => l.casos_encerrados, fmt: (v) => num(v) },
+  { valor: "caso_tempo", rotulo: "Tempo do caso", menor: true, calc: (l) => l.caso_horas_mediana, fmt: fmtHoras },
+  { valor: "reembolsos", rotulo: "Reembolsos pedidos", calc: (l) => l.reembolsos, fmt: (v) => num(v) },
+  { valor: "monitoria", rotulo: "Nota da monitoria", calc: (l) => l.monit_media, fmt: (v) => num(v, 1) },
+  { valor: "mensagens", rotulo: "Mensagens enviadas", calc: (l) => l.mensagens, fmt: (v) => num(v) },
+];
+
+export default function AtendimentoPainel() {
+  const [semanasUrl, setSemanas] = useParamUrl("semanas", "8");
+  const [numero, setNumero] = useParamUrl("numero", "");
+  const [semanaUrl, setSemana] = useParamUrl("semana", "");
+  const [indicador, setIndicador] = useParamUrl("indicador", "respondidas");
+  const semanas = [4, 8, 12, 26].includes(Number(semanasUrl)) ? Number(semanasUrl) : 8;
+
+  const q = usePainelCelula({ semanas, numero });
+  const d = q.data;
+
+  const idx = useMemo(() => {
+    const m = new Map<string, LinhaCelula>();
+    for (const l of d?.linhas ?? []) m.set(`${l.semana}|${l.chave}`, l);
+    return m;
+  }, [d]);
+  const linha = (semana: string, chave: string): LinhaCelula => idx.get(`${semana}|${chave}`) ?? { semana, chave, ...VAZIA };
+
+  // A semana escolhida: a da URL, ou a última COMPLETA (a atual ainda está correndo).
+  const lista = d?.semanas ?? [];
+  const semana = lista.includes(semanaUrl) ? semanaUrl : (lista.length > 1 ? lista[lista.length - 2] : lista[0] ?? "");
+  const pos = lista.indexOf(semana);
+  const anterior = pos > 0 ? lista[pos - 1] : null;
+  const emAndamento = semana === lista[lista.length - 1];
+
+  const ind = INDICADORES.find((i) => i.valor === indicador) ?? INDICADORES[0];
+  const pessoas = d?.pessoas ?? [];
+
+  return (
+    <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-5">
+      <CarboPageHeader
+        icon={BarChart3}
+        title="Painel da célula"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            {d && d.numeros.length > 1 && (
+              <Select value={numero || "todos"} onValueChange={(v) => setNumero(v === "todos" ? null : v)}>
+                <SelectTrigger className="w-48" aria-label="Número"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todos os números da célula</SelectItem>
+                  {d.numeros.map((n) => <SelectItem key={n.id} value={n.id}>{n.rotulo}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+            <Select value={String(semanas)} onValueChange={(v) => { setSemanas(v === "8" ? null : v); setSemana(null); }}>
+              <SelectTrigger className="w-52" aria-label="Período"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {[4, 8, 12, 26].map((n) => <SelectItem key={n} value={String(n)}>Últimas {n} semanas</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+        }
+      />
+
+      {q.error ? (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          Não foi possível ler o painel: {erroDe(q.error)}
+        </div>
+      ) : q.isLoading || !d ? (
+        <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
+      ) : (
+        <>
+          {/* Semana escolhida */}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="icon" className="h-9 w-9" disabled={pos <= 0}
+              onClick={() => setSemana(lista[pos - 1])} aria-label="Semana anterior"><ChevronLeft className="h-4 w-4" /></Button>
+            <div className="min-w-[9rem] text-center font-medium tabular-nums">{diaMes(semana)} a {diaMes(somaDias(semana, 6))}</div>
+            <Button variant="outline" size="icon" className="h-9 w-9" disabled={pos >= lista.length - 1}
+              onClick={() => setSemana(lista[pos + 1])} aria-label="Próxima semana"><ChevronRight className="h-4 w-4" /></Button>
+            {emAndamento && <CarboBadge variant="outline">em andamento</CarboBadge>}
+            <span className="ml-auto text-xs text-muted-foreground">
+              Meta de resposta {d.config.meta_resposta_min} min · {d.config.hora_inicio} às {d.config.hora_fim}
+            </span>
+          </div>
+
+          <Cartoes atual={linha(semana, "*")} ant={anterior ? linha(anterior, "*") : null} />
+
+          {/* Por atendente na semana */}
+          <section className="space-y-2">
+            <h2 className="text-sm font-semibold">Por atendente</h2>
+            {pessoas.length === 0 ? (
+              <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">
+                Ninguém na equipe. Monte a equipe em Atendimento → Equipe.
+              </div>
+            ) : (
+              <div className="rounded-lg border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Atendente</TableHead>
+                      <TableHead className="text-right">Respondidas</TableHead>
+                      <TableHead className="text-right">Tempo de resposta</TableHead>
+                      <TableHead className="text-right">Dentro da meta</TableHead>
+                      <TableHead className="text-right">1º contato</TableHead>
+                      <TableHead className="text-right">Sem resposta</TableHead>
+                      <TableHead className="text-right">Reabertas</TableHead>
+                      <TableHead className="text-right">Casos</TableHead>
+                      <TableHead className="text-right">Reembolsos</TableHead>
+                      <TableHead className="text-right">Monitoria</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pessoas.map((p) => <LinhaPessoa key={p.user_id} p={p} l={linha(semana, p.user_id)} />)}
+                    <LinhaPessoa time l={linha(semana, "*")} />
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </section>
+
+          {/* Semana a semana */}
+          <section className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold">Semana a semana</h2>
+              <Select value={ind.valor} onValueChange={(v) => setIndicador(v === "respondidas" ? null : v)}>
+                <SelectTrigger className="w-60 ml-auto" aria-label="Indicador"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {INDICADORES.map((i) => <SelectItem key={i.valor} value={i.valor}>{i.rotulo}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="rounded-lg border">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Atendente</TableHead>
+                    {lista.map((s) => (
+                      <TableHead key={s} className={`text-right tabular-nums ${s === semana ? "text-foreground" : ""}`}>
+                        <button type="button" onClick={() => setSemana(s)} className="hover:underline">{diaMes(s)}</button>
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {[...pessoas.map((p) => ({ chave: p.user_id, nome: p.nome, time: false })), { chave: "*", nome: "Time", time: true }].map((r) => (
+                    <TableRow key={r.chave} className={r.time ? "bg-muted/40 font-medium" : ""}>
+                      <TableCell className="whitespace-nowrap">{r.nome}</TableCell>
+                      {lista.map((s) => {
+                        const v = ind.calc(linha(s, r.chave), r.time);
+                        return (
+                          <TableCell key={s} className={`text-right tabular-nums ${s === semana ? "bg-carbo-green/5" : ""} ${
+                            ind.valor === "monitoria" ? corDaNota(v) : ""}`}>
+                            {ind.fmt(v)}
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
+
+function Cartoes({ atual, ant }: { atual: LinhaCelula; ant: LinhaCelula | null }) {
+  const c: { rotulo: string; valor: string; delta: number | null; menor?: boolean; detalhe?: string; sufixo?: string }[] = [
+    { rotulo: "Respondidas", valor: num(atual.respondidas), delta: ant ? atual.respondidas - ant.respondidas : null,
+      detalhe: `${num(atual.pedem)} pediram resposta` },
+    { rotulo: "Tempo de resposta", valor: fmtMin(atual.tmr_util_mediana), menor: true, sufixo: " min",
+      delta: ant && atual.tmr_util_mediana != null && ant.tmr_util_mediana != null ? atual.tmr_util_mediana - ant.tmr_util_mediana : null,
+      detalhe: atual.tmr_util_p90 != null ? `90% em até ${fmtMin(atual.tmr_util_p90)}` : undefined },
+    { rotulo: "Dentro da meta", valor: fmtPct(pct(atual.dentro_meta, atual.sla_base)), sufixo: " p.p.",
+      delta: ant ? diff(pct(atual.dentro_meta, atual.sla_base), pct(ant.dentro_meta, ant.sla_base)) : null },
+    { rotulo: "Sem resposta", valor: num(atual.perdidas + atual.fechadas_sem_resposta), menor: true,
+      delta: ant ? (atual.perdidas + atual.fechadas_sem_resposta) - (ant.perdidas + ant.fechadas_sem_resposta) : null,
+      detalhe: `${num(atual.perdidas)} perdidas · ${num(atual.fechadas_sem_resposta)} fechadas` },
+    { rotulo: "Resolvidas no 1º contato", valor: fmtPct(pct(atual.fcr, atual.fcr_base)), sufixo: " p.p.",
+      delta: ant ? diff(pct(atual.fcr, atual.fcr_base), pct(ant.fcr, ant.fcr_base)) : null,
+      detalhe: atual.fcr_base === 0 && atual.respondidas > 0 ? "ainda dentro dos 7 dias" : undefined },
+    { rotulo: "Casos encerrados", valor: num(atual.casos_encerrados), delta: ant ? atual.casos_encerrados - ant.casos_encerrados : null,
+      detalhe: atual.caso_horas_mediana != null ? `metade em até ${fmtHoras(atual.caso_horas_mediana)}` : undefined },
+    { rotulo: "Nota da monitoria", valor: num(atual.monit_media, 1),
+      delta: ant && atual.monit_media != null && ant.monit_media != null ? atual.monit_media - ant.monit_media : null,
+      detalhe: `${num(atual.monit_avaliadas)} avaliadas` },
+  ];
+  return (
+    <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3">
+      {c.map((k) => (
+        <div key={k.rotulo} className="rounded-lg border p-3 space-y-1">
+          <div className="text-xs text-muted-foreground">{k.rotulo}</div>
+          <div className="text-xl font-semibold tabular-nums">{k.valor}</div>
+          {k.delta != null && Math.abs(k.delta) >= 0.05 && (
+            <div title="Em relação à semana anterior"
+              className={`flex items-center gap-0.5 whitespace-nowrap text-xs tabular-nums ${(k.delta < 0) === !!k.menor ? "text-success" : "text-destructive"}`}>
+              {k.delta > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+              <span>{Math.abs(k.delta).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}{k.sufixo ?? ""}</span>
+            </div>
+          )}
+          {k.detalhe && <div className="text-xs text-muted-foreground">{k.detalhe}</div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+const diff = (a: number | null, b: number | null) => (a == null || b == null ? null : a - b);
+
+function LinhaPessoa({ p, l, time }: { p?: PessoaCelula; l: LinhaCelula; time?: boolean }) {
+  return (
+    <TableRow className={time ? "bg-muted/40 font-medium" : ""}>
+      <TableCell>
+        {time ? "Time" : p && (
+          <div className="flex items-center gap-3 min-w-0">
+            <ProfileAvatar avatarUrl={p.avatar_url} fullName={p.nome} userId={p.user_id} size={28} />
+            <div className="min-w-0">
+              <div className="font-medium truncate">{p.nome}</div>
+              {!p.na_equipe ? <div className="text-xs text-warning-foreground">não está na equipe</div>
+                : p.ativo === false ? <div className="text-xs text-muted-foreground">fora da equipe</div>
+                : p.papel === "lider" ? <div className="text-xs text-muted-foreground">Líder</div> : null}
+            </div>
+          </div>
+        )}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">{num(l.respondidas)}</TableCell>
+      <TableCell className="text-right tabular-nums">{fmtMin(l.tmr_util_mediana)}</TableCell>
+      <TableCell className="text-right tabular-nums">{fmtPct(pct(l.dentro_meta, time ? l.sla_base : l.respondidas))}</TableCell>
+      <TableCell className="text-right tabular-nums">{fmtPct(pct(l.fcr, l.fcr_base))}</TableCell>
+      <TableCell className={`text-right tabular-nums ${l.fechadas_sem_resposta > 0 ? "text-destructive" : ""}`}>{num(l.fechadas_sem_resposta)}</TableCell>
+      <TableCell className="text-right tabular-nums">{fmtPct(pct(l.reabertas_maduras, l.resolvidas_maduras))}</TableCell>
+      <TableCell className="text-right tabular-nums">
+        {num(l.casos_encerrados)}
+        {l.caso_horas_mediana != null && <div className="text-xs text-muted-foreground">{fmtHoras(l.caso_horas_mediana)}</div>}
+      </TableCell>
+      <TableCell className="text-right tabular-nums">
+        {num(l.reembolsos)}
+        {l.reembolsos > 0 && <div className="text-xs text-muted-foreground">{brl(l.reembolsos_valor)}</div>}
+      </TableCell>
+      <TableCell className={`text-right tabular-nums ${corDaNota(l.monit_media)}`}>
+        {num(l.monit_media, 1)}
+        {l.monit_avaliadas > 0 && <div className="text-xs text-muted-foreground">{l.monit_avaliadas} aval.</div>}
+      </TableCell>
+    </TableRow>
+  );
+}

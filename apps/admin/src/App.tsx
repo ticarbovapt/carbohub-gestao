@@ -26,6 +26,7 @@ import Suprimentos from "./pages/Suprimentos";
 import Chat from "./pages/Chat";
 import AtendimentoEquipe from "./pages/AtendimentoEquipe";
 import AtendimentoMonitoria from "./pages/AtendimentoMonitoria";
+import AtendimentoPainel from "./pages/AtendimentoPainel";
 import CallTest from "./pages/CallTest";
 import { isCarbohubDomain, goToHubLogin } from "@/lib/sso";
 import { PaginaNaoEncontrada, IrPara } from "@carbo/shell";
@@ -109,6 +110,7 @@ export default function App() {
         <Route path="/suprimentos" element={<Suprimentos />} />
         <Route path="/atendimento/equipe" element={<AtendimentoEquipe />} />
         <Route path="/atendimento/monitoria" element={<AtendimentoMonitoria />} />
+        <Route path="/atendimento/painel" element={<AtendimentoPainel />} />
 
         {/* ⚠️ Endereços ANTIGOS (até 29/10/2026). Ficam para sempre: favorito,
             link no chat, no sininho e em outro app continuam abrindo. `IrPara`

@@ -8,7 +8,7 @@ const sec = (p, t) => dlg(p).locator("div.rounded-lg.border").filter({ has: p.lo
 const blocoHome = (t) => (p) => p.locator("main").getByText(t, { exact: true }).first().locator("xpath=ancestor::div[contains(@class,'rounded')][1]");
 export const SHOTS = [
   // ── Navegação e Visão geral ──
-  { chave: "inicio", papel: "gestor", url: "/", viewport: { width: 1440, height: 1000 }, marcas: [
+  { chave: "inicio", papel: "gestor", url: "/", viewport: { width: 1440, height: 1150 }, marcas: [
     [1, sel('aside a[title="Carbo Admin"]')],
     [2, sel('aside nav')],
     [3, sel('aside a[href="/documentacao"]')],
