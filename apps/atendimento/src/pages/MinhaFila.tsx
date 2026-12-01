@@ -5,7 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ListTodo, Pause, Play, Loader2, MessageCircle, PackageX, ClipboardCheck } from "lucide-react";
+import { ListTodo, Pause, Play, Loader2, MessageCircle, PackageX, ClipboardCheck, Store } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -73,7 +73,7 @@ export default function MinhaFila() {
             )}
             {m && m.ativo && m.filas.length > 0 && <span className="text-muted-foreground">{m.filas.join(" · ")}</span>}
             {m && m.ativo && m.capacidade != null && (
-              <span className="text-muted-foreground tabular-nums">· {d.conversas_total + d.casos.filter((c) => !c.estado || c.estado === "em_atendimento").length} de {m.capacidade} abertos</span>
+              <span className="text-muted-foreground tabular-nums">· {d.conversas_total + d.casos.filter((c) => !c.estado || c.estado === "em_atendimento").length + (d.ml_total ?? 0)} de {m.capacidade} abertos</span>
             )}
           </div>
 
@@ -124,6 +124,42 @@ export default function MinhaFila() {
               </p>
             )}
           </section>
+
+          {(d.ml_total ?? 0) > 0 && (
+            <section className="rounded-lg border">
+              <header className="flex items-center gap-2 border-b px-4 py-3">
+                <Store className="h-4 w-4 text-muted-foreground" />
+                <h2 className="font-semibold">Mercado Livre</h2>
+                <span className="text-sm text-muted-foreground tabular-nums">{d.ml_total}</span>
+              </header>
+              <ul className="divide-y">
+                {(d.ml ?? []).map((x) => (
+                  <li key={`${x.tipo}:${x.ref}:${x.seller_id}`}>
+                    <Link to={x.tipo === "reclamacao" ? `/mercado-livre?reclamacao=${x.ref}` : `/mercado-livre?aba=mensagens&conversa=${x.ref}:${x.seller_id}`}
+                      className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <span className="font-medium truncate">{x.tipo === "reclamacao" ? x.titulo : x.comprador ?? `Pedido ${x.ref}`}</span>
+                          <span className="text-xs text-muted-foreground">{x.tipo === "reclamacao" ? x.comprador ?? "" : "mensagem"}</span>
+                        </div>
+                        {x.texto && <p className="text-sm text-muted-foreground line-clamp-1">{x.texto}</p>}
+                      </div>
+                      <div className="shrink-0 text-right text-xs">
+                        {x.prazo
+                          ? <span className={new Date(x.prazo).getTime() < Date.now() + 24 * 3600_000 ? "font-semibold text-destructive" : "text-muted-foreground"}>até {quando(x.prazo)}</span>
+                          : x.quando ? <span className="font-semibold text-destructive">esperando há {haQuanto(x.quando)}</span> : null}
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {(d.ml_total ?? 0) > (d.ml?.length ?? 0) && (
+                <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+                  Mostrando {d.ml?.length ?? 0} de {d.ml_total}. Os demais estão em Mercado Livre → Comigo.
+                </p>
+              )}
+            </section>
+          )}
 
           <section className="rounded-lg border">
             <header className="flex items-center gap-2 border-b px-4 py-3">

@@ -12,7 +12,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
     titulo: "Minha fila",
     rota: "/minha-fila",
     resumo:
-      "O que está com você agora: as conversas do WhatsApp em que você é o responsável e os casos de pós-venda abertos no seu nome, com quem espera há mais tempo primeiro. É também onde você pausa o recebimento de atendimentos novos.",
+      "O que está com você agora: as conversas do WhatsApp em que você é o responsável, o Mercado Livre que espera a sua resposta e os casos de pós-venda abertos no seu nome, com quem espera há mais tempo primeiro. É também onde você pausa o recebimento de atendimentos novos.",
     regras: {
       colaborador: [
         "Fica no menu, em Cliente, logo acima de Conversas.",
@@ -27,7 +27,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
     blocos: [
       {
         titulo: "A tela",
-        print: { chave: "minha-fila", legenda: "A Minha fila de quem está recebendo: duas conversas esperando resposta e dois casos de pós-venda." },
+        print: { chave: "minha-fila", legenda: "A Minha fila de quem está recebendo: conversas esperando resposta, o Mercado Livre e os casos de pós-venda." },
         itens: [
           { n: 1, titulo: "Pausar / Voltar a receber", texto: "Pausado, você não recebe atendimento novo; o que já está com você continua com você. Use para o almoço ou uma reunião, e clique em Voltar a receber quando terminar. Folga, férias e atestado não são pausa: o gestor registra no Admin." },
           { n: 2, titulo: "Situação", texto: "Recebendo, Pausado (com o horário em que pausou), a ausência registrada pelo gestor (até quando) ou Fora da equipe do atendimento." },
@@ -36,6 +36,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
           { n: 5, titulo: "Conversa", texto: "Cada linha abre a conversa nas Conversas. As que esperam resposta vêm primeiro, a mais antiga no topo, com há quanto tempo o cliente espera." },
           { n: 6, titulo: "Caso de pós-venda", texto: "Cliente, pedido, tipo do caso e o passo em que ele está. A linha abre o pedido no Pós-venda." },
           { n: 7, titulo: "Aguardando", texto: "O caso está esperando o cliente ou um terceiro (transportadora, Financeiro). Ele não conta no seu limite enquanto espera." },
+          { n: 8, titulo: "Mercado Livre", texto: "Reclamações do Mercado Livre que esperam o vendedor e conversas de pedido em que o comprador escreveu por último, com você. A reclamação mostra o prazo do Mercado Livre; a conversa, há quanto tempo o comprador espera. A seção só aparece quando há algo. A linha abre na tela do Mercado Livre." },
         ],
       },
       {

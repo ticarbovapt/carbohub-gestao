@@ -7,7 +7,7 @@ export const RPC_FX: Record<string, unknown> = {
   carbo_atend_minha_fila: () => ({
     membro: {
       papel: "atendente", ativo: true, pausado: false, pausado_desde: null, capacidade: 15, disponivel: true,
-      ausencia: null, filas: ["WhatsApp · CarboZé SAC", "Casos de pós-venda"],
+      ausencia: null, filas: ["WhatsApp · CarboZé SAC", "Casos de pós-venda", "Mercado Livre · Full"],
     },
     conversas_total: 4, esperando: 2,
     conversas: [
@@ -30,6 +30,20 @@ export const RPC_FX: Record<string, unknown> = {
   }),
   carbo_atend_eu_pausar: () => null,
 };
+// Mercado Livre esperando resposta comigo (Etapa 5c).
+const filaBase = RPC_FX.carbo_atend_minha_fila as () => Record<string, unknown>;
+RPC_FX.carbo_atend_minha_fila = () => ({
+  ...filaBase(),
+  ml_total: 2,
+  ml: [
+    { tipo: "reclamacao", ref: "5300000001", seller_id: 3644714010, titulo: "Recebi o produto danificado",
+      texto: "O frasco chegou vazado", prazo: new Date(Date.now() + 9 * 3600_000).toISOString(), quando: ha(40),
+      pedido: "2000011223344", comprador: "COMPRADOR_TESTE1" },
+    { tipo: "conversa", ref: "2000006655443", seller_id: 3644714010, titulo: null,
+      texto: "Boa tarde, quanto tempo leva para chegar em Recife?", prazo: null, quando: ha(25),
+      pedido: "2000006655443", comprador: "COMPRADOR_TESTE6" },
+  ],
+});
 
 // ── Minhas monitorias (Etapa 3) ─────────────────────────────────────────────
 const domingo = (() => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - d.getDay() - 7); return d.toISOString().slice(0, 10); })();

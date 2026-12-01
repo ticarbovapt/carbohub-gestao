@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// "Minha fila": o que está COMIGO agora (conversas do SAC e casos abertos) e a
+// "Minha fila": o que está COMIGO agora (conversas do SAC, casos abertos e o
+// Mercado Livre que espera resposta) e a
 // minha pausa. Plano: docs/atendimento-celula/PLANO.md (Etapa 2).
 // ⚠️ Lê de UMA função (`carbo_atend_minha_fila`, jsonb, só o que é meu); erro SOBE.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,6 +16,10 @@ export interface CasoMeu {
   id: string; bling_id: number; tipo: string; passo: string; estado: string | null;
   aberto_em: string; atualizado_em: string; cliente: string | null; pedido_loja: string | null;
 }
+export interface MlMeu {
+  tipo: "reclamacao" | "conversa"; ref: string; seller_id: number; titulo: string | null; texto: string | null;
+  prazo: string | null; quando: string | null; pedido: string | null; comprador: string | null;
+}
 export interface MinhaFila {
   membro: null | {
     papel: "atendente" | "lider"; ativo: boolean; pausado: boolean; pausado_desde: string | null;
@@ -23,6 +28,8 @@ export interface MinhaFila {
   };
   conversas_total: number; esperando: number; conversas: ConversaMinha[];
   casos_total: number; casos: CasoMeu[];
+  /** Mercado Livre esperando resposta comigo (Etapa 5c). Ausente antes da 20261220. */
+  ml_total?: number; ml?: MlMeu[];
 }
 
 const rpc = (nome: string, args: Record<string, unknown>) =>

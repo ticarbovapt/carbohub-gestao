@@ -8,15 +8,20 @@ const ped = (pedido: string, produtos: string, comprador: string, total: number,
   comprado_em: ha(60 * 24 * 9), comprador, pedidos: [pedido],
 });
 
+const EU = "u-eu";
+const dono = (eu: boolean | null) => eu == null ? { responsavel: null, responsavel_nome: null }
+  : eu ? { responsavel: EU, responsavel_nome: "Ana Souza" } : { responsavel: "u-outro", responsavel_nome: "Bruno Lima" };
+const SID = 3644714010;
+
 const RECL = [
   { claim_id: 5300000001, conta: "mercadolivre_full", status: "opened", tipo: "mediations", etapa: "claim", motivo: "PDD9939",
     acao_responsavel: "seller", prazo: daqui(60 * 9), titulo: "Recebi o produto danificado", problema: "O frasco chegou vazado",
     criada_em: ha(60 * 30), atualizada_em: ha(40), recurso: "order", pedido_id: "2000011223344", mensagens: 2,
     pedido: ped("2000011223344", "CarboZé Kit 5 Frascos 100ml", "COMPRADOR_TESTE1", 149) },
-  { claim_id: 5300000002, conta: "mercadolivre", status: "opened", tipo: "mediations", etapa: "claim", motivo: "PNR",
+  { claim_id: 5300000002, conta: "mercadolivre_full", status: "opened", tipo: "mediations", etapa: "claim", motivo: "PNR",
     acao_responsavel: "seller", prazo: daqui(60 * 40), titulo: "Não recebi o produto", problema: "O pacote não chegou",
     criada_em: ha(60 * 20), atualizada_em: ha(60 * 3), recurso: "order", pedido_id: "2000011223355", mensagens: 1,
-    pedido: { ...ped("2000011223355", "CarboZé Sachê 10ml (kit 10)", "COMPRADOR_TESTE2", 89.9, "shipped"), platform: "mercadolivre" } },
+    pedido: ped("2000011223355", "CarboZé Sachê 10ml (kit 10)", "COMPRADOR_TESTE2", 89.9, "shipped") },
   { claim_id: 5300000003, conta: "mercadolivre_full", status: "opened", tipo: "returns", etapa: "dispute", motivo: "PDD",
     acao_responsavel: "mediator", prazo: null, titulo: "Quero devolver o produto", problema: "Não era o que esperava",
     criada_em: ha(60 * 24 * 4), atualizada_em: ha(60 * 10), recurso: "order", pedido_id: "2000011223366", mensagens: 3,
@@ -36,25 +41,36 @@ const CONV = [
   { pack_id: "2000006655443", seller_id: 3644714010, conta: "mercadolivre_full", nao_lidas: 1, mensagens: 3, ultima_msg_em: ha(25),
     ultima: { texto: "Boa tarde, quanto tempo leva para chegar em Recife?", de_vendedor: false },
     pedido: ped("2000006655443", "CarboZé Kit 5 Frascos 100ml", "COMPRADOR_TESTE6", 149, "shipped") },
-  { pack_id: "2000006655444", seller_id: 3328857938, conta: "mercadolivre", nao_lidas: 0, mensagens: 2, ultima_msg_em: ha(60 * 5),
+  { pack_id: "2000006655444", seller_id: 3644714010, conta: "mercadolivre_full", nao_lidas: 0, mensagens: 2, ultima_msg_em: ha(60 * 5),
     ultima: { texto: "Pode usar em motor flex sim, a dosagem é a mesma.", de_vendedor: true },
-    pedido: { ...ped("2000006655444", "CarboZé 100ml", "COMPRADOR_TESTE7", 39.9, "delivered"), platform: "mercadolivre" } },
+    pedido: ped("2000006655444", "CarboZé 100ml", "COMPRADOR_TESTE7", 39.9, "delivered") },
   { pack_id: "2000006655445", seller_id: 3644714010, conta: "mercadolivre_full", nao_lidas: 0, mensagens: 1, ultima_msg_em: ha(60 * 30),
     ultima: { texto: "Chegou certinho, obrigado!", de_vendedor: false },
     pedido: ped("2000006655445", "CarboZé Sachê 10ml (kit 10)", "COMPRADOR_TESTE8", 89.9) },
 ];
 
-const CONTAGENS = { abertas: 4, vendedor_age: 2, vencendo: 1, reclamacoes: 5, mensagens: 3, nao_lidas: 1 };
-const SYNC = { mercadolivre: { em: ha(6), ok: true, erro: null }, mercadolivre_full: { em: ha(6), ok: true, erro: null } };
+// Dono e "esperando" por item (5c): 1ª reclamação com você, 2ª sem dono, 3ª com um colega.
+const DONOS_RECL = [true, null, false, null];
+const RECL_DONO = RECL.map((r, i) => ({ ...r, seller_id: SID, ...dono(DONOS_RECL[i]),
+  esperando: r.status === "opened" && r.acao_responsavel === "seller" }));
+const ENC_DONO = ENCERRADAS.map((r) => ({ ...r, seller_id: SID, ...dono(false), esperando: false }));
+const CONV_DONO = CONV.map((c, i) => ({ ...c, ...dono(i === 0 ? null : i === 2 ? true : false),
+  esperando: c.ultima?.de_vendedor === false && i === 0, ultimo_comprador_em: c.ultima_msg_em }));
+
+const CONTAGENS = { abertas: 4, vendedor_age: 2, vencendo: 1, reclamacoes: 5, mensagens: 3, nao_lidas: 1, esperando_conversas: 1 };
+const SYNC = { mercadolivre_full: { em: ha(6), ok: true, erro: null } };
 
 export const RPC_FX: Record<string, unknown> = {
   carbo_ml_posvenda_lista: (a: { p_aba?: string }) => {
     const aba = a?.p_aba ?? "abertas";
-    const itens = aba === "mensagens" ? CONV : aba === "reclamacoes" ? [...RECL, ...ENCERRADAS] : RECL;
-    return { aba, total: itens.length, pagina: 1, por_pagina: 50, itens, contagens: CONTAGENS, sincronizacao: SYNC };
+    const itens = aba === "mensagens" ? CONV_DONO : aba === "reclamacoes" ? [...RECL_DONO, ...ENC_DONO] : RECL_DONO;
+    return { aba, total: itens.length, pagina: 1, por_pagina: 50, itens, contagens: CONTAGENS, sincronizacao: SYNC,
+      contas: ["mercadolivre_full"], eu: EU, responder_ativo: true };
   },
   carbo_ml_posvenda_reclamacao: () => ({
-    ...RECL[0],
+    ...RECL_DONO[1], titulo: RECL[0].titulo, problema: RECL[0].problema, prazo: RECL[0].prazo, pedido: RECL[0].pedido,
+    pedido_id: RECL[0].pedido_id, claim_id: RECL[0].claim_id,
+    eu: EU, responder_ativo: true, destinos: ["complainant", "mediator"],
     descricao: "O comprador informou que o frasco chegou com a tampa quebrada e o produto vazou dentro da caixa.",
     resolucao: null, detalhe_em: ha(10), detalhe_erro: null,
     mensagens: [
@@ -65,6 +81,7 @@ export const RPC_FX: Record<string, unknown> = {
   }),
   carbo_ml_posvenda_conversa: () => ({
     pack_id: CONV[0].pack_id, seller_id: CONV[0].seller_id, conta: CONV[0].conta, nao_lidas: 1, verificado_em: ha(6),
+    ...dono(true), esperando: true, eu: EU, responder_ativo: true, max_caracteres: 350, conversa_status: { status: "active" },
     pedido: CONV[0].pedido, reclamacoes: [],
     mensagens: [
       { id: "m1", de_vendedor: false, texto: "Olá! Comprei ontem, já foi enviado?", em: ha(60 * 20), lida_em: ha(60 * 19), anexos: 0 },
@@ -73,3 +90,5 @@ export const RPC_FX: Record<string, unknown> = {
     ],
   }),
 };
+
+RPC_FX.carbo_ml_posvenda_assumir = () => null;

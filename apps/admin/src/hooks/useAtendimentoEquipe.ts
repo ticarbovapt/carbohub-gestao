@@ -144,7 +144,7 @@ export const useConfigurarFila = () =>
     (a) => ({ p_fila: a.fila, p_distribuicao_ativa: a.ativa, p_modo: a.modo ?? null }),
   );
 
-export interface ResultadoRedistribuir { conversas: number; casos: number; sem_ninguem: number; ensaio: boolean }
+export interface ResultadoRedistribuir { conversas: number; casos: number; mercado_livre?: number; sem_ninguem: number; ensaio: boolean }
 
 export async function redistribuir(userId: string, ensaio: boolean) {
   return chamar<ResultadoRedistribuir>("carbo_atend_redistribuir", { p_user: userId, p_ensaio: ensaio });

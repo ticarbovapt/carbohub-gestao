@@ -15,6 +15,15 @@
  *    coube volta no topo da próxima rodada: a fila do detalhe e a das conversas
  *    vêm do BANCO (`ml_posvenda_claims_a_detalhar`, `_packs_a_verificar`).
  * ⚠️ As duas contas ficam 8 s afastadas: o 429 do ML é por aplicação.
+ * {"acao": "responder", …}  (5c) chamada pela TELA, com o JWT de quem clicou
+ *                        (sem X-Cron-Secret): manda UMA mensagem ao comprador
+ *                        (conversa do pedido) ou na reclamação. Quem pode e o
+ *                        que mandar a função pergunta ao banco COM o JWT
+ *                        (`carbo_ml_posvenda_preparar_resposta`: app Atendimento
+ *                        + `ml_posvenda_config.responder_ativo`).
+ *                        ⚠️ O POST vai UMA vez só (sem repetir em 5xx: a
+ *                        mensagem pode ter saído); só o 401 é repetido, depois
+ *                        de renovar o token (401 = não saiu).
  *
  * ⚠️ A resposta não leva texto de mensagem nem nome/telefone de comprador: só
  *    o código HTTP, o total, os NOMES dos campos e alguns ids. É o que basta
@@ -23,7 +32,8 @@
  * ⚠️ O token vem do `_shared/ml.ts` (renovação condicional, nunca em dobro).
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { contasAtivas, mlFetch, type ContaML } from "../_shared/ml.ts";
+import { contasAtivas, getMlToken, mlFetch, type ContaML } from "../_shared/ml.ts";
+import { cors } from "../_shared/cors.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -228,6 +238,112 @@ function linhaDaMsgPack(m: Obj, pack: string, sid: number) {
   };
 }
 
+/** Lê o /detail e as mensagens de UMA reclamação e grava no espelho. */
+async function detalharClaim(conta: ContaML, id: number): Promise<{ msgs: number; erroGravar?: string }> {
+  let msgsGravadas = 0;
+  let erroGravar: string | undefined;
+  const det = await lerJson(conta, `/post-purchase/v1/claims/${id}/detail`);
+  const d = (det.j && typeof det.j === "object" ? det.j : {}) as Obj;
+  const upd: Obj = { detalhe_em: new Date().toISOString(), detalhe_erro: det.erro ?? null };
+  if (!det.erro) {
+    Object.assign(upd, {
+      acao_responsavel: txt(d.action_responsible),
+      prazo: data(d.due_date),
+      titulo: txt(d.title),
+      descricao: txt(d.description),
+      problema: txt(d.problem),
+      detalhe: d,
+    });
+  }
+  // O corpo da reclamação (players, available_actions, status) também muda:
+  // relido aqui para "quem pode receber mensagem" não ficar velho.
+  const cl = await lerJson(conta, `/post-purchase/v1/claims/${id}`);
+  if (!cl.erro && cl.j && typeof cl.j === "object" && (cl.j as Obj).id != null) {
+    const c = cl.j as Obj;
+    Object.assign(upd, {
+      status: txt(c.status), stage: txt(c.stage), type: txt(c.type),
+      last_updated: data(c.last_updated), raw: c,
+    });
+  }
+  const msgs = await lerJson(conta, `/post-purchase/v1/claims/${id}/messages`);
+  if (msgs.erro) {
+    upd.detalhe_erro = [upd.detalhe_erro, `mensagens: ${msgs.erro}`].filter(Boolean).join(" · ");
+  } else {
+    const lista = itens(msgs.j);
+    if (lista.length) {
+      const vistas = new Set<string>();
+      const linhas = lista.map((m) => ({
+        claim_id: id,
+        chave: chaveDaMsgClaim(m),
+        sender_role: txt(m.sender_role),
+        receiver_role: txt(m.receiver_role),
+        mensagem: txt(m.message),
+        enviada_em: data(m.message_date ?? m.date_created),
+        anexos: m.attachments ?? null,
+        raw: m,
+      })).filter((l) => !vistas.has(l.chave) && vistas.add(l.chave));
+      const { error } = await supabase.from("ml_posvenda_claim_msgs").upsert(linhas, { onConflict: "claim_id,chave" });
+      if (error) erroGravar = `gravar msgs ${id}: ${error.message}`;
+      else msgsGravadas = linhas.length;
+    }
+  }
+  const { error } = await supabase.from("ml_posvenda_claims").update(upd).eq("claim_id", id);
+  if (error) erroGravar = `detalhe ${id}: ${error.message}`;
+  return { msgs: msgsGravadas, erroGravar };
+}
+
+/** Lê UMA conversa pós-venda (sem marcar como lida) e grava no espelho. */
+async function sincPack(conta: ContaML, pack: string): Promise<{ msgs: number; erro: string | null; erroGravar?: string }> {
+  const sid = conta.seller_id;
+  const linhas: ReturnType<typeof linhaDaMsgPack>[] = [];
+  let erro: string | null = null;
+  let statusConversa: Obj | null = null;
+  let maxCar: number | null = null;
+  let comprador: number | null = null;
+  for (let off = 0; off < 250; off += 50) {
+    const res = await lerJson(conta,
+      `/messages/packs/${pack}/sellers/${sid}?tag=post_sale&mark_as_read=false&limit=50&offset=${off}`);
+    if (res.erro) { if (res.status !== 404) erro = res.erro; break; }
+    const o = (res.j ?? {}) as Obj;
+    if (o.conversation_status && typeof o.conversation_status === "object") statusConversa = o.conversation_status as Obj;
+    if (typeof o.seller_max_message_length === "number") maxCar = o.seller_max_message_length;
+    const lista = itens(res.j);
+    for (const m of lista) {
+      linhas.push(linhaDaMsgPack(m, pack, sid));
+      // O comprador é o OUTRO lado: quem escreveu e não é o vendedor, ou o
+      // destinatário do que o vendedor escreveu.
+      if (comprador == null) {
+        const de = Number((m.from as Obj | undefined)?.user_id ?? NaN);
+        const para = Number((m.to as Obj | undefined)?.user_id ?? NaN);
+        if (Number.isFinite(de) && de !== sid) comprador = de;
+        else if (Number.isFinite(para) && para !== sid) comprador = para;
+      }
+    }
+    const total = Number((o.paging as Obj | undefined)?.total ?? lista.length);
+    if (lista.length < 50 || off + 50 >= total) break;
+  }
+  const linhaPack: Obj = {
+    pack_id: pack, seller_id: sid, platform_key: conta.platform_key,
+    verificado_em: new Date().toISOString(), erro,
+    status_conversa: txt(statusConversa?.status),
+  };
+  if (statusConversa) linhaPack.conversa_status = statusConversa;
+  if (maxCar != null) linhaPack.max_caracteres = maxCar;
+  if (comprador != null) linhaPack.comprador_id = comprador;
+  await supabase.from("ml_posvenda_packs").upsert(linhaPack, { onConflict: "pack_id,seller_id" });
+  let msgs = 0;
+  let erroGravar: string | undefined;
+  if (linhas.length) {
+    const vistas = new Set<string>();
+    const unicas = linhas.filter((l) => !vistas.has(l.msg_id) && vistas.add(l.msg_id));
+    const { error } = await supabase.from("ml_posvenda_pack_msgs").upsert(unicas, { onConflict: "msg_id" });
+    if (error) erroGravar = `gravar conversa ${pack}: ${error.message}`;
+    else msgs = unicas.length;
+  }
+  await supabase.rpc("ml_posvenda_pack_resumir", { p_pack: pack, p_seller: sid });
+  return { msgs, erro, erroGravar };
+}
+
 async function sincConta(conta: ContaML, sobra: () => number) {
   const sid = conta.seller_id;
   const r: Obj = { reclamacoes: 0, paginas: 0, detalhadas: 0, msgs_reclamacao: 0, conversas: 0,
@@ -265,44 +381,10 @@ async function sincConta(conta: ContaML, sobra: () => number) {
   const { data: aDetalhar } = await supabase.rpc("ml_posvenda_claims_a_detalhar",
     { p_seller: sid, p_limite: DETALHES_POR_CONTA });
   await emLotes((aDetalhar ?? []) as number[], 3, sobra, async (id) => {
-    const det = await lerJson(conta, `/post-purchase/v1/claims/${id}/detail`);
-    const d = (det.j && typeof det.j === "object" ? det.j : {}) as Obj;
-    const upd: Obj = { detalhe_em: new Date().toISOString(), detalhe_erro: det.erro ?? null };
-    if (!det.erro) {
-      Object.assign(upd, {
-        acao_responsavel: txt(d.action_responsible),
-        prazo: data(d.due_date),
-        titulo: txt(d.title),
-        descricao: txt(d.description),
-        problema: txt(d.problem),
-        detalhe: d,
-      });
-    }
-    const msgs = await lerJson(conta, `/post-purchase/v1/claims/${id}/messages`);
-    if (msgs.erro) {
-      upd.detalhe_erro = [upd.detalhe_erro, `mensagens: ${msgs.erro}`].filter(Boolean).join(" · ");
-    } else {
-      const lista = itens(msgs.j);
-      if (lista.length) {
-        const vistas = new Set<string>();
-        const linhas = lista.map((m) => ({
-          claim_id: id,
-          chave: chaveDaMsgClaim(m),
-          sender_role: txt(m.sender_role),
-          receiver_role: txt(m.receiver_role),
-          mensagem: txt(m.message),
-          enviada_em: data(m.message_date ?? m.date_created),
-          anexos: m.attachments ?? null,
-          raw: m,
-        })).filter((l) => !vistas.has(l.chave) && vistas.add(l.chave));
-        const { error } = await supabase.from("ml_posvenda_claim_msgs").upsert(linhas, { onConflict: "claim_id,chave" });
-        if (error) erros.push(`gravar msgs ${id}: ${error.message}`);
-        else r.msgs_reclamacao = (r.msgs_reclamacao as number) + linhas.length;
-      }
-    }
-    const { error } = await supabase.from("ml_posvenda_claims").update(upd).eq("claim_id", id);
-    if (error) erros.push(`detalhe ${id}: ${error.message}`);
+    const x = await detalharClaim(conta, id);
+    if (x.erroGravar) erros.push(x.erroGravar);
     else r.detalhadas = (r.detalhadas as number) + 1;
+    r.msgs_reclamacao = (r.msgs_reclamacao as number) + x.msgs;
   });
 
   // 3) Não lidas (o contador do ML; ler aqui não marca nada como lido).
@@ -331,33 +413,10 @@ async function sincConta(conta: ContaML, sobra: () => number) {
     { p_seller: sid, p_platform: conta.platform_key, p_limite: PACKS_POR_CONTA });
   const packs = [...new Set([...naoLidas.keys(), ...((fila ?? []) as string[])])];
   await emLotes(packs, 3, sobra, async (pack) => {
-    const linhas: ReturnType<typeof linhaDaMsgPack>[] = [];
-    let erro: string | null = null;
-    let statusConversa: string | null = null;
-    for (let off = 0; off < 250; off += 50) {
-      const res = await lerJson(conta,
-        `/messages/packs/${pack}/sellers/${sid}?tag=post_sale&mark_as_read=false&limit=50&offset=${off}`);
-      if (res.erro) { if (res.status !== 404) erro = res.erro; break; }
-      const o = (res.j ?? {}) as Obj;
-      statusConversa = txt((o.conversation_status as Obj | undefined)?.status) ?? statusConversa;
-      const lista = itens(res.j);
-      for (const m of lista) linhas.push(linhaDaMsgPack(m, pack, sid));
-      const total = Number((o.paging as Obj | undefined)?.total ?? lista.length);
-      if (lista.length < 50 || off + 50 >= total) break;
-    }
-    await supabase.from("ml_posvenda_packs").upsert({
-      pack_id: pack, seller_id: sid, platform_key: conta.platform_key,
-      verificado_em: new Date().toISOString(), status_conversa: statusConversa, erro,
-    }, { onConflict: "pack_id,seller_id" });
-    if (linhas.length) {
-      const vistas = new Set<string>();
-      const unicas = linhas.filter((l) => !vistas.has(l.msg_id) && vistas.add(l.msg_id));
-      const { error } = await supabase.from("ml_posvenda_pack_msgs").upsert(unicas, { onConflict: "msg_id" });
-      if (error) erros.push(`gravar conversa ${pack}: ${error.message}`);
-      else r.msgs_conversa = (r.msgs_conversa as number) + unicas.length;
-    }
-    await supabase.rpc("ml_posvenda_pack_resumir", { p_pack: pack, p_seller: sid });
-    if (erro) erros.push(`conversa ${pack}: ${erro}`);
+    const x = await sincPack(conta, pack);
+    if (x.erroGravar) erros.push(x.erroGravar);
+    if (x.erro) erros.push(`conversa ${pack}: ${x.erro}`);
+    r.msgs_conversa = (r.msgs_conversa as number) + x.msgs;
     r.conversas = (r.conversas as number) + 1;
   });
 
@@ -365,10 +424,19 @@ async function sincConta(conta: ContaML, sobra: () => number) {
   return r;
 }
 
+/** As contas ativas que o espelho lê (`ml_posvenda_config.contas`; a LogHouse saiu em 01/12/2026). */
+async function contasDoEspelho(): Promise<ContaML[]> {
+  const todas = await contasAtivas(supabase as never);
+  const { data: lista, error } = await supabase.rpc("ml_posvenda_contas");
+  // ⚠️ Sem a configuração (front antes do SQL), só o Full — nunca todas.
+  const permitidas = new Set<string>(error || !Array.isArray(lista) ? ["mercadolivre_full"] : lista as string[]);
+  return todas.filter((c) => permitidas.has(c.platform_key));
+}
+
 async function sincronizar() {
   const inicio = Date.now();
   const sobra = () => ORCAMENTO_MS - (Date.now() - inicio);
-  const contas = await contasAtivas(supabase as never);
+  const contas = await contasDoEspelho();
   const resumo: Obj[] = [];
   for (let i = 0; i < contas.length; i++) {
     const c = contas[i];
@@ -398,7 +466,120 @@ async function sincronizar() {
   return { contas: contas.length, segundos: Math.round((Date.now() - inicio) / 1000), resumo };
 }
 
+//////////////////////////////////////////////////////////////////////////////
+// 5c — RESPONDER pela tela
+//////////////////////////////////////////////////////////////////////////////
+
+function json(corpo: unknown, h: Record<string, string>, status = 200) {
+  return new Response(JSON.stringify(corpo), { status, headers: h });
+}
+
+/** POST no ML UMA vez; só repete o 401 (token recusado = nada saiu). */
+async function postarNoMl(conta: ContaML, caminho: string, corpo: unknown) {
+  let token = await getMlToken(supabase as never, conta);
+  if (!token) return { status: null as number | null, j: null as unknown, erro: "sem token do Mercado Livre" };
+  for (let i = 0; i < 2; i++) {
+    const res = await fetch(`https://api.mercadolibre.com${caminho}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    const t = await res.text();
+    let j: unknown = null;
+    try { j = JSON.parse(t); } catch { /* corpo não é JSON */ }
+    if (res.status === 401 && i === 0) {
+      token = await getMlToken(supabase as never, { ...conta, expires_at: new Date(0).toISOString() });
+      if (!token) return { status: 401, j, erro: "o Mercado Livre recusou o token" };
+      continue;
+    }
+    if (!res.ok) {
+      const o = (j ?? {}) as Obj;
+      const causa = Array.isArray(o.cause) ? (o.cause as Obj[]).map((c) => c?.message ?? c?.code).filter(Boolean).join(" · ") : "";
+      return { status: res.status, j, erro: curto(causa || o.message || o.error || t, 300) };
+    }
+    return { status: res.status, j, erro: null as string | null };
+  }
+  return { status: null, j: null, erro: "não foi possível enviar" };
+}
+
+async function responder(req: Request, h: Record<string, string>) {
+  const auth = req.headers.get("Authorization") ?? "";
+  const jwt = auth.replace(/^Bearer\s+/i, "");
+  if (!jwt) return json({ ok: false, erro: "não autenticado" }, h, 401);
+  const { data: u, error: eu } = await supabase.auth.getUser(jwt);
+  if (eu || !u?.user) return json({ ok: false, erro: "sessão inválida" }, h, 401);
+
+  let corpo: Obj = {};
+  try { corpo = await req.json(); } catch { /* sem corpo */ }
+  if (corpo.acao !== "responder") return json({ ok: false, erro: "ação desconhecida" }, h, 400);
+  const tipo = String(corpo.tipo ?? "");
+  const ref = String(corpo.ref ?? "");
+  const seller = Number(corpo.seller_id);
+  const texto = String(corpo.texto ?? "").trim();
+  const destino = corpo.destino == null ? null : String(corpo.destino);
+  if (!["reclamacao", "conversa"].includes(tipo) || !ref || !Number.isFinite(seller)) {
+    return json({ ok: false, erro: "pedido incompleto" }, h, 400);
+  }
+  if (!texto) return json({ ok: false, erro: "Escreva a mensagem." }, h);
+
+  // Quem pode e para quem: o banco responde, COM o JWT de quem clicou.
+  const comoUsuario = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false },
+  });
+  const { data: prep, error: ep } = await comoUsuario.rpc("carbo_ml_posvenda_preparar_resposta",
+    { p_tipo: tipo, p_ref: ref, p_seller: seller });
+  if (ep || !prep) return json({ ok: false, erro: ep?.message ?? "não foi possível preparar a resposta" }, h);
+  const p = prep as Obj;
+
+  const conta = (await contasDoEspelho()).find((c) => c.seller_id === seller && c.platform_key === p.platform_key);
+  if (!conta) return json({ ok: false, erro: "a conta do Mercado Livre desta conversa não está ativa" }, h);
+
+  let envio: { status: number | null; j: unknown; erro: string | null };
+  if (tipo === "conversa") {
+    const max = Number(p.max_caracteres ?? 350);
+    if (texto.length > max) return json({ ok: false, erro: `A mensagem passa de ${max} caracteres.` }, h);
+    envio = await postarNoMl(conta, `/messages/packs/${ref}/sellers/${seller}?tag=post_sale`, {
+      from: { user_id: String(seller) },
+      to: { user_id: String(p.comprador_id) },
+      text: texto,
+    });
+  } else {
+    const destinos = Array.isArray(p.destinos) ? (p.destinos as string[]) : [];
+    const para = destino ?? destinos[0];
+    if (!para || !destinos.includes(para)) {
+      return json({ ok: false, erro: "Esta reclamação não aceita mensagem para esse destino agora." }, h);
+    }
+    if (texto.length > 2000) return json({ ok: false, erro: "A mensagem passa de 2.000 caracteres." }, h);
+    envio = await postarNoMl(conta, `/post-purchase/v1/claims/${ref}/actions/send-message`, {
+      receiver_role: para,
+      message: texto,
+    });
+  }
+
+  const ok = envio.erro == null;
+  await supabase.rpc("ml_posvenda_resposta_registrar", {
+    p_tipo: tipo, p_ref: ref, p_seller: seller, p_por: u.user.id,
+    p_destino: tipo === "reclamacao" ? (destino ?? null) : null, p_texto: texto,
+    p_ok: ok, p_http: envio.status, p_resposta: envio.j ?? (envio.erro ? { erro: envio.erro } : null),
+  });
+  if (!ok) return json({ ok: false, erro: envio.erro, http: envio.status }, h);
+
+  // Relê do ML: a mensagem aparece na tela como o ML a guardou (sem cópia nossa).
+  if (tipo === "conversa") await sincPack(conta, ref);
+  else await detalharClaim(conta, Number(ref));
+  return json({ ok: true }, h);
+}
+
 Deno.serve(async (req: Request) => {
+  // A TELA (sem segredo de cron): só o "responder", com o JWT de quem clicou.
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
+  if (!req.headers.get("x-cron-secret") && !new URL(req.url).searchParams.get("secret")) {
+    const h = { "Content-Type": "application/json", ...cors(req) };
+    try { return await responder(req, h); }
+    catch (e) { return json({ ok: false, erro: curto((e as Error).message, 300) }, h, 500); }
+  }
+
   const segredo = Deno.env.get("CRON_SECRET");
   if (!segredo) {
     return new Response(JSON.stringify({ ok: false, erro: "CRON_SECRET ausente no servidor" }),
