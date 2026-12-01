@@ -268,6 +268,7 @@ for (const v of ROTEIROS) {
   const mp4 = join(SAIDA, `${v.arquivo ?? v.id}.mp4`);
   execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy", "-movflags", "+faststart", mp4]);
   const dur = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp4]).toString());
-  console.log(`  ✓ ${mp4} · ${Math.floor(dur / 60)}:${String(Math.round(dur % 60)).padStart(2, "0")}`);
+  const seg = Math.round(dur);
+  console.log(`  ✓ ${mp4} · ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}`);
 }
 await browser.close();
