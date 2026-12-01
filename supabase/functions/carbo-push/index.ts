@@ -43,7 +43,10 @@ function destino(i: Item): string {
   if (i.reference_type === "mkt_board" && i.reference_id) return `https://mkt.carbohub.com.br/quadros/${i.reference_id}`;
   // Reembolso de pós-venda (20261175): a fila do Financeiro, ou o pedido no Atendimento.
   if (i.reference_type === "posvenda_reembolso" && i.reference_id) return `https://finance.carbohub.com.br/reembolsos?reembolso=${i.reference_id}`;
-  if (i.reference_type === "atend_escalado" && i.reference_id) return `https://atendimento.carbohub.com.br/escalados?escalado=${i.reference_id}`;
+  // Escalado (20261225): o aviso ao gestor vai ao Admin; o "resolvido", ao próprio atendimento.
+  if (i.reference_type === "atend_escalado" && i.reference_id) return i.type === "atend_escalado_resolvido"
+    ? `https://atendimento.carbohub.com.br/escalados?escalado=${i.reference_id}`
+    : `https://admin.carbohub.com.br/atendimento/escalados?escalado=${i.reference_id}`;
   if (i.reference_type === "posvenda_pedido" && i.reference_id) return `https://atendimento.carbohub.com.br/pos-venda?pedido=${i.reference_id}`;
   const t = i.type ?? "";
   if (t === "ecommerce_sale" || t === "ecommerce_disconnected") return "https://admin.carbohub.com.br/ecommerce/vendas-online";

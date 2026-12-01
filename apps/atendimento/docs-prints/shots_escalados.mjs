@@ -4,15 +4,6 @@ const dlg = (p) => p.locator('[role="dialog"]').last();
 const TELA = { width: 1280, height: 900 };
 
 export const SHOTS = [
-  { chave: "escalados", url: "/escalados?gestor=1", viewport: TELA, pad: 8,
-    clip: (p) => [p.getByRole("heading", { name: "Escalados" }), main(p).locator("section").first()], marcas: [
-    [1, (p) => main(p).getByRole("button", { name: /Aguardando/ })],
-    [2, (p) => main(p).locator("section li").first().getByText(/reembolso total/)],
-    [3, (p) => main(p).locator("section li").first().getByText(/escalou há/)],
-    [4, (p) => main(p).locator("section li").first().getByRole("link", { name: "Abrir" })],
-    [5, (p) => main(p).locator("section li").first().getByRole("button", { name: "Resolver" })],
-    [6, (p) => main(p).locator("section li").first().getByRole("button", { name: "Desfazer" })],
-  ] },
   { chave: "escalar-botao", url: "/shopee?devolucao=2611300ABCDE01", viewport: { width: 1440, height: 1300 }, espera: 600,
     clip: (p) => dlg(p), marcas: [
     [1, (p) => dlg(p).getByRole("button", { name: "Escalar para o gestor" })],

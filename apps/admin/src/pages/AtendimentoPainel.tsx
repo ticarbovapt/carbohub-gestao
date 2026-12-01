@@ -7,9 +7,9 @@
 //    do atendimento (rodadas, horário útil, FCR maduro). Aqui só divide e formata.
 // ⚠️ "Dentro da meta": da PESSOA ÷ as respondidas dela; do TIME ÷ a base do SLA.
 // ─────────────────────────────────────────────────────────────────────────────
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2 } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePainelCelula, type LinhaCelula, type PessoaCelula } from "@/hooks/usePainelCelula";
 import { corDaNota } from "@/lib/monitoriaNota";
+import { ConfigDialog, useConfigAtendimento } from "@/components/atendimento/ConfigDialog";
 
 const diaMes = (iso: string) => { const [, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}`; };
 const somaDias = (iso: string, n: number) => {
@@ -88,9 +89,13 @@ export default function AtendimentoPainel() {
 
   const ind = INDICADORES.find((i) => i.valor === indicador) ?? INDICADORES[0];
   const pessoas = d?.pessoas ?? [];
+  // Horário e metas do time (saiu do app Atendimento: só a gestão altera).
+  const [configAberta, setConfigAberta] = useState(false);
+  const cfg = useConfigAtendimento();
 
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-5">
+      {cfg.data && <ConfigDialog aberto={configAberta} onAberto={setConfigAberta} config={cfg.data} />}
       <CarboPageHeader
         icon={BarChart3}
         title="Painel da célula"
@@ -111,6 +116,11 @@ export default function AtendimentoPainel() {
                 {[4, 8, 12, 26].map((n) => <SelectItem key={n} value={String(n)}>Últimas {n} semanas</SelectItem>)}
               </SelectContent>
             </Select>
+            {cfg.data && (
+              <Button variant="outline" onClick={() => setConfigAberta(true)}>
+                <Settings2 className="mr-1.5 h-4 w-4" /><span>Horário e metas</span>
+              </Button>
+            )}
           </div>
         }
       />

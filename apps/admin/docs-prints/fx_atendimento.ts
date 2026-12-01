@@ -60,7 +60,24 @@ const HIST = [
   { id: 1, em: ha(60 * 24 * 40), acao: "entrou", detalhe: { depois: { papel: "atendente", capacidade: 10, filas: ["sac"] } }, por_nome: U.gestor.full_name },
 ];
 
+// Escalados (01/12/2026: no Admin) — pessoas FICTÍCIAS.
+const haE = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+const ESCALADOS = [
+  { id: "e1", origem: "shopee_devolucao", ref: "2611300ABCDE01", titulo: "comprador_teste1", detalhe: "Shopee · devolução 2611300ABCDE01",
+    motivo: "Cliente quer reembolso total e diz que o frasco veio quebrado; mandou 2 fotos.", status: "aberto",
+    escalado_em: haE(35), escalado_por: "u-ana", escalado_por_nome: "Ana Souza", fechado_em: null, fechado_por_nome: null, nota: null },
+  { id: "e2", origem: "whatsapp", ref: "1347087218483622:5584900000001", titulo: "Carla Mendes", detalhe: "CarboZé SAC",
+    motivo: "Ameaçou abrir reclamação no Procon por atraso de 12 dias.", status: "aberto",
+    escalado_em: haE(130), escalado_por: "u-bruno", escalado_por_nome: "Bruno Lima", fechado_em: null, fechado_por_nome: null, nota: null },
+];
+
 export const RPC_FX: Record<string, unknown> = {
+  carbo_atend_escalados_lista: (a: { p_status?: string; p_por_pagina?: number }) => ({
+    gestor: true, eu: "u-gestor", status: (a?.p_status ?? "aberto") === "aberto" ? "aberto" : "fechado",
+    total: (a?.p_status ?? "aberto") === "aberto" ? ESCALADOS.length : 0, abertos: ESCALADOS.length,
+    pagina: 1, por_pagina: a?.p_por_pagina ?? 50, itens: (a?.p_status ?? "aberto") === "aberto" ? ESCALADOS : [] }),
+  carbo_atendimento_config_ler: { hora_inicio: "08:00", hora_fim: "18:00", dias: [1, 2, 3, 4, 5],
+    meta_resposta_min: 15, meta_sla_pct: 90, meta_taxa_resposta_pct: 95 },
   carbo_atend_csat_resumo: csatResumo,
   carbo_atend_csat_config_definir: { ativo: true },
   carbo_atend_equipe: equipe,

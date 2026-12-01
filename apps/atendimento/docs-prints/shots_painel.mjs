@@ -18,19 +18,18 @@ const RAFAEL = "11111111-1111-1111-1111-111111111111";
 export const SHOTS = [
   // ── O topo da tela ──
   { chave: "painel", papel: "gestor", url: "/painel", viewport: TOPO, pad: 8,
-    clip: (p) => [p.getByRole("heading", { name: "Painel do atendimento" }), btn(/Horário e metas/)(p), p.getByRole("tablist").first()], marcas: [
+    clip: (p) => [p.getByRole("heading", { name: "Painel do atendimento" }), txt(/Atualizado às/)(p), p.getByRole("tablist").first()], marcas: [
     [1, (p) => main(p).getByRole("combobox").first()],
     [2, (p) => main(p).getByRole("combobox").nth(1)],
-    [3, (p) => main(p).locator('div[role="group"]').first()],
-    [4, btn(/Horário e metas/)],
-    [5, txt(/Atualizado às/)],
-    [6, grade("Esperando resposta")],
-    [7, grade("Taxa de resposta")],
-    [8, (p) => p.getByRole("tablist").first()],
+    [3, (p) => main(p).locator('div[role="group"]').nth(1)],
+    [4, txt(/Atualizado às/)],
+    [5, grade("Esperando resposta")],
+    [6, grade("Taxa de resposta")],
+    [7, (p) => p.getByRole("tablist").first()],
   ] },
   // ── A tela da célula ──
   { chave: "painel-celula", papel: "gestor", url: "/painel?tela=celula", viewport: TOPO, pad: 8,
-    clip: (p) => [p.getByRole("heading", { name: "Painel do atendimento" }), btn(/Horário e metas/)(p), p.getByRole("tablist").first()], marcas: [
+    clip: (p) => [p.getByRole("heading", { name: "Painel do atendimento" }), txt(/Atualizado às/)(p), p.getByRole("tablist").first()], marcas: [
     [1, (p) => p.getByRole("group", { name: "Tela" })],
     [2, (p) => main(p).getByRole("combobox", { name: "Atendente" })],
     [3, (p) => main(p).getByRole("combobox").first()],
@@ -152,15 +151,5 @@ export const SHOTS = [
     [1, (p) => secao("Dia da semana")(p).locator("header div").first()],
     [2, (p) => secao("Dia da semana")(p).locator("span.border-2").first()],
     [3, (p) => secao("Dia da semana")(p).getByText("total", { exact: true })],
-  ] },
-  // ── Horário e metas ──
-  { chave: "painel-config", papel: "gestor", url: "/painel", viewport: TOPO,
-    antes: async (p) => { await btn(/Horário e metas/)(p).click(); await p.waitForTimeout(400); await p.locator('[role="dialog"] h2').click(); },
-    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
-    [1, (p) => p.locator("#cfg-ini").locator("../..")],
-    [2, (p) => p.locator('[role="dialog"] button[aria-pressed]').first().locator("..")],
-    [3, (p) => p.locator("#cfg-meta-min").locator("../..")],
-    [4, (p) => p.locator("#cfg-meta-sla").locator("../..")],
-    [5, (p) => p.locator("#cfg-meta-taxa").locator("../..")],
   ] },
 ];

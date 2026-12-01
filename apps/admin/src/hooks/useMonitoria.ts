@@ -18,6 +18,8 @@ export interface LinhaMonitoria {
   id: string; user_id: string; nome: string; item_tipo: "conversa" | "caso"; cliente: string | null;
   encerrado_em: string; status: StatusMonitoria; nota: number | null; falha_critica: boolean;
   ciente_em: string | null; tem_resposta: boolean; sorteada_por: string | null;
+  /** Como entrou (20261229): nulo = sorteio; resolvida | em_atendimento | csat:<nota> = pedida. */
+  pedido?: string | null;
 }
 export interface PainelMonitoria {
   semana: string; semana_fim: string; hoje: string;
@@ -46,6 +48,7 @@ export interface ItemMonitoria {
   nota: number | null; falha_critica: boolean; comentario: string | null; avaliador_nome: string | null;
   avaliada_em: string | null; editada_em: string | null; descarte_motivo: string | null;
   ciente_em: string | null; resposta_atendente: string | null;
+  pedido?: string | null;
   criterios: Criterio[];
   conteudo: {
     mensagens?: MensagemMonitoria[];
@@ -106,6 +109,13 @@ function useAcao<A, R = { ok: boolean }>(nome: string, montar: (a: A) => Record<
 
 export const useSortear = () =>
   useAcao<{ semana: string }, { sorteadas: number }>("carbo_atend_monit_sortear", (a) => ({ p_semana: a.semana }));
+
+/** Uma linha do pedido: o tipo, a nota (só no CSAT) e quantas POR ATENDENTE. */
+export interface RegraPedido { tipo: "resolvidas" | "em_atendimento" | "csat"; nota?: number; quantidade: number }
+export const usePedirMonitorias = () =>
+  useAcao<{ semana: string; regras: RegraPedido[]; atendentes: string[] },
+    { sorteadas: number; detalhe: { nome: string | null; tipo: string; nota: number | null; pedidas: number; sorteadas: number }[] }>(
+    "carbo_atend_monit_pedir", (a) => ({ p_semana: a.semana, p_regras: a.regras, p_atendentes: a.atendentes.length ? a.atendentes : null }));
 
 export const useAvaliar = () =>
   useAcao<{ id: string; respostas: { criterio_id: string; resposta: RespostaCriterio; obs?: string | null }[]; comentario: string },

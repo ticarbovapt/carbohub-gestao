@@ -2,7 +2,9 @@
 // Admin → Atendimento → Monitoria (`/atendimento/monitoria`).
 // Plano: docs/atendimento-celula/PLANO.md (Etapa 3).
 //
-// Estado na URL: ?semana=<domingo> ?pessoa= ?status= ?pagina= ?item=<id> ?painel=checklist
+// Estado na URL: ?semana=<domingo> ?pessoa= ?status= ?pagina= ?item=<id> ?painel=checklist|pedir
+// ⚠️ "Pedir" (20261229): o gestor monta o sorteio (resolvidas, em atendimento,
+//    nota do CSAT) e escolhe de quem; o sorteio semanal automático continua.
 // ⚠️ Lista, contagens, médias e a NOTA vêm do banco (20261217). A prévia da nota
 //    na avaliação usa lib/monitoriaNota.ts, espelho da regra do banco.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -11,7 +13,7 @@ import { useParamUrl, confirmar, pedirTexto } from "@carbo/shell";
 import { toast } from "sonner";
 import {
   ClipboardCheck, Shuffle, ListChecks, ChevronLeft, ChevronRight, Loader2, MessageCircle, PackageX,
-  ExternalLink, ArrowUp, ArrowDown, Pencil, Plus, AlertTriangle, CheckCircle2,
+  ExternalLink, ArrowUp, ArrowDown, Pencil, Plus, AlertTriangle, CheckCircle2, Trash2, Send,
 } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -25,8 +27,9 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   usePainelMonitoria, useItemMonitoria, useCriterios, useSortear, useAvaliar, useDescartar,
-  useSalvarCriterio, useOrdenarCriterios, useSalvarConfigMonitoria,
-  type ItemMonitoria, type CriterioCadastro, type StatusMonitoria, type LinhaMonitoria,
+  useSalvarCriterio, useOrdenarCriterios, useSalvarConfigMonitoria, usePedirMonitorias,
+  type ItemMonitoria, type CriterioCadastro, type StatusMonitoria, type LinhaMonitoria, type RegraPedido,
+  type PainelMonitoria,
 } from "@/hooks/useMonitoria";
 import { notaDaMonitoria, corDaNota, type RespostaCriterio } from "@/lib/monitoriaNota";
 
@@ -109,6 +112,9 @@ export default function AtendimentoMonitoria() {
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setPainel("checklist")} className="gap-2">
               <ListChecks className="h-4 w-4" /><span>Checklist</span>
+            </Button>
+            <Button variant="outline" onClick={() => setPainel("pedir")} disabled={!d} className="gap-2">
+              <Send className="h-4 w-4" /><span>Pedir</span>
             </Button>
             <Button onClick={fazerSorteio} disabled={!d || sortear.isPending} className="gap-2">
               <Shuffle className="h-4 w-4" /><span>Sortear</span>
@@ -250,6 +256,7 @@ export default function AtendimentoMonitoria() {
 
       {item && <DialogoAvaliar id={item} onFechar={() => setItem(null)} />}
       {painel === "checklist" && <DialogoChecklist onFechar={() => setPainel(null)} />}
+      {painel === "pedir" && d && <DialogoPedir d={d} onFechar={() => setPainel(null)} />}
     </main>
   );
 }
@@ -264,6 +271,7 @@ function LinhaItem({ l, onAbrir }: { l: LinhaMonitoria; onAbrir: () => void }) {
             ? <MessageCircle className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="Conversa" />
             : <PackageX className="h-4 w-4 shrink-0 text-muted-foreground" aria-label="Caso de pós-venda" />}
           <span className="truncate">{l.cliente ?? "Cliente"}</span>
+          <ChipPedido pedido={l.pedido} />
         </div>
       </TableCell>
       <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">{horaBR(l.encerrado_em)}</TableCell>
@@ -296,7 +304,8 @@ function DialogoAvaliar({ id, onFechar }: { id: string; onFechar: () => void }) 
           {it && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span>{it.item_tipo === "caso" ? "Caso de pós-venda" : `Conversa${it.numero_rotulo ? ` · ${it.numero_rotulo}` : ""}`}</span>
-              <span>encerrado {horaBR(it.encerrado_em)}</span>
+              <ChipPedido pedido={it.pedido} />
+              <span>{it.pedido === "em_atendimento" ? "até" : "encerrado"} {horaBR(it.encerrado_em)}</span>
               <a className="inline-flex items-center gap-1 text-carbo-blue hover:underline" target="_blank" rel="noreferrer"
                 href={it.item_tipo === "caso"
                   ? `${ATENDIMENTO}/pos-venda?pedido=${it.conteudo?.caso?.bling_id ?? ""}`
@@ -675,6 +684,108 @@ function DialogoCriterio({ criterio, onFechar }: { criterio: CriterioCadastro | 
               onError: (e) => toast.error(erroDe(e)),
             })}>
             Salvar
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Como a monitoria entrou (20261229) ───────────────────────────────────────
+function ChipPedido({ pedido }: { pedido?: string | null }) {
+  if (!pedido || pedido === "resolvida") return null;
+  if (pedido === "em_atendimento") return <CarboBadge variant="info" size="sm">Em atendimento</CarboBadge>;
+  const m = pedido.match(/^csat:(\d)$/);
+  if (m) return <CarboBadge variant="warning" size="sm">CSAT {m[1]}</CarboBadge>;
+  return null;
+}
+
+// ── Pedir monitorias: o gestor monta o sorteio ──────────────────────────────
+const TIPOS_PEDIDO: { valor: string; rotulo: string }[] = [
+  { valor: "resolvidas", rotulo: "Resolvidas na semana" },
+  { valor: "em_atendimento", rotulo: "Em atendimento agora" },
+  { valor: "csat:1", rotulo: "Nota 1 no CSAT" },
+  { valor: "csat:2", rotulo: "Nota 2 no CSAT" },
+  { valor: "csat:3", rotulo: "Nota 3 no CSAT" },
+  { valor: "csat:4", rotulo: "Nota 4 no CSAT" },
+  { valor: "csat:5", rotulo: "Nota 5 no CSAT" },
+];
+
+function DialogoPedir({ d, onFechar }: { d: PainelMonitoria; onFechar: () => void }) {
+  const pedir = usePedirMonitorias();
+  const ativos = d.pessoas.filter((p) => p.ativo);
+  const [linhas, setLinhas] = useState<{ tipo: string; qtd: string }[]>([{ tipo: "resolvidas", qtd: "5" }]);
+  const [quem, setQuem] = useState<string[]>([]);
+  const inteiro = (s: string) => (/^\d{1,2}$/.test(s.trim()) ? Number(s) : NaN);
+  const erro = linhas.some((l) => !(inteiro(l.qtd) >= 1 && inteiro(l.qtd) <= 50)) ? "A quantidade vai de 1 a 50." : null;
+  const alternar = (id: string) => setQuem((q) => (q.includes(id) ? q.filter((x) => x !== id) : [...q, id]));
+
+  const enviar = () => {
+    if (erro) return;
+    const regras: RegraPedido[] = linhas.map((l) => {
+      const [tipo, nota] = l.tipo.split(":");
+      return { tipo: tipo as RegraPedido["tipo"], ...(nota ? { nota: Number(nota) } : {}), quantidade: inteiro(l.qtd) };
+    });
+    pedir.mutate({ semana: d.semana, regras, atendentes: quem }, {
+      onSuccess: (r) => {
+        const faltou = r.detalhe.filter((x) => x.sorteadas < x.pedidas).length;
+        if (r.sorteadas > 0) toast.success(`${r.sorteadas} monitoria${r.sorteadas > 1 ? "s" : ""} na fila${faltou ? " · nem todos tinham o suficiente" : ""}.`);
+        else toast.info("Nada encontrado para esse pedido.");
+        onFechar();
+      },
+      onError: (e) => toast.error(erroDe(e)),
+    });
+  };
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onFechar()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader><DialogTitle>Pedir monitorias</DialogTitle></DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <Label className="text-xs">O que, e quantas por atendente</Label>
+            {linhas.map((l, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <select aria-label="Tipo" value={l.tipo}
+                  onChange={(e) => setLinhas((x) => x.map((y, j) => (j === i ? { ...y, tipo: e.target.value } : y)))}
+                  className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm">
+                  {TIPOS_PEDIDO.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
+                </select>
+                <Input aria-label="Quantidade" type="number" inputMode="numeric" min={1} max={50} value={l.qtd}
+                  onChange={(e) => setLinhas((x) => x.map((y, j) => (j === i ? { ...y, qtd: e.target.value } : y)))}
+                  className="h-9 w-20 tabular-nums" />
+                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label="Tirar linha" disabled={linhas.length === 1}
+                  onClick={() => setLinhas((x) => x.filter((_, j) => j !== i))}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            <Button variant="outline" size="sm" className="gap-1.5" disabled={linhas.length >= 12}
+              onClick={() => setLinhas((x) => [...x, { tipo: "csat:1", qtd: "2" }])}>
+              <Plus className="h-3.5 w-3.5" /><span>Adicionar linha</span>
+            </Button>
+          </div>
+          <div className="space-y-2">
+            <Label className="text-xs">De quem</Label>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" aria-pressed={quem.length === 0} onClick={() => setQuem([])}
+                className={`rounded-full border px-3 py-1 text-sm ${quem.length === 0 ? "bg-foreground text-background" : "hover:bg-muted"}`}>
+                Toda a equipe
+              </button>
+              {ativos.map((p) => (
+                <button key={p.user_id} type="button" aria-pressed={quem.includes(p.user_id)} onClick={() => alternar(p.user_id)}
+                  className={`rounded-full border px-3 py-1 text-sm ${quem.includes(p.user_id) ? "bg-foreground text-background" : "hover:bg-muted"}`}>
+                  {p.nome}
+                </button>
+              ))}
+            </div>
+          </div>
+          {erro && <p className="text-sm text-red-600 dark:text-red-400">{erro}</p>}
+        </div>
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onFechar}>Cancelar</Button>
+          <Button onClick={enviar} disabled={!!erro || pedir.isPending} className="gap-2">
+            {pedir.isPending && <Loader2 className="h-4 w-4 animate-spin" />}<span>Pedir</span>
           </Button>
         </DialogFooter>
       </DialogContent>
