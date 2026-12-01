@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
 import { ChatMarketplace, BlocoLateral, CaixaResposta, ResponsavelLateral, type MsgChat } from "@/components/marketplace/ChatMarketplace";
 import {
   useListaML, useReclamacaoML, useConversaML, useAssumirML, useResponderML, POR_PAGINA_ML,
@@ -408,6 +409,7 @@ function DetalheReclamacao({ id, fechar, abrirConversa, variasContas }: {
             )}
             <Responsavel tipo="reclamacao" ref_={String(r.claim_id)} seller={r.seller_id}
               responsavel={r.responsavel} nome={r.responsavel_nome} eu={r.eu} />
+            {aberta && <EscalarParaGestor origem="ml_reclamacao" refItem={String(r.claim_id)} />}
             <Pedido p={r.pedido} id={r.pedido_id} />
             {r.detalhe_erro && <p className="text-xs text-destructive">{r.detalhe_erro}</p>}
             <div className="space-y-2">
@@ -469,6 +471,7 @@ function DetalheConversa({ chave, fechar, abrirReclamacao, variasContas }: {
       }))}
       lateral={c && (
         <>
+          <EscalarParaGestor origem="ml_conversa" refItem={`${c.pack_id}:${c.seller_id}`} compacto />
           <ResponsavelLateral responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu}
             pendente={assumir.isPending}
             assumir={() => assumir.mutate({ tipo: "conversa", ref: c.pack_id, seller_id: c.seller_id, dono_visto: c.responsavel }, {

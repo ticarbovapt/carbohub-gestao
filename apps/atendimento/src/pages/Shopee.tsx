@@ -18,6 +18,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
+import { DecisaoDevolucaoShopee } from "@/components/escalar/DecisaoDevolucaoShopee";
+import { useEscaladoDe } from "@/hooks/useEscalados";
 import { ChatMarketplace, BlocoLateral, CaixaResposta, ResponsavelLateral, type MsgChat } from "@/components/marketplace/ChatMarketplace";
 import {
   useListaShopee, useDevolucaoShopee, useConversaShopee, useAssumirShopee, useResponderShopee, POR_PAGINA_SHOPEE,
@@ -286,6 +289,7 @@ function DetalheDevolucao({ sn, fechar, abrirConversa }: {
   const q = useDevolucaoShopee(sn);
   const r = q.data;
   const aberta = ABERTAS.includes(r?.status ?? "");
+  const esc = useEscaladoDe("shopee_devolucao", sn);
   return (
     <Dialog open={!!sn} onOpenChange={(o) => { if (!o) fechar(); }}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
@@ -322,6 +326,8 @@ function DetalheDevolucao({ sn, fechar, abrirConversa }: {
               </div>
             )}
             <Responsavel tipo="devolucao" ref_={r.return_sn} responsavel={r.responsavel} nome={r.responsavel_nome} eu={r.eu} />
+            {aberta && <EscalarParaGestor origem="shopee_devolucao" refItem={r.return_sn} />}
+            {aberta && esc.data?.gestor && <DecisaoDevolucaoShopee sn={r.return_sn} valor={r.valor} negociacao={r.negociacao} />}
             {r.itens.length > 0 && (
               <div className="rounded-lg border p-3 text-sm">
                 <div className="mb-1 text-xs text-muted-foreground">Itens devolvidos</div>
@@ -381,6 +387,7 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
       }))}
       lateral={c && (
         <>
+          <EscalarParaGestor origem="shopee_conversa" refItem={c.conversation_id} compacto />
           <ResponsavelLateral responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu}
             pendente={assumir.isPending}
             assumir={() => assumir.mutate({ tipo: "conversa", ref: c.conversation_id, dono_visto: c.responsavel }, {

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CHAVE_PENDENTES_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas } from "@/hooks/usePendentesPorNumero";
@@ -3718,6 +3719,9 @@ function PainelContato({ c, meuId, onVerPedido }: {
                 </select>
               </div>
             )}
+
+            {/* ── Escalar para o gestor (20261225) ── */}
+            <EscalarParaGestor origem="whatsapp" refItem={`${c.numero_id}:${c.wa_id}`} compacto />
 
             {/* ── Não contatar ───────────────────────────────────────────────
                 ⚠️ Fica na caixa de AÇÃO, abaixo do responsável, e não junto da

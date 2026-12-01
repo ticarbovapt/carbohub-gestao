@@ -358,15 +358,37 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
 - **A conversa virou CHAT** (ML e Shopee, `components/marketplace/ChatMarketplace.tsx`):
   bolhas, dia, aviso da plataforma no centro, caixa de resposta fixa embaixo
   (Ctrl+Enter), e responsável/pedido/reclamações numa coluna à direita.
-- PENDENTE (decisão do dono do processo): agir na DEVOLUÇÃO pelo sistema
-  (aceitar = reembolso; propor solução; contestar com prova). Ver a conversa de
-  01/12. Depois: polimento da célula.
+- **ESCALAR PARA O GESTOR + decisão da devolução só do gestor** (migração
+  `20261225000000`; dono do processo: "quero os botões mas só quem pode usar é
+  gestor, o atendente escala… as métricas não vão fuder ele nesses casos"):
+  - `carbo_atend_escalados` (aberto · resolvido · cancelado), chave por origem
+    (`whatsapp` = numero:wa_id · `ml_reclamacao` · `ml_conversa` = pack:seller ·
+    `shopee_devolucao` · `shopee_conversa`). Escalar pede o motivo e avisa os
+    GESTORES com o app (`carbo_is_gestor` + flag; aviso `atend_escalado`, aba
+    "Avisos para você"); resolver é só gestor e avisa quem escalou
+    (`atend_escalado_resolvido`); quem escalou (ou o gestor) desfaz.
+  - O escalado sai da CARGA e da MINHA FILA de quem escalou, e as MÉTRICAS
+    ignoram a rodada que esperou com ele escalado: `carbo_atendimento_rodadas`
+    virou wrapper sobre `carbo_atendimento_rodadas_todas`.
+  - Tela: aba **Escalados** (menu Cliente, bolinha roxa; Aguardando ·
+    Resolvidos), botão "Escalar para o gestor" nas Conversas (caixa de ação),
+    no ML (reclamação e conversa) e na Shopee (devolução e chat); a etiqueta
+    roxa mostra motivo e Resolver/Desfazer.
+  - Shopee: "Decisão do gestor" na devolução — aceitar (`/returns/confirm` =
+    reembolso), propor (`/returns/offer`), aceitar proposta (`/returns/accept_offer`),
+    contestar (`/returns/dispute`, motivo da lista da Shopee + texto + e-mail;
+    fotos pelo painel). Só gestor (banco + tela), UMA vez, log em
+    `shopee_posvenda_acoes`. Conferir: `supabase/consultas/atend_escalados.sql`.
+- PENDENTE: as ações da reclamação do ML (reembolso, devolução) — os endpoints
+  precisam de sonda antes; hoje o gestor decide pelo painel do ML. Depois:
+  polimento da célula.
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Escalar para o gestor + decisão da devolução da Shopee só do gestor (migração `20261225000000`); a conversa de marketplace virou chat; Shopee: quem falou pelo remetente (`20261224000000`).
 - 01/12 — Etapa 6c: responder o comprador da Shopee pelo chat (migração `20261223000000`), nasce DESLIGADO. Com isso as etapas 0–6 estão no ar; próximo: polimentos.
 - 01/12 — Etapa 6b (Shopee: espelho, tela, dono, fila) e a correção "só atendente vira dono" (migrações `20261221000000` e `20261222000000`).
 - 01/12 — Etapa 6a: sonda `shopee-posvenda` (devoluções, cancelamentos, chat). PRÓXIMO: o dono do processo roda `supabase/consultas/shopee_posvenda_sonda.sql` e cola o BLOCO 2.

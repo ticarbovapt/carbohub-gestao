@@ -23,6 +23,13 @@
  *                   `shopee_posvenda_config.responder_ativo`). O POST vai UMA vez
  *                   (sem repetir: a mensagem pode ter saído). Devolução (aceitar,
  *                   contestar) NÃO passa por aqui: mexe no reembolso.
+ * {"acao": "devolucao", "return_sn", "operacao", …}  chamada pela TELA, SÓ
+ *                   GESTOR (`carbo_shopee_posvenda_preparar_acao` com o JWT):
+ *                   opcoes (lê soluções e motivos de contestação) · aceitar
+ *                   (`/returns/confirm` = REEMBOLSO) · propor (`/returns/offer`) ·
+ *                   aceitar_proposta (`/returns/accept_offer`) · contestar
+ *                   (`/returns/dispute`). Cada escrita vai UMA vez, fica em
+ *                   `shopee_posvenda_acoes` e a devolução é relida na hora.
  *
  * ⚠️ NUNCA RENOVA o token. O refresh da Shopee é ROTATIVO (cada renovação
  *    invalida o anterior) e quem renova é o `ecommerce-sync` (cron 5 min); duas
@@ -345,6 +352,95 @@ function json(corpo: unknown, h: Record<string, string>, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: h });
 }
 
+async function postarShopee(c: Creds, caminho: string, corpo: Obj) {
+  let status: number | null = null;
+  let j: Obj | null = null;
+  let erro: string | null = null;
+  try {
+    const url = await urlAssinada(hostShopee(), caminho, c.partnerId, c.partnerKey,
+      { access_token: c.accessToken, shop_id: c.shopId }, c.accessToken, c.shopId);
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    status = res.status;
+    const t = await res.text();
+    try { j = JSON.parse(t); } catch { erro = `HTTP ${res.status}: ${curto(t, 200)}`; }
+    if (j && j.error) erro = `${j.error} — ${curto(j.message, 200)}`;
+    else if (!res.ok && !erro) erro = `HTTP ${res.status}`;
+  } catch (e) {
+    erro = curto((e as Error).message, 300);
+  }
+  return { status, j, erro };
+}
+
+const OPERACOES: Record<string, string> = {
+  aceitar: "/api/v2/returns/confirm",
+  propor: "/api/v2/returns/offer",
+  aceitar_proposta: "/api/v2/returns/accept_offer",
+  contestar: "/api/v2/returns/dispute",
+};
+
+async function devolucao(req: Request, h: Record<string, string>, corpo: Obj, jwt: string, userId: string) {
+  const sn = String(corpo.return_sn ?? "");
+  const op = String(corpo.operacao ?? "");
+  if (!sn || (op !== "opcoes" && !OPERACOES[op])) return json({ ok: false, erro: "pedido incompleto" }, h, 400);
+
+  const comoUsuario = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } }, auth: { persistSession: false },
+  });
+  const { error: ep } = await comoUsuario.rpc("carbo_shopee_posvenda_preparar_acao", { p_return_sn: sn });
+  if (ep) return json({ ok: false, erro: ep.message }, h);
+
+  const { c, motivo } = await credsSemRenovar();
+  if (!c) return json({ ok: false, erro: `Shopee indisponível agora: ${motivo}. Tente de novo em alguns minutos.` }, h);
+
+  if (op === "opcoes") {
+    // Só leitura: o que a Shopee deixa fazer com esta devolução agora.
+    const ler = async (caminho: string) => {
+      try { return { ok: true, r: await chamar(c, caminho, { return_sn: sn }) }; }
+      catch (e) { return { ok: false, erro: curto((e as Error).message, 300) }; }
+    };
+    const [sol, mot] = await Promise.all([
+      ler("/api/v2/returns/get_available_solutions"),
+      ler("/api/v2/returns/get_return_dispute_reason"),
+    ]);
+    return json({ ok: true, solucoes: sol, motivos: mot }, h);
+  }
+
+  let body: Obj = { return_sn: sn };
+  if (op === "propor") {
+    const solucao = Number(corpo.solucao);
+    const valor = Number(corpo.valor);
+    if (![0, 1].includes(solucao) || !Number.isFinite(valor) || valor < 0) {
+      return json({ ok: false, erro: "Escolha a solução e o valor do reembolso." }, h);
+    }
+    body = { return_sn: sn, proposed_solution: solucao, proposed_adjusted_refund_amount: valor };
+  } else if (op === "contestar") {
+    const motivoId = Number(corpo.motivo_id);
+    const texto = String(corpo.texto ?? "").trim();
+    const email = String(corpo.email ?? "").trim();
+    if (!Number.isFinite(motivoId) || !texto || !email) {
+      return json({ ok: false, erro: "Escolha o motivo, escreva a explicação e o e-mail de contato." }, h);
+    }
+    const imagens = Array.isArray(corpo.imagens) ? (corpo.imagens as unknown[]).map(String).filter(Boolean) : [];
+    body = { return_sn: sn, email, dispute_reason: motivoId, dispute_text_reason: texto, images: imagens };
+  }
+
+  // A escrita, UMA vez (pode ter saído mesmo com erro de rede: não repete).
+  const envio = await postarShopee(c, OPERACOES[op], body);
+  const ok = envio.erro == null;
+  await supabase.rpc("shopee_posvenda_acao_registrar", {
+    p_return_sn: sn, p_acao: op, p_por: userId, p_corpo: body, p_ok: ok, p_http: envio.status,
+    p_resposta: envio.j ?? (envio.erro ? { erro: envio.erro } : null),
+  });
+  if (!ok) return json({ ok: false, erro: envio.erro, http: envio.status }, h);
+
+  // Relê a devolução: a tela mostra o estado que a Shopee guardou.
+  try {
+    const r = await chamar(c, "/api/v2/returns/get_return_detail", { return_sn: sn });
+    await rpc("shopee_posvenda_devolucoes_gravar", { p: [r] });
+  } catch { /* o robô relê em até 15 min */ }
+  return json({ ok: true }, h);
+}
+
 async function responder(req: Request, h: Record<string, string>) {
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ ok: false, erro: "não autenticado" }, h, 401);
@@ -353,6 +449,7 @@ async function responder(req: Request, h: Record<string, string>) {
 
   let corpo: Obj = {};
   try { corpo = await req.json(); } catch { /* sem corpo */ }
+  if (corpo.acao === "devolucao") return await devolucao(req, h, corpo, jwt, u.user.id);
   if (corpo.acao !== "responder") return json({ ok: false, erro: "ação desconhecida" }, h, 400);
   const conversa = String(corpo.conversation_id ?? "");
   const texto = String(corpo.texto ?? "").trim();

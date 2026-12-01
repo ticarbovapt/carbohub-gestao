@@ -12,13 +12,14 @@ export const SECOES_SHOPEE: Secao[] = [
     titulo: "Shopee",
     rota: "/shopee",
     resumo:
-      "As devoluções/reembolsos e o chat dos compradores da Shopee, num lugar só. A tela lê uma cópia que o sistema busca na Shopee a cada 15 minutos. Cada devolução e cada conversa tem um responsável, e a resposta ao comprador pelo chat sai daqui mesmo. A decisão sobre a devolução (aceitar, propor outra solução, contestar) continua no painel da Shopee, porque mexe no reembolso.",
+      "As devoluções/reembolsos e o chat dos compradores da Shopee, num lugar só. A tela lê uma cópia que o sistema busca na Shopee a cada 15 minutos. Cada devolução e cada conversa tem um responsável, e a resposta ao comprador pelo chat sai daqui mesmo. A decisão sobre a devolução (aceitar, propor outra solução, contestar) é do gestor: o atendente escala.",
     regras: {
       colaborador: [
         "Fica no menu, em Cliente.",
         "Ler aqui não marca nada como lido na Shopee.",
         "O que aconteceu na Shopee há menos de 15 minutos pode ainda não estar aqui. A linha abaixo da busca diz quando a Shopee foi lida pela última vez.",
         "O que espera a sua resposta e está com você aparece também na Minha fila.",
+        "Precisa de decisão (reembolso, aceitar ou contestar a devolução)? Use “Escalar para o gestor” — ver Escalar para o gestor.",
         "Quem é atendente da equipe e responde uma conversa sem dono vira o responsável. Se outra pessoa assumiu enquanto você olhava, o sistema avisa em vez de tomar o item dela.",
       ],
       gestor: [

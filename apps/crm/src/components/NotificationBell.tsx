@@ -29,6 +29,8 @@ const TYPE_CONFIG: Record<string, { Icon: React.ElementType; label: string; colo
   academy_liberado:       { Icon: GraduationCap, label: "Curso liberado", color: "text-emerald-600", bg: "bg-emerald-500/10" },
   posvenda_reembolso:     { Icon: Banknote,      label: "Reembolso a pagar", color: "text-amber-600", bg: "bg-amber-500/10" },
   posvenda_reembolso_pago: { Icon: Banknote,     label: "Reembolso pago", color: "text-emerald-600", bg: "bg-emerald-500/10" },
+  atend_escalado:         { Icon: TrendingUp,    label: "Escalado para você", color: "text-violet-600", bg: "bg-violet-500/10" },
+  atend_escalado_resolvido: { Icon: Check,       label: "Escalado resolvido", color: "text-emerald-600", bg: "bg-emerald-500/10" },
   posvenda_reembolso_devolvido: { Icon: Undo2,   label: "Reembolso devolvido", color: "text-destructive", bg: "bg-destructive/10" },
   finance_rc_pendente:    { Icon: FileText,      label: "Requisição",     color: "text-amber-600",   bg: "bg-amber-500/10" },
   finance_oc_nova:        { Icon: Package,       label: "Ordem de compra", color: "text-blue-500",   bg: "bg-blue-500/10" },
@@ -134,6 +136,14 @@ export function NotificationBell() {
       const caminho = `/reembolsos?reembolso=${encodeURIComponent(n.reference_id)}`;
       if (window.location.hostname.startsWith("finance.")) navigate(caminho);
       else window.location.href = `https://finance.carbohub.com.br${caminho}`;
+      return;
+    }
+    // Escalado para o gestor (20261225): a aba Escalados do Atendimento.
+    if (n.reference_type === "atend_escalado" && n.reference_id) {
+      setOpen(false);
+      const caminho = `/escalados?escalado=${encodeURIComponent(n.reference_id)}`;
+      if (window.location.hostname.startsWith("atendimento.")) navigate(caminho);
+      else window.location.href = `https://atendimento.carbohub.com.br${caminho}`;
       return;
     }
     if (n.reference_type === "posvenda_pedido" && n.reference_id) {

@@ -9,4 +9,5 @@ import { SHOTS as PAINEL } from "./shots_painel.mjs";
 import { SHOTS as MINHAFILA } from "./shots_minhafila.mjs";
 import { SHOTS as MERCADOLIVRE } from "./shots_mercadolivre.mjs";
 import { SHOTS as SHOPEE } from "./shots_shopee.mjs";
-export const SHOTS = [...BASE, ...CONVERSAS, ...ESTEIRA, ...COMERCIAL, ...PAINEL, ...MINHAFILA, ...MERCADOLIVRE, ...SHOPEE];
+import { SHOTS as ESCALADOS } from "./shots_escalados.mjs";
+export const SHOTS = [...BASE, ...CONVERSAS, ...ESTEIRA, ...COMERCIAL, ...PAINEL, ...MINHAFILA, ...MERCADOLIVRE, ...SHOPEE, ...ESCALADOS];
