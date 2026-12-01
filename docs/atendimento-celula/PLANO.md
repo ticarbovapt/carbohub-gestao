@@ -226,7 +226,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
     (o pós-venda não tem número).
 - Falta: nada da Etapa 4. O Painel do atendimento (Atendimento) não mudou.
 
-### Etapa 5 — Mercado Livre Full 🟨 (5a feita: a SONDA)
+### Etapa 5 — Mercado Livre Full 🟨 (5a sonda ✅ · 5b espelho ✅ · 5c responder ⬜)
 - Objetivo: reclamações (`/post-purchase/v1/claims`) e mensagens pós-venda dos
   pedidos Full virando casos na fila do pós-venda; resposta por aqui com as
   regras do ML (uma mensagem por vez, 48 h úteis).
@@ -239,10 +239,33 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   recente (`/messages/packs/…`). Devolve código HTTP, total, NOMES dos campos e
   ids — nenhum texto nem dado de comprador. Não grava nada.
   Rodar: `supabase/consultas/ml_posvenda_sonda.sql` (BLOCO 1 dispara, BLOCO 2 lê).
-- PRÓXIMO (5b), conforme a sonda: espelho CRU das claims e das mensagens
-  (molde do `payt_eventos`: guarda o corpo, interpreta na leitura), cron de
-  leitura, e a fila do pós-venda passa a mostrar o caso do ML (Full e
-  LogHouse). Responder pelo sistema (5c) só depois de o espelho estar certo.
+- Resultado da sonda (01/12): as DUAS contas leem tudo (claims, `/detail`
+  206, `/messages`, `/messages/unread`, conversa do pack) — nenhum escopo a
+  ajustar. Sellers: LogHouse 3328857938, Full 3644714010.
+- **5b (01/12) — o ESPELHO** (migração `20261219000000`):
+  - Tabelas `ml_posvenda_claims` (item da busca + o `/detail`: quem age, prazo,
+    título, problema), `ml_posvenda_claim_msgs` (PK claim + `hash`),
+    `ml_posvenda_packs` (uma por conversa; `nao_lidas` vem do `/messages/unread`),
+    `ml_posvenda_pack_msgs`, `ml_posvenda_sync_log` (faxina 14 dias). RLS sem
+    policy; a tela lê por `carbo_ml_posvenda_lista/_reclamacao/_conversa`
+    (jsonb, paginadas, guarda `carbo_atend_exige_app`).
+  - `ml-posvenda {"sincronizar": true}`, cron `ml-posvenda-15min` (13-59/15,
+    timeout 150 s, orçamento 100 s, contas 8 s afastadas). Reclamações da mais
+    atualizada até o checkpoint (− 2 h; 1ª vez 90 dias, 10 páginas); detalhe e
+    mensagens de quem mudou ou está aberta há 6 h (fila no banco, 25/conta);
+    conversas: as não lidas sempre + 40 da fila do banco (pedidos de 30 dias e
+    conversas de 14, nunca vistas primeiro, revisita a cada 3 h).
+    ⚠️ `mark_as_read=false` sempre. ⚠️ Só LÊ do ML.
+  - O pedido (produto, comprador, total) vem de `ecommerce_orders` NA LEITURA
+    (`ml_posvenda_pedidos`: raiz do `order_id` ou `platform_order_number`).
+  - Tela `atendimento…/mercado-livre` (menu Cliente): Reclamações abertas
+    (quem espera VOCÊ primeiro, prazo mais curto no topo) · Todas · Mensagens;
+    conta, busca, detalhe da reclamação e da conversa. Só leitura.
+  - Conferir: `supabase/consultas/ml_posvenda_espelho.sql`.
+- PRÓXIMO (5c): responder pelo sistema (mensagem na reclamação e na conversa
+  do pedido — ESCREVE no ML, confirmar com o dono do processo antes), e a
+  reclamação aberta do ML entrar na distribuição / virar caso do pós-venda
+  (hoje o Pós-venda exclui o Full de propósito).
 - Se a sonda der 401/403 nos endpoints de claims/mensagens: a autorização do
   app do ML precisa do escopo de pós-venda/mensagens — reconectar a conta em
   /integracoes depois de ajustar o app no painel de desenvolvedores do ML.
@@ -257,6 +280,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 5b: espelho do pós-venda do ML + tela `/mercado-livre` no Atendimento (migração `20261219000000`). Conferir com `supabase/consultas/ml_posvenda_espelho.sql`.
 - 30/11 — Etapa 2 (distribuição + Minha fila) no ar, DESLIGADA (migração `20261216000000`). Ligar pela tela do Admin.
 - 01/12 — Etapa 3 (monitoria) no ar (migração `20261217000000`).
 - 01/12 — Etapa 4 (painel da célula) no ar (migração `20261218000000`).

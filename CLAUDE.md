@@ -3325,6 +3325,16 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    `carbo_atend_celula_painel` agrega por pessoa × semana a MESMA base do
    Painel do atendimento (`carbo_atendimento_rodadas`, horário/meta, FCR
    maduro). ⚠️ Mudou uma definição lá (rodada, FCR, reabertura), confira aqui.
+8. **Pós-venda do Mercado Livre** (Etapa 5): a sonda (`ml-posvenda
+   {"sonda":true}`) provou que o token das duas contas lê tudo. 5b
+   (`20261219`): ESPELHO `ml_posvenda_*` (reclamações + `/detail` + mensagens
+   delas, conversas pós-venda), cron `ml-posvenda-15min`, tela de LEITURA
+   `atendimento…/mercado-livre`. ⚠️ `mark_as_read=false` SEMPRE — ler aqui
+   não pode tirar o "não lida" do painel do ML. ⚠️ Só LÊ do ML; responder
+   (5c) escreve lá e é decisão do dono do processo. ⚠️ O pedido vem de
+   `ecommerce_orders` na leitura (`ml_posvenda_pedidos`), nunca copiado.
+   ⚠️ As filas do robô moram no banco (`_claims_a_detalhar`,
+   `_packs_a_verificar`): o que não coube nos 100 s volta na próxima rodada.
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada
