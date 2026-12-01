@@ -133,3 +133,41 @@ export function useResponderShopee() {
     },
   });
 }
+
+export type OperacaoDevolucao = "aceitar" | "propor" | "aceitar_proposta" | "contestar";
+
+/** O que a Shopee deixa fazer com a devolução agora (só gestor; só leitura). */
+export function useOpcoesDevolucao(sn: string | null, ativo: boolean) {
+  return useQuery({
+    queryKey: ["shopee-posvenda", "opcoes", sn],
+    enabled: !!sn && ativo,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await supabase.functions.invoke("shopee-posvenda", { body: { acao: "devolucao", return_sn: sn, operacao: "opcoes" } });
+      if (res.error) throw new Error(res.error.message);
+      const d = res.data as { ok: boolean; erro?: string; solucoes?: { ok: boolean; r?: Record<string, unknown>; erro?: string };
+        motivos?: { ok: boolean; r?: Record<string, unknown>; erro?: string } };
+      if (!d?.ok) throw new Error(d?.erro || "Não foi possível ler as opções.");
+      return d;
+    },
+  });
+}
+
+/** Decisão do GESTOR na devolução (aceitar = reembolso). Vai UMA vez à Shopee. */
+export function useAcaoDevolucao() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: { return_sn: string; operacao: OperacaoDevolucao; solucao?: number; valor?: number;
+      motivo_id?: number; texto?: string; email?: string }) => {
+      const res = await supabase.functions.invoke("shopee-posvenda", { body: { acao: "devolucao", ...a } });
+      if (res.error) {
+        const ctx = (res.error as { context?: Response }).context;
+        const corpo = ctx ? await ctx.json().catch(() => null) : null;
+        throw new Error(corpo?.erro || res.error.message || "Não foi possível enviar.");
+      }
+      const d = res.data as { ok: boolean; erro?: string | null };
+      if (!d?.ok) throw new Error(d?.erro || "A Shopee recusou.");
+    },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["shopee-posvenda"] }); },
+  });
+}

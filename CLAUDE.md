@@ -3366,6 +3366,16 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    gestor e líder não. "Assumir"/"Pegar"/"Atribuir" seguem valendo para todos.
    "Por atendente" do painel = só a equipe. Dropdown de responsável
    (`carbo_wa_atendentes`) = só quem tem o app Atendimento.
+11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
+   atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
+   `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.
+   O escalado sai da carga/Minha fila de quem escalou e das MÉTRICAS.
+   ⚠️ `carbo_atendimento_rodadas` agora é um WRAPPER que filtra os escalados
+   sobre `carbo_atendimento_rodadas_todas` (a regra das rodadas mora LÁ): troca
+   no texto vivo da regra é na `_todas`, nunca no wrapper.
+   ⚠️ Decisão da devolução da Shopee (aceitar = reembolso, propor, aceitar
+   proposta, contestar) só para gestor, no banco
+   (`carbo_shopee_posvenda_preparar_acao`) e na tela; log em `shopee_posvenda_acoes`.
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada

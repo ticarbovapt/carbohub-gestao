@@ -12,7 +12,8 @@ import * as pendencias from "./fx_pendencias";
 import * as minhafila from "./fx_minhafila";
 import * as mercadolivre from "./fx_mercadolivre";
 import * as shopee from "./fx_shopee";
+import * as escalados from "./fx_escalados";
 
-const AREAS = [comercial, esteira, conversas, painel, assuntos, pendencias, minhafila, mercadolivre, shopee] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
+const AREAS = [comercial, esteira, conversas, painel, assuntos, pendencias, minhafila, mercadolivre, shopee, escalados] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
 export const FX_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.FX ?? {}));
 export const RPC_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.RPC_FX ?? {}));

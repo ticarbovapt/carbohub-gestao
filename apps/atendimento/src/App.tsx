@@ -10,6 +10,7 @@ import Vender from "./pages/Vender";
 import Chat from "./pages/Chat";
 import Conversas from "./pages/Conversas";
 import MinhaFila from "./pages/MinhaFila";
+import Escalados from "./pages/Escalados";
 import MinhasMonitorias from "./pages/MinhasMonitorias";
 import MercadoLivre from "./pages/MercadoLivre";
 import Shopee from "./pages/Shopee";
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/chat" element={<Chat />} />
         <Route path="/conversas" element={<Conversas />} />
         <Route path="/minha-fila" element={<MinhaFila />} />
+        <Route path="/escalados" element={<Escalados />} />
         <Route path="/monitoria" element={<MinhasMonitorias />} />
         <Route path="/mercado-livre" element={<MercadoLivre />} />
         <Route path="/shopee" element={<Shopee />} />

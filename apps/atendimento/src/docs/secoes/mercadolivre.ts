@@ -19,6 +19,7 @@ export const SECOES_MERCADO_LIVRE: Secao[] = [
         "Ler aqui não marca nada como lido no Mercado Livre: a conversa continua “não lida” lá até alguém abrir no painel do Mercado Livre.",
         "O que aconteceu no Mercado Livre há menos de 15 minutos pode ainda não estar aqui. A linha abaixo da busca diz quando a conta foi lida pela última vez. A mensagem que você envia daqui aparece na hora.",
         "O que espera a sua resposta e está com você aparece também na Minha fila.",
+        "Precisa de decisão do gestor? Use “Escalar para o gestor” na reclamação ou na conversa — ver Escalar para o gestor.",
         "Responder sem dono torna você o responsável se você é atendente da equipe (gestor e líder não viram dono por responder). Se outra pessoa assumiu enquanto você olhava, o sistema avisa em vez de tomar o item dela.",
         "A reclamação do Mercado Livre NÃO vira caso de pós-venda: quem conduz a reclamação é o Mercado Livre, e o caminho dela é o que o Mercado Livre permite.",
       ],
