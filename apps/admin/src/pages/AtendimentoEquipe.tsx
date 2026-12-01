@@ -11,8 +11,9 @@ import { useParamUrl, confirmar } from "@carbo/shell";
 import { toast } from "sonner";
 import {
   Headset, UserPlus, Search, MoreHorizontal, Pause, Play, CalendarOff, History,
-  Pencil, UserMinus, UserCheck, ChevronLeft, ChevronRight, AlertTriangle, Loader2,
+  Pencil, UserMinus, UserCheck, ChevronLeft, ChevronRight, AlertTriangle, Loader2, Shuffle,
 } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -31,8 +33,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   useEquipe, useCandidatos, useAusenciasDoMembro, useHistoricoDoMembro,
   useSalvarMembro, usePausarMembro, useRemoverMembro, useRegistrarAusencia, useCancelarAusencia,
-  MOTIVO_AUSENCIA, PAPEL,
-  type Membro, type Fila, type MotivoAusencia, type PapelMembro, type HistItem,
+  useDistribuicao, useConfigurarFila, redistribuir,
+  MOTIVO_AUSENCIA, PAPEL, MODO_FILA,
+  type Membro, type Fila, type MotivoAusencia, type PapelMembro, type HistItem, type ModoFila,
 } from "@/hooks/useAtendimentoEquipe";
 
 const POR_PAGINA = 50;
@@ -79,6 +82,49 @@ export default function AtendimentoEquipe() {
 
   const pausar = usePausarMembro();
   const remover = useRemoverMembro();
+  const dist = useDistribuicao();
+  const configurar = useConfigurarFila();
+  const qc = useQueryClient();
+
+  const ligarFila = async (f: Fila, ativa: boolean) => {
+    if (ativa) {
+      const ok = await confirmar({
+        titulo: `Ligar a distribuição de ${f.rotulo}?`,
+        mensagem: "O que chegar a partir de agora ganha dono pelo rodízio entre quem está disponível.",
+        confirmar: "Ligar",
+      });
+      if (!ok) return;
+    }
+    configurar.mutate({ fila: f.codigo, ativa }, {
+      onSuccess: () => toast.success(ativa ? "Distribuição ligada." : "Distribuição desligada."),
+      onError: (e) => toast.error(erroDe(e)),
+    });
+  };
+  const mudarModo = (f: Fila, modo: ModoFila) =>
+    configurar.mutate({ fila: f.codigo, ativa: f.distribuicao_ativa, modo }, { onError: (e) => toast.error(erroDe(e)) });
+
+  const redistribuirDe = async (m: Membro) => {
+    try {
+      const e = await redistribuir(m.user_id, true);
+      const total = e.conversas + e.casos;
+      if (total === 0) { toast.info(`${m.nome} não tem nada aberto.`); return; }
+      const partes = [e.conversas ? `${e.conversas} conversa${e.conversas > 1 ? "s" : ""}` : null,
+        e.casos ? `${e.casos} caso${e.casos > 1 ? "s" : ""}` : null].filter(Boolean).join(" e ");
+      const ok = await confirmar({
+        titulo: `Redistribuir ${partes} de ${m.nome}?`,
+        mensagem: e.sem_ninguem > 0
+          ? `${e.sem_ninguem} ficam sem dono: não há ninguém disponível para receber.`
+          : "Vão para quem está disponível, pelo rodízio.",
+        confirmar: "Redistribuir",
+      });
+      if (!ok) return;
+      const r = await redistribuir(m.user_id, false);
+      qc.invalidateQueries({ queryKey: ["atend-equipe"] });
+      toast.success(`${r.conversas + r.casos} redistribuído${r.conversas + r.casos > 1 ? "s" : ""}.`);
+    } catch (e) {
+      toast.error(erroDe(e));
+    }
+  };
 
   const alternarPausa = (m: Membro) =>
     pausar.mutate({ userId: m.user_id, pausar: !m.pausado }, {
@@ -116,7 +162,11 @@ export default function AtendimentoEquipe() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {filas.map((f) => (
           <CartaoFila key={f.codigo} fila={f} ativo={fila === f.codigo}
-            onClick={() => { setFila(fila === f.codigo ? null : f.codigo); setPagina(null); }} />
+            modo={dist.data?.filas[f.codigo]?.modo ?? "rodizio"}
+            desde={dist.data?.filas[f.codigo]?.distribuir_desde ?? null}
+            ocupado={configurar.isPending}
+            onClick={() => { setFila(fila === f.codigo ? null : f.codigo); setPagina(null); }}
+            onLigar={(v) => ligarFila(f, v)} onModo={(v) => mudarModo(f, v)} />
         ))}
       </div>
 
@@ -157,7 +207,7 @@ export default function AtendimentoEquipe() {
                 <TableHead>Pessoa</TableHead>
                 <TableHead>Filas</TableHead>
                 <TableHead>Situação</TableHead>
-                <TableHead className="text-right">Limite de abertos</TableHead>
+                <TableHead className="text-right">Abertos</TableHead>
                 <TableHead className="w-0" />
               </TableRow>
             </TableHeader>
@@ -188,7 +238,16 @@ export default function AtendimentoEquipe() {
                     </div>
                   </TableCell>
                   <TableCell><Situacao m={m} /></TableCell>
-                  <TableCell className="text-right tabular-nums">{m.capacidade ?? "—"}</TableCell>
+                  <TableCell className="text-right tabular-nums whitespace-nowrap">
+                    {m.ativo ? (
+                      <>
+                        <span className={m.capacidade != null && (dist.data?.cargas[m.user_id] ?? 0) >= m.capacidade ? "text-destructive font-semibold" : ""}>
+                          {dist.data ? (dist.data.cargas[m.user_id] ?? 0) : "…"}
+                        </span>
+                        {m.capacidade != null && <span className="text-muted-foreground"> / {m.capacidade}</span>}
+                      </>
+                    ) : "—"}
+                  </TableCell>
                   <TableCell>
                     <div className="flex items-center justify-end gap-1">
                       {m.ativo && m.situacao !== "ausente" && (
@@ -222,6 +281,11 @@ export default function AtendimentoEquipe() {
                           <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "historico"))}>
                             <History className="h-4 w-4 mr-2" />Histórico
                           </DropdownMenuItem>
+                          {m.ativo && (
+                            <DropdownMenuItem onSelect={() => setTimeout(() => redistribuirDe(m))}>
+                              <Shuffle className="h-4 w-4 mr-2" />Redistribuir abertos
+                            </DropdownMenuItem>
+                          )}
                           {m.ativo && (
                             <>
                               <DropdownMenuSeparator />
@@ -263,16 +327,35 @@ export default function AtendimentoEquipe() {
   );
 }
 
-function CartaoFila({ fila, ativo, onClick }: { fila: Fila; ativo: boolean; onClick: () => void }) {
+function CartaoFila({ fila, ativo, modo, desde, ocupado, onClick, onLigar, onModo }: {
+  fila: Fila; ativo: boolean; modo: ModoFila; desde: string | null; ocupado: boolean;
+  onClick: () => void; onLigar: (v: boolean) => void; onModo: (v: ModoFila) => void;
+}) {
   return (
-    <button onClick={onClick} aria-pressed={ativo}
-      className={`text-left rounded-lg border p-4 transition-colors ${ativo ? "border-carbo-green bg-carbo-green/5" : "hover:bg-muted/50"}`}>
-      <div className="font-medium">{fila.rotulo}</div>
-      <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span><span className="tabular-nums font-semibold text-foreground">{fila.membros}</span> na fila</span>
-        <span><span className={`tabular-nums font-semibold ${fila.disponiveis === 0 && fila.membros > 0 ? "text-destructive" : "text-foreground"}`}>{fila.disponiveis}</span> disponíveis</span>
+    <div className={`rounded-lg border transition-colors ${ativo ? "border-carbo-green bg-carbo-green/5" : ""}`}>
+      <button onClick={onClick} aria-pressed={ativo} className="w-full text-left p-4 pb-3 rounded-t-lg hover:bg-muted/50">
+        <div className="font-medium">{fila.rotulo}</div>
+        <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+          <span><span className="tabular-nums font-semibold text-foreground">{fila.membros}</span> na fila</span>
+          <span><span className={`tabular-nums font-semibold ${fila.disponiveis === 0 && fila.membros > 0 ? "text-destructive" : "text-foreground"}`}>{fila.disponiveis}</span> disponíveis</span>
+        </div>
+      </button>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t px-4 py-2.5">
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={fila.distribuicao_ativa} disabled={ocupado} onCheckedChange={onLigar} aria-label="Distribuição automática" />
+          <span>Distribuição automática</span>
+        </label>
+        <Select value={modo} onValueChange={(v) => onModo(v as ModoFila)} disabled={ocupado}>
+          <SelectTrigger className="h-8 w-auto min-w-[9rem] text-xs"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {(Object.keys(MODO_FILA) as ModoFila[]).map((k) => <SelectItem key={k} value={k}>{MODO_FILA[k]}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        {fila.distribuicao_ativa && desde && (
+          <span className="text-xs text-muted-foreground">desde {horaBR(desde)}</span>
+        )}
       </div>
-    </button>
+    </div>
   );
 }
 
@@ -504,6 +587,7 @@ function DialogoAusencias({ membro, onFechar }: { membro: Membro; onFechar: () =
 const ACAO: Record<string, string> = {
   entrou: "Entrou na equipe", voltou: "Voltou à equipe", editado: "Cadastro alterado", saiu: "Saiu da equipe",
   pausado: "Pausado", retomado: "Retomou", ausencia: "Ausência registrada", ausencia_cancelada: "Ausência cancelada",
+  redistribuido: "Abertos redistribuídos",
 };
 
 function descreverHist(h: HistItem, filas: Map<string, string>): string | null {
@@ -511,6 +595,11 @@ function descreverHist(h: HistItem, filas: Map<string, string>): string | null {
   if (h.acao === "ausencia") {
     const a = det as { motivo?: MotivoAusencia; de?: string; ate?: string };
     return a.motivo && a.de && a.ate ? `${MOTIVO_AUSENCIA[a.motivo]} ${periodo(a.de, a.ate)}` : null;
+  }
+  if (h.acao === "redistribuido") {
+    const r = det as { conversas?: number; casos?: number; sem_ninguem?: number };
+    return [r.conversas ? `${r.conversas} conversa(s)` : null, r.casos ? `${r.casos} caso(s)` : null,
+      r.sem_ninguem ? `${r.sem_ninguem} sem dono` : null].filter(Boolean).join(" · ") || null;
   }
   if (h.acao === "entrou" || h.acao === "voltou" || h.acao === "editado") {
     const dep = (det as { depois?: { papel?: PapelMembro; capacidade?: number | null; filas?: string[] } }).depois;

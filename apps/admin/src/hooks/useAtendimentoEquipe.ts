@@ -122,3 +122,32 @@ export const MOTIVO_AUSENCIA: Record<MotivoAusencia, string> = {
 };
 
 export const PAPEL: Record<PapelMembro, string> = { atendente: "Atendente", lider: "Líder" };
+
+// ── Etapa 2: distribuição ───────────────────────────────────────────────────
+export type ModoFila = "rodizio" | "menor_carga";
+export interface Distribuicao {
+  cargas: Record<string, number>;
+  filas: Record<string, { modo: ModoFila; distribuir_desde: string | null }>;
+}
+
+export function useDistribuicao() {
+  return useQuery({
+    queryKey: [...CHAVE, "distribuicao"],
+    queryFn: () => chamar<Distribuicao>("carbo_atend_cargas", {}),
+    refetchInterval: 60_000,
+  });
+}
+
+export const useConfigurarFila = () =>
+  useAcao<{ fila: string; ativa: boolean; modo?: ModoFila }>(
+    "carbo_atend_fila_configurar",
+    (a) => ({ p_fila: a.fila, p_distribuicao_ativa: a.ativa, p_modo: a.modo ?? null }),
+  );
+
+export interface ResultadoRedistribuir { conversas: number; casos: number; sem_ninguem: number; ensaio: boolean }
+
+export async function redistribuir(userId: string, ensaio: boolean) {
+  return chamar<ResultadoRedistribuir>("carbo_atend_redistribuir", { p_user: userId, p_ensaio: ensaio });
+}
+
+export const MODO_FILA: Record<ModoFila, string> = { rodizio: "Rodízio", menor_carga: "Menos ocupado" };

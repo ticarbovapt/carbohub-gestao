@@ -102,16 +102,51 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   - O atendente não vê nada disso ainda (é a Etapa 2: "Minha fila").
 - Falta: nada da Etapa 1. O dono do processo monta a equipe pela tela.
 
-### Etapa 2 — Distribuição automática + "Minha fila" ⬜
-- Conversa nova no SAC e caso novo de pós-venda nascem com responsável,
-  pelo rodízio entre os DISPONÍVEIS (`carbo_atend_disponivel`), respeitando
-  a capacidade; com um disponível, tudo vai para ele. Liga/desliga por fila
-  (`carbo_atend_filas.distribuicao_ativa`), nasce desligado.
-- Atendimento ganha "Minha fila". Gestor transfere.
-- Altera: no número SAC, a conversa deixa de nascer "sem responsável" (só
-  com a distribuição ligada). Outros números não mudam.
-- A decidir ao começar: o que acontece com o que está aberto de alguém que
-  entra em ausência (redistribuir? só avisar o líder?).
+### Etapa 2 — Distribuição automática + "Minha fila" ✅ (DESLIGADA; PR desta etapa, 30/11)
+- **Decisão do dono do processo (regra C)**: quem entra em AUSÊNCIA ou sai da
+  equipe tem o que está aberto devolvido ao rodízio; PAUSA mantém o que está
+  com a pessoa. E o gestor pode redistribuir à mão ("jogar na fila de novo").
+- **Desenho** (migração `20261216000000_atendimento_distribuicao.sql`):
+  ```
+  carbo_atend_filas  + modo (rodizio|menor_carga), distribuir_desde (o MARCO), atualizado_*
+  carbo_atend_membro_filas.ultima_atribuicao_em   o relógio do rodízio
+  carbo_atend_atribuicoes   append-only: cada dono dado (nova|ausente|fora_da_equipe|redistribuida)
+  carbo_atend_filas_hist    quem ligou/desligou/mudou o modo
+  carbo_atend_motivo_troca(uid)   'ausente' | 'fora_da_equipe' | null (pausado = null)
+  carbo_atend_carga(uid)          conversas (30 d, não aguardando/resolvida) + casos em_atendimento
+  carbo_atend_escolher(fila, excluir)   disponível, abaixo do limite; Líder por ÚLTIMO
+  carbo_atend_distribuir(ensaio)  cron `carbo-atend-distribuir-1min` (advisory lock, 300/fila)
+  Admin:       carbo_atend_fila_configurar, carbo_atend_cargas, carbo_atend_redistribuir(user, ensaio)
+  Atendimento: carbo_atend_minha_fila, carbo_atend_eu_pausar   (guarda: o app do Atendimento)
+  ```
+- Telas: Admin → Atendimento → Equipe ganhou, em cada fila, o interruptor
+  "Distribuição automática" (pede confirmação), o modo (Rodízio / Menos
+  ocupado) e o "desde"; a coluna Abertos (carga / limite, vermelho no
+  limite); ⋯ → "Redistribuir abertos" (ensaio primeiro, diz quantos vão e se
+  algum fica sem dono). Atendimento ganhou **Minha fila** (`/minha-fila`, menu
+  Cliente): situação, filas, abertos, conversas (esperando primeiro) e casos,
+  e o botão Pausar/Voltar a receber.
+- Testado num Postgres 16 local: desligada não faz nada; o que esperava ANTES
+  de ligar não é distribuído; limite respeitado; Líder só como reserva;
+  ausente perde casos e conversas esperando (aguardando fica); pausado e quem
+  não é da equipe mantêm; 2ª rodada não faz nada; histórico com origem
+  automática (`marca = false`); redistribuir ensaio/real; Minha fila e pausa
+  própria; sem o app recusa (42501); não-gestor não configura.
+- Decisões tomadas sem perguntar (revisáveis):
+  - Ligar marca o MARCO (`distribuir_desde`): o atraso de antes não é jogado
+    em ninguém; fica em "Sem responsável".
+  - O Líder é a RESERVA: só recebe quando nenhum atendente pode.
+  - Na ausência, conversa só é tirada se o cliente espera resposta; caso
+    aberto sempre. Dono que não é da célula (nunca foi membro) mantém o item.
+  - Ninguém disponível: o item fica sem dono (como hoje); na ausência o dono
+    ausente é retirado.
+  - O próprio atendente pode se pausar (Minha fila).
+- Docs: Admin (`atendimento-equipe`, prints refeitos) e Atendimento (seção
+  `minha-fila`, print novo).
+- **Ligar**: Admin → Atendimento → Equipe → interruptor da fila. Ensaio pelo
+  SQL Editor: `select public.carbo_atend_distribuir(true);`.
+- Falta: nada da Etapa 2. Transferir conversa/caso a um colega já existe nas
+  Conversas (dono) e no Pós-venda (Pegar/transferir).
 
 ### Etapa 3 — Monitoria de qualidade ⬜
 - Sorteio semanal de 5 atendimentos ENCERRADOS por atendente (conversas do
@@ -140,7 +175,8 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 30/11 — Etapa 2 (distribuição + Minha fila) no ar, DESLIGADA (migração `20261216000000`). Ligar pela tela do Admin.
+- PRÓXIMO: Etapa 3 (monitoria: 5 por atendente por semana).
 - 30/11 — Etapa 1 no ar (PR #974; migração `20261215000000`, tela `/atendimento/equipe`). Check do Supabase veio `skipped`: conferir no banco com o bloco do chat.
-- PRÓXIMO: Etapa 2 (distribuição + Minha fila). Antes de codar, decidir com o dono do processo o que acontece com o que está aberto de quem entra em ausência.
 - 30/11 — Plano escrito. Decisões: Etapa 0 desligada; Painel do atendimento
   fica; gestão no Admin; começar pela Etapa 1.
