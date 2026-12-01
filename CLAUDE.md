@@ -3144,7 +3144,7 @@ webhook com log cru e reprocessamento.
      mostrava; recusa `ja_tem_dono` ao assumir) e
      `carbo_wa_definir_responsavel` (trava pelo dono que a tela mostrava;
      tirar de outra pessoa pede confirmação). Sem as funções, cai na gravação
-     antiga. Quem responde conversa sem dono vira o dono
+     antiga. Quem responde conversa sem dono vira o dono (desde a `20261222`, só ATENDENTE da equipe)
      (`carbo_wa_assumir_ao_responder`, só service role, chamada pelo
      `whatsapp-responder` e pelo `whatsapp-midia`).
    - Áudio carrega sozinho (vem do cofre); erro tem "tentar de novo"; player
@@ -3344,6 +3344,20 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    a vez do vendedor, ou conversa cuja última mensagem é do comprador (30 dias)
    — UMA definição na lista, carga, distribuição e Minha fila. ⚠️ A
    reclamação do ML NÃO vira caso do roteiro do pós-venda (o ML a conduz).
+9. **Shopee** (Etapa 6, `20261221`): sonda + ESPELHO `shopee_posvenda_*`
+   (devoluções e chat), cron `shopee-posvenda-15min`, tela
+   `atendimento…/shopee`, dono e fila `shopee` (DESLIGADA). ⚠️ NUNCA renova o
+   token (refresh rotativo; quem renova é o `ecommerce-sync`). ⚠️ O robô
+   manda o corpo cru e o banco grava por FUNÇÃO (upsert em lote apagaria o
+   dono). ⚠️ A célula lê os itens de marketplace de UMA visão,
+   `carbo_atend_mkt_itens` (ML + Shopee): marketplace novo entra ali e em
+   `carbo_atend_dar_mkt`.
+10. ⚠️ **Só ATENDENTE vira dono sozinho** (`20261222`, dono do processo: "eu
+   sou o gestor… não faz sentido"): responder (WhatsApp, ML) ou abrir caso só
+   dá o dono a quem é atendente ativo da equipe (`carbo_atend_e_atendente`);
+   gestor e líder não. "Assumir"/"Pegar"/"Atribuir" seguem valendo para todos.
+   "Por atendente" do painel = só a equipe. Dropdown de responsável
+   (`carbo_wa_atendentes`) = só quem tem o app Atendimento.
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada

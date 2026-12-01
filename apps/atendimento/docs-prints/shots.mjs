@@ -8,4 +8,5 @@ import { SHOTS as COMERCIAL } from "./shots_comercial.mjs";
 import { SHOTS as PAINEL } from "./shots_painel.mjs";
 import { SHOTS as MINHAFILA } from "./shots_minhafila.mjs";
 import { SHOTS as MERCADOLIVRE } from "./shots_mercadolivre.mjs";
-export const SHOTS = [...BASE, ...CONVERSAS, ...ESTEIRA, ...COMERCIAL, ...PAINEL, ...MINHAFILA, ...MERCADOLIVRE];
+import { SHOTS as SHOPEE } from "./shots_shopee.mjs";
+export const SHOTS = [...BASE, ...CONVERSAS, ...ESTEIRA, ...COMERCIAL, ...PAINEL, ...MINHAFILA, ...MERCADOLIVRE, ...SHOPEE];

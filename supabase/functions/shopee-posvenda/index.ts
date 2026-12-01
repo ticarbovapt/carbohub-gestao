@@ -6,6 +6,14 @@
  *                   pedido pelo comprador (`IN_CANCEL`) e o chat do vendedor
  *                   (`/sellerchat`, API restrita a parceiros liberados) — e em que
  *                   formato. Não grava nada e não escreve na Shopee.
+ * {"sincronizar": true}  (6b) o ESPELHO: devoluções (`get_return_list`) e o chat
+ *                   (`get_conversation_list` + `get_message` das conversas que
+ *                   mudaram) nas tabelas `shopee_posvenda_*` (migração 20261221).
+ *                   Cron `shopee-posvenda-15min`. Só LÊ — nunca escreve na Shopee
+ *                   (ler mensagem pela API não marca a conversa como lida lá).
+ *                   Orçamento de 100 s por requisição (o cron espera 150); o que
+ *                   não coube volta na próxima rodada (a fila de conversas a ler
+ *                   vem do BANCO: `shopee_posvenda_conversas_a_ler`).
  *
  * ⚠️ NUNCA RENOVA o token. O refresh da Shopee é ROTATIVO (cada renovação
  *    invalida o anterior) e quem renova é o `ecommerce-sync` (cron 5 min); duas
@@ -171,6 +179,155 @@ async function sonda() {
   return { ok: true, shop_id: c.shopId, chamadas: out };
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// 6b — o espelho
+// ═══════════════════════════════════════════════════════════════════════════
+const ORCAMENTO_MS = 100_000;
+const JANELA_S = 15 * 86400 - 60;  // a Shopee recusa intervalo de tempo maior que 15 dias
+
+async function chamar(c: Creds, caminho: string, params: Record<string, string>): Promise<Obj> {
+  const url = await urlAssinada(hostShopee(), caminho, c.partnerId, c.partnerKey,
+    { ...params, access_token: c.accessToken, shop_id: c.shopId }, c.accessToken, c.shopId);
+  const res = await fetch(url, { headers: { "Content-Type": "application/json" } });
+  const texto = await res.text();
+  let j: Obj = {};
+  try { j = JSON.parse(texto); } catch { throw new Error(`${caminho}: HTTP ${res.status} ${curto(texto, 120)}`); }
+  if (j.error) throw new Error(`${caminho}: ${j.error} — ${curto(j.message, 200)}`);
+  if (!res.ok) throw new Error(`${caminho}: HTTP ${res.status}`);
+  return (j.response ?? {}) as Obj;
+}
+
+async function rpc(nome: string, args: Obj): Promise<unknown> {
+  const { data, error } = await supabase.rpc(nome, args);
+  if (error) throw new Error(`${nome}: ${error.message}`);
+  return data;
+}
+
+async function sincronizar() {
+  const inicio = Date.now();
+  const sobra = () => ORCAMENTO_MS - (Date.now() - inicio);
+  const resumo: Obj = {};
+  const erros: string[] = [];
+
+  const { c, motivo } = await credsSemRenovar();
+  if (!c) {
+    await supabase.from("shopee_posvenda_sync_log").insert({ ok: true, resumo: { pulou: motivo } });
+    return { pulou: motivo };
+  }
+  const { data: est } = await supabase.from("shopee_posvenda_estado")
+    .select("devolucoes_ate, conversas_ate").eq("id", true).maybeSingle();
+
+  // ── Devoluções: a 1ª vez sem filtro (o histórico inteiro); depois, o que
+  //    MUDOU desde a última leitura (− 2 h), em fatias de 15 dias.
+  try {
+    const agoraS = Math.floor(Date.now() / 1000);
+    const marca = new Date().toISOString();
+    const janelas: [number, number][] = [];
+    if (est?.devolucoes_ate) {
+      let ini = Math.floor(new Date(est.devolucoes_ate).getTime() / 1000) - 7200;
+      ini = Math.max(ini, agoraS - 90 * 86400);
+      while (ini < agoraS) { const fim = Math.min(ini + JANELA_S, agoraS); janelas.push([ini, fim]); ini = fim; }
+    }
+    let lidas = 0, gravadas = 0, completo = true;
+    for (const jan of (janelas.length ? janelas : [null])) {
+      for (let pag = 0; pag < 20; pag++) {
+        if (sobra() < 20_000) { completo = false; break; }
+        const params: Record<string, string> = { page_no: String(pag), page_size: "50" };
+        if (jan) { params.update_time_from = String(jan[0]); params.update_time_to = String(jan[1]); }
+        const r = await chamar(c, "/api/v2/returns/get_return_list", params);
+        const lista = Array.isArray(r.return) ? r.return as Obj[] : [];
+        lidas += lista.length;
+        if (lista.length) gravadas += Number(await rpc("shopee_posvenda_devolucoes_gravar", { p: lista }) ?? 0);
+        if (!r.more || !lista.length) break;
+        if (pag === 19) completo = false;
+      }
+      if (!completo) break;
+    }
+    resumo.devolucoes = { lidas, gravadas, completo };
+    if (completo) {
+      await supabase.from("shopee_posvenda_estado")
+        .update({ devolucoes_ate: marca, atualizado_em: new Date().toISOString() }).eq("id", true);
+    }
+  } catch (e) {
+    erros.push(`devoluções: ${curto((e as Error).message, 300)}`);
+  }
+
+  // ── Conversas: as mais recentes até passar do que já foi visto (− 2 h);
+  //    a 1ª vez, 30 dias. Depois as mensagens das que mudaram.
+  try {
+    const marca = new Date().toISOString();
+    const corte = est?.conversas_ate
+      ? new Date(est.conversas_ate).getTime() - 7200_000
+      : Date.now() - 30 * 86400_000;
+    let lidas = 0, paginas = 0, completo = true;
+    let cursor: string | null = null;
+    while (true) {
+      if (sobra() < 30_000 || paginas >= 10) { completo = false; break; }
+      const params: Record<string, string> = { type: "all", page_size: "50",
+        direction: cursor ? "older" : "latest" };
+      if (cursor) params.next_timestamp_nano = cursor;
+      let r: Obj;
+      try { r = await chamar(c, "/api/v2/sellerchat/get_conversation_list", params); }
+      catch (e) {
+        // A 1ª página falhar é erro; a paginação falhar só encurta a rodada.
+        if (!cursor) throw e;
+        erros.push(`conversas (página ${paginas + 1}): ${curto((e as Error).message, 200)}`);
+        completo = false;
+        break;
+      }
+      paginas++;
+      const lista = Array.isArray(r.conversations) ? r.conversations as Obj[] : [];
+      lidas += lista.length;
+      if (lista.length) await rpc("shopee_posvenda_conversas_gravar", { p: lista });
+      const ultima = lista[lista.length - 1];
+      const tsUltima = Number(ultima?.last_message_timestamp ?? 0);
+      const msUltima = tsUltima > 1e17 ? tsUltima / 1e6 : tsUltima > 1e14 ? tsUltima / 1e3 : tsUltima > 1e11 ? tsUltima : tsUltima * 1000;
+      const pr = (r.page_result ?? {}) as Obj;
+      const prox = (pr.next_cursor ?? {}) as Obj;
+      cursor = prox.next_message_time_nano != null && String(prox.next_message_time_nano) !== "0"
+        ? String(prox.next_message_time_nano) : null;
+      if (!lista.length || !cursor || pr.more === false || (msUltima > 0 && msUltima < corte)) break;
+    }
+    if (completo) {
+      await supabase.from("shopee_posvenda_estado")
+        .update({ conversas_ate: marca, atualizado_em: new Date().toISOString() }).eq("id", true);
+    }
+
+    let lidasMsgs = 0, conversasLidas = 0;
+    const fila = (await rpc("shopee_posvenda_conversas_a_ler", { p_limite: 60 }) ?? []) as
+      { conversation_id: string; ultima_em: string | null }[];
+    for (const cv of fila) {
+      if (sobra() < 8_000) break;
+      const msgs: Obj[] = [];
+      let offset = "";
+      for (let pag = 0; pag < 3; pag++) {
+        const params: Record<string, string> = { conversation_id: cv.conversation_id, page_size: "50" };
+        if (offset) params.offset = offset;
+        const r = await chamar(c, "/api/v2/sellerchat/get_message", params);
+        const lista = Array.isArray(r.messages) ? r.messages as Obj[] : [];
+        msgs.push(...lista);
+        const pr = (r.page_result ?? {}) as Obj;
+        offset = pr.next_offset != null ? String(pr.next_offset) : "";
+        if (!lista.length || !offset || offset === "0" || lista.length < 50) break;
+      }
+      await rpc("shopee_posvenda_msgs_gravar", { p_conversa: cv.conversation_id, p: msgs, p_ate: cv.ultima_em });
+      lidasMsgs += msgs.length;
+      conversasLidas++;
+    }
+    resumo.conversas = { lidas, paginas, completo, na_fila: fila.length, mensagens_lidas: conversasLidas, mensagens: lidasMsgs };
+  } catch (e) {
+    erros.push(`conversas: ${curto((e as Error).message, 300)}`);
+  }
+
+  resumo.ms = Date.now() - inicio;
+  await supabase.from("shopee_posvenda_sync_log").insert({
+    ok: erros.length === 0, resumo, erro: erros.length ? erros.join(" | ") : null,
+  });
+  await supabase.from("shopee_posvenda_sync_log").delete()
+    .lt("em", new Date(Date.now() - 14 * 86400_000).toISOString());
+  return { ...resumo, erros };
+}
+
 Deno.serve(async (req: Request) => {
   const segredo = Deno.env.get("CRON_SECRET");
   if (!segredo) {
@@ -185,8 +342,13 @@ Deno.serve(async (req: Request) => {
 
   let corpo: Obj = {};
   try { corpo = await req.json(); } catch { /* sem corpo */ }
+  if (corpo.sincronizar) {
+    const r = await sincronizar();
+    return new Response(JSON.stringify({ ok: true, marca: "shopee-posvenda-sync", em: new Date().toISOString(), ...r }),
+      { headers: { "Content-Type": "application/json" } });
+  }
   if (!corpo.sonda) {
-    return new Response(JSON.stringify({ ok: false, erro: 'Envie {"sonda": true}.' }),
+    return new Response(JSON.stringify({ ok: false, erro: 'Envie {"sincronizar": true} ou {"sonda": true}.' }),
       { status: 400, headers: { "Content-Type": "application/json" } });
   }
 

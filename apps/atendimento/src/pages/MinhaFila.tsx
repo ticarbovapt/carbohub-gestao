@@ -5,11 +5,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ListTodo, Pause, Play, Loader2, MessageCircle, PackageX, ClipboardCheck, Store } from "lucide-react";
+import { ListTodo, Pause, Play, Loader2, MessageCircle, PackageX, ClipboardCheck, Store, ShoppingBag } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
-import { useMinhaFila, usePausarEu } from "@/hooks/useMinhaFila";
+import { useMinhaFila, usePausarEu, type MinhaFila as Fila, type MktMeu } from "@/hooks/useMinhaFila";
 import { useMinhasMonitorias } from "@/hooks/useMinhasMonitorias";
 import { passoDe, rotuloTipo } from "@/lib/posvendaCasos";
 
@@ -26,6 +26,35 @@ function haQuanto(iso: string) {
   const h = Math.floor(min / 60);
   if (h < 24) return `${h} h`;
   return `${Math.floor(h / 24)} d`;
+}
+
+const MOTIVO_SHOPEE: Record<string, string> = {
+  NONRECEIPT: "Não recebeu", NOT_RECEIPT: "Não recebeu", WRONG_ITEM: "Produto errado", ITEM_DAMAGED: "Produto danificado",
+  PHYSICAL_DMG: "Avaria", FUNCTIONAL_DMG: "Defeito", DIFFERENT_DESCRIPTION: "Diferente do anunciado",
+  ITEM_MISSING: "Faltou item", CHANGE_MIND: "Desistiu", OTHER: "Outro",
+};
+
+/** ML e Shopee, cada um na sua seção (a lista já vem ordenada por prazo). */
+function porMarketplace(d: Fila): Record<string, MktMeu[]> {
+  const itens: MktMeu[] = d.marketplace ?? (d.ml ?? []).map((x) => ({ ...x, plataforma: "mercadolivre_full" }));
+  const out: Record<string, MktMeu[]> = {};
+  for (const x of itens) {
+    const k = x.plataforma === "shopee" ? "shopee" : "mercadolivre";
+    (out[k] ??= []).push(x);
+  }
+  return out;
+}
+
+function linkMkt(x: MktMeu) {
+  if (x.plataforma === "shopee") {
+    return x.tipo === "devolucao" ? `/shopee?devolucao=${x.ref}` : `/shopee?aba=mensagens&conversa=${x.ref}`;
+  }
+  return x.tipo === "reclamacao" ? `/mercado-livre?reclamacao=${x.ref}` : `/mercado-livre?aba=mensagens&conversa=${x.ref}:${x.seller_id}`;
+}
+
+function tituloMkt(x: MktMeu) {
+  if (x.plataforma === "shopee") return x.titulo ? MOTIVO_SHOPEE[x.titulo] ?? "Devolução" : "Devolução";
+  return x.titulo ?? "Reclamação";
 }
 
 export default function MinhaFila() {
@@ -73,7 +102,7 @@ export default function MinhaFila() {
             )}
             {m && m.ativo && m.filas.length > 0 && <span className="text-muted-foreground">{m.filas.join(" · ")}</span>}
             {m && m.ativo && m.capacidade != null && (
-              <span className="text-muted-foreground tabular-nums">· {d.conversas_total + d.casos.filter((c) => !c.estado || c.estado === "em_atendimento").length + (d.ml_total ?? 0)} de {m.capacidade} abertos</span>
+              <span className="text-muted-foreground tabular-nums">· {d.conversas_total + d.casos.filter((c) => !c.estado || c.estado === "em_atendimento").length + (d.marketplace_total ?? d.ml_total ?? 0)} de {m.capacidade} abertos</span>
             )}
           </div>
 
@@ -125,22 +154,21 @@ export default function MinhaFila() {
             )}
           </section>
 
-          {(d.ml_total ?? 0) > 0 && (
-            <section className="rounded-lg border">
+          {Object.entries(porMarketplace(d)).map(([plat, g]) => (
+            <section key={plat} className="rounded-lg border">
               <header className="flex items-center gap-2 border-b px-4 py-3">
-                <Store className="h-4 w-4 text-muted-foreground" />
-                <h2 className="font-semibold">Mercado Livre</h2>
-                <span className="text-sm text-muted-foreground tabular-nums">{d.ml_total}</span>
+                {plat === "shopee" ? <ShoppingBag className="h-4 w-4 text-muted-foreground" /> : <Store className="h-4 w-4 text-muted-foreground" />}
+                <h2 className="font-semibold">{plat === "shopee" ? "Shopee" : "Mercado Livre"}</h2>
+                <span className="text-sm text-muted-foreground tabular-nums">{g.length}</span>
               </header>
               <ul className="divide-y">
-                {(d.ml ?? []).map((x) => (
-                  <li key={`${x.tipo}:${x.ref}:${x.seller_id}`}>
-                    <Link to={x.tipo === "reclamacao" ? `/mercado-livre?reclamacao=${x.ref}` : `/mercado-livre?aba=mensagens&conversa=${x.ref}:${x.seller_id}`}
-                      className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50">
+                {g.map((x) => (
+                  <li key={`${x.plataforma}:${x.tipo}:${x.ref}`}>
+                    <Link to={linkMkt(x)} className="flex items-start gap-3 px-4 py-3 hover:bg-muted/50">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-baseline gap-x-2">
-                          <span className="font-medium truncate">{x.tipo === "reclamacao" ? x.titulo : x.comprador ?? `Pedido ${x.ref}`}</span>
-                          <span className="text-xs text-muted-foreground">{x.tipo === "reclamacao" ? x.comprador ?? "" : "mensagem"}</span>
+                          <span className="font-medium truncate">{x.tipo === "conversa" ? x.comprador ?? `Pedido ${x.pedido ?? x.ref}` : tituloMkt(x)}</span>
+                          <span className="text-xs text-muted-foreground">{x.tipo === "conversa" ? "mensagem" : x.comprador ?? ""}</span>
                         </div>
                         {x.texto && <p className="text-sm text-muted-foreground line-clamp-1">{x.texto}</p>}
                       </div>
@@ -153,12 +181,13 @@ export default function MinhaFila() {
                   </li>
                 ))}
               </ul>
-              {(d.ml_total ?? 0) > (d.ml?.length ?? 0) && (
-                <p className="border-t px-4 py-2 text-xs text-muted-foreground">
-                  Mostrando {d.ml?.length ?? 0} de {d.ml_total}. Os demais estão em Mercado Livre → Comigo.
-                </p>
-              )}
             </section>
+          ))}
+          {(d.marketplace_total ?? d.ml_total ?? 0) > (d.marketplace ?? d.ml ?? []).length && (
+            <p className="-mt-3 px-1 text-xs text-muted-foreground">
+              Mostrando {(d.marketplace ?? d.ml ?? []).length} de {d.marketplace_total ?? d.ml_total} do marketplace.
+              Os demais estão em Mercado Livre e Shopee → Comigo.
+            </p>
           )}
 
           <section className="rounded-lg border">
