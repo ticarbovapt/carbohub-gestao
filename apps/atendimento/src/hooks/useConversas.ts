@@ -267,6 +267,33 @@ export function useConversas(dias = 30, numeroId?: string | null, op: OpcoesCaix
   });
 }
 
+export interface AchadoEmOutroNumero { numero_id: string; rotulo: string; cor: string | null; conversas: number }
+
+/**
+ * A busca que não achou nada NESTE número: em qual outro o contato está
+ * (01/12/2026). O cliente que escreveu no SAC e foi procurado no CarboZé
+ * "não existia". `carbo_wa_busca_outros_numeros` (20261241), a mesma régua da
+ * caixa. Sem a função (front antes do SQL) não mostra nada.
+ */
+export function useBuscaOutrosNumeros(busca: string, numeroId: string | null | undefined, ligado: boolean) {
+  const termo = busca.trim();
+  return useQuery({
+    queryKey: ["wa-busca-outros", termo, numeroId ?? null],
+    enabled: ligado && termo.length >= 2 && !!numeroId,
+    staleTime: 30_000,
+    queryFn: async (): Promise<AchadoEmOutroNumero[]> => {
+      const { data, error } = await (supabase as any).rpc("carbo_wa_busca_outros_numeros", {
+        p_busca: termo, p_numero_id: numeroId,
+      });
+      if (error) {
+        if (error.code === "PGRST202") return [];
+        throw error;
+      }
+      return (data ?? []) as AchadoEmOutroNumero[];
+    },
+  });
+}
+
 async function lerCaixaInteira(numeroId: string, dias: number): Promise<Conversa[]> {
       const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
 

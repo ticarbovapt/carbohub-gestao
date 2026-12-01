@@ -52,7 +52,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           "A lista abre em “Todas”; as outras abas são filtros. Os números das abas são da caixa inteira — a busca e os filtros não mexem neles.",
         print: { chave: "conversas-lista", legenda: "A lista na aba Todas, com os cinco grupos." },
         itens: [
-          { n: 1, titulo: "Buscar", texto: "Procura pelo nome do cliente (o do pedido ou o que ele usa no WhatsApp) ou por parte do número de telefone, digitado de qualquer jeito. Sem acento e sem diferença de maiúscula. Abaixo do campo aparece quantas conversas casaram." },
+          { n: 1, titulo: "Buscar", texto: "Procura pelo nome do cliente (o do pedido ou o que ele usa no WhatsApp) ou pelo telefone, digitado de qualquer jeito — com ou sem o 9 e o 55. Procura em todas as datas deste número, não só nos últimos 30 dias. Sem acento e sem diferença de maiúscula. Abaixo do campo aparece quantas conversas casaram; se nada casou aqui e o contato existe em outro número, a tela mostra em qual, com o atalho para abrir." },
           { n: 2, titulo: "Não respondidas", texto: "Conversas em que o cliente escreveu por último e ninguém respondeu. Fica laranja quando tem alguém dentro." },
           { n: 3, titulo: "Minhas", texto: "Conversas em que você é o responsável." },
           { n: 4, titulo: "Sem responsável", texto: "Conversas que ninguém assumiu (as resolvidas ficam de fora)." },

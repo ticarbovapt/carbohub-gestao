@@ -3272,6 +3272,21 @@ webhook com log cru e reprocessamento.
    ⚠️ Trocar o `src` volta o navegador a 1x: a velocidade é reaplicada no
    `loadedmetadata`.
 
+15. **A busca olha o histórico INTEIRO do número e casa o telefone pela
+   CHAVE** (`20261241`, 01/12/2026, chamado: "(81) 99294-0838" dava "0 de 277"
+   com o cliente na base). A `carbo_wa_caixa_v2` só olhava os 30 dias também na
+   busca, e o número casava por TRECHO do `wa_id` — que vem com o 55 e, em parte
+   dos números, SEM o 9º dígito. Hoje, com busca: um segundo ramo lê o resto do
+   histórico (sem busca ele nem abre — medido: 4 ms igual a antes) e o telefone
+   com 10+ dígitos casa por `carbo_fone_chave`. `total`/`ativas` seguem SÓ da
+   janela (as abas não mudam com a busca). Na tela, `buscaCasaNumero`
+   (`lib/conversas.ts`, ESPELHO da chave; teste em
+   `src/test/whatsapp-meta/buscaNumero.test.ts`). Nada casou ⇒
+   `carbo_wa_busca_outros_numeros` diz em qual OUTRO número o contato está
+   ("Achei em: CarboZé SAC · 1 conversa", link com a busca).
+   ⚠️ A troca é no NÚCLEO quando a segurança embrulhou a função
+   (`__nucleo`); `create or replace` na original apagaria a casca.
+
 ### O número dos DISPAROS manda o cliente para o SAC (30/11/2026, `20261214`)
 Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé
 (1255756280958635) é dos avisos, recompra e carrinho. Quem escreve nele recebe
