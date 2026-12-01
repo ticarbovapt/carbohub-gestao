@@ -2,6 +2,23 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { lerSemTeto } from "@carbo/shell";
 
+/** O `functions.invoke` em não-2xx diz só "Edge Function returned a non-2xx
+ *  status code": a mensagem de verdade está no CORPO da resposta. */
+async function erroDaFuncao(err: unknown, padrao: string): Promise<Error> {
+  const ctx = (err as { context?: unknown } | null)?.context;
+  if (ctx && typeof (ctx as Response).clone === "function") {
+    try {
+      const corpo = await (ctx as Response).clone().json();
+      if (corpo && typeof corpo.error === "string" && corpo.error) return new Error(corpo.error);
+    } catch { /* corpo não é JSON */ }
+    try {
+      const texto = await (ctx as Response).clone().text();
+      if (texto) return new Error(`${padrao}: ${texto.slice(0, 200)}`);
+    } catch { /* sem corpo */ }
+  }
+  return new Error((err as Error | null)?.message || padrao);
+}
+
 export interface AdminProfile {
   id: string;
   full_name: string | null;
@@ -174,7 +191,7 @@ export function useCreateUser() {
       const res = await supabase.functions.invoke("create-team-member", {
         body: { ...params, platformUrl: window.location.origin },
       });
-      if (res.error) throw new Error(res.error.message || "Erro ao criar usuário");
+      if (res.error) throw await erroDaFuncao(res.error, "Erro ao criar usuário");
       if (!res.data?.success) throw new Error(res.data?.error || "Erro ao criar usuário");
       return res.data.data as CreateUserResult;
     },
@@ -194,7 +211,7 @@ export function useResetPassword() {
       const res = await supabase.functions.invoke("create-team-member", {
         body: { action: "reset_password", userId, platformUrl: window.location.origin },
       });
-      if (res.error) throw new Error(res.error.message || "Erro ao resetar senha");
+      if (res.error) throw await erroDaFuncao(res.error, "Erro ao resetar senha");
       if (!res.data?.success) throw new Error(res.data?.error || "Erro ao resetar senha");
       return {
         message: "Senha redefinida.",
@@ -264,7 +281,7 @@ export function useBloquearUsuario() {
           userId, motivo, platformUrl: window.location.origin,
         },
       });
-      if (res.error) throw new Error(res.error.message || "Erro ao alterar o bloqueio");
+      if (res.error) throw await erroDaFuncao(res.error, "Erro ao alterar o bloqueio");
       if (!res.data?.success) throw new Error(res.data?.error || "Erro ao alterar o bloqueio");
     },
     onSuccess: () => {
@@ -285,7 +302,7 @@ export function useDeleteUser() {
       const res = await supabase.functions.invoke("create-team-member", {
         body: { action: "delete_user", userId, platformUrl: window.location.origin },
       });
-      if (res.error) throw new Error(res.error.message || "Erro ao apagar usuário");
+      if (res.error) throw await erroDaFuncao(res.error, "Erro ao apagar usuário");
       if (!res.data?.success) throw new Error(res.data?.error || "Erro ao apagar usuário");
     },
     onSuccess: () => {
@@ -304,7 +321,7 @@ export function useUpdateUser() {
       const res = await supabase.functions.invoke("create-team-member", {
         body: { action: "update_user", ...params, platformUrl: window.location.origin },
       });
-      if (res.error) throw new Error(res.error.message || "Erro ao salvar");
+      if (res.error) throw await erroDaFuncao(res.error, "Erro ao salvar");
       if (!res.data?.success) throw new Error(res.data?.error || "Erro ao salvar");
     },
     onSuccess: () => {
