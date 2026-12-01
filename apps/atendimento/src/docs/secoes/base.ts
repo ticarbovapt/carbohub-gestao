@@ -50,7 +50,7 @@ export const SECOES_BASE: Secao[] = [
         print: { chave: "inicio", legenda: "O Carbo Atendimento, com a barra lateral e a barra de cima." },
         itens: [
           { n: 1, titulo: "Logo", texto: "Volta para o Hub (carbohub.com.br). Com o botão do meio do mouse, abre em outra guia." },
-          { n: 2, titulo: "Menu", texto: "Visão geral e Carbo Chat; Cliente (Conversas, Esteira do On-line, Mensagens ao Cliente). A tela em que você está fica destacada." },
+          { n: 2, titulo: "Menu", texto: "Visão geral e Carbo Chat; Cliente (Minha fila, Conversas, Esteira do On-line, Mensagens ao Cliente). A tela em que você está fica destacada." },
           { titulo: "Acompanhamento", texto: "Entre Cliente e Ajuda fica a seção Acompanhamento, com o Painel do atendimento. É igual para todos que têm o app." },
           { n: 3, titulo: "Documentação", texto: "Esta página." },
           { n: 4, titulo: "Recolher menu", texto: "Deixa a barra lateral só com os ícones. No celular o menu abre pelo botão ☰ do topo." },

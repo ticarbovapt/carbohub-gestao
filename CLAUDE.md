@@ -3305,6 +3305,15 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    (`carbo_atend_equipe`) a espelha — mudou uma, mude a outra.
 4. ⚠️ `distribuicao_ativa` nasce FALSE; o aviso "fale com o SAC" (Etapa 0)
    continua DESLIGADO até o dono do processo ligar.
+5. **Distribuição** (Etapa 2, `20261216`, regra do dono do processo): cron
+   `carbo-atend-distribuir-1min` dá dono ao que é NOVO depois de ligar a fila
+   (`distribuir_desde` é o marco), rodízio ou menos ocupado, respeitando o
+   limite; o Líder só recebe como reserva. AUSÊNCIA ou saída da equipe ⇒ o
+   aberto volta ao rodízio (conversa só se o cliente espera resposta); PAUSA
+   mantém. Admin → Equipe: interruptor por fila, "Redistribuir abertos";
+   Atendimento → Minha fila (`/minha-fila`). ⚠️ A carga (`carbo_atend_carga`)
+   e a Minha fila contam conversa pela régua de "esperando" do
+   `carbo_wa_pendentes_por_numero`: mudou uma, confira as outras.
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada

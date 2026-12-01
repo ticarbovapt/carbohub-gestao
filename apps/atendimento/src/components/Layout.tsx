@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, type LucideIcon } from "lucide-react";
+import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, type LucideIcon } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -98,6 +98,7 @@ export function Layout() {
         { to: "/chat", label: "Carbo Chat", icon: MessagesSquare, badge: <ChatBadge /> },
     ] },
     { label: "Cliente", items: [
+        { to: "/minha-fila", label: "Minha fila", icon: ListTodo },
         // A tela de Conversas do WhatsApp, portada do admin/ops em 28/08/2026.
         // ⚠️ Ela e o UNICO lugar onde essas mensagens existem: o numero da Cloud
         // API nao aparece na Caixa de Entrada do Meta Business Suite e a API nao

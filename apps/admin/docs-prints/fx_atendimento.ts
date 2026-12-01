@@ -7,7 +7,7 @@ const dia = (n: number) => { const d = new Date(hoje); d.setDate(d.getDate() + n
 const ha = (min: number) => new Date(Date.now() - min * 60000).toISOString();
 
 const FILAS = [
-  { codigo: "sac", rotulo: "WhatsApp · CarboZé SAC", tipo: "whatsapp", numero_id: "1", ativa: true, distribuicao_ativa: false },
+  { codigo: "sac", rotulo: "WhatsApp · CarboZé SAC", tipo: "whatsapp", numero_id: "1", ativa: true, distribuicao_ativa: true },
   { codigo: "posvenda", rotulo: "Casos de pós-venda", tipo: "posvenda", numero_id: null, ativa: true, distribuicao_ativa: false },
 ];
 
@@ -70,4 +70,9 @@ export const RPC_FX: Record<string, unknown> = {
     passadas: [{ id: "a0", motivo: "folga", de: dia(-30), ate: dia(-30), observacao: null }],
   }),
   carbo_atend_membro_hist: () => ({ linhas: HIST, proximo: null }),
+  carbo_atend_cargas: () => ({
+    cargas: { [U.gestor.id]: 2, [U.colab.id]: 9, [U.vend2.id]: 0, [U.closer.id]: 10 },
+    filas: { sac: { modo: "rodizio", distribuir_desde: ha(60 * 24 * 3) }, posvenda: { modo: "rodizio", distribuir_desde: null } },
+  }),
+  carbo_atend_redistribuir: (a: Record<string, unknown>) => ({ conversas: 7, casos: 2, sem_ninguem: 0, ensaio: !!a.p_ensaio }),
 };
