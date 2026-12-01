@@ -275,7 +275,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
     "não lida" do ML.
   - DONO: `responsavel` em claims e packs; "Assumir" na tela
     (`carbo_ml_posvenda_assumir`, trava pelo dono que a tela mostrava →
-    `mudou_de_dono`), e quem responde sem dono vira o dono.
+    `mudou_de_dono`), e quem responde sem dono vira o dono — desde a `20261222`, só se for ATENDENTE da equipe.
   - RESPONDER: `ml-posvenda` com o JWT de quem clicou (`acao: "responder"`) →
     `carbo_ml_posvenda_preparar_resposta` (app + interruptor + destinos) → POST
     no ML (conversa: `/messages/packs/{pack}/sellers/{sid}?tag=post_sale`, até o
@@ -294,7 +294,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   app do ML precisa do escopo de pós-venda/mensagens — reconectar a conta em
   /integracoes depois de ajustar o app no painel de desenvolvedores do ML.
 
-### Etapa 6 — Shopee 🟨 (6a sonda ⬜ no ar, aguardando o resultado)
+### Etapa 6 — Shopee 🟨 (6a sonda ✅ · 6b espelho, dono e distribuição ✅ · 6c responder ⬜)
 - Objetivo: devoluções/reembolsos e cancelamentos pedidos pelo comprador como
   itens da célula (dono, fila, Minha fila), no molde do ML; chat só se a
   Shopee liberar a API do chat do vendedor (restrita a parceiros).
@@ -309,16 +309,47 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   ⚠️ NUNCA renova o token (refresh rotativo; quem renova é o `ecommerce-sync`):
   perto de vencer, diz "rode de novo em 5 min".
   Rodar: `supabase/consultas/shopee_posvenda_sonda.sql` (BLOCO 1 dispara, BLOCO 2 lê).
-- PRÓXIMO: com o BLOCO 2, desenhar o espelho (6b) do que a autorização lê.
-  `error_permission`/`error_auth` num endpoint ⇒ a permissão do app não cobre
-  aquela API no Shopee Open Platform (o dono do processo confere lá e, se mudar,
-  reconecta a loja).
+- Resultado da sonda (01/12): TUDO lê, inclusive o chat (14 não lidas). 5
+  devoluções no histórico, todas ACEITAS; nenhum `IN_CANCEL`.
+- **6b (01/12) — ESPELHO, DONO e DISTRIBUIÇÃO** (migração `20261221000000`):
+  - Tabelas `shopee_posvenda_devolucoes`, `_conversas`, `_msgs`, `_estado`,
+    `_sync_log`. O robô manda o corpo CRU e o banco grava por função
+    (`_devolucoes_gravar`, `_conversas_gravar`, `_msgs_gravar`): upsert em
+    lote pelo PostgREST apagaria dono e a última fala do comprador.
+  - Robô `shopee-posvenda {"sincronizar": true}`, cron `shopee-posvenda-15min`
+    (1-59/15, timeout 150 s, orçamento 100 s). Devoluções: 1ª vez o histórico
+    inteiro, depois o que mudou (− 2 h, fatias de 15 dias). Conversas: as mais
+    recentes até passar do visto (1ª vez 30 dias); mensagens só das que mudaram
+    (fila no banco). ⚠️ Nunca renova o token. ⚠️ Timestamps: a lista de
+    conversas vem em NANOssegundos, o resto em segundos (`shopee_ts`).
+  - "Esperando a gente": devolução pedida (REQUESTED), negociação esperando o
+    vendedor (PENDING_RESPOND) ou prova do vendedor pendente
+    (`shopee_devolucao_esperando`); conversa com a última fala do comprador
+    em 30 dias.
+  - A célula lê UMA visão para marketplace: `carbo_atend_mkt_itens` (ML +
+    Shopee) — carga, distribuir, redistribuir e Minha fila. Marketplace novo =
+    mais um `union all` ali + `carbo_atend_dar_mkt`.
+  - Fila `shopee` (tipo marketplace), DESLIGADA. Tela `atendimento…/shopee`
+    (Devoluções abertas · Todas · Mensagens, dono, Assumir). Minha fila com uma
+    seção por marketplace.
+- **Correção (01/12, migração `20261222000000`), pedido do dono do processo**:
+  "eu sou o gestor… não faz sentido" virar dono por responder. Hoje SÓ ATENDENTE
+  da equipe (ativo, papel atendente — `carbo_atend_e_atendente`) vira dono ao
+  responder (WhatsApp, ML) ou ao abrir caso; gestor/líder não. "Assumir",
+  "Pegar" e "Atribuir" continuam valendo para todos (são escolha). O painel da
+  célula mostra em "Por atendente" só a equipe; o "Time" continua sendo tudo o
+  que a célula respondeu. Os dropdowns de responsável (`carbo_wa_atendentes`)
+  só oferecem quem tem o app Atendimento. O que já está no nome de quem não é
+  atendente: `supabase/consultas/celula_donos_fora_da_equipe.sql` mostra e libera.
+- PRÓXIMO (6c): responder pelo sistema (chat e a devolução) — ESCREVE na
+  Shopee; confirmar com o dono do processo. Depois: polimento da célula.
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 6b (Shopee: espelho, tela, dono, fila) e a correção "só atendente vira dono" (migrações `20261221000000` e `20261222000000`).
 - 01/12 — Etapa 6a: sonda `shopee-posvenda` (devoluções, cancelamentos, chat). PRÓXIMO: o dono do processo roda `supabase/consultas/shopee_posvenda_sonda.sql` e cola o BLOCO 2.
 - 01/12 — Etapa 5c: LogHouse fora; dono, "Assumir", responder pelo sistema e fila `ml_full` na distribuição (migração `20261220000000`). Responder e distribuição nascem DESLIGADOS. Ligar com `supabase/consultas/ml_posvenda_responder.sql` e Admin → Equipe.
 - 01/12 — 5b conferida em produção: 5/5 no BLOCO 1; 1ª rodada leu 17 reclamações (LogHouse) e 23 (Full), detalhou as 40, 16 mensagens de reclamação, 3 conversas não lidas; rodadas seguintes sem erro. A fila de conversas do Full ainda drena 40 por rodada (muitos pedidos em 30 dias). PRÓXIMO: 5c (responder pelo sistema) depende de confirmação do dono do processo.

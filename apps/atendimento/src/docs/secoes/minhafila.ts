@@ -12,11 +12,12 @@ export const SECOES_MINHA_FILA: Secao[] = [
     titulo: "Minha fila",
     rota: "/minha-fila",
     resumo:
-      "O que está com você agora: as conversas do WhatsApp em que você é o responsável, o Mercado Livre que espera a sua resposta e os casos de pós-venda abertos no seu nome, com quem espera há mais tempo primeiro. É também onde você pausa o recebimento de atendimentos novos.",
+      "O que está com você agora: as conversas do WhatsApp em que você é o responsável, o Mercado Livre e a Shopee que esperam a sua resposta e os casos de pós-venda abertos no seu nome, com quem espera há mais tempo primeiro. É também onde você pausa o recebimento de atendimentos novos.",
     regras: {
       colaborador: [
         "Fica no menu, em Cliente, logo acima de Conversas.",
         "Quando a distribuição automática está ligada (o gestor liga no Admin), conversa e caso novos chegam aqui sozinhos, um de cada vez entre quem está disponível.",
+        "Quem é ATENDENTE da equipe e responde uma conversa sem dono (WhatsApp ou Mercado Livre), ou abre um caso, vira o responsável. Gestor e líder não: responder não muda o dono.",
         "Quem monta a equipe, as filas e as ausências é o gestor, no Admin. Se você não está na equipe, a tela diz isso.",
       ],
       gestor: [
@@ -37,6 +38,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
           { n: 6, titulo: "Caso de pós-venda", texto: "Cliente, pedido, tipo do caso e o passo em que ele está. A linha abre o pedido no Pós-venda." },
           { n: 7, titulo: "Aguardando", texto: "O caso está esperando o cliente ou um terceiro (transportadora, Financeiro). Ele não conta no seu limite enquanto espera." },
           { n: 8, titulo: "Mercado Livre", texto: "Reclamações do Mercado Livre que esperam o vendedor e conversas de pedido em que o comprador escreveu por último, com você. A reclamação mostra o prazo do Mercado Livre; a conversa, há quanto tempo o comprador espera. A seção só aparece quando há algo. A linha abre na tela do Mercado Livre." },
+          { n: 9, titulo: "Shopee", texto: "Devoluções que esperam o vendedor e conversas em que o comprador escreveu por último, com você. A linha abre na tela da Shopee." },
         ],
       },
       {

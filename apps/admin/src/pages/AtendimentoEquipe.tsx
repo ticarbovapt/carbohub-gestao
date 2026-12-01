@@ -107,11 +107,13 @@ export default function AtendimentoEquipe() {
     try {
       const e = await redistribuir(m.user_id, true);
       const ml = e.mercado_livre ?? 0;
-      const total = e.conversas + e.casos + ml;
+      const sh = e.shopee ?? 0;
+      const total = e.conversas + e.casos + ml + sh;
       if (total === 0) { toast.info(`${m.nome} não tem nada aberto.`); return; }
       const partes = [e.conversas ? `${e.conversas} conversa${e.conversas > 1 ? "s" : ""}` : null,
         e.casos ? `${e.casos} caso${e.casos > 1 ? "s" : ""}` : null,
-        ml ? `${ml} do Mercado Livre` : null].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " e $1");
+        ml ? `${ml} do Mercado Livre` : null,
+        sh ? `${sh} da Shopee` : null].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " e $1");
       const ok = await confirmar({
         titulo: `Redistribuir ${partes} de ${m.nome}?`,
         mensagem: e.sem_ninguem > 0
@@ -122,7 +124,7 @@ export default function AtendimentoEquipe() {
       if (!ok) return;
       const r = await redistribuir(m.user_id, false);
       qc.invalidateQueries({ queryKey: ["atend-equipe"] });
-      const n = r.conversas + r.casos + (r.mercado_livre ?? 0);
+      const n = r.conversas + r.casos + (r.mercado_livre ?? 0) + (r.shopee ?? 0);
       toast.success(`${n} redistribuído${n > 1 ? "s" : ""}.`);
     } catch (e) {
       toast.error(erroDe(e));
@@ -600,9 +602,10 @@ function descreverHist(h: HistItem, filas: Map<string, string>): string | null {
     return a.motivo && a.de && a.ate ? `${MOTIVO_AUSENCIA[a.motivo]} ${periodo(a.de, a.ate)}` : null;
   }
   if (h.acao === "redistribuido") {
-    const r = det as { conversas?: number; casos?: number; mercado_livre?: number; sem_ninguem?: number };
+    const r = det as { conversas?: number; casos?: number; mercado_livre?: number; shopee?: number; sem_ninguem?: number };
     return [r.conversas ? `${r.conversas} conversa(s)` : null, r.casos ? `${r.casos} caso(s)` : null,
       r.mercado_livre ? `${r.mercado_livre} do Mercado Livre` : null,
+      r.shopee ? `${r.shopee} da Shopee` : null,
       r.sem_ninguem ? `${r.sem_ninguem} sem dono` : null].filter(Boolean).join(" · ") || null;
   }
   if (h.acao === "entrou" || h.acao === "voltou" || h.acao === "editado") {
