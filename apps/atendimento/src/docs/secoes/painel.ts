@@ -89,8 +89,8 @@ export const SECOES_PAINEL: Secao[] = [
           { n: 2, titulo: "A mais antiga", texto: "Há quanto tempo espera o cliente que está esperando há mais tempo. Fica âmbar a partir de 1 hora." },
           { n: 3, titulo: "Com risco", texto: "Quantos dos que esperam falaram em Procon, Reclame Aqui, polícia, processo, golpe ou estorno. Clique para ver só esses na fila." },
           { n: 4, titulo: "Perdidas em 7 dias", texto: "Quantas janelas fecharam sem resposta nos últimos 7 dias. Clique para ver a lista, no fim da fila." },
-          { n: 5, titulo: "Aguardando o cliente", texto: "Conversas marcadas como “aguardando” — a bola está com o cliente. Abre a lista em Conversas." },
-          { n: 6, titulo: "Em atendimento", texto: "Conversas com responsável e em atendimento agora. Clique para ver por pessoa, na aba Atendentes." },
+          { n: 5, titulo: "Aguardando o cliente", texto: "Conversas marcadas como “aguardando” em que o cliente ainda não escreveu de novo — a bola está com ele. É o mesmo número das Conversas; abre a lista lá." },
+          { n: 6, titulo: "Em atendimento", texto: "Conversas em que alguém do time falou por último e que não foram marcadas como resolvidas ou aguardando — o mesmo “em atendimento” das Conversas. Se o cliente escreve de novo, ela sai daqui e entra em “Esperando resposta”. Clique para ver por pessoa, na aba Atendentes." },
         ],
       },
       {

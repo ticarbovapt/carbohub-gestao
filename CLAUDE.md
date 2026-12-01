@@ -3382,7 +3382,10 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    antigo? Gere a da célula de novo pela mesma migração. ⚠️ Em PRODUÇÃO a geração
    NÃO bateu (o painel de lá foi colado à mão e difere do arquivo): a `20261230`
    a criou pelo TEXTO FIXO (a geração rodada sobre o repositório, testada local).
-   Mudou o painel atual? Mude a célula junto. ⚠️ DONO DA RODADA = o
+   Mudou o painel atual? Mude a célula junto. ⚠️ "Aguardando o cliente", "Em
+   atendimento" e o status da fila leem `carbo_wa_status_agora()` (`20261231`),
+   o espelho do `statusEfetivo` das Conversas: mudou um, mude o outro.
+   ⚠️ DONO DA RODADA = o
    responsável da conversa no instante que a decidiu (resposta, resolvido, fim
    da janela; a que espera, agora), pelo `carbo_wa_atendimento_hist`. Quem não é
    gestor vê só o próprio (o banco ignora `p_pessoa`); a lista é a EQUIPE.
