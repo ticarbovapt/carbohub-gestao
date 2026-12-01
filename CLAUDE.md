@@ -3379,7 +3379,10 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    Carbo — o CarboZé é dos disparos). `carbo_atendimento_painel_celula` é GERADA
    do texto vivo de `carbo_atendimento_painel` (trocas conferidas; não bateu ⇒ a
    função não nasce e vai a `carbo_migracao_log`). ⚠️ Mudou a regra do painel
-   antigo? Gere a da célula de novo pela mesma migração. ⚠️ DONO DA RODADA = o
+   antigo? Gere a da célula de novo pela mesma migração. ⚠️ Em PRODUÇÃO a geração
+   NÃO bateu (o painel de lá foi colado à mão e difere do arquivo): a `20261230`
+   a criou pelo TEXTO FIXO (a geração rodada sobre o repositório, testada local).
+   Mudou o painel atual? Mude a célula junto. ⚠️ DONO DA RODADA = o
    responsável da conversa no instante que a decidiu (resposta, resolvido, fim
    da janela; a que espera, agora), pelo `carbo_wa_atendimento_hist`. Quem não é
    gestor vê só o próprio (o banco ignora `p_pessoa`); a lista é a EQUIPE.
