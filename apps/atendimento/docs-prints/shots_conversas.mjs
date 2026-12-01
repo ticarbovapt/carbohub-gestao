@@ -107,6 +107,21 @@ export const SHOTS = [
     [12, (p) => painel(p).getByText("Links de checkout").locator("..")],
     [13, (p) => painel(p).getByText("Pós-venda", { exact: true }).first()],
   ] },
+  // ── Resolver com motivo e desfecho (20261244) ──
+  { chave: "conversa-resolver-motivo", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 0,
+    antes: async (p) => {
+      await painel(p).getByRole("button", { name: /^Resolver$/ }).click();
+      await p.waitForTimeout(400);
+      await p.getByRole("radio", { name: "Onde está meu pedido" }).click();
+      await p.getByRole("radio", { name: "Resolvido no atendimento" }).click();
+      await p.locator('[role="dialog"] h2').click();
+    },
+    clip: (p) => p.locator('[role="dialog"]').last(), marcas: [
+    [1, (p) => p.getByRole("radiogroup", { name: "Do que o cliente tratou" })],
+    [2, (p) => p.getByRole("radiogroup", { name: "Como terminou" })],
+    [3, (p) => p.locator('[role="dialog"] textarea')],
+    [4, (p) => p.locator('[role="dialog"]').getByRole("button", { name: /^Resolver$/ })],
+  ] },
   // ── Agendar e mensagem agendada (Rodrigo, em atendimento) ──
   { chave: "conversa-agendar", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 4,
     antes: async (p) => {

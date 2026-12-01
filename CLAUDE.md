@@ -3500,6 +3500,17 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    (em_contato · encerrar com desfecho · reabrir · anotar, trava `p_esperado`).
    ⚠️ "A tratar" é a AUSÊNCIA de linha em `carbo_atend_csat_trato`. ⚠️ O aviso
    sai na transição para nota baixa (4→2 avisa; 2→1 não).
+22. **Motivo e desfecho ao resolver** (`20261244`, Etapa 9.3; NASCE DESLIGADO —
+   `carbo_atend_tab_config`, liga em Admin → Atendimento → Motivos). Lista é
+   CADASTRO (`carbo_atend_tab_itens`, desativar nunca apaga). Os TRÊS "Resolver"
+   das Conversas passam por `useResolverConversa`
+   (`components/conversas/ResolverComMotivo.tsx`): desligado, resolve direto;
+   ligado, diálogo → `carbo_wa_resolver_tabulado` (chama a
+   `carbo_wa_definir_status` e grava na mesma transação). ⚠️ A chave da
+   resolução é o `desde` do servidor (= `carbo_wa_atendimento_hist.desde`):
+   é por ele que o relatório (`carbo_atend_tab_resumo`) acha as SEM
+   classificar. Botão de resolver novo nas Conversas: use o hook, nunca o
+   `useDefinirStatus` direto.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

@@ -250,6 +250,22 @@ const resumoDoNumero = (n: unknown) => {
 };
 
 export const RPC_FX: Record<string, unknown> = {
+  // Motivo e desfecho ao resolver (20261244), ligado para os prints.
+  carbo_atend_tab_opcoes: {
+    ativo: true, obrigatoria: false,
+    motivos: [
+      { id: 1, rotulo: "Onde está meu pedido" }, { id: 2, rotulo: "Problema com o produto" },
+      { id: 3, rotulo: "Dúvida sobre o produto ou o uso" }, { id: 4, rotulo: "Quer comprar / orçamento" },
+      { id: 5, rotulo: "Troca, devolução ou reembolso" }, { id: 6, rotulo: "Cancelamento" },
+      { id: 7, rotulo: "Pagamento ou nota fiscal" }, { id: 8, rotulo: "Elogio" }, { id: 9, rotulo: "Outro" },
+    ],
+    desfechos: [
+      { id: 10, rotulo: "Resolvido no atendimento" }, { id: 11, rotulo: "Virou caso no pós-venda" },
+      { id: 12, rotulo: "Encaminhado a outra área" }, { id: 13, rotulo: "Venda encaminhada" },
+      { id: 14, rotulo: "Cliente não respondeu" }, { id: 15, rotulo: "Sem solução" },
+    ],
+  },
+  carbo_wa_tabulacoes_da_caixa: {},
   carbo_wa_caixa_resumo: (a: { p_numero_id?: string }) => resumoDoNumero(a.p_numero_id),
   carbo_wa_caixa_v2: (a: { p_numero_id?: string }) => {
     const itens = resumoDoNumero(a.p_numero_id).map((r) => ({ ...r, ativa: true }));

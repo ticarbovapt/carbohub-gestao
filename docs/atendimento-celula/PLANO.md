@@ -482,7 +482,18 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
    `carbo_atend_csat_trato_hist`. Bolinha vermelha no item CSAT do menu.
    ⚠️ "A tratar" = SEM linha em `carbo_atend_csat_trato`. ⚠️ A troca exige a
    situação que a tela mostrava (`p_esperado`).
-3. ⏳ Motivo e desfecho ao resolver (tabulação, cadastro).
+3. ✅ Motivo e desfecho ao resolver (`20261244000000`). Cadastro
+   `carbo_atend_tab_itens` (motivo | desfecho, editável no Admin → Atendimento
+   → Motivos, "Editar lista"; desativar, nunca apagar), interruptor
+   `carbo_atend_tab_config` (NASCE DESLIGADO; "Obrigatório" tira o "Resolver
+   sem classificar"). Ligado, os TRÊS "Resolver" das Conversas abrem o
+   diálogo (`components/conversas/ResolverComMotivo.tsx`) e chamam
+   `carbo_wa_resolver_tabulado`, que resolve pela `carbo_wa_definir_status`
+   (as travas continuam lá) e grava a classificação na mesma transação.
+   Classificar depois: painel do contato da conversa resolvida
+   (`carbo_wa_tabular`). Relatório `carbo_atend_tab_resumo`: motivos ×
+   desfechos, por atendente e resolvidas SEM classificar (o histórico casa
+   pelo `desde`).
 4. ⏳ Resumo semanal automático ao gestor.
 5. ⏳ Registro de feedback 1:1 por atendente.
 6. ⏳ Dimensionamento e trilha de treinamento no Academy.
@@ -492,6 +503,7 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 9.3: motivo e desfecho ao resolver (`20261244000000`): diálogo nas Conversas, relatório e lista no Admin → Atendimento → Motivos. Nasce desligado.
 - 01/12 — Etapa 9.2: nota baixa no CSAT vira tarefa do gestor (`20261243000000`): aviso, lista "Notas baixas" e desfecho no Admin.
 - 01/12 — Etapa 9.1: ML e Shopee no placar do atendente (`20261242000000`): painel da célula, meta de respondidas e planilha.
 - 01/12 — Conversas: busca no histórico inteiro e telefone com/sem o 9 (`20261241000000`, #1007). Item 7 ADIADO pela medição (1 aberta, em mediação, sem ação do vendedor; nada escalado).
