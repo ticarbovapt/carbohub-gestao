@@ -265,6 +265,13 @@ async function detalharClaim(conta: ContaML, id: number): Promise<{ msgs: number
       last_updated: data(c.last_updated), raw: c,
     });
   }
+  // O ML não tem /detail para reclamação de CANCELAMENTO: responde 500 em
+  // todas (medido em 01/12/2026, 13 de 13). Isso não é erro — é a falta do
+  // detalhe —, e a tela mostra a resolução do corpo da reclamação no lugar.
+  const tipo = txt((cl.j as Obj | null)?.type) ?? null;
+  if (det.erro && (det.status ?? 0) >= 500 && (tipo === "cancel_purchase" || tipo === "cancel_sale")) {
+    upd.detalhe_erro = null;
+  }
   const msgs = await lerJson(conta, `/post-purchase/v1/claims/${id}/messages`);
   if (msgs.erro) {
     upd.detalhe_erro = [upd.detalhe_erro, `mensagens: ${msgs.erro}`].filter(Boolean).join(" · ");

@@ -3344,6 +3344,13 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    a vez do vendedor, ou conversa cuja última mensagem é do comprador (30 dias)
    — UMA definição na lista, carga, distribuição e Minha fila. ⚠️ A
    reclamação do ML NÃO vira caso do roteiro do pós-venda (o ML a conduz).
+   ⚠️ **Reclamação com `resource = shipment` aponta o ENVIO, não o pedido**
+   (`20261226`, medido em 01/12: todo `cancel_purchase` e 1 mediação). O
+   pedido de verdade mora em `ml_posvenda_claims.pedido_ref` (gatilho, pelo
+   `raw -> 'shipping' ->> 'id'` do `ecommerce_orders`, indexado); quem lê a
+   reclamação usa `coalesce(pedido_ref, resource_id)`. O ML não tem `/detail`
+   de cancelamento (500): não é erro, e a tela mostra "Compra cancelada" com o
+   motivo e a `resolution` por extenso.
 9. **Shopee** (Etapa 6, `20261221`): sonda + ESPELHO `shopee_posvenda_*`
    (devoluções e chat), cron `shopee-posvenda-15min`, tela
    `atendimento…/shopee`, dono e fila `shopee` (DESLIGADA). ⚠️ NUNCA renova o

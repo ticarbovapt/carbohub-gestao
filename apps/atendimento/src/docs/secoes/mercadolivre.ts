@@ -62,6 +62,16 @@ export const SECOES_MERCADO_LIVRE: Secao[] = [
         ],
       },
       {
+        titulo: "Compra cancelada",
+        print: { chave: "mercado-livre-cancelamento", legenda: "Quando o comprador cancela a compra pelo Mercado Livre, ela aparece como “Compra cancelada”." },
+        itens: [
+          { n: 1, titulo: "Compra cancelada", texto: "O Mercado Livre não dá título nem mensagens para o cancelamento: o que se vê é o motivo, como terminou e o pedido." },
+          { n: 2, titulo: "Motivo", texto: "Por que o comprador cancelou, como o Mercado Livre registra (por exemplo, produto não recebido)." },
+          { n: 3, titulo: "Como terminou", texto: "Quem encerrou, a favor de quem, se o Mercado Livre cobriu o valor e quando." },
+          { n: 4, titulo: "Pedido", texto: "O pedido da compra cancelada, com comprador, produto e total. Quando o comprador também escreveu pelo pedido, aparece o botão da conversa." },
+        ],
+      },
+      {
         titulo: "As mensagens",
         print: { chave: "mercado-livre-mensagens", legenda: "Mensagens: as não lidas no Mercado Livre primeiro, depois a mais recente." },
         itens: [

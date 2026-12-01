@@ -67,6 +67,35 @@ function Prazo({ iso, ativo }: { iso: string | null; ativo: boolean }) {
   return <span className={cor}>{falta < 0 && ativo ? "venceu " : "até "}{quando(iso)}</span>;
 }
 
+/** Reclamação de cancelamento não tem título no ML (não há /detail para ela). */
+const CANCELAMENTO = new Set(["cancel_purchase", "cancel_sale"]);
+function tituloDa(r: { titulo: string | null; tipo: string | null; claim_id: number }) {
+  return r.titulo ?? (r.tipo && CANCELAMENTO.has(r.tipo) ? "Compra cancelada" : `Reclamação ${r.claim_id}`);
+}
+/** O motivo vem como código (PNR9661); o prefixo diz o que é. */
+const MOTIVO: [string, string][] = [["PNR", "Produto não recebido"], ["PDD", "Produto diferente ou com defeito"]];
+const motivoDe = (id: string | null) => (id && MOTIVO.find(([p]) => id.startsWith(p))?.[1]) || null;
+
+const FECHOU: Record<string, string> = { mediator: "pelo Mercado Livre", complainant: "pelo comprador", respondent: "por você" };
+const DESFECHO: Record<string, string> = {
+  payment_refunded: "dinheiro devolvido", partial_refunded: "parte do dinheiro devolvida", item_returned: "produto devolvido",
+  product_delivered: "produto entregue", respondent_timeout: "sem resposta no prazo", already_shipped: "já tinha sido enviado",
+};
+/** Como a reclamação terminou, por extenso, a partir de `resolution`. */
+function textoResolucao(res: unknown): string | null {
+  if (!res || typeof res !== "object") return null;
+  const o = res as { reason?: string; closed_by?: string; benefited?: string[]; applied_coverage?: boolean; date_created?: string };
+  const a = Array.isArray(o.benefited) ? o.benefited : [];
+  const partes = [
+    o.closed_by && FECHOU[o.closed_by] ? `Encerrada ${FECHOU[o.closed_by]}` : "Encerrada",
+    a.includes("complainant") ? "a favor do comprador" : a.includes("respondent") ? "a seu favor" : null,
+    o.reason ? DESFECHO[o.reason] ?? null : null,
+    o.applied_coverage ? "com cobertura do Mercado Livre" : null,
+    o.date_created ? `em ${quando(o.date_created)}` : null,
+  ].filter(Boolean);
+  return partes.join(" · ");
+}
+
 function linhaPedido(p: PedidoML | null, id: string | null, comComprador = true) {
   const partes = [p?.produtos, comComprador ? p?.comprador : null, id || p?.pedido ? `pedido ${id ?? p?.pedido}` : null].filter(Boolean);
   return partes.join(" · ");
@@ -208,7 +237,7 @@ export default function MercadoLivre() {
                       className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/50">
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="font-medium">{r.titulo ?? `Reclamação ${r.claim_id}`}</span>
+                          <span className="font-medium">{tituloDa(r)}</span>
                           {variasContas && <CarboBadge variant="outline" size="sm">{CONTA[r.conta] ?? r.conta}</CarboBadge>}
                           {r.tipo && TIPO[r.tipo] && r.tipo !== "mediations" && <CarboBadge variant="info" size="sm">{TIPO[r.tipo]}</CarboBadge>}
                           {r.etapa && r.etapa !== "claim" && ETAPA[r.etapa] && <CarboBadge variant="secondary" size="sm">{ETAPA[r.etapa]}</CarboBadge>}
@@ -218,7 +247,7 @@ export default function MercadoLivre() {
                           )}
                         </div>
                         <p className="text-xs text-muted-foreground truncate">
-                          {[r.problema, linhaPedido(r.pedido, r.pedido_id)].filter(Boolean).join(" · ")}
+                          {[r.problema ?? motivoDe(r.motivo), linhaPedido(r.pedido, r.pedido_id)].filter(Boolean).join(" · ")}
                         </p>
                       </div>
                       <div className="shrink-0 space-y-0.5 text-right text-xs">
@@ -376,7 +405,7 @@ function DetalheReclamacao({ id, fechar, abrirConversa, variasContas }: {
     <Dialog open={id != null} onOpenChange={(o) => { if (!o) fechar(); }}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{r?.titulo ?? (id ? `Reclamação ${id}` : "")}</DialogTitle>
+          <DialogTitle>{r ? tituloDa(r) : id ? `Reclamação ${id}` : ""}</DialogTitle>
         </DialogHeader>
         {q.error ? (
           <p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : String(q.error)}</p>
@@ -401,26 +430,31 @@ function DetalheReclamacao({ id, fechar, abrirConversa, variasContas }: {
               <Campo rotulo="Atualizada">{quando(r.atualizada_em)}</Campo>
               <Campo rotulo="Prazo">{r.prazo ? <Prazo iso={r.prazo} ativo={aberta && r.acao_responsavel === "seller"} /> : "—"}</Campo>
             </div>
-            {(r.problema || r.descricao) && (
+            {(r.problema || r.descricao || motivoDe(r.motivo) || (!aberta && textoResolucao(r.resolucao))) && (
               <div className="rounded-lg bg-muted/50 p-3 text-sm">
-                {r.problema && <div className="font-medium">{r.problema}</div>}
+                {(r.problema ?? motivoDe(r.motivo)) && <div className="font-medium">{r.problema ?? motivoDe(r.motivo)}</div>}
                 {r.descricao && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{r.descricao}</p>}
+                {!aberta && textoResolucao(r.resolucao) && <p className="mt-1 text-muted-foreground">{textoResolucao(r.resolucao)}</p>}
               </div>
             )}
             <Responsavel tipo="reclamacao" ref_={String(r.claim_id)} seller={r.seller_id}
               responsavel={r.responsavel} nome={r.responsavel_nome} eu={r.eu} />
             {aberta && <EscalarParaGestor origem="ml_reclamacao" refItem={String(r.claim_id)} />}
             <Pedido p={r.pedido} id={r.pedido_id} />
-            {r.detalhe_erro && <p className="text-xs text-destructive">{r.detalhe_erro}</p>}
-            <div className="space-y-2">
-              <div className="text-sm font-semibold">Mensagens da reclamação</div>
-              {r.mensagens.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma mensagem.</p>
-              ) : r.mensagens.map((m, i) => (
-                <Balao key={i} lado={m.de === "respondent" ? "dir" : m.de === "mediator" ? "centro" : "esq"}
-                  autor={PAPEL[m.de ?? ""] ?? m.de ?? "—"} texto={m.texto} em={m.em} anexos={m.anexos} />
-              ))}
-            </div>
+            {r.detalhe_erro && (
+              <p className="text-xs text-destructive" title={r.detalhe_erro}>Não foi possível ler esta reclamação no Mercado Livre agora.</p>
+            )}
+            {(r.mensagens.length > 0 || !(r.tipo && CANCELAMENTO.has(r.tipo))) && (
+              <div className="space-y-2">
+                <div className="text-sm font-semibold">Mensagens da reclamação</div>
+                {r.mensagens.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhuma mensagem.</p>
+                ) : r.mensagens.map((m, i) => (
+                  <Balao key={i} lado={m.de === "respondent" ? "dir" : m.de === "mediator" ? "centro" : "esq"}
+                    autor={PAPEL[m.de ?? ""] ?? m.de ?? "—"} texto={m.texto} em={m.em} anexos={m.anexos} />
+                ))}
+              </div>
+            )}
             {r.responder_ativo && aberta && r.destinos.length > 0 && (
               <Responder tipo="reclamacao" ref_={String(r.claim_id)} seller={r.seller_id} max={2000} destinos={r.destinos} />
             )}

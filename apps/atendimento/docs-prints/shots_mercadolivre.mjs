@@ -29,6 +29,13 @@ export const SHOTS = [
     [8, (p) => dlg(p).getByRole("combobox").first()],
     [9, (p) => dlg(p).getByRole("button", { name: "Enviar" })],
   ] },
+  { chave: "mercado-livre-cancelamento", url: "/mercado-livre?aba=reclamacoes&reclamacao=5299999992", viewport: { width: 1440, height: 1100 }, espera: 600,
+    clip: (p) => dlg(p), marcas: [
+    [1, (p) => dlg(p).getByRole("heading", { name: "Compra cancelada" })],
+    [2, (p) => dlg(p).getByText("Produto não recebido")],
+    [3, (p) => dlg(p).getByText(/^Encerrada pelo Mercado Livre/)],
+    [4, (p) => dlg(p).getByText("COMPRADOR_TESTE9")],
+  ] },
   { chave: "mercado-livre-mensagens", url: "/mercado-livre?aba=mensagens", viewport: TELA, pad: 8,
     clip: (p) => [p.getByRole("heading", { name: "Mercado Livre" }), main(p).locator("section").first()], marcas: [
     [1, (p) => main(p).locator("section li").first().getByText("não lida")],
