@@ -206,6 +206,10 @@ jobs:
           # e não grava nada. --no-verify-jwt: quem chama é o SQL Editor/pg_net
           # com o X-Cron-Secret; FECHA sem ele (500 ausente, 401 errado).
           dep ml-posvenda --no-verify-jwt
+          # Etapa 6 da célula (pós-venda da Shopee): a SONDA, que só LÊ da
+          # Shopee e nunca renova o token. --no-verify-jwt: quem chama é o SQL
+          # Editor com o X-Cron-Secret; FECHA sem ele (500 ausente, 401 errado).
+          dep shopee-posvenda --no-verify-jwt
           # NFS-e Nacional (ADN) — fase 0, a SONDA: só LÊ, não grava nada.
           # --no-verify-jwt porque quem chama é curl/pg_cron com o X-Cron-Secret,
           # sem Authorization. A portaria é o CRON_SECRET, validado por dentro.
