@@ -30,7 +30,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useConversas, useConversasAoVivo, useMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
-  useNumeros, type NumeroWa,
+  useNumeros, type NumeroWa, useBuscaOutrosNumeros,
   // ⚠️ Puras e na `lib`, não aqui: dá para conferir o recorte sem montar tela.
   aplicarFiltrosDaCaixa, quantosFiltrosAtivos, FILTROS_VAZIOS,
   type FiltrosDaCaixa as TipoFiltros,
@@ -56,7 +56,7 @@ import {
 import {
   conversaAvulsa, reacoesDoCliente, resumoDaCitada, podeCitar, podeReagir, REACOES,
   conversasParadas,
-  avisoParadasPodeVoltar,
+  avisoParadasPodeVoltar, buscaCasaNumero,
 } from "@/lib/conversas";
 import { prepararImagem, ehImagem } from "@/lib/imagemParaEnvio";
 
@@ -212,7 +212,6 @@ const normalizar = (s: string) =>
 
 /** Número de WhatsApp se digita como se quer — com DDI, traço, parênteses.
  *  Comparar só os dígitos evita que "(84) 99999" não ache "5584999999999". */
-const soDigitos = (s: string) => s.replace(/\D/g, "");
 
 /**
  * As abas da caixa de entrada.
@@ -4142,7 +4141,6 @@ export default function Conversas() {
   const filtradas = useMemo(() => {
     const termo = busca.trim();
     const alvoTexto = normalizar(termo);
-    const alvoNumero = soDigitos(termo);
     return lista.filter((c) => {
       if (aba === "pendentes" && c.status !== "aberto") return false;
       if (aba === "minhas" && c.responsavel !== meuId) return false;
@@ -4155,9 +4153,9 @@ export default function Conversas() {
       // e quem procura pelo do cadastro também.
       const nomes = normalizar(`${c.cliente ?? ""} ${c.nome_whatsapp ?? ""}`);
       if (alvoTexto && nomes.includes(alvoTexto)) return true;
-      // Número só casa com número: sem isso, um termo com letras viraria string
-      // vazia de dígitos e casaria com TODO mundo.
-      if (alvoNumero && soDigitos(c.wa_id).includes(alvoNumero)) return true;
+      // Número só casa com número (sem dígito não casa ninguém), e o 9º dígito
+      // e o 55 não contam — `buscaCasaNumero`, o espelho do banco.
+      if (buscaCasaNumero(termo, c.wa_id)) return true;
       return false;
     });
   }, [lista, busca, aba, meuId]);
@@ -4169,6 +4167,8 @@ export default function Conversas() {
      viraria decoração. */
   const visiveis = useMemo(
     () => aplicarFiltrosDaCaixa(filtradas, filtros), [filtradas, filtros]);
+  const { data: achadosFora } = useBuscaOutrosNumeros(
+    busca, numeroId, !isLoading && visiveis.length === 0 && busca.trim().length >= 2);
 
   /* ⚠️ A lista DESENHA 100 por grupo, mas busca e filtro valem sobre TODAS: com
      500 vendas/semana a caixa de 30 dias tem milhares de conversas (quase
@@ -4643,9 +4643,25 @@ export default function Conversas() {
                     </p>
                     <p className="mx-auto mt-1 max-w-[15rem] text-[10px] text-muted-foreground/80">
                       {busca.trim()
-                        ? <>Nada casou com “{busca.trim()}”. São {lista.length} conversas no total.</>
+                        ? <>Nada casou com “{busca.trim()}” em nenhuma data deste número.</>
                         : <>São {lista.length} conversas no total — troque o filtro para vê-las.</>}
                     </p>
+                    {/* ⚠️ A busca vai ao histórico inteiro DESTE número; o
+                        contato pode ter escrito em outro (01/12/2026). */}
+                    {(achadosFora ?? []).length > 0 && (
+                      <div className="mt-3 flex flex-col items-center gap-1.5">
+                        <p className="text-[11px] text-muted-foreground">Achei em:</p>
+                        {(achadosFora ?? []).map((a) => (
+                          <Link key={a.numero_id}
+                                to={`/conversas?numero=${encodeURIComponent(a.numero_id)}&busca=${encodeURIComponent(busca.trim())}`}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-border/60 px-2.5 py-1
+                                           text-[11px] hover:bg-muted">
+                            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: a.cor ?? "#64748B" }} />
+                            {a.rotulo} · {a.conversas} {a.conversas === 1 ? "conversa" : "conversas"}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                     {/* ⚠️ Ele limpa os TRÊS recortes — aba, busca e filtros.
                         Antes zerava só os dois primeiros, e a lista ficava
                         vazia depois do clique quando quem a esvaziou tinha sido

@@ -1016,3 +1016,32 @@ export function conversasParadas(
     maisAntigas: esperando.slice(0, 3).map((e) => ({ wa_id: e.wa_id, nome: e.nome, desde: new Date(e.t).toISOString() })),
   };
 }
+
+/**
+ * A busca da caixa casa o NÚMERO procurado com o `wa_id` da conversa
+ * (01/12/2026, chamado: "(81) 99294-0838" dava "0 de 277" com o cliente na
+ * base).
+ *
+ * ⚠️ O `wa_id` da Meta vem com o 55 e, em parte dos números, SEM o 9º dígito
+ * (`558192940838`); quem procura digita o número do cadastro, com o 9
+ * (`81992940838`). Substring pura nunca casava os dois. Com 10 dígitos ou mais
+ * compara a CHAVE (DDD + 8 últimos, a mesma `carbo_fone_chave` do banco, que a
+ * `carbo_wa_caixa_v2` usa); com menos, é número pela metade e vale o trecho.
+ */
+export function buscaCasaNumero(termo: string, wa_id: string): boolean {
+  const alvo = termo.replace(/\D/g, "");
+  if (!alvo) return false;
+  const d = wa_id.replace(/\D/g, "");
+  if (d.includes(alvo)) return true;
+  if (alvo.length < 10) return false;
+  const chave = chaveDaBusca(alvo);
+  return !!chave && chave === chaveDaBusca(d);
+}
+
+/** DDD + 8 últimos — CÓPIA de `public.carbo_fone_chave`. */
+function chaveDaBusca(d: string): string | null {
+  if (!d) return null;
+  if (d.startsWith("55") && (d.length === 12 || d.length === 13)) return d.slice(2, 4) + d.slice(-8);
+  if (d.length === 10 || d.length === 11) return d.slice(0, 2) + d.slice(-8);
+  return d;
+}
