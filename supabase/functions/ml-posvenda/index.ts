@@ -34,6 +34,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { contasAtivas, getMlToken, mlFetch, type ContaML } from "../_shared/ml.ts";
 import { cors } from "../_shared/cors.ts";
+import { destinosDaReclamacao, ehAcaoInvalida, recusaDeDestino } from "../_shared/mlReclamacao.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -552,16 +553,30 @@ async function responder(req: Request, h: Record<string, string>) {
       text: texto,
     });
   } else {
-    const destinos = Array.isArray(p.destinos) ? (p.destinos as string[]) : [];
+    if (texto.length > 2000) return json({ ok: false, erro: "A mensagem passa de 2.000 caracteres." }, h);
+    // ⚠️ O espelho tem até 15 min: a etapa da reclamação muda (o ML decide,
+    // abre mediação) e o comprador deixa de aceitar mensagem. Quem diz para
+    // quem dá é o ML AGORA — relê o corpo antes de enviar.
+    let destinos = Array.isArray(p.destinos) ? (p.destinos as string[]) : [];
+    const vivo = await lerJson(conta, `/post-purchase/v1/claims/${ref}`);
+    if (!vivo.erro && vivo.j && typeof vivo.j === "object" && (vivo.j as Obj).id != null) {
+      destinos = destinosDaReclamacao(vivo.j, txt((vivo.j as Obj).status));
+    }
     const para = destino ?? destinos[0];
     if (!para || !destinos.includes(para)) {
-      return json({ ok: false, erro: "Esta reclamação não aceita mensagem para esse destino agora." }, h);
+      await detalharClaim(conta, Number(ref));          // a tela relê com os destinos de agora
+      return json({ ok: false, erro: recusaDeDestino(para ?? "complainant", destinos), destinos }, h);
     }
-    if (texto.length > 2000) return json({ ok: false, erro: "A mensagem passa de 2.000 caracteres." }, h);
     envio = await postarNoMl(conta, `/post-purchase/v1/claims/${ref}/actions/send-message`, {
       receiver_role: para,
       message: texto,
     });
+    if (envio.erro && ehAcaoInvalida(envio.erro)) {
+      const depois = await lerJson(conta, `/post-purchase/v1/claims/${ref}`);
+      const agora = !depois.erro && depois.j && typeof depois.j === "object"
+        ? destinosDaReclamacao(depois.j, txt((depois.j as Obj).status)) : destinos.filter((d) => d !== para);
+      envio = { ...envio, erro: recusaDeDestino(para, agora.filter((d) => d !== para)) };
+    }
   }
 
   const ok = envio.erro == null;
@@ -570,7 +585,10 @@ async function responder(req: Request, h: Record<string, string>) {
     p_destino: tipo === "reclamacao" ? (destino ?? null) : null, p_texto: texto,
     p_ok: ok, p_http: envio.status, p_resposta: envio.j ?? (envio.erro ? { erro: envio.erro } : null),
   });
-  if (!ok) return json({ ok: false, erro: envio.erro, http: envio.status }, h);
+  if (!ok) {
+    if (tipo === "reclamacao") await detalharClaim(conta, Number(ref));
+    return json({ ok: false, erro: envio.erro, http: envio.status }, h);
+  }
 
   // Relê do ML: a mensagem aparece na tela como o ML a guardou (sem cópia nossa).
   if (tipo === "conversa") await sincPack(conta, ref);
