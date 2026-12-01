@@ -3534,6 +3534,13 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ⚠️ Depois da ciência o registro congela. `components/feedback/Feedback1a1Ui.tsx`
    é IDÊNTICO no Admin e no Atendimento — mudou um, copie o outro.
    Conferência da Etapa 9: `supabase/consultas/celula_etapa9_conferencia.sql`.
+25. **Trilha de treinamento no Academy** (01/12/2026, Etapa 9.6): o curso
+   "Atendimento e pós-venda CarboZé" sai de `docs/treinamento-atendimento/`
+   (vídeos narrados com `gerar-videos.mjs`, SQL do curso com `gerar-sql.mjs`
+   → `carbohub-produtos/supabase/_aplicar_manual/200`). ⚠️ Fluxo do pós-venda
+   ou tela do Atendimento mudou ⇒ o vídeo que a mostra fica velho: gere de novo
+   e troque o MP4 na aula. Questões com âncora de apoio usam a MESMA `ancora()`
+   do `Markdown.tsx` do Academy.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

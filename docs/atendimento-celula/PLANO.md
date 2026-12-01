@@ -518,13 +518,21 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
    números do dia; a nota privada nunca sai na leitura do atendente; depois da
    ciência não se edita nem exclui. `components/feedback/Feedback1a1Ui.tsx` é
    IDÊNTICO no Admin e no Atendimento.
-6. ⏳ Dimensionamento e trilha de treinamento no Academy.
+6. ✅ Trilha de treinamento no Academy (01/12): curso "Atendimento e pós-venda
+   CarboZé" — 5 módulos, 9 vídeos narrados (voz pt-BR-AntonioNeural, casos
+   fictícios sobre os fluxos e as telas), 5 leituras e 5 exercícios (55
+   questões: casos simulados, tipificação que chegou errada, prova final com
+   nota 80). Gerado de `docs/treinamento-atendimento/` (ver o README). O
+   Academy ganhou as aulas de leitura e de exercício (produtos PR #421,
+   `199`); o curso é o `200`, em rascunho até os MP4 subirem pelo editor.
+   ⏳ Dimensionamento (quantos atendentes por volume) continua pendente.
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 9.6: trilha de treinamento no Academy (aulas de leitura e exercício no Academy + curso gerado de `docs/treinamento-atendimento`). Vídeos sobem pelo editor.
 - 01/12 — Etapa 9.5: feedback 1:1 (`20261246000000`): Admin → Atendimento → Feedback 1:1 e Atendimento → Meus 1:1. Conferência dos itens 3, 4 e 5 em `supabase/consultas/celula_etapa9_conferencia.sql` (o dono do processo roda no fim).
 - 01/12 — Etapa 9.4: resumo semanal ao gestor (`20261245000000`): notificação toda segunda, botão "Resumo semanal" no Painel da célula. Nasce desligado.
 - 01/12 — Etapa 9.3: motivo e desfecho ao resolver (`20261244000000`): diálogo nas Conversas, relatório e lista no Admin → Atendimento → Motivos. Nasce desligado.

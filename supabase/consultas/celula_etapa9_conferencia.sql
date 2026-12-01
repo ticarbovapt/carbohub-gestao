@@ -10,7 +10,7 @@
 select migracao, alvo, ok, detalhe
   from public.carbo_migracao_log
  where migracao in ('20261244000000', '20261245000000', '20261246000000')
- order by migracao, id;
+ order by migracao, feito_em;
 
 -- ── BLOCO 2 — Item 3: motivo e desfecho ao resolver ─────────────────────────
 -- Esperado: ativo = false e obrigatoria = false (nasce desligado), 9 motivos e
