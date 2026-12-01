@@ -494,7 +494,17 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
    (`carbo_wa_tabular`). Relatório `carbo_atend_tab_resumo`: motivos ×
    desfechos, por atendente e resolvidas SEM classificar (o histórico casa
    pelo `desde`).
-4. ⏳ Resumo semanal automático ao gestor.
+4. ✅ Resumo semanal automático ao gestor (`20261245000000`). Toda segunda
+   às 8h37 (cron `carbo-atend-resumo-semanal`, `37 11 * * 1` UTC) quem recebe
+   os alertas (`carbo_atend_alerta_destinatarios`) ganha UMA notificação
+   (`atend_resumo_semanal`, `reference_type = atend_resumo`, id = o domingo)
+   com a semana que acabou; o clique abre o Painel da célula em `?semana=`.
+   Os números SAEM do próprio `carbo_atend_celula_painel` (a guarda
+   `carbo_atend_exige_gestao` aceita a marca local `carbo.atend_resumo = on`
+   sem requisição do PostgREST). NASCE DESLIGADO
+   (`carbo_atend_resumo_config`); liga no botão "Resumo semanal" do Painel da
+   célula (`?resumo=1`), que mostra a prévia e os enviados
+   (`carbo_atend_resumos`, uma linha por semana = a trava contra repetir).
 5. ⏳ Registro de feedback 1:1 por atendente.
 6. ⏳ Dimensionamento e trilha de treinamento no Academy.
 
@@ -503,6 +513,7 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 9.4: resumo semanal ao gestor (`20261245000000`): notificação toda segunda, botão "Resumo semanal" no Painel da célula. Nasce desligado.
 - 01/12 — Etapa 9.3: motivo e desfecho ao resolver (`20261244000000`): diálogo nas Conversas, relatório e lista no Admin → Atendimento → Motivos. Nasce desligado.
 - 01/12 — Etapa 9.2: nota baixa no CSAT vira tarefa do gestor (`20261243000000`): aviso, lista "Notas baixas" e desfecho no Admin.
 - 01/12 — Etapa 9.1: ML e Shopee no placar do atendente (`20261242000000`): painel da célula, meta de respondidas e planilha.

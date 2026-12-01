@@ -96,6 +96,17 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 5, titulo: "Taxa de resposta", texto: "Quantos por cento das rodadas que pediam resposta o time quer responder." },
         ],
       },
+      {
+        titulo: "Resumo semanal",
+        texto: "Toda segunda às 8h37 quem recebe os alertas da célula (os gestores com o app Atendimento que não são atendentes da equipe) ganha uma notificação com a semana que acabou, de domingo a sábado. Os números são os deste painel. Clicar na notificação abre o Painel da célula naquela semana. Nasce desligado.",
+        print: { chave: "atend-painel-resumo", legenda: "O botão “Resumo semanal”, no topo do Painel da célula." },
+        itens: [
+          { n: 1, titulo: "Enviar toda segunda", texto: "Liga e desliga o envio. Cada semana é enviada uma vez só." },
+          { n: 2, titulo: "Recebem", texto: "Quem vai receber: as mesmas pessoas dos alertas do Ao vivo." },
+          { n: 3, titulo: "Prévia", texto: "O texto da última semana fechada, como ele sai: respondidas (WhatsApp + marketplace, com a variação sobre a semana anterior), dentro da meta, tempo de resposta (mediana em horário útil), sem resposta e fechadas sem resposta (quando há), CSAT da semana, o que espera o gestor agora (notas baixas a tratar e escalados abertos) e o motivo mais tratado (com o motivo ao resolver ligado)." },
+          { n: 4, titulo: "Enviados", texto: "Os últimos resumos que saíram, com quando e para quantas pessoas." },
+        ],
+      },
     ],
   },
   {

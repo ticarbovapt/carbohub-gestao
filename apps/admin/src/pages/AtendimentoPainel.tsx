@@ -2,7 +2,7 @@
 // Admin → Atendimento → Painel da célula (`/atendimento/painel`).
 // Plano: docs/atendimento-celula/PLANO.md (Etapa 4).
 //
-// Estado na URL: ?semanas=8 ?numero= ?semana=<domingo> ?indicador=
+// Estado na URL: ?semanas=8 ?numero= ?semana=<domingo> ?indicador= ?resumo=1
 // ⚠️ Tudo vem agregado do banco (20261218), com as MESMAS definições do Painel
 //    do atendimento (rodadas, horário útil, FCR maduro). Aqui só divide e formata.
 // ⚠️ "Dentro da meta": da PESSOA ÷ as respondidas dela; do TIME ÷ a base do SLA.
@@ -14,7 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2, Target, Download } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2, Target, Download, Newspaper } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -28,6 +28,7 @@ import { usePainelCelula, type LinhaCelula, type PessoaCelula } from "@/hooks/us
 import { corDaNota } from "@/lib/monitoriaNota";
 import { ConfigDialog, useConfigAtendimento } from "@/components/atendimento/ConfigDialog";
 import { DialogoMetas } from "@/components/atendimento/DialogoMetas";
+import { ResumoSemanalDialog } from "@/components/atendimento/ResumoSemanal";
 import { useMetasPainel } from "@/hooks/useMetasAtendente";
 import {
   alvo, avaliar, respondidasTotal, fmtMeta, metaDoTime, placar, realizado,
@@ -89,6 +90,7 @@ export default function AtendimentoPainel() {
   const [numero, setNumero] = useParamUrl("numero", "");
   const [semanaUrl, setSemana] = useParamUrl("semana", "");
   const [indicador, setIndicador] = useParamUrl("indicador", "respondidas");
+  const [resumo, setResumo] = useParamUrl("resumo", "");
   const semanas = [4, 8, 12, 26].includes(Number(semanasUrl)) ? Number(semanasUrl) : 8;
 
   const q = usePainelCelula({ semanas, numero });
@@ -139,6 +141,7 @@ export default function AtendimentoPainel() {
     <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-5">
       {cfg.data && <ConfigDialog aberto={configAberta} onAberto={setConfigAberta} config={cfg.data} />}
       {metasAbertas && <DialogoMetas userId={null} onFechar={() => setMetasAbertas(false)} />}
+      {resumo === "1" && <ResumoSemanalDialog onFechar={() => setResumo(null)} />}
       <CarboPageHeader
         icon={BarChart3}
         title="Painel da célula"
@@ -174,6 +177,9 @@ export default function AtendimentoPainel() {
                 <DropdownMenuItem onSelect={() => exportar(lista)}>Todas as {lista.length} semanas</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button variant="outline" onClick={() => setResumo("1")}>
+              <Newspaper className="mr-1.5 h-4 w-4" /><span>Resumo semanal</span>
+            </Button>
             <Button variant="outline" onClick={() => setMetasAbertas(true)}>
               <Target className="mr-1.5 h-4 w-4" /><span>Metas</span>
             </Button>

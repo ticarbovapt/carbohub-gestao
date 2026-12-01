@@ -236,6 +236,14 @@ SHOTS.push(
     [4, (p) => p.locator("#cfg-meta-sla").locator("../..")],
     [5, (p) => p.locator("#cfg-meta-taxa").locator("../..")],
   ] },
+  { chave: "atend-painel-resumo", papel: "gestor", url: "/atendimento/painel?resumo=1", viewport: { width: 1440, height: 1000 }, espera: 900,
+    antes: async (p) => { await p.locator('[role="dialog"] h2').click(); },
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator('[role="dialog"] label').filter({ hasText: "Enviar toda segunda" })],
+    [2, (p) => p.locator('[role="dialog"]').getByText("Recebem").locator("..")],
+    [3, (p) => p.locator('[role="dialog"] .rounded-lg.border').first()],
+    [4, (p) => p.locator('[role="dialog"] li').first()],
+  ] },
   { chave: "atend-monitoria-pedir", papel: "gestor", url: "/atendimento/monitoria?painel=pedir", viewport: { width: 1440, height: 1000 }, espera: 900,
     antes: async (p) => {
       await p.getByRole("button", { name: /Adicionar linha/ }).click();

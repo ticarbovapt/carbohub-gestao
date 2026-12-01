@@ -3511,6 +3511,17 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    é por ele que o relatório (`carbo_atend_tab_resumo`) acha as SEM
    classificar. Botão de resolver novo nas Conversas: use o hook, nunca o
    `useDefinirStatus` direto.
+23. **Resumo semanal ao gestor** (`20261245`, Etapa 9.4; NASCE DESLIGADO —
+   `carbo_atend_resumo_config`, liga no botão "Resumo semanal" do Painel da
+   célula, `?resumo=1`). Cron `carbo-atend-resumo-semanal` (segunda 8h37):
+   uma notificação `atend_resumo_semanal` (`reference_type = atend_resumo`,
+   id = o domingo; nos oito `NotificationBell` e no `carbo-push`) para
+   `carbo_atend_alerta_destinatarios`, abrindo o painel em `?semana=`.
+   ⚠️ Os números vêm do PRÓPRIO `carbo_atend_celula_painel`, nunca de conta
+   paralela: a guarda `carbo_atend_exige_gestao` aceita a marca LOCAL
+   `carbo.atend_resumo = on` só SEM requisição do PostgREST (quem liga é
+   `carbo_atend_resumo_montar`). Mudou a guarda, mantenha a exceção.
+   ⚠️ Uma vez por semana: linha com `enviado_em` em `carbo_atend_resumos`.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.
