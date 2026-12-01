@@ -437,7 +437,12 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
    a nova avaliação fecha a contestação como revisada). Quem contestou recebe
    `atend_monit_contestacao_respondida`. Uma contestação por versão da
    avaliação; o histórico fica em `carbo_atend_monit_contestacoes`.
-6. ⏳ Exportar relatório (Painel da célula).
+6. ✅ **Exportar relatório** (só tela): Admin → Painel da célula → "Exportar"
+   (a semana escolhida ou todas do período, com o número do topo). CSV com `;`,
+   vírgula decimal e BOM (abre direto no Excel), uma linha por semana ×
+   atendente + Time, com os MESMOS números da tela e cada meta com sim/não
+   (`apps/admin/src/lib/relatorioCelula.ts`, testado). Semana em andamento vem
+   marcada e sem julgar meta.
 7. ⏳ Ações do ML nos Escalados (precisa de sonda antes).
 
 ## Pendências e perguntas em aberto
@@ -445,6 +450,7 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 8.6: exportar o Painel da célula em planilha (só tela). PRÓXIMO: ações do ML nos Escalados (sonda antes).
 - 01/12 — Etapa 8.5: retorno da monitoria (`20261240000000`): aviso no sininho, contestar no Atendimento, responder (manter/revisar) no Admin. PRÓXIMO: exportar relatório.
 - 01/12 — Etapa 8.4: jornada/escala (`20261238000000`); fora do horário = como pausa. PRÓXIMO: retorno da monitoria.
 - 01/12 — Etapa 8.3: meta por atendente (`20261237000000`), por semana, proporcional às ausências; Equipe e Painel da célula. PRÓXIMO: jornada/escala.

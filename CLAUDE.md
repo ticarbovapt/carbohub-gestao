@@ -3463,6 +3463,11 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    editada depois da contestação). ⚠️ Uma contestação por VERSÃO da avaliação;
    o histórico mora em `carbo_atend_monit_contestacoes`, nunca sobrescrito.
    Os três tipos estão nos oito `NotificationBell` e no `carbo-push`.
+19. **Exportar o Painel da célula** (só tela, `lib/relatorioCelula.ts` no
+   Admin): a planilha sai dos MESMOS dados já na tela (painel + metas), nunca de
+   consulta própria — senão o arquivo e a tela divergem. CSV `;` + vírgula
+   decimal + BOM; vazio = não há medida (nunca zero). Coluna nova no painel ⇒
+   coluna nova no `CABECALHO` e no `linhaCsv`, na mesma ordem.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

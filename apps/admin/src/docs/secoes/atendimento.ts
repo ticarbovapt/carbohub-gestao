@@ -40,6 +40,18 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 9, titulo: "Metas", texto: "Quantas metas a pessoa bateu na semana, das que dá para julgar (sem meta ou sem número, não conta). Verde quando bateu todas, vermelho quando faltou alguma. Na semana em andamento fica cinza: ainda não acabou." },
           { n: 10, titulo: "Meta embaixo do número", texto: "A meta daquela semana. Nas semanas fechadas o número fica verde quando bateu e vermelho quando faltou. Respondidas e casos são proporcionais aos dias em que a pessoa estava disponível: com 2 dias de férias numa semana de 5, a meta de 100 vira 40; com a semana inteira fora, não há meta de volume. No Time, a meta de volume é a soma das metas das pessoas." },
           { n: 11, titulo: "Metas (botão)", texto: "Abre as metas da equipe. A meta de cada pessoa se muda em Atendimento → Equipe, no ⋯ dela." },
+          { n: 12, titulo: "Exportar", texto: "Baixa o relatório em planilha. Veja “Exportar”, abaixo." },
+        ],
+      },
+      {
+        titulo: "Exportar",
+        texto: "O relatório em planilha (.csv, abre direto no Excel), com os mesmos números da tela e o número escolhido no topo.",
+        print: { chave: "atend-painel-exportar", legenda: "Exportar: só a semana escolhida ou todas as do período." },
+        itens: [
+          { n: 1, titulo: "Semana de … a …", texto: "Só a semana que está na tela." },
+          { n: 2, titulo: "Todas as semanas", texto: "Todas as semanas do período escolhido (4, 8, 12 ou 26)." },
+          { titulo: "O que vem", texto: "Uma linha por semana e por atendente, mais o Time: respondidas, tempo de resposta (minutos, mediana em horário útil), dentro da meta, perdidas, fechadas sem resposta, 1º contato, resolvidas, reabertas, mensagens, casos, reembolsos (quantos e R$), monitoria, e cada meta com “sim” ou “não”. Porcentagens e tempos vêm como número, para somar e filtrar na planilha; vazio quando não há o que medir." },
+          { titulo: "Semana em andamento", texto: "Vem marcada como “em andamento”, sem julgar as metas — igual à tela." },
         ],
       },
       {

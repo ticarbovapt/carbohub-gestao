@@ -151,6 +151,13 @@ SHOTS.push(
     [9, (p) => secaoP("Por atendente")(p).locator("tbody tr").filter({ hasText: "Rafael Costa" }).first().locator("td").nth(1)],
     [10, (p) => secaoP("Por atendente")(p).locator("tbody tr").filter({ hasText: "Rafael Costa" }).first().locator("td").nth(2)],
     [11, (p) => p.getByRole("button", { name: "Metas", exact: true })],
+    [12, (p) => p.getByRole("button", { name: "Exportar" })],
+  ] },
+  { chave: "atend-painel-exportar", papel: "gestor", url: P, viewport: { width: 1440, height: 700 }, espera: 900,
+    antes: async (p) => { await p.getByRole("button", { name: "Exportar" }).click(); await p.waitForTimeout(300); },
+    clip: (p) => [p.locator("main button", { hasText: "Exportar" }), p.locator('[role="menu"]')], marcas: [
+    [1, (p) => p.getByRole("menuitem", { name: /^Semana de/ })],
+    [2, (p) => p.getByRole("menuitem", { name: /^Todas as/ })],
   ] },
   { chave: "atend-painel-semanas", papel: "gestor", url: `${P}?indicador=tempo`, viewport: { width: 1440, height: 1500 }, espera: 900,
     clip: (p) => secaoP("Semana a semana")(p), marcas: [

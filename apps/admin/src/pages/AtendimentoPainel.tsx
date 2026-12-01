@@ -9,10 +9,15 @@
 // ⚠️ METAS (20261237): vêm numa leitura À PARTE (`useMetasPainel`); falhou ⇒ o
 //    painel segue sem elas. A comparação é `lib/metaAtendente.ts`. Semana em
 //    andamento mostra a meta sem julgar (verde/vermelho só na semana fechada).
+// ⚠️ EXPORTAR: a planilha sai dos MESMOS dados já na tela (`lib/relatorioCelula.ts`):
+//    a semana escolhida ou todas as do período, com o filtro de número.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useMemo, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2, Target } from "lucide-react";
+import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2, Target, Download } from "lucide-react";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +33,7 @@ import {
   alvo, avaliar, fmtMeta, metaDoTime, placar, realizado,
   type CampoMeta, type MetaSemana, type Resultado,
 } from "@/lib/metaAtendente";
+import { montarRelatorio, nomeArquivo, paraCsv } from "@/lib/relatorioCelula";
 
 const COR_RESULTADO: Record<Exclude<Resultado, null>, string> = { atingiu: "text-success", faltou: "text-destructive" };
 type MetaDaLinha = Pick<MetaSemana, "meta" | "fator"> | null;
@@ -115,6 +121,17 @@ export default function AtendimentoPainel() {
   const [configAberta, setConfigAberta] = useState(false);
   const cfg = useConfigAtendimento();
 
+  const exportar = (quais: string[]) => {
+    if (!d) return;
+    const csv = paraCsv(montarRelatorio(d, linha, metaDe, quais));
+    const rotulo = numero ? d.numeros.find((n) => n.id === numero)?.rotulo ?? numero : null;
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = nomeArquivo(quais, rotulo);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-5">
       {cfg.data && <ConfigDialog aberto={configAberta} onAberto={setConfigAberta} config={cfg.data} />}
@@ -139,6 +156,21 @@ export default function AtendimentoPainel() {
                 {[4, 8, 12, 26].map((n) => <SelectItem key={n} value={String(n)}>Últimas {n} semanas</SelectItem>)}
               </SelectContent>
             </Select>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" disabled={!d}>
+                  <Download className="mr-1.5 h-4 w-4" /><span>Exportar</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {semana && (
+                  <DropdownMenuItem onSelect={() => exportar([semana])}>
+                    Semana de {diaMes(semana)} a {diaMes(somaDias(semana, 6))}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onSelect={() => exportar(lista)}>Todas as {lista.length} semanas</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="outline" onClick={() => setMetasAbertas(true)}>
               <Target className="mr-1.5 h-4 w-4" /><span>Metas</span>
             </Button>
