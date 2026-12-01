@@ -53,6 +53,31 @@ export const SECOES_MINHA_FILA: Secao[] = [
     ],
   },
   {
+    id: "meus-1a1",
+    titulo: "Meus 1:1",
+    rota: "/feedbacks",
+    resumo:
+      "Os registros das suas conversas individuais com a gestão (o 1:1): o que foi bem, o que melhorar, os combinados e a data do próximo encontro. Quando a gestão registra um 1:1, chega um aviso no sininho que abre aqui. Você lê, marca os combinados que cumpriu e dá ciência.",
+    regras: {
+      colaborador: ["Fica no menu, em Acompanhamento.", "Só aparecem os seus 1:1."],
+      gestor: ["Mostra só os SEUS 1:1, como para qualquer atendente. Quem registra é a gestão, no Admin, em Atendimento → Feedback 1:1."],
+    },
+    blocos: [
+      {
+        titulo: "Os seus 1:1",
+        print: { chave: "meus-1a1", legenda: "O 1:1 mais recente, ainda esperando ciência." },
+        itens: [
+          { n: 1, titulo: "Esperando sua ciência", texto: "Quantos 1:1 você ainda não leu e confirmou." },
+          { n: 2, titulo: "Combinados em aberto", texto: "Quantos combinados ainda não foram marcados como feitos." },
+          { n: 3, titulo: "Próximo 1:1", texto: "A data combinada no último encontro. Em vermelho quando já passou." },
+          { n: 4, titulo: "Combinados", texto: "Marque o combinado quando cumprir. Com prazo vencido, a data fica em vermelho." },
+          { n: 5, titulo: "Seus números na época", texto: "As quatro semanas fechadas antes do 1:1, como estavam no dia do registro: respondidas, dentro da meta, tempo de resposta, fechadas sem resposta, casos encerrados, monitoria e o CSAT." },
+          { n: 6, titulo: "Dar ciência", texto: "Confirma que você leu. Dá para escrever um comentário antes. Quem registrou o 1:1 é avisado. Depois da ciência o 1:1 não muda mais." },
+        ],
+      },
+    ],
+  },
+  {
     id: "minhas-monitorias",
     titulo: "Minhas monitorias",
     rota: "/monitoria",

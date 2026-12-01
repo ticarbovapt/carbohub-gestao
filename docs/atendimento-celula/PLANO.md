@@ -505,7 +505,19 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
    (`carbo_atend_resumo_config`); liga no botão "Resumo semanal" do Painel da
    célula (`?resumo=1`), que mostra a prévia e os enviados
    (`carbo_atend_resumos`, uma linha por semana = a trava contra repetir).
-5. ⏳ Registro de feedback 1:1 por atendente.
+5. ✅ Registro de feedback 1:1 por atendente (`20261246000000`). Admin →
+   Atendimento → Feedback 1:1 (`/atendimento/feedbacks`, `?pessoa=`, `?item=`,
+   `?registrar=1`; também pela Equipe, ⋯ → Feedback 1:1): a equipe com último e
+   próximo 1:1 (atrasado em vermelho), combinados em aberto e 1:1 sem ciência; a
+   página da pessoa com os números das 4 semanas fechadas (os do Painel da
+   célula) + CSAT de 28 dias, os combinados em aberto e o histórico. Registro:
+   data, o que foi bem, o que melhorar, combinados com prazo, próximo 1:1 e nota
+   privada. O atendente recebe `atend_feedback` e lê em Atendimento → Meus 1:1
+   (`/feedbacks`), marca combinados e dá ciência (com comentário), que avisa
+   quem registrou (`atend_feedback_ciente`). ⚠️ O registro guarda a FOTO dos
+   números do dia; a nota privada nunca sai na leitura do atendente; depois da
+   ciência não se edita nem exclui. `components/feedback/Feedback1a1Ui.tsx` é
+   IDÊNTICO no Admin e no Atendimento.
 6. ⏳ Dimensionamento e trilha de treinamento no Academy.
 
 ## Pendências e perguntas em aberto
@@ -513,6 +525,7 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 9.5: feedback 1:1 (`20261246000000`): Admin → Atendimento → Feedback 1:1 e Atendimento → Meus 1:1. Conferência dos itens 3, 4 e 5 em `supabase/consultas/celula_etapa9_conferencia.sql` (o dono do processo roda no fim).
 - 01/12 — Etapa 9.4: resumo semanal ao gestor (`20261245000000`): notificação toda segunda, botão "Resumo semanal" no Painel da célula. Nasce desligado.
 - 01/12 — Etapa 9.3: motivo e desfecho ao resolver (`20261244000000`): diálogo nas Conversas, relatório e lista no Admin → Atendimento → Motivos. Nasce desligado.
 - 01/12 — Etapa 9.2: nota baixa no CSAT vira tarefa do gestor (`20261243000000`): aviso, lista "Notas baixas" e desfecho no Admin.

@@ -216,6 +216,37 @@ SHOTS.push(
   ] },
 );
 
+// Feedback 1:1 (Etapa 9.5).
+SHOTS.push(
+  { chave: "atend-feedbacks", papel: "gestor", url: "/atendimento/feedbacks", viewport: { width: 1440, height: 800 }, espera: 800,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main ul").first()], marcas: [
+    [1, (p) => p.locator("main ul li").first().locator("button > div").first()],
+    [2, (p) => p.locator("main ul li").nth(1).getByText(/atrasado/)],
+    [3, (p) => p.locator("main ul li").first().getByText(/combinados?/)],
+    [4, (p) => p.locator("main ul li").first().getByText(/sem ciência/)],
+  ] },
+  { chave: "atend-feedbacks-pessoa", papel: "gestor", url: "/atendimento/feedbacks?pessoa=u-ana", viewport: { width: 1440, height: 1600 }, espera: 900,
+    clip: (p) => [p.locator("main > div").first(), p.locator("main article").last()], marcas: [
+    [1, (p) => p.getByRole("button", { name: /Registrar 1:1/ })],
+    [2, (p) => p.getByRole("heading", { name: "Últimas 4 semanas" })],
+    [3, (p) => p.getByRole("heading", { name: "Combinados em aberto" })],
+    [4, (p) => p.locator("#fb-fb-2 header")],
+    [5, (p) => p.locator("#fb-fb-2").getByText("Nota privada", { exact: true })],
+    [6, (p) => p.locator("#fb-fb-2").getByRole("button", { name: "Mais ações" })],
+    [7, (p) => p.locator("#fb-fb-1").getByText("Comentário do atendente")],
+  ] },
+  { chave: "atend-feedbacks-registrar", papel: "gestor", url: "/atendimento/feedbacks?pessoa=u-ana&registrar=1", viewport: { width: 1440, height: 1200 }, espera: 900,
+    antes: async (p) => { await p.locator('[role="dialog"] h2').click(); },
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator('[role="dialog"]').getByText("Data do 1:1").locator("..")],
+    [2, (p) => p.locator('[role="dialog"]').getByText("Próximo 1:1").locator("..")],
+    [3, (p) => p.locator("#fb-fortes")],
+    [4, (p) => p.locator("#fb-melhorar")],
+    [5, (p) => p.locator('[role="dialog"]').getByRole("button", { name: /^Combinado$/ })],
+    [6, (p) => p.locator("#fb-privada")],
+  ] },
+);
+
 // Polimentos (01/12/2026): escalados e horário e metas no Admin; pedir monitorias.
 SHOTS.push(
   { chave: "atend-escalados", papel: "gestor", url: "/atendimento/escalados", viewport: { width: 1280, height: 900 }, espera: 800,

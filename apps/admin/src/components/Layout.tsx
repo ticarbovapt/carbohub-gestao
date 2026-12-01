@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   Globe, Target,
   Store, Building2, LineChart, Trophy, BarChart3, BadgePercent, Tags, MessagesSquare,
-  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio, ListChecks,
+  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio, ListChecks, Handshake,
 } from "lucide-react";
 import { useEscaladosAbertos } from "@/hooks/useEscalados";
 import { useNotasBaixasATratar } from "@/hooks/useCsatNotasBaixas";
@@ -100,6 +100,7 @@ export function Layout() {
         { to: "/atendimento/monitoria", label: "Monitoria", icon: ClipboardCheck },
         { to: "/atendimento/csat", label: "CSAT", icon: Star, badge: <BolinhaNotasBaixas /> },
         { to: "/atendimento/motivos", label: "Motivos", icon: ListChecks },
+        { to: "/atendimento/feedbacks", label: "Feedback 1:1", icon: Handshake },
     ] },
     { label: "Configurações", items: [
         { to: "/configurar-metas", label: "Configurar Metas", icon: Target },

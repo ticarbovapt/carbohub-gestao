@@ -55,4 +55,14 @@ SHOTS.push(
     [2, (p) => dlg(p).getByText("Nota mantida").first()],
     [3, (p) => dlg(p).locator(".bg-muted\\/50").last()],
   ] },
+  { chave: "meus-1a1", url: "/feedbacks", viewport: { width: 1280, height: 1500 }, espera: 600, pad: 8,
+    antes: async (p) => { await main(p).locator("#fb-fb-2").getByRole("button", { name: /Seus números/ }).click(); await p.waitForTimeout(200); },
+    clip: (p) => [p.getByRole("heading", { name: "Meus 1:1" }), main(p).locator("#fb-fb-2")], marcas: [
+    [1, (p) => main(p).getByText("Esperando sua ciência")],
+    [2, (p) => main(p).getByText("Combinados em aberto")],
+    [3, (p) => main(p).getByText("Próximo 1:1", { exact: true })],
+    [4, (p) => main(p).locator("#fb-fb-2").getByText("Combinados", { exact: true })],
+    [5, (p) => main(p).locator("#fb-fb-2").getByRole("button", { name: /Seus números/ })],
+    [6, (p) => main(p).locator("#fb-fb-2").getByRole("button", { name: "Dar ciência" })],
+  ] },
 );
