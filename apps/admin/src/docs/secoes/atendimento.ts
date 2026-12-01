@@ -275,7 +275,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     titulo: "Monitoria",
     rota: "/atendimento/monitoria",
     resumo:
-      "A avaliação de qualidade do atendimento. Toda segunda o sistema sorteia, para cada atendente da equipe, atendimentos ENCERRADOS por ele na semana anterior (conversas que ele marcou como resolvidas e casos de pós-venda que ele encerrou). Você lê o atendimento, responde o checklist e o sistema dá a nota. O atendente vê as dele, já avaliadas, no Atendimento, em Minhas monitorias, e dá ciência.",
+      "A avaliação de qualidade do atendimento. Toda segunda o sistema sorteia, para cada atendente da equipe, atendimentos ENCERRADOS por ele na semana anterior (conversas que ele marcou como resolvidas e casos de pós-venda que ele encerrou). Você lê o atendimento, responde o checklist e o sistema dá a nota. O atendente vê as dele, já avaliadas, no Atendimento, em Minhas monitorias (chega um aviso no sininho), e dá ciência ou contesta. A contestação chega no seu sininho e você responde aqui.",
     regras: {
       colaborador: ["Quem tem o Admin sorteia, avalia e edita o checklist."],
       gestor: ["Vê exatamente a mesma tela de quem tem o Admin."],
@@ -294,6 +294,8 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 7, titulo: "A avaliar", texto: "Clique na linha para ler o atendimento e avaliar." },
           { n: 8, titulo: "Nota", texto: "Verde a partir de 90, amarela de 70 a 89, vermelha abaixo de 70. O triângulo é falha em critério crítico (nota zero)." },
           { n: 9, titulo: "Ciência", texto: "“Aguardando” até o atendente ler e confirmar. “Respondeu” quando ele escreveu algo junto da ciência — abra a avaliação para ler." },
+          { n: 10, titulo: "Contestações", texto: "As contestações de todas as semanas. O número é quantas esperam resposta. Veja “Contestações”, abaixo." },
+          { n: 11, titulo: "Contestada", texto: "O atendente discordou da nota e espera a sua resposta. Abra para responder." },
         ],
       },
       {
@@ -310,6 +312,29 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 7, titulo: "Nota", texto: "Muda enquanto você marca. É o peso dos critérios “Sim” dividido pelo peso dos “Sim” e “Não”, vezes 100." },
           { n: 8, titulo: "Descartar", texto: "Para o que não serve para avaliar (conversa de teste, engano). Pede o motivo e sorteia outro atendimento da mesma pessoa no lugar, se houver." },
           { n: 9, titulo: "Salvar avaliação", texto: "Só libera com todos os critérios respondidos. Dá para reavaliar depois: os critérios continuam os daquela avaliação, mesmo que o checklist mude, e o atendente precisa dar ciência de novo." },
+        ],
+      },
+      {
+        titulo: "Contestações",
+        texto: "Quando o atendente discorda da avaliação, ele contesta com o motivo. Você e quem avaliou recebem um aviso no sininho, que abre a avaliação.",
+        print: { chave: "atend-monitoria-contestacoes", legenda: "Duas contestações esperando resposta e uma já respondida." },
+        itens: [
+          { n: 1, titulo: "Abertas · Respondidas · Todas", texto: "Abre nas que esperam resposta. Não depende da semana escolhida na tela." },
+          { n: 2, titulo: "A contestação", texto: "Quem contestou, o cliente, o motivo e quando. Clique para abrir a avaliação." },
+          { n: 3, titulo: "Situação", texto: "Aberta, Mantida ou Revista, com a nota atual ao lado." },
+        ],
+      },
+      {
+        titulo: "Responder a contestação",
+        texto: "A avaliação abre com a contestação em destaque, acima do checklist.",
+        print: { chave: "atend-monitoria-contestada", legenda: "Uma contestação aberta, com a resposta escrita para manter a nota." },
+        itens: [
+          { n: 1, titulo: "O motivo", texto: "O que o atendente escreveu. Leia junto com a conversa ou o caso, à esquerda." },
+          { n: 2, titulo: "Resposta", texto: "A explicação para o atendente. Obrigatória para manter a nota; opcional ao revisar." },
+          { n: 3, titulo: "Manter a nota", texto: "Fecha a contestação sem mudar a avaliação. O atendente recebe a resposta no sininho." },
+          { n: 4, titulo: "Revisar", texto: "Para dar razão ao atendente, mude as respostas do checklist (ou o comentário)." },
+          { n: 5, titulo: "Revisar a nota", texto: "Salva a nova avaliação e fecha a contestação como revista. O atendente recebe a nota nova e precisa dar ciência de novo." },
+          { titulo: "Uma vez por avaliação", texto: "Respondida, aquela avaliação não pode ser contestada de novo. A contestação e a resposta ficam guardadas na avaliação." },
         ],
       },
       {

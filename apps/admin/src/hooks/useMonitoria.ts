@@ -20,6 +20,8 @@ export interface LinhaMonitoria {
   ciente_em: string | null; tem_resposta: boolean; sorteada_por: string | null;
   /** Como entrou (20261229): nulo = sorteio; resolvida | em_atendimento | csat:<nota> = pedida. */
   pedido?: string | null;
+  /** A última contestação (20261240): aberta | mantida | revisada | nulo. */
+  contestacao?: "aberta" | "mantida" | "revisada" | null;
 }
 export interface PainelMonitoria {
   semana: string; semana_fim: string; hoje: string;
@@ -49,6 +51,8 @@ export interface ItemMonitoria {
   avaliada_em: string | null; editada_em: string | null; descarte_motivo: string | null;
   ciente_em: string | null; resposta_atendente: string | null;
   pedido?: string | null;
+  /** Ausente = banco antes da 20261240. */
+  contestacoes?: Contestacao[];
   criterios: Criterio[];
   conteudo: {
     mensagens?: MensagemMonitoria[];
@@ -56,6 +60,20 @@ export interface ItemMonitoria {
              aberto_em: string; encerrado_em: string | null; pedido_loja: string | null } | null;
     historico?: HistCaso[];
   } | null;
+}
+export interface Contestacao {
+  id: string; motivo: string; nota_antes: number | null; aberta_em: string;
+  desfecho: "mantida" | "revisada" | null; resposta: string | null; nota_depois: number | null;
+  respondida_em: string | null; respondida_por_nome: string | null;
+}
+export interface LinhaContestacao {
+  id: string; monitoria_id: string; user_id: string; nome: string; semana: string; item_tipo: "conversa" | "caso";
+  cliente: string | null; motivo: string; nota_antes: number | null; nota_atual: number | null; falha_critica: boolean;
+  aberta_em: string; desfecho: "mantida" | "revisada" | null; respondida_em: string | null; respondida_por_nome: string | null;
+}
+export interface ListaContestacoes {
+  contagens: { abertas: number; respondidas: number; todas: number };
+  total: number; pagina: number; por_pagina: number; linhas: LinhaContestacao[];
 }
 export interface CriterioCadastro {
   id: string; titulo: string; descricao: string | null; peso: number; critico: boolean; ordem: number; ativo: boolean;
@@ -87,6 +105,14 @@ export function useItemMonitoria(id: string | null) {
     queryKey: [...CHAVE, "item", id],
     queryFn: () => chamar<ItemMonitoria>("carbo_atend_monit_item", { p_id: id }),
     enabled: !!id,
+  });
+}
+
+export function useContestacoes(status: "abertas" | "respondidas" | "todas", pagina: number) {
+  return useQuery({
+    queryKey: [...CHAVE, "contestacoes", status, pagina],
+    queryFn: () => chamar<ListaContestacoes>("carbo_atend_monit_contestacoes", { p_status: status, p_pagina: pagina, p_por_pagina: 50 }),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -136,3 +162,7 @@ export const useOrdenarCriterios = () =>
 export const useSalvarConfigMonitoria = () =>
   useAcao<{ porSemana: number; automatico: boolean }>("carbo_atend_monit_config_salvar",
     (a) => ({ p_por_semana: a.porSemana, p_sorteio_automatico: a.automatico }));
+
+export const useResponderContestacao = () =>
+  useAcao<{ id: string; desfecho: "mantida" | "revisada"; resposta: string }, { desfecho: string; nota: number }>(
+    "carbo_atend_monit_contestacao_responder", (a) => ({ p_id: a.id, p_desfecho: a.desfecho, p_resposta: a.resposta || null }));

@@ -27,6 +27,7 @@ SHOTS.push(
     [3, (p) => main(p).locator("ul li").first()],
     [4, (p) => main(p).getByText("Dar ciência").first()],
     [5, (p) => main(p).locator("ul li").nth(3).locator("span.tabular-nums").first()],
+    [6, (p) => main(p).getByText("Nota mantida").first()],
   ] },
   { chave: "minhas-monitorias-item", url: "/monitoria?item=mm1", viewport: { width: 1440, height: 1200 }, espera: 600,
     clip: (p) => dlg(p), marcas: [
@@ -36,5 +37,22 @@ SHOTS.push(
     [4, (p) => dlg(p).getByText("Comentário", { exact: true })],
     [5, (p) => dlg(p).getByLabel("Sua resposta (opcional)")],
     [6, (p) => dlg(p).getByRole("button", { name: "Dar ciência" })],
+    [7, (p) => dlg(p).getByRole("button", { name: "Contestar" })],
+  ] },
+  { chave: "minhas-monitorias-contestar", url: "/monitoria?item=mm1", viewport: { width: 1440, height: 1200 }, espera: 600,
+    antes: async (p) => {
+      await dlg(p).getByRole("button", { name: "Contestar" }).click();
+      await dlg(p).getByLabel("Por que você discorda?").fill("O cliente já tinha mandado o número do pedido na primeira mensagem, por isso fui direto procurar.");
+      await p.waitForTimeout(200);
+    },
+    clip: (p) => dlg(p).locator(".lg\\:overflow-auto").last(), marcas: [
+    [1, (p) => dlg(p).getByLabel("Por que você discorda?")],
+    [2, (p) => dlg(p).getByRole("button", { name: "Enviar contestação" })],
+  ] },
+  { chave: "minhas-monitorias-respondida", url: "/monitoria?item=mm3", viewport: { width: 1440, height: 1200 }, espera: 600,
+    clip: (p) => dlg(p).locator(".lg\\:overflow-auto").last(), marcas: [
+    [1, (p) => dlg(p).getByText("Sua contestação", { exact: false })],
+    [2, (p) => dlg(p).getByText("Nota mantida").first()],
+    [3, (p) => dlg(p).locator(".bg-muted\\/50").last()],
   ] },
 );

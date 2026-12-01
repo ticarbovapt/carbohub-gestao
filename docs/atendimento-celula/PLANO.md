@@ -427,7 +427,16 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
    pela MESMA função. A meta de volume conta os dias da escala
    (`carbo_atend_meta_dias`). Tela: Admin → Equipe → ⋯ → Escala (`?painel=escala`);
    escala futura pode ser desfeita, a passada fica. Nasce sem escala nenhuma.
-5. ⏳ Retorno da monitoria (aviso + contestar no Atendimento).
+5. ✅ **Retorno da monitoria** (`20261240000000`): o atendente é avisado no
+   sininho quando a avaliação fica pronta ou é revista (`atend_monitoria`,
+   gatilho em `carbo_atend_monitorias`). Ele dá ciência OU contesta com o motivo
+   (`carbo_atend_monit_contestar`, conta como ciência); os gestores dos alertas
+   + quem avaliou recebem `atend_monit_contestada`. No Admin → Monitoria:
+   botão "Contestações" (todas as semanas, com o número das abertas) e, na
+   avaliação, "Manter a nota" (resposta obrigatória) ou "Revisar a nota" (salvar
+   a nova avaliação fecha a contestação como revisada). Quem contestou recebe
+   `atend_monit_contestacao_respondida`. Uma contestação por versão da
+   avaliação; o histórico fica em `carbo_atend_monit_contestacoes`.
 6. ⏳ Exportar relatório (Painel da célula).
 7. ⏳ Ações do ML nos Escalados (precisa de sonda antes).
 
@@ -436,6 +445,7 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 8.5: retorno da monitoria (`20261240000000`): aviso no sininho, contestar no Atendimento, responder (manter/revisar) no Admin. PRÓXIMO: exportar relatório.
 - 01/12 — Etapa 8.4: jornada/escala (`20261238000000`); fora do horário = como pausa. PRÓXIMO: retorno da monitoria.
 - 01/12 — Etapa 8.3: meta por atendente (`20261237000000`), por semana, proporcional às ausências; Equipe e Painel da célula. PRÓXIMO: jornada/escala.
 - 01/12 — Etapa 8 (1+2): Ao vivo e alertas do gestor (`20261236000000`). Alertas nascem DESLIGADOS; ligar em Admin → Atendimento → Ao vivo → Alertas. PRÓXIMO: meta por atendente.
