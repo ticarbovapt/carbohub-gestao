@@ -215,7 +215,7 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     3: { x: 31.87, y: 88.13, w: 16.35, h: 6.67 },
   },
   "atend-painel": {
-    1: { x: 45.52, y: 0.73, w: 17.63, h: 2.93 },
+    1: { x: 29.77, y: 0.73, w: 17.63, h: 2.93 },
     2: { x: 1.19, y: 5.13, w: 3.05, h: 2.64 },
     3: { x: 1.19, y: 9.24, w: 13.07, h: 9.53 },
     4: { x: 29.37, y: 9.24, w: 13.07, h: 9.53 },
@@ -226,7 +226,7 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     9: { x: 35.08, y: 25.81, w: 29.83, h: 1.76 },
     10: { x: 35.08, y: 27.57, w: 29.83, h: 4.4 },
     11: { x: 74.77, y: 0.73, w: 8.93, h: 2.93 },
-    12: { x: 63.82, y: 0.73, w: 10.27, h: 2.93 },
+    12: { x: 48.08, y: 0.73, w: 10.27, h: 2.93 },
   },
   "atend-painel-config": {
     1: { x: 5.58, y: 21.75, w: 88.84, h: 17.5 },
@@ -238,6 +238,12 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
   "atend-painel-exportar": {
     1: { x: 8.84, y: 43.07, w: 82.32, h: 21.95 },
     2: { x: 8.84, y: 65.02, w: 82.32, h: 21.95 },
+  },
+  "atend-painel-resumo": {
+    1: { x: 4.88, y: 13.85, w: 90.23, h: 5.63 },
+    2: { x: 4.88, y: 23.24, w: 90.23, h: 9.39 },
+    3: { x: 4.88, y: 36.38, w: 90.23, h: 30.52 },
+    4: { x: 4.88, y: 77.23, w: 90.23, h: 16.9 },
   },
   "atend-painel-semanas": {
     1: { x: 78.47, y: 2.98, w: 20.34, h: 8.5 },

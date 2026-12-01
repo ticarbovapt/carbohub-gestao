@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AtSign, Eye, Bell, Bug, Check, CheckCheck, Clock, ListTodo, MessageCircle, Trash2, WifiOff, ShoppingCart, TrendingUp, FileText, Package, CalendarClock, UserPlus, GraduationCap, Banknote, Undo2 } from "lucide-react";
-import { ShieldAlert, Timer, ClipboardCheck, Hand, Star } from "lucide-react";
+import { ShieldAlert, Timer, ClipboardCheck, Hand, Star, Newspaper } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useNotifications, Notification } from "@/hooks/useNotifications";
@@ -37,6 +37,7 @@ const TYPE_CONFIG: Record<string, { Icon: React.ElementType; label: string; colo
   atend_monitoria:        { Icon: ClipboardCheck, label: "Monitoria", color: "text-sky-600", bg: "bg-sky-500/10" },
   atend_monit_contestada: { Icon: Hand,          label: "Monitoria contestada", color: "text-amber-600", bg: "bg-amber-500/10" },
   atend_csat_nota_baixa:  { Icon: Star,          label: "Nota baixa no CSAT", color: "text-rose-600", bg: "bg-rose-500/10" },
+  atend_resumo_semanal:   { Icon: Newspaper,     label: "Resumo da semana",   color: "text-sky-600", bg: "bg-sky-500/10" },
   atend_monit_contestacao_respondida: { Icon: ClipboardCheck, label: "Contestação respondida", color: "text-sky-600", bg: "bg-sky-500/10" },
   posvenda_reembolso_devolvido: { Icon: Undo2,   label: "Reembolso devolvido", color: "text-destructive", bg: "bg-destructive/10" },
   finance_rc_pendente:    { Icon: FileText,      label: "Requisição",     color: "text-amber-600",   bg: "bg-amber-500/10" },
@@ -160,6 +161,14 @@ export function NotificationBell() {
         : ["atendimento.", `/monitoria?item=${id}`];
       if (window.location.hostname.startsWith(host)) navigate(caminho);
       else window.location.href = `https://${host}carbohub.com.br${caminho}`;
+      return;
+    }
+    // Resumo semanal da célula (20261245): Admin → Painel da célula, naquela semana.
+    if (n.reference_type === "atend_resumo" && n.reference_id) {
+      setOpen(false);
+      const caminho = `/atendimento/painel?semana=${encodeURIComponent(n.reference_id)}`;
+      if (window.location.hostname.startsWith("admin.")) navigate(caminho);
+      else window.location.href = `https://admin.carbohub.com.br${caminho}`;
       return;
     }
     // Nota baixa no CSAT (20261243): Admin → Atendimento → CSAT, a nota aberta.

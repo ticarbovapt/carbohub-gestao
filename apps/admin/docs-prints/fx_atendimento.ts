@@ -407,3 +407,19 @@ Object.assign(RPC_FX, {
   carbo_atend_tab_config_definir: { ok: true },
   carbo_atend_tab_item_salvar: { ok: true, id: 99 },
 });
+
+// Resumo semanal (Etapa 9.4, 20261245).
+Object.assign(RPC_FX, {
+  carbo_atend_resumo_previa: {
+    config: { ativo: true },
+    destinatarios: ["Bruno Lima", "Carla Mendes"],
+    previa: {
+      semana: "2026-11-22", titulo: "Resumo da semana · 22/11 a 28/11",
+      texto: "412 respondidas (+6%) · dentro da meta 87% (meta 90%) · resposta em 12 min · 3 sem resposta · CSAT 4,6 (38 notas) · 2 notas baixas a tratar · 1 escalado aberto · mais tratado: Onde está meu pedido",
+    },
+    enviados: [
+      { semana: "2026-11-15", titulo: "Resumo da semana · 15/11 a 21/11", enviado_em: "2026-11-23T11:37:04Z", destinatarios: 2,
+        texto: "389 respondidas (−3%) · dentro da meta 91% (meta 90%) · resposta em 9 min · CSAT 4,7 (31 notas) · 1 nota baixa a tratar" },
+    ],
+  },
+});
