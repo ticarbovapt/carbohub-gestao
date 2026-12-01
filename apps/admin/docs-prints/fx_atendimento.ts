@@ -23,12 +23,17 @@ const avatar = (nome: string, cor: string) => {
   return "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='${cor}'/><text x='48' y='60' font-family='Arial' font-size='38' font-weight='700' fill='white' text-anchor='middle'>${ini}</text></svg>`);
 };
 const JULIA = { id: "u-julia", full_name: "Júlia Mendes", avatar_url: avatar("Júlia Mendes", "#0EA5E9") };
+const CAIO = { id: "u-caio", full_name: "Caio Ribeiro", avatar_url: avatar("Caio Ribeiro", "#F59E0B") };
+const ESC_COLAB = { vigente_desde: dia(-20), dias: [1, 2, 3, 4, 5], hora_inicio: "08:00", hora_fim: "17:00" };
+const ESC_CAIO = { vigente_desde: dia(-20), dias: [2, 3, 4, 5, 6], hora_inicio: "13:00", hora_fim: "19:00" };
 
 const MEMBROS = [
   m(U.gestor, { papel: "lider", capacidade: null, filas: ["sac", "posvenda"] }),
-  m(U.colab, { proximas_ausencias: [{ id: "a2", motivo: "ferias", de: dia(12), ate: dia(26), observacao: null }] }),
+  m(U.colab, { escala: { atual: ESC_COLAB }, proximas_ausencias: [{ id: "a2", motivo: "ferias", de: dia(12), ate: dia(26), observacao: null }] }),
   m(U.vend2, { situacao: "ausente", ausencia_atual: { id: "a1", motivo: "atestado", de: dia(-1), ate: dia(1), observacao: "2 dias" } }),
   m(U.closer, { situacao: "pausado", pausado: true, pausado_desde: ha(35), filas: ["sac"], capacidade: 10 }),
+  m(CAIO, { situacao: "fora_horario", filas: ["sac"], capacidade: 12, escala: { atual: ESC_CAIO,
+    proxima: { vigente_desde: dia(6), dias: [1, 2, 3, 4, 5], hora_inicio: "12:00", hora_fim: "18:00" } } }),
   m(JULIA, { ativo: false, situacao: "fora", saiu_em: ha(60 * 24 * 9), filas: ["posvenda"], tem_app: true }),
 ];
 
@@ -45,7 +50,7 @@ function equipe(a: Record<string, unknown>) {
   return {
     hoje: dia(0), pagina: 1, por_pagina: 50, total: linhas.length,
     contagens: { ativos: semSit.filter((x) => x.situacao !== "fora").length, disponivel: conta("disponivel"),
-      pausado: conta("pausado"), ausente: conta("ausente"), fora: conta("fora") },
+      pausado: conta("pausado"), ausente: conta("ausente"), fora_horario: conta("fora_horario"), fora: conta("fora") },
     filas: FILAS.map((f) => ({ ...f,
       membros: ativos.filter((x) => x.filas.includes(f.codigo)).length,
       disponiveis: ativos.filter((x) => x.filas.includes(f.codigo) && x.situacao === "disponivel").length })),
@@ -97,6 +102,7 @@ const AO_VIVO = {
     AT(U.colab, { esperando: 2, acima: 1, risco: 1, mais_antiga: haE(95), em_atendimento: 3, casos: 2, ultima_resposta: haE(4) }),
     AT(U.vend2, { esperando: 1, mais_antiga: haE(22), em_atendimento: 1, casos: 1, ultima_resposta: haE(12) }),
     AT(U.closer, { situacao: "pausado", pausado_desde: haE(25), em_atendimento: 2, ultima_resposta: haE(40) }),
+    AT(CAIO, { situacao: "fora_horario", em_atendimento: 1, casos: 1, ultima_resposta: haE(60 * 15) }),
   ],
   fora_da_equipe: [],
   fila: FILA_AV,
@@ -124,8 +130,16 @@ export const RPC_FX: Record<string, unknown> = {
     passadas: [{ id: "a0", motivo: "folga", de: dia(-30), ate: dia(-30), observacao: null }],
   }),
   carbo_atend_membro_hist: () => ({ linhas: HIST, proximo: null }),
+  carbo_atend_escala_ler: () => ({
+    hoje: dia(0), no_horario: true, escala: { atual: ESC_COLAB },
+    historico: [
+      { ...ESC_COLAB, atualizado_em: ha(60 * 24 * 20), por_nome: U.gestor.full_name },
+      { vigente_desde: dia(-60), dias: [1, 2, 3, 4, 5, 6], hora_inicio: "09:00", hora_fim: "15:00", atualizado_em: ha(60 * 24 * 60), por_nome: U.gestor.full_name },
+    ],
+  }),
+  carbo_atend_escala_definir: { ok: true },
   carbo_atend_cargas: () => ({
-    cargas: { [U.gestor.id]: 2, [U.colab.id]: 9, [U.vend2.id]: 0, [U.closer.id]: 10 },
+    cargas: { [U.gestor.id]: 2, [U.colab.id]: 9, [U.vend2.id]: 0, [U.closer.id]: 10, [CAIO.id]: 2 },
     filas: { sac: { modo: "rodizio", distribuir_desde: ha(60 * 24 * 3) }, posvenda: { modo: "rodizio", distribuir_desde: null } },
   }),
   carbo_atend_redistribuir: (a: Record<string, unknown>) => ({ conversas: 7, casos: 2, sem_ninguem: 0, ensaio: !!a.p_ensaio }),

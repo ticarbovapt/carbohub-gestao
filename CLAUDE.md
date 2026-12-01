@@ -3436,6 +3436,14 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    da célula; a comparação é `apps/admin/src/lib/metaAtendente.ts`. ⚠️ No jsonb,
    `-> campo` de valor nulo é o jsonb `'null'`, que NÃO cai no `coalesce`:
    `nullif(..., 'null'::jsonb)` (o 1º teste escondia a meta da equipe).
+17. **Jornada/escala** (`20261238`): `carbo_atend_escala` (CADASTRO por pessoa,
+   vigência, dias + horário de Brasília; `dias` nulo = sem escala). Quem diz
+   "está no horário" é `carbo_atend_no_horario`, e ela está DENTRO de
+   `carbo_atend_disponivel`. ⚠️ Fora do horário = como a PAUSA (fica com o que
+   tem); NÃO entra em `carbo_atend_motivo_troca`, senão todo fim de turno jogaria
+   a carteira no rodízio. Situação `fora_horario` na Equipe, Ao vivo e Minha fila
+   (mudou a ordem das situações, mude nas três). `lib/escalaAtendente.ts` é
+   IDÊNTICO no Admin e no Atendimento.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

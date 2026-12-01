@@ -31,7 +31,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
         print: { chave: "minha-fila", legenda: "A Minha fila de quem está recebendo: conversas esperando resposta, o Mercado Livre e os casos de pós-venda." },
         itens: [
           { n: 1, titulo: "Pausar / Voltar a receber", texto: "Pausado, você não recebe atendimento novo; o que já está com você continua com você. Use para o almoço ou uma reunião, e clique em Voltar a receber quando terminar. Folga, férias e atestado não são pausa: o gestor registra no Admin." },
-          { n: 2, titulo: "Situação", texto: "Recebendo, Pausado (com o horário em que pausou), a ausência registrada pelo gestor (até quando) ou Fora da equipe do atendimento." },
+          { n: 2, titulo: "Situação", texto: "Recebendo, Pausado (com o horário em que pausou), Fora do horário (fora da sua escala), a ausência registrada pelo gestor (até quando) ou Fora da equipe do atendimento. Se o gestor marcou a sua escala, os dias e o horário aparecem ao lado. Fora do horário você não recebe atendimento novo; o que já está com você continua com você." },
           { n: 3, titulo: "Abertos", texto: "Quantos atendimentos estão com você e o seu limite. Chegou ao limite, a distribuição para de mandar para você até algum ser resolvido." },
           { n: 4, titulo: "Esperando resposta", texto: "Quantas das suas conversas têm o cliente esperando que alguém escreva." },
           { n: 5, titulo: "Conversa", texto: "Cada linha abre a conversa nas Conversas. As que esperam resposta vêm primeiro, a mais antiga no topo, com há quanto tempo o cliente espera." },

@@ -3,7 +3,7 @@
 // Plano: docs/atendimento-celula/PLANO.md (Etapa 1).
 //
 // Estado na URL: ?busca= ?fila= ?situacao= ?pagina= e o painel aberto
-// (?pessoa=<id>&painel=editar|ausencias|historico|metas, ou ?painel=novo|metas).
+// (?pessoa=<id>&painel=editar|ausencias|escala|historico|metas, ou ?painel=novo|metas).
 // ⚠️ Lista e contagens vêm PAGINADAS do banco — nunca filtre aqui.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState } from "react";
@@ -11,8 +11,10 @@ import { useParamUrl, confirmar } from "@carbo/shell";
 import { toast } from "sonner";
 import {
   Headset, UserPlus, Search, MoreHorizontal, Pause, Play, CalendarOff, History,
-  Pencil, UserMinus, UserCheck, ChevronLeft, ChevronRight, AlertTriangle, Loader2, Shuffle, Target,
+  Pencil, UserMinus, UserCheck, ChevronLeft, ChevronRight, AlertTriangle, Loader2, Shuffle, Target, Clock,
 } from "lucide-react";
+import { DialogoEscala } from "@/components/atendimento/DialogoEscala";
+import { textoEscala } from "@/lib/escalaAtendente";
 import { DialogoMetas } from "@/components/atendimento/DialogoMetas";
 import { useQueryClient } from "@tanstack/react-query";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -46,6 +48,7 @@ const SITUACOES: { valor: string; rotulo: string }[] = [
   { valor: "disponivel", rotulo: "Disponíveis" },
   { valor: "pausado", rotulo: "Pausados" },
   { valor: "ausente", rotulo: "Ausentes" },
+  { valor: "fora_horario", rotulo: "Fora do horário" },
   { valor: "fora", rotulo: "Fora da equipe" },
 ];
 
@@ -283,6 +286,9 @@ export default function AtendimentoEquipe() {
                               <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "ausencias"))}>
                                 <CalendarOff className="h-4 w-4 mr-2" />Ausências
                               </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "escala"))}>
+                                <Clock className="h-4 w-4 mr-2" />Escala
+                              </DropdownMenuItem>
                               {m.papel === "atendente" && (
                                 <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "metas"))}>
                                   <Target className="h-4 w-4 mr-2" />Metas
@@ -336,6 +342,7 @@ export default function AtendimentoEquipe() {
       {painel === "novo" && <DialogoMembro filas={filas} membro={null} onFechar={fechar} />}
       {painel === "editar" && membroAberto && <DialogoMembro filas={filas} membro={membroAberto} onFechar={fechar} />}
       {painel === "ausencias" && membroAberto && <DialogoAusencias membro={membroAberto} onFechar={fechar} />}
+      {painel === "escala" && membroAberto && <DialogoEscala userId={membroAberto.user_id} nome={membroAberto.nome} onFechar={fechar} />}
       {painel === "metas" && !pessoa && <DialogoMetas userId={null} onFechar={fechar} />}
       {painel === "metas" && pessoa && membroAberto && <DialogoMetas userId={pessoa} nome={membroAberto.nome} onFechar={fechar} />}
       {painel === "historico" && pessoa && (
@@ -390,12 +397,20 @@ function Situacao({ m }: { m: Membro }) {
   } else if (m.situacao === "pausado") {
     selo = <CarboBadge variant="paused">Pausado</CarboBadge>;
     sub = m.pausado_desde ? `desde ${horaBR(m.pausado_desde)}` : null;
+  } else if (m.situacao === "fora_horario") {
+    selo = <CarboBadge variant="draft">Fora do horário</CarboBadge>;
   } else {
     selo = <CarboBadge variant="completed">Disponível</CarboBadge>;
   }
   return (
     <div className="space-y-0.5">
       <div className="flex flex-wrap items-center gap-1.5">{selo}{sub && <span className="text-xs text-muted-foreground">{sub}</span>}</div>
+      {m.situacao !== "fora" && m.escala?.atual && (
+        <div className="flex items-center gap-1 text-xs text-muted-foreground"><Clock className="h-3 w-3" />{textoEscala(m.escala.atual)}</div>
+      )}
+      {m.situacao !== "fora" && m.escala?.proxima && (
+        <div className="text-xs text-muted-foreground">De {dataBR(m.escala.proxima.vigente_desde)}: {textoEscala(m.escala.proxima)}</div>
+      )}
       {prox && m.situacao !== "fora" && (
         <div className="text-xs text-muted-foreground">{MOTIVO_AUSENCIA[prox.motivo]} {periodo(prox.de, prox.ate)}</div>
       )}

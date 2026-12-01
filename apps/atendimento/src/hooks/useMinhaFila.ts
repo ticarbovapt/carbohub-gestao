@@ -25,6 +25,8 @@ export interface MinhaFila {
   membro: null | {
     papel: "atendente" | "lider"; ativo: boolean; pausado: boolean; pausado_desde: string | null;
     capacidade: number | null; disponivel: boolean;
+    no_horario?: boolean;
+    escala?: { atual?: { dias: number[] | null; hora_inicio?: string | null; hora_fim?: string | null } } | null;
     ausencia: { motivo: string; de: string; ate: string } | null; filas: string[];
   };
   conversas_total: number; esperando: number; conversas: ConversaMinha[];
