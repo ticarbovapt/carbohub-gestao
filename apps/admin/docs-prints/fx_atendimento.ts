@@ -373,3 +373,37 @@ Object.assign(RPC_FX, {
   },
   carbo_atend_csat_tratar: { ok: true, situacao: "em_contato" },
 });
+
+// Motivo e desfecho (Etapa 9.3, 20261244). Nomes fictícios.
+const itensMotivos = [
+  ["motivo", "Onde está meu pedido"], ["motivo", "Problema com o produto"], ["motivo", "Dúvida sobre o produto ou o uso"],
+  ["motivo", "Quer comprar / orçamento"], ["motivo", "Troca, devolução ou reembolso"], ["motivo", "Cancelamento"],
+  ["motivo", "Pagamento ou nota fiscal"], ["motivo", "Elogio"], ["motivo", "Outro"],
+  ["desfecho", "Resolvido no atendimento"], ["desfecho", "Virou caso no pós-venda"], ["desfecho", "Encaminhado a outra área"],
+  ["desfecho", "Venda encaminhada"], ["desfecho", "Cliente não respondeu"], ["desfecho", "Sem solução"],
+].map(([tipo, rotulo], i) => ({ id: i + 1, tipo, rotulo, ordem: (i + 1) * 10, ativo: rotulo !== "Sem solução", usado: i < 6 }));
+Object.assign(RPC_FX, {
+  carbo_atend_tab_resumo: {
+    config: { ativo: true, obrigatoria: false },
+    resolvidas: 142, classificadas: 118, tabuladas_total: 118,
+    motivos: [
+      { id: 1, rotulo: "Onde está meu pedido", total: 54, desfechos: [{ id: 10, rotulo: "Resolvido no atendimento", total: 47 }, { id: 12, rotulo: "Encaminhado a outra área", total: 7 }] },
+      { id: 3, rotulo: "Dúvida sobre o produto ou o uso", total: 27, desfechos: [{ id: 10, rotulo: "Resolvido no atendimento", total: 25 }, { id: 13, rotulo: "Venda encaminhada", total: 2 }] },
+      { id: 2, rotulo: "Problema com o produto", total: 18, desfechos: [{ id: 11, rotulo: "Virou caso no pós-venda", total: 14 }, { id: 10, rotulo: "Resolvido no atendimento", total: 4 }] },
+      { id: 4, rotulo: "Quer comprar / orçamento", total: 11, desfechos: [{ id: 13, rotulo: "Venda encaminhada", total: 9 }, { id: 14, rotulo: "Cliente não respondeu", total: 2 }] },
+      { id: 5, rotulo: "Troca, devolução ou reembolso", total: 8, desfechos: [{ id: 11, rotulo: "Virou caso no pós-venda", total: 8 }] },
+    ],
+    desfechos: [
+      { id: 10, rotulo: "Resolvido no atendimento", total: 76 }, { id: 11, rotulo: "Virou caso no pós-venda", total: 22 },
+      { id: 13, rotulo: "Venda encaminhada", total: 11 }, { id: 12, rotulo: "Encaminhado a outra área", total: 7 },
+      { id: 14, rotulo: "Cliente não respondeu", total: 2 },
+    ],
+    por_atendente: [
+      { id: "u-marina", nome: "Marina Alves", resolvidas: 81, classificadas: 77 },
+      { id: "u-rafael", nome: "Rafael Costa", resolvidas: 61, classificadas: 41 },
+    ],
+    itens: itensMotivos,
+  },
+  carbo_atend_tab_config_definir: { ok: true },
+  carbo_atend_tab_item_salvar: { ok: true, id: 99 },
+});

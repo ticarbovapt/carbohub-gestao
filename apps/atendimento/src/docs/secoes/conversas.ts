@@ -288,6 +288,19 @@ export const SECOES_CONVERSAS: Secao[] = [
         ],
       },
       {
+        titulo: "Resolver com motivo e desfecho",
+        texto: "Quando o gestor liga a classificação (Admin → Atendimento → Motivos), qualquer “Resolver” pergunta antes do que o cliente tratou e como terminou. Desligada, o Resolver segue resolvendo com um clique.",
+        print: { chave: "conversa-resolver-motivo", legenda: "Resolvendo a conversa do Rodrigo com motivo e desfecho." },
+        itens: [
+          { n: 1, titulo: "Do que o cliente tratou", texto: "Escolha um motivo da lista." },
+          { n: 2, titulo: "Como terminou", texto: "Escolha o desfecho: resolvido no atendimento, virou caso no pós-venda, encaminhado a outra área…" },
+          { n: 3, titulo: "Observação", texto: "Opcional, para quem for ler o relatório depois." },
+          { n: 4, titulo: "Resolver", texto: "Resolve e guarda a classificação juntos. Se o cliente escreveu nesse meio-tempo, a conversa não é resolvida e a tela avisa." },
+          { titulo: "Resolver sem classificar", texto: "Aparece quando o gestor não deixou a classificação obrigatória." },
+          { titulo: "Classificar depois", texto: "Na conversa resolvida, o painel do contato mostra o motivo e o desfecho, ou “Sem classificação”, com “Classificar” (ou “Mudar”) ao lado." },
+        ],
+      },
+      {
         titulo: "Parar de enviar ofertas",
         print: { chave: "nao-contatar", legenda: "A confirmação antes de parar as ofertas." },
         itens: [

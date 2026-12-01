@@ -222,6 +222,42 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     ],
   },
   {
+    id: "atendimento-motivos",
+    titulo: "Motivos",
+    rota: "/atendimento/motivos",
+    resumo:
+      "Do que os clientes trataram e como terminou cada atendimento, a partir da classificação que quem atende faz ao marcar a conversa como resolvida. Daqui também se liga a classificação e se edita a lista de motivos e desfechos.",
+    regras: {
+      colaborador: ["Quem tem o Admin vê a tela inteira."],
+      gestor: ["Liga ou desliga a classificação, deixa obrigatória e edita a lista."],
+    },
+    blocos: [
+      {
+        titulo: "O relatório",
+        print: { chave: "atend-motivos", legenda: "Motivos dos últimos 30 dias, de toda a célula." },
+        itens: [
+          { n: 1, titulo: "Pedindo ao resolver | Desligado", texto: "Ligada, todo “Resolver” das Conversas pergunta o motivo e o desfecho antes de resolver. Desligada, o Resolver segue com um clique." },
+          { n: 2, titulo: "Obrigatório", texto: "Ligado, some o “Resolver sem classificar” do diálogo." },
+          { n: 3, titulo: "Editar lista", texto: "Abre a lista de motivos e desfechos — veja abaixo." },
+          { n: 4, titulo: "Resolvidas · Classificadas · Sem classificar", texto: "As conversas resolvidas por alguém do time no período (nos números de atendimento), quantas delas foram classificadas e quantas ficaram sem." },
+          { n: 5, titulo: "Do que o cliente tratou", texto: "Os motivos, do mais frequente ao menos, e embaixo de cada um como esses atendimentos terminaram." },
+          { n: 6, titulo: "Como terminou", texto: "Os desfechos do período." },
+          { n: 7, titulo: "Por atendente", texto: "Quantas cada pessoa resolveu e quantas classificou. Clicar no nome filtra a tela por ela." },
+          { titulo: "Classificar depois", texto: "Quem resolveu sem classificar pode classificar depois, pelo painel do contato da conversa resolvida — enquanto ela continuar resolvida." },
+        ],
+      },
+      {
+        titulo: "A lista de motivos e desfechos",
+        print: { chave: "atend-motivos-lista", legenda: "A lista que aparece no diálogo de resolver." },
+        itens: [
+          { n: 1, titulo: "Renomear", texto: "Troca o nome. Os atendimentos já classificados passam a mostrar o nome novo." },
+          { n: 2, titulo: "Na lista", texto: "Desligado, o item some do diálogo de resolver e continua nos atendimentos antigos. Nada é apagado." },
+          { n: 3, titulo: "Adicionar", texto: "Põe um motivo (ou desfecho) novo na lista, logo antes de “Outro”." },
+        ],
+      },
+    ],
+  },
+  {
     id: "atendimento-equipe",
     titulo: "Equipe do atendimento",
     rota: "/atendimento/equipe",

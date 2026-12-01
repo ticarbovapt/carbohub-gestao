@@ -24,6 +24,8 @@ import { useEsteiraPedido, useAvisosDoPedido, useRastreios } from "@/hooks/useEs
 import { useTemplatesMsg } from "@/hooks/useMensagensCliente";
 import { CHECKOUTS } from "@/lib/checkouts";
 import PosVendaDoCliente from "@/components/posvenda/PosVendaDoCliente";
+import { useResolverConversa, DialogoMotivo } from "@/components/conversas/ResolverComMotivo";
+import { useOpcoesTabulacao, useTabulacaoDaConversa } from "@/hooks/useMotivoAoResolver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -1719,6 +1721,8 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
   // migração é o modo de falha mais caro deste projeto: não dá erro, dá tela
   // que discorda de si mesma.
   const resolver = useDefinirStatus();
+  // Etapa 9.3: com a classificação ligada no Admin, resolver pergunta motivo e desfecho.
+  const comMotivo = useResolverConversa();
   const { data: agendadas } = useAgendadas(c.wa_id, c.numero_id);
   const agendar = useAgendar();
   const cancelarAgendada = useCancelarAgendada();
@@ -2138,10 +2142,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 <Button size="sm" variant="outline"
                         className="h-8 gap-1.5 text-emerald-500"
                         disabled={resolver.isPending}
-                        onClick={() => resolver.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, status: "resolvido", visto_ate: c.ultima_entrada_em }, {
-                          onSuccess: () => toast.success("Conversa marcada como resolvida"),
-                          onError: (e) => toast.error((e as Error).message),
-                        })}>
+                        onClick={() => comMotivo.resolver(c, { toast: "Conversa marcada como resolvida" })}>
                   {resolver.isPending
                     ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     : <CheckCheck className="h-3.5 w-3.5" />}
@@ -2210,9 +2211,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
             <Button size="sm" variant="ghost"
                     className="ml-auto h-6 gap-1 px-2 text-[11px] text-emerald-500"
                     disabled={resolver.isPending}
-                    onClick={() => resolver.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, status: "resolvido", visto_ate: c.ultima_entrada_em }, {
-                      onError: (e) => toast.error((e as Error).message),
-                    })}>
+                    onClick={() => comMotivo.resolver(c)}>
               <CheckCheck className="h-3 w-3" /> Resolver
             </Button>
           </div>
@@ -2790,6 +2789,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
           </div>
         )}
       </CarboCardContent>
+      {comMotivo.dialogo}
     </CarboCard>
   );
 }
@@ -3449,6 +3449,11 @@ function PainelContato({ c, meuId, onVerPedido }: {
   c: Conversa; meuId: string | null; onVerPedido: (blingId: number) => void;
 }) {
   const definirStatus = useDefinirStatus();
+  const comMotivo = useResolverConversa();
+  const { data: opTab } = useOpcoesTabulacao();
+  const resolvida = c.status === "resolvido";
+  const { data: tab } = useTabulacaoDaConversa(c.numero_id, c.wa_id, !!opTab?.ativo && resolvida);
+  const [classificando, setClassificando] = useState(false);
   const definirResponsavel = useDefinirResponsavel();
   const marcarTag = useMarcarTag();
   const criarTag = useCriarTag();
@@ -3607,15 +3612,35 @@ function PainelContato({ c, meuId, onVerPedido }: {
               <Button size="sm" variant={c.status === "resolvido" ? "default" : "outline"}
                       className="h-9 w-full gap-1.5 text-[11px]"
                       disabled={definirStatus.isPending}
-                      onClick={() => definirStatus.mutate(
-                        { wa_id: c.wa_id, numero_id: c.numero_id, status: c.status === "resolvido" ? "aberto" : "resolvido",
-                          visto_ate: c.ultima_entrada_em },
-                        { onError: (e) => toast.error((e as Error).message) })}>
+                      onClick={() => c.status === "resolvido"
+                        ? definirStatus.mutate(
+                            { wa_id: c.wa_id, numero_id: c.numero_id, status: "aberto" },
+                            { onError: (e) => toast.error((e as Error).message) })
+                        : comMotivo.resolver(c)}>
                 {c.status === "resolvido"
                   ? <><Undo2 className="h-3.5 w-3.5" /> Reabrir</>
                   : <><CheckCheck className="h-3.5 w-3.5" /> Resolver</>}
               </Button>
             </div>
+
+            {opTab?.ativo && resolvida && (
+              <div className="flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-[11px]">
+                {tab ? (
+                  <span className="min-w-0 flex-1 truncate" title={tab.obs ?? undefined}>
+                    {tab.motivo} · <span className="text-muted-foreground">{tab.desfecho}</span>
+                  </span>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-amber-600">Sem classificação</span>
+                )}
+                <button type="button" className="shrink-0 font-medium text-carbo-green hover:underline"
+                        onClick={() => setClassificando(true)}>
+                  {tab ? "Mudar" : "Classificar"}
+                </button>
+              </div>
+            )}
+            {comMotivo.dialogo}
+            <DialogoMotivo alvo={classificando ? c : null} modo="classificar" inicial={tab ?? null}
+                           onFechar={() => setClassificando(false)} />
 
             {/* ── Responsável: UM gesto, e o resto atrás do `⌄` ──────────────
                 ⚠️ Em time pequeno, puxar da fila é o modelo certo — rodízio

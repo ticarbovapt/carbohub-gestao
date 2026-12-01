@@ -196,6 +196,26 @@ SHOTS.push(
   ] },
 );
 
+// Motivo e desfecho ao resolver (Etapa 9.3).
+SHOTS.push(
+  { chave: "atend-motivos", papel: "gestor", url: "/atendimento/motivos", viewport: { width: 1440, height: 1200 }, espera: 900,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main section").last()], marcas: [
+    [1, (p) => p.locator("main label").filter({ hasText: /Pedindo ao resolver|Desligado/ }).first()],
+    [2, (p) => p.locator("main label").filter({ hasText: /Obrigatório/ }).first()],
+    [3, (p) => p.getByRole("button", { name: /Editar lista/ })],
+    [4, (p) => p.locator("main").getByText("Sem classificar", { exact: true }).locator("..")],
+    [5, (p) => p.getByRole("heading", { name: "Do que o cliente tratou" })],
+    [6, (p) => p.getByRole("heading", { name: "Como terminou" })],
+    [7, (p) => p.getByRole("heading", { name: "Por atendente" })],
+  ] },
+  { chave: "atend-motivos-lista", papel: "gestor", url: "/atendimento/motivos?lista=1", viewport: { width: 1440, height: 1100 }, espera: 900,
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator('[role="dialog"]').getByRole("button", { name: "Renomear" }).first()],
+    [2, (p) => p.locator('[role="dialog"] button[role="switch"]').first()],
+    [3, (p) => p.locator('[role="dialog"]').getByRole("button", { name: /Adicionar/ }).first()],
+  ] },
+);
+
 // Polimentos (01/12/2026): escalados e horário e metas no Admin; pedir monitorias.
 SHOTS.push(
   { chave: "atend-escalados", papel: "gestor", url: "/atendimento/escalados", viewport: { width: 1280, height: 900 }, espera: 800,
