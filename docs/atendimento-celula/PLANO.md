@@ -417,7 +417,16 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
    fechada; Time = soma das metas de volume). Regra pura em
    `apps/admin/src/lib/metaAtendente.ts` (teste `src/test/atendimento/`).
    Nasce SEM meta nenhuma.
-4. ⏳ Jornada / escala (Equipe).
+4. ✅ **Jornada / escala** (`20261238000000`): `carbo_atend_escala`, CADASTRO
+   por pessoa com vigência (dias isodow + horário de Brasília; `dias` nulo =
+   sem escala = recebe a qualquer hora). `carbo_atend_no_horario(user, quando)`
+   entrou em `carbo_atend_disponivel` (troca no texto vivo): FORA DO HORÁRIO =
+   como a PAUSA — não recebe nada novo e FICA com o que tem
+   (`carbo_atend_motivo_troca` NÃO mudou: fim de turno não redistribui). Situação
+   `fora_horario` na Equipe (aba "Fora do horário"), no Ao vivo e na Minha fila,
+   pela MESMA função. A meta de volume conta os dias da escala
+   (`carbo_atend_meta_dias`). Tela: Admin → Equipe → ⋯ → Escala (`?painel=escala`);
+   escala futura pode ser desfeita, a passada fica. Nasce sem escala nenhuma.
 5. ⏳ Retorno da monitoria (aviso + contestar no Atendimento).
 6. ⏳ Exportar relatório (Painel da célula).
 7. ⏳ Ações do ML nos Escalados (precisa de sonda antes).
@@ -427,6 +436,7 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 8.4: jornada/escala (`20261238000000`); fora do horário = como pausa. PRÓXIMO: retorno da monitoria.
 - 01/12 — Etapa 8.3: meta por atendente (`20261237000000`), por semana, proporcional às ausências; Equipe e Painel da célula. PRÓXIMO: jornada/escala.
 - 01/12 — Etapa 8 (1+2): Ao vivo e alertas do gestor (`20261236000000`). Alertas nascem DESLIGADOS; ligar em Admin → Atendimento → Ao vivo → Alertas. PRÓXIMO: meta por atendente.
 - 01/12 — Tela da célula não nasceu em produção: o log da `20261227` disse `declare` e "quem e quais números" sem casar (o painel de lá foi colado à mão e difere do arquivo nessas linhas; as outras 12 trocas casaram). `20261230000000` cria a função pelo TEXTO FIXO. A integração não rodou no merge (#993); este registro é o commit que a dispara de novo.

@@ -8,7 +8,7 @@
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type SituacaoMembro = "disponivel" | "pausado" | "ausente" | "fora";
+export type SituacaoMembro = "disponivel" | "pausado" | "ausente" | "fora_horario" | "fora";
 export type MotivoAusencia = "folga" | "ferias" | "atestado" | "outro";
 export type PapelMembro = "atendente" | "lider";
 
@@ -24,6 +24,24 @@ export interface Membro {
   ativo: boolean; pausado: boolean; pausado_desde: string | null; capacidade: number | null;
   filas: string[]; situacao: SituacaoMembro; ausencia_atual: Ausencia | null;
   proximas_ausencias: Ausencia[]; tem_app: boolean; entrou_em: string; saiu_em: string | null;
+  escala?: EscalaJson | null;
+}
+
+// ── Jornada / escala (migração 20261238) ────────────────────────────────────
+// `dias` nulo = sem escala (recebe a qualquer hora). Horário nulo = o dia todo.
+export interface Escala { vigente_desde: string; dias: number[] | null; hora_inicio?: string | null; hora_fim?: string | null }
+export interface EscalaJson { atual?: Escala; proxima?: Escala }
+export interface EscalaLida {
+  hoje: string; no_horario: boolean; escala: EscalaJson | null;
+  historico: (Escala & { atualizado_em: string; por_nome: string | null })[];
+}
+
+export function useEscala(userId: string | null) {
+  return useQuery({
+    queryKey: [...CHAVE, "escala", userId],
+    queryFn: () => chamar<EscalaLida>("carbo_atend_escala_ler", { p_user: userId }),
+    enabled: !!userId,
+  });
 }
 
 export interface EquipeResposta {
@@ -116,6 +134,15 @@ export const useRegistrarAusencia = () =>
 
 export const useCancelarAusencia = () =>
   useAcao<{ id: string }>("carbo_atend_ausencia_cancelar", (a) => ({ p_id: a.id }));
+
+export const useDefinirEscala = () =>
+  useAcao<{ userId: string; desde: string; dias: number[] | null; inicio: string | null; fim: string | null }>(
+    "carbo_atend_escala_definir",
+    (a) => ({ p_user: a.userId, p_desde: a.desde, p_dias: a.dias, p_hora_inicio: a.inicio, p_hora_fim: a.fim }),
+  );
+
+export const useApagarEscala = () =>
+  useAcao<{ userId: string; desde: string }>("carbo_atend_escala_apagar", (a) => ({ p_user: a.userId, p_desde: a.desde }));
 
 export const MOTIVO_AUSENCIA: Record<MotivoAusencia, string> = {
   folga: "Folga", ferias: "Férias", atestado: "Atestado", outro: "Outro",

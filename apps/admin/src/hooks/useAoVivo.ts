@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { OrigemEscalado } from "@/hooks/useEscalados";
 
-export type SituacaoAoVivo = "disponivel" | "pausado" | "ausente";
+export type SituacaoAoVivo = "disponivel" | "pausado" | "ausente" | "fora_horario";
 
 export interface ConfigAlertas {
   ativo: boolean; ativo_desde: string | null; espera_min: number; repetir_min: number;

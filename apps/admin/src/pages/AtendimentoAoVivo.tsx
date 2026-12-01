@@ -38,6 +38,7 @@ const SITUACAO: Record<AtendenteAoVivo["situacao"], { rotulo: string; cor: strin
   disponivel: { rotulo: "Disponível", cor: "bg-emerald-500" },
   pausado: { rotulo: "Em pausa", cor: "bg-amber-500" },
   ausente: { rotulo: "Ausente", cor: "bg-slate-400" },
+  fora_horario: { rotulo: "Fora do horário", cor: "bg-slate-300" },
 };
 const AUSENCIA: Record<string, string> = { folga: "Folga", ferias: "Férias", atestado: "Atestado", outro: "Ausente" };
 

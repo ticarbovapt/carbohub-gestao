@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { useMinhaFila, usePausarEu, type MinhaFila as Fila, type MktMeu } from "@/hooks/useMinhaFila";
 import { useMinhasMonitorias } from "@/hooks/useMinhasMonitorias";
 import { passoDe, rotuloTipo } from "@/lib/posvendaCasos";
+import { textoEscala } from "@/lib/escalaAtendente";
 
 const MOTIVO: Record<string, string> = { folga: "Folga", ferias: "Férias", atestado: "Atestado", outro: "Ausente" };
 const ESTADO: Record<string, string> = { aguardando_cliente: "Aguardando cliente", aguardando_terceiro: "Aguardando terceiro" };
@@ -97,10 +98,15 @@ export default function MinhaFila() {
               <CarboBadge variant="cancelled">{MOTIVO[m.ausencia.motivo] ?? "Ausente"} até {dataBR(m.ausencia.ate)}</CarboBadge>
             ) : m.pausado ? (
               <CarboBadge variant="paused">Pausado{m.pausado_desde ? ` desde ${quando(m.pausado_desde)}` : ""}</CarboBadge>
+            ) : m.no_horario === false ? (
+              <CarboBadge variant="draft">Fora do horário</CarboBadge>
             ) : (
               <CarboBadge variant="completed">Recebendo</CarboBadge>
             )}
             {m && m.ativo && m.filas.length > 0 && <span className="text-muted-foreground">{m.filas.join(" · ")}</span>}
+            {m && m.ativo && m.escala?.atual?.dias && (
+              <span className="text-muted-foreground">· {textoEscala(m.escala.atual)}</span>
+            )}
             {m && m.ativo && m.capacidade != null && (
               <span className="text-muted-foreground tabular-nums">· {d.conversas_total + d.casos.filter((c) => !c.estado || c.estado === "em_atendimento").length + (d.marketplace_total ?? d.ml_total ?? 0)} de {m.capacidade} abertos</span>
             )}
