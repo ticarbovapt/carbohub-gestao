@@ -388,6 +388,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 7a: painel da CÉLULA por atendente (`20261227000000`): só SAC, CarboVAPT e Grupo Carbo (`carbo_wa_numeros.atendimento`), dono da rodada pelo histórico, gestor escolhe o atendente, atendente vê só o dele; chave "Tela atual | Tela da célula" no `/painel`. Feedback do time ("esperando não diminui"): a tela atual soma o CarboZé, que ninguém atende — conferir com `supabase/consultas/painel_esperando_por_numero.sql`. PRÓXIMO: 7b, CSAT do SAC.
 - 01/12 — ML: reclamação de CANCELAMENTO aponta o ENVIO (`resource = shipment`); 13 abriam com "Internal Server Error" e sem pedido. `20261226000000`: `pedido_ref` (pedido pelo envio, gatilho + índice), o 500 do `/detail` de cancelamento deixa de ser erro, tela com "Compra cancelada", motivo e como terminou. O Escalar das Conversas foi para o cabeçalho (#988). Diagnóstico: `supabase/consultas/ml_posvenda_erros_detalhe.sql`.
 - 01/12 — Escalar para o gestor + decisão da devolução da Shopee só do gestor (migração `20261225000000`); a conversa de marketplace virou chat; Shopee: quem falou pelo remetente (`20261224000000`).
 - 01/12 — Etapa 6c: responder o comprador da Shopee pelo chat (migração `20261223000000`), nasce DESLIGADO. Com isso as etapas 0–6 estão no ar; próximo: polimentos.

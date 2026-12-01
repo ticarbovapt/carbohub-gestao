@@ -3373,6 +3373,17 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    gestor e líder não. "Assumir"/"Pegar"/"Atribuir" seguem valendo para todos.
    "Por atendente" do painel = só a equipe. Dropdown de responsável
    (`carbo_wa_atendentes`) = só quem tem o app Atendimento.
+12. **Painel da CÉLULA, por atendente** (`20261227`, Etapa 7a; chave "Tela atual |
+   Tela da célula" em `atendimento…/painel?tela=celula`, `?atendente=`). Conta só
+   os números com `carbo_wa_numeros.atendimento` (CADASTRO: SAC, CarboVAPT, Grupo
+   Carbo — o CarboZé é dos disparos). `carbo_atendimento_painel_celula` é GERADA
+   do texto vivo de `carbo_atendimento_painel` (trocas conferidas; não bateu ⇒ a
+   função não nasce e vai a `carbo_migracao_log`). ⚠️ Mudou a regra do painel
+   antigo? Gere a da célula de novo pela mesma migração. ⚠️ DONO DA RODADA = o
+   responsável da conversa no instante que a decidiu (resposta, resolvido, fim
+   da janela; a que espera, agora), pelo `carbo_wa_atendimento_hist`. Quem não é
+   gestor vê só o próprio (o banco ignora `p_pessoa`); a lista é a EQUIPE.
+   A tela atual (todos os números) NÃO mudou — até o marco.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

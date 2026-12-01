@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
-import { lerErroDoPainel, usePainelAtendimento, type PainelNumero } from "@/hooks/usePainelAtendimento";
+import { lerErroDoPainel, usePainelAtendimento, type PainelNumero, type TelaPainel } from "@/hooks/usePainelAtendimento";
 import { fmtHora } from "@/lib/painelAtendimento";
 import { Bolinha, useAgora } from "@/components/painel/comum";
 import { FaixaAgora, Indicadores, type Aba, type Ver } from "@/components/painel/Indicadores";
@@ -36,6 +36,10 @@ import { ConfigDialog } from "@/components/painel/ConfigDialog";
 //   ?ver=corrido                              (ausente = horário útil)
 //   ?assunto=&risco=1                         filtros da fila
 //   ?grupo=&topico=                           aba Assuntos (grupo; quem falou de um assunto)
+//   ?tela=celula                              a tela da célula (20261227): só os números de
+//                                             atendimento, por atendente. Ausente = a tela atual.
+//   ?atendente=<uuid>                         na tela da célula, o atendente que o GESTOR escolheu
+//                                             (quem não é gestor vê sempre o próprio, pelo banco)
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ABAS: { id: Aba; rotulo: string }[] = [
@@ -112,7 +116,11 @@ function Painel() {
   const [focarPerdidas, setFocarPerdidas] = useState(0);
   const agora = useAgora();
 
-  const q = usePainelAtendimento(de, ate, numero || null);
+  const [telaUrl, setTela] = useParamUrl("tela", "atual");
+  const tela: TelaPainel = telaUrl === "celula" ? "celula" : "atual";
+  const [atendente, setAtendente] = useParamUrl("atendente", "");
+
+  const q = usePainelAtendimento(de, ate, numero || null, true, tela, atendente || null);
   const p = q.data;
   const numeros = useMemo(() => new Map<string, PainelNumero>((p?.numeros ?? []).map((n) => [n.id, n])), [p?.numeros]);
   const erro = q.error ? lerErroDoPainel(q.error) : null;
@@ -126,6 +134,15 @@ function Painel() {
   };
 
   const fechadas = p?.kpis.atual?.fechadas_sem_resposta ?? 0;
+  // Na tela da célula, Assuntos é da célula inteira: só para o gestor, sem atendente escolhido.
+  const abas = tela === "celula" && (!isGestor || atendente) ? ABAS.filter((a) => a.id !== "assuntos") : ABAS;
+  const abaVisivel: Aba = abas.some((a) => a.id === aba) ? aba : "geral";
+  const trocarTela = (t: TelaPainel) => {
+    setTela(t === "atual" ? "" : t);
+    // O número escolhido pode não existir na outra tela (o CarboZé sai da célula).
+    if (numero) setNumero("");
+    if (t === "atual") setAtendente("");
+  };
 
   return (
     <div className="p-4 md:p-6">
@@ -135,6 +152,15 @@ function Painel() {
           icon={Gauge}
           actions={
             <>
+              <div role="group" aria-label="Tela" className="inline-flex h-9 rounded-md border p-0.5">
+                {([["atual", "Tela atual"], ["celula", "Tela da célula"]] as const).map(([v, r]) => (
+                  <button key={v} type="button" aria-pressed={tela === v} onClick={() => trocarTela(v)}
+                    className={cn("rounded px-3 text-sm font-medium transition-colors",
+                      tela === v ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground")}>
+                    {r}
+                  </button>
+                ))}
+              </div>
               {p && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                   {q.isFetching && <Loader2 className="h-3 w-3 animate-spin" />}
@@ -164,6 +190,21 @@ function Painel() {
               {numero && !numeros.has(numero) && <SelectItem value={numero}>{numero}</SelectItem>}
             </SelectContent>
           </Select>
+          {tela === "celula" && p?.gestor && (
+            <Select value={atendente || "todos"} onValueChange={(v) => setAtendente(v === "todos" ? "" : v)}>
+              <SelectTrigger className="h-9 w-full text-sm sm:w-56" aria-label="Atendente"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Toda a célula</SelectItem>
+                {(p.equipe ?? []).map((m) => (
+                  <SelectItem key={m.id} value={m.id}>{m.nome ?? "Sem nome"}</SelectItem>
+                ))}
+                {atendente && !(p.equipe ?? []).some((m) => m.id === atendente) && <SelectItem value={atendente}>Fora da equipe</SelectItem>}
+              </SelectContent>
+            </Select>
+          )}
+          {tela === "celula" && p && !p.gestor && (
+            <span className="inline-flex h-9 items-center rounded-md border px-3 text-sm text-muted-foreground">Seus números</span>
+          )}
           <div role="group" className="inline-flex h-9 rounded-md border p-0.5">
             {(["util", "corrido"] as const).map((v) => (
               <button key={v} type="button" aria-pressed={ver === v} onClick={() => setVer(v)}
@@ -177,7 +218,7 @@ function Painel() {
 
         {erro && !p ? (
           erro.tipo === "sem_funcao"
-            ? <Erro titulo="O painel ainda não foi instalado no banco." />
+            ? <Erro titulo={tela === "celula" ? "A tela da célula ainda não foi instalada no banco." : "O painel ainda não foi instalado no banco."} />
             : <Erro titulo="Não foi possível carregar o painel." mensagem={erro.mensagem} />
         ) : !p ? <Esqueleto /> : (
           <>
@@ -191,9 +232,9 @@ function Painel() {
             <FaixaAgora p={p} irPara={irPara} />
             <Indicadores p={p} ver={ver} />
 
-            <Tabs value={aba} onValueChange={(v) => setAba(v)} className="space-y-3">
+            <Tabs value={abaVisivel} onValueChange={(v) => setAba(v)} className="space-y-3">
               <TabsList className="h-auto flex-wrap w-full justify-start sm:w-auto">
-                {ABAS.map((a) => (
+                {abas.map((a) => (
                   <TabsTrigger key={a.id} value={a.id} className="gap-1.5">
                     {a.rotulo}
                     {a.id === "fila" && p.agora.esperando > 0 && (
@@ -219,7 +260,7 @@ function Painel() {
                 />
               </TabsContent>
               <TabsContent value="assuntos" className="mt-0">
-                {aba === "assuntos" && (
+                {abaVisivel === "assuntos" && (
                   <Assuntos
                     de={de} ate={ate} numero={numero || null} numeros={numeros} agora={agora}
                     grupo={grupoAssunto} setGrupo={setGrupoAssunto} topico={topico} setTopico={setTopico}

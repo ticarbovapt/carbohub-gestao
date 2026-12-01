@@ -28,6 +28,13 @@ export const SHOTS = [
     [7, grade("Taxa de resposta")],
     [8, (p) => p.getByRole("tablist").first()],
   ] },
+  // ── A tela da célula ──
+  { chave: "painel-celula", papel: "gestor", url: "/painel?tela=celula", viewport: TOPO, pad: 8,
+    clip: (p) => [p.getByRole("heading", { name: "Painel do atendimento" }), btn(/Horário e metas/)(p), p.getByRole("tablist").first()], marcas: [
+    [1, (p) => p.getByRole("group", { name: "Tela" })],
+    [2, (p) => main(p).getByRole("combobox", { name: "Atendente" })],
+    [3, (p) => main(p).getByRole("combobox").first()],
+  ] },
   // ── O agora ──
   { chave: "painel-agora", papel: "gestor", url: "/painel", viewport: TOPO, pad: 6,
     clip: (p) => grade("Esperando resposta")(p), marcas: [
