@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AtSign, Eye, Bell, Bug, Check, CheckCheck, Clock, ListTodo, MessageCircle, Trash2, WifiOff, FileText, Package, ShoppingCart, TrendingUp, CalendarClock, UserPlus, GraduationCap, Banknote, Undo2 } from "lucide-react";
-import { ShieldAlert, Timer } from "lucide-react";
+import { ShieldAlert, Timer, ClipboardCheck, Hand } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useNotifications, Notification } from "@/hooks/useNotifications";
@@ -36,6 +36,9 @@ const TYPE_CONFIG: Record<string, { Icon: React.ElementType; label: string; colo
   atend_escalado_resolvido: { Icon: Check,       label: "Escalado resolvido", color: "text-emerald-600", bg: "bg-emerald-500/10" },
   atend_alerta_risco:     { Icon: ShieldAlert,   label: "Risco no atendimento", color: "text-red-600", bg: "bg-red-500/10" },
   atend_alerta_espera:    { Icon: Timer,         label: "Clientes esperando", color: "text-amber-600", bg: "bg-amber-500/10" },
+  atend_monitoria:        { Icon: ClipboardCheck, label: "Monitoria", color: "text-sky-600", bg: "bg-sky-500/10" },
+  atend_monit_contestada: { Icon: Hand,          label: "Monitoria contestada", color: "text-amber-600", bg: "bg-amber-500/10" },
+  atend_monit_contestacao_respondida: { Icon: ClipboardCheck, label: "Contestação respondida", color: "text-sky-600", bg: "bg-sky-500/10" },
   posvenda_reembolso_devolvido: { Icon: Undo2,   label: "Reembolso devolvido", color: "text-destructive", bg: "bg-destructive/10" },
 };
 
@@ -146,6 +149,18 @@ export function NotificationBell() {
     // atendimento, pelo `/escalados` do Atendimento (01/12/2026).
     // Alertas do gestor (20261236): abrem Admin → Atendimento → Ao vivo, com o
     // item em destaque (`?item=whatsapp:<número>:<cliente>`; o resumo, a fila).
+    // Monitoria (20261240): a contestação vai à gestão no Admin; o resto, ao
+    // atendente em Atendimento → Minhas monitorias. Os dois abrem a monitoria.
+    if (n.reference_type === "atend_monitoria" && n.reference_id) {
+      setOpen(false);
+      const id = encodeURIComponent(n.reference_id);
+      const [host, caminho] = n.type === "atend_monit_contestada"
+        ? ["admin.", `/atendimento/monitoria?item=${id}`]
+        : ["atendimento.", `/monitoria?item=${id}`];
+      if (window.location.hostname.startsWith(host)) navigate(caminho);
+      else window.location.href = `https://${host}carbohub.com.br${caminho}`;
+      return;
+    }
     if (n.reference_type === "atend_ao_vivo") {
       setOpen(false);
       const caminho = n.reference_id && n.reference_id !== "espera"

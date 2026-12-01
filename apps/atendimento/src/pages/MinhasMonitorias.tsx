@@ -6,14 +6,17 @@
 import { useState } from "react";
 import { useParamUrl } from "@carbo/shell";
 import { toast } from "sonner";
-import { ClipboardCheck, Loader2, MessageCircle, PackageX, ChevronLeft, ChevronRight, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { ClipboardCheck, Loader2, MessageCircle, PackageX, ChevronLeft, ChevronRight, AlertTriangle, CheckCircle2, Hand } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useMinhasMonitorias, useMonitoriaDetalhe, useDarCiencia, type MonitoriaDetalhe } from "@/hooks/useMinhasMonitorias";
+import {
+  useMinhasMonitorias, useMonitoriaDetalhe, useDarCiencia, useContestar, podeContestar,
+  type MonitoriaDetalhe, type Contestacao,
+} from "@/hooks/useMinhasMonitorias";
 import { passoDe, rotuloTipo } from "@/lib/posvendaCasos";
 
 const dataBR = (iso: string) => { const [a, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}/${a.slice(2)}`; };
@@ -82,9 +85,11 @@ export default function MinhasMonitorias() {
                       </div>
                     </div>
                     <Nota nota={l.nota} falha={l.falha_critica} />
-                    {l.ciente_em
-                      ? <CarboBadge variant="completed">Ciente</CarboBadge>
-                      : <CarboBadge variant="warning">Dar ciência</CarboBadge>}
+                    {l.contestacao === "aberta"
+                      ? <CarboBadge variant="info">Contestada</CarboBadge>
+                      : l.ciente_em
+                      ? <CarboBadge variant="completed">{l.contestacao === "mantida" ? "Nota mantida" : "Ciente"}</CarboBadge>
+                      : <CarboBadge variant="warning">{l.contestacao === "revisada" ? "Nota revista" : "Dar ciência"}</CarboBadge>}
                   </button>
                 </li>
               ))}
@@ -217,9 +222,18 @@ function Caso({ it }: { it: MonitoriaDetalhe }) {
 
 function Avaliacao({ it, onFechar }: { it: MonitoriaDetalhe; onFechar: () => void }) {
   const [resposta, setResposta] = useState("");
+  const [contestando, setContestando] = useState(false);
+  const [motivo, setMotivo] = useState("");
   const ciencia = useDarCiencia();
+  const contestar = useContestar();
+  const aberta = (it.contestacoes ?? []).some((c) => !c.respondida_em);
+  const pode = podeContestar(it);
   const dar = () => ciencia.mutate({ id: it.id, resposta }, {
     onSuccess: () => { toast.success("Ciência registrada."); onFechar(); },
+    onError: (e) => toast.error(erroDe(e)),
+  });
+  const enviarContestacao = () => contestar.mutate({ id: it.id, motivo: motivo.trim() }, {
+    onSuccess: () => { toast.success("Contestação enviada à gestão."); onFechar(); },
     onError: (e) => toast.error(erroDe(e)),
   });
   return (
@@ -257,18 +271,67 @@ function Avaliacao({ it, onFechar }: { it: MonitoriaDetalhe; onFechar: () => voi
         </div>
       )}
 
-      {it.ciente_em ? (
+      {(it.contestacoes ?? []).map((c) => <ContestacaoFeita key={c.id} c={c} />)}
+
+      {contestando ? (
+        <div className="space-y-2 border-t pt-3">
+          <Label htmlFor="monit-contestar">Por que você discorda?</Label>
+          <Textarea id="monit-contestar" rows={4} maxLength={2000} value={motivo} onChange={(e) => setMotivo(e.target.value)} autoFocus />
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setContestando(false)}>Cancelar</Button>
+            <Button onClick={enviarContestacao} disabled={motivo.trim().length < 5 || contestar.isPending}>Enviar contestação</Button>
+          </div>
+        </div>
+      ) : it.ciente_em ? (
         <div className="space-y-2 border-t pt-3 text-sm">
-          <CarboBadge variant="completed" className="gap-1"><CheckCircle2 className="h-3 w-3" />Ciente {horaBR(it.ciente_em)}</CarboBadge>
+          {!aberta && (
+            <CarboBadge variant="completed" className="gap-1"><CheckCircle2 className="h-3 w-3" />Ciente {horaBR(it.ciente_em)}</CarboBadge>
+          )}
           {it.resposta_atendente && <div className="whitespace-pre-wrap text-muted-foreground">{it.resposta_atendente}</div>}
+          {pode && (
+            <div className="flex justify-end">
+              <Button variant="outline" className="gap-1.5" onClick={() => setContestando(true)}>
+                <Hand className="h-4 w-4" /><span>Contestar</span>
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-2 border-t pt-3">
           <Label htmlFor="monit-resposta">Sua resposta (opcional)</Label>
           <Textarea id="monit-resposta" rows={3} maxLength={2000} value={resposta} onChange={(e) => setResposta(e.target.value)} />
-          <div className="flex justify-end">
+          <div className="flex justify-end gap-2">
+            {pode && (
+              <Button variant="outline" className="gap-1.5" onClick={() => setContestando(true)}>
+                <Hand className="h-4 w-4" /><span>Contestar</span>
+              </Button>
+            )}
             <Button onClick={dar} disabled={ciencia.isPending}>Dar ciência</Button>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ContestacaoFeita({ c }: { c: Contestacao }) {
+  return (
+    <div className="space-y-2 rounded-lg border p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">Sua contestação · {horaBR(c.aberta_em)}</span>
+        {!c.respondida_em ? <CarboBadge variant="info">Esperando a gestão</CarboBadge>
+          : c.desfecho === "revisada" ? <CarboBadge variant="completed">Nota revista</CarboBadge>
+          : <CarboBadge variant="draft">Nota mantida</CarboBadge>}
+      </div>
+      <div className="whitespace-pre-wrap">{c.motivo}</div>
+      {c.respondida_em && (
+        <div className="rounded-md bg-muted/50 p-2">
+          <div className="text-xs font-medium text-muted-foreground">
+            {c.respondida_por_nome ?? "Gestão"} · {horaBR(c.respondida_em)}
+            {c.desfecho === "revisada" && c.nota_antes != null && c.nota_depois != null
+              ? ` · ${c.nota_antes.toLocaleString("pt-BR")} → ${c.nota_depois.toLocaleString("pt-BR")}` : ""}
+          </div>
+          {c.resposta && <div className="whitespace-pre-wrap">{c.resposta}</div>}
         </div>
       )}
     </div>

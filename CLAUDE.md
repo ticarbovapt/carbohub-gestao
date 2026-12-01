@@ -3453,6 +3453,16 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    a carteira no rodízio. Situação `fora_horario` na Equipe, Ao vivo e Minha fila
    (mudou a ordem das situações, mude nas três). `lib/escalaAtendente.ts` é
    IDÊNTICO no Admin e no Atendimento.
+18. **Retorno da monitoria** (`20261240`): avaliação pronta ou revista avisa o
+   atendente (`atend_monitoria`, gatilho em `carbo_atend_monitorias`; com
+   contestação aberta quem avisa é a resposta). Contestar
+   (`carbo_atend_monit_contestar`) conta como ciência e avisa os gestores dos
+   alertas + quem avaliou (`atend_monit_contestada`, abre o Admin). Responder =
+   MANTER (resposta obrigatória) ou REVISAR (salvar a nova avaliação e então
+   `carbo_atend_monit_contestacao_responder('revisada')`, que exige a avaliação
+   editada depois da contestação). ⚠️ Uma contestação por VERSÃO da avaliação;
+   o histórico mora em `carbo_atend_monit_contestacoes`, nunca sobrescrito.
+   Os três tipos estão nos oito `NotificationBell` e no `carbo-push`.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

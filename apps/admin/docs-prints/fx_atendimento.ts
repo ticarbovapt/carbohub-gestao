@@ -169,7 +169,7 @@ const LINHAS = [
   L("mo2", U.colab, "caso", "Helena Costa", em(3, 11), "pendente"),
   L("mo3", U.closer, "conversa", "Diego Prado", em(2, 16), "pendente"),
   L("mo4", U.colab, "conversa", "Fernanda Luz", em(5, 10), "avaliada", { nota: 92.9, ciente_em: ha(60 * 20), tem_resposta: true }),
-  L("mo5", U.colab, "conversa", "Gustavo Rocha", em(1, 14), "avaliada", { nota: 78.6 }),
+  L("mo5", U.colab, "conversa", "Gustavo Rocha", em(1, 14), "avaliada", { nota: 78.6, ciente_em: ha(60 * 3), contestacao: "aberta" }),
   L("mo6", U.closer, "caso", "Igor Nunes", em(2, 9), "avaliada", { nota: 0, falha_critica: true }),
   L("mo7", U.closer, "conversa", "Lívia Prates", em(4, 17), "avaliada", { nota: 100, ciente_em: ha(60 * 5) }),
 ];
@@ -215,12 +215,34 @@ function itemMonit(a: Record<string, unknown>) {
     avaliador_nome: avaliada ? U.gestor.full_name : null, avaliada_em: avaliada ? ha(60 * 30) : null, editada_em: null,
     descarte_motivo: null, ciente_em: l.ciente_em, resposta_atendente: l.tem_resposta ? "Entendi, vou pedir o número primeiro." : null,
     criterios: crit(avaliada ? { k2: "nao", k4: "na" } : undefined),
+    contestacoes: l.id === "mo5" ? [CONTEST[0]] : [],
     conteudo: { mensagens: MSGS },
   };
+}
+// Contestações (20261240) — FICTÍCIAS.
+const CONTEST = [
+  { id: "ct1", motivo: "A cliente já tinha mandado o número do pedido na primeira mensagem, por isso fui direto procurar.",
+    nota_antes: 78.6, aberta_em: ha(60 * 3), desfecho: null, resposta: null, nota_depois: null, respondida_em: null, respondida_por_nome: null },
+  { id: "ct2", motivo: "O caso não tinha roteiro de troca, por isso não pedi as fotos.",
+    nota_antes: 0, aberta_em: ha(60 * 26), desfecho: null, resposta: null, nota_depois: null, respondida_em: null, respondida_por_nome: null },
+  { id: "ct3", motivo: "Respondi dentro do horário; o cliente escreveu de madrugada.",
+    nota_antes: 85.7, aberta_em: ha(60 * 24 * 8), desfecho: "revisada", resposta: "Você tem razão: o tempo conta só no horário de atendimento.",
+    nota_depois: 100, respondida_em: ha(60 * 24 * 7), respondida_por_nome: U.gestor.full_name },
+];
+const LINHAS_CONTEST = [
+  { ...CONTEST[0], monitoria_id: "mo5", user_id: U.colab.id, nome: U.colab.full_name, semana: domingo, item_tipo: "conversa", cliente: "Gustavo Rocha", nota_atual: 78.6, falha_critica: false },
+  { ...CONTEST[1], monitoria_id: "mo6", user_id: U.closer.id, nome: U.closer.full_name, semana: domingo, item_tipo: "caso", cliente: "Igor Nunes", nota_atual: 0, falha_critica: true },
+  { ...CONTEST[2], monitoria_id: "mo8", user_id: U.closer.id, nome: U.closer.full_name, semana: somaD(domingo, -7), item_tipo: "conversa", cliente: "Paulo Tavares", nota_atual: 100, falha_critica: false },
+];
+function contestacoes(a: Record<string, unknown>) {
+  const st = (a.p_status as string) || "abertas";
+  const linhas = LINHAS_CONTEST.filter((l) => st === "todas" || (st === "abertas" ? !l.respondida_em : !!l.respondida_em));
+  return { contagens: { abertas: 2, respondidas: 1, todas: 3 }, total: linhas.length, pagina: 1, por_pagina: 50, linhas };
 }
 Object.assign(RPC_FX, {
   carbo_atend_monit_painel: painelMonit,
   carbo_atend_monit_item: itemMonit,
+  carbo_atend_monit_contestacoes: contestacoes,
   carbo_atend_monit_criterios_lista: () => ({ config: { por_semana: 5, sorteio_automatico: true }, criterios: CRITERIOS }),
 });
 

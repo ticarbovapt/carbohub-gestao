@@ -63,7 +63,7 @@ const domAnt = (() => { const d = new Date(`${domingo}T12:00:00Z`); d.setUTCDate
 const MONIT = [
   { id: "mm1", semana: domingo, item_tipo: "conversa", cliente: "Carla Mendes", encerrado_em: ha(60 * 24 * 5), nota: 81.8, falha_critica: false, avaliada_em: ha(60 * 3), ciente_em: null, avaliador_nome: "Marina Alves" },
   { id: "mm2", semana: domingo, item_tipo: "caso", cliente: "Helena Costa", encerrado_em: ha(60 * 24 * 6), nota: 100, falha_critica: false, avaliada_em: ha(60 * 4), ciente_em: ha(60 * 2), avaliador_nome: "Marina Alves" },
-  { id: "mm3", semana: domAnt, item_tipo: "conversa", cliente: "Gustavo Rocha", encerrado_em: ha(60 * 24 * 11), nota: 92.9, falha_critica: false, avaliada_em: ha(60 * 24 * 6), ciente_em: ha(60 * 24 * 5), avaliador_nome: "Marina Alves" },
+  { id: "mm3", semana: domAnt, item_tipo: "conversa", cliente: "Gustavo Rocha", encerrado_em: ha(60 * 24 * 11), nota: 92.9, falha_critica: false, avaliada_em: ha(60 * 24 * 6), ciente_em: ha(60 * 24 * 5), avaliador_nome: "Marina Alves", contestacao: "mantida" },
   { id: "mm4", semana: domAnt, item_tipo: "conversa", cliente: "Otávio Reis", encerrado_em: ha(60 * 24 * 12), nota: 0, falha_critica: true, avaliada_em: ha(60 * 24 * 6), ciente_em: ha(60 * 24 * 5), avaliador_nome: "Marina Alves" },
 ];
 const MSG = (wamid: string, direcao: string, texto: string | null, min: number, por: string | null = null, tipo = "text") =>
@@ -83,6 +83,12 @@ Object.assign(RPC_FX, {
       cliente: l.cliente, encerrado_em: l.encerrado_em, nota: l.nota, falha_critica: l.falha_critica,
       comentario: "Boa condução. Antes de procurar, peça o número do pedido: economiza uma volta.",
       avaliador_nome: l.avaliador_nome, avaliada_em: l.avaliada_em, ciente_em: l.ciente_em, resposta_atendente: null,
+      editada_em: null,
+      contestacoes: l.id !== "mm3" ? [] : [{
+        id: "ct1", motivo: "O cliente já tinha mandado o número do pedido na mensagem anterior, por isso não perguntei de novo.",
+        nota_antes: 92.9, aberta_em: ha(60 * 24 * 5), desfecho: "mantida",
+        resposta: "Ele mandou o número do pedido da compra anterior. Confirmar o número antes de procurar continua valendo.",
+        nota_depois: 92.9, respondida_em: ha(60 * 24 * 4), respondida_por_nome: "Marina Alves" }],
       criterios: CRIT.map(([criterio_id, titulo, peso, critico, resposta]) => ({ criterio_id, titulo, peso, critico, resposta,
         obs: resposta === "nao" ? "Não perguntou o número do pedido antes de procurar." : null })),
       conteudo: { mensagens: [

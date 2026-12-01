@@ -9,6 +9,13 @@ import { supabase } from "@/integrations/supabase/client";
 export interface MinhaMonitoria {
   id: string; semana: string; item_tipo: "conversa" | "caso"; cliente: string | null; encerrado_em: string;
   nota: number | null; falha_critica: boolean; avaliada_em: string; ciente_em: string | null; avaliador_nome: string | null;
+  /** A última contestação (20261240): aberta | mantida | revisada | nulo. */
+  contestacao?: "aberta" | "mantida" | "revisada" | null;
+}
+export interface Contestacao {
+  id: string; motivo: string; nota_antes: number | null; aberta_em: string;
+  desfecho: "mantida" | "revisada" | null; resposta: string | null; nota_depois: number | null;
+  respondida_em: string | null; respondida_por_nome: string | null;
 }
 export interface MinhasMonitorias {
   a_dar_ciencia: number; media_4_semanas: number | null; total: number;
@@ -28,7 +35,10 @@ export interface HistCaso {
 export interface MonitoriaDetalhe {
   id: string; item_tipo: "conversa" | "caso"; numero_id: string | null; wa_id: string | null; numero_rotulo: string | null;
   cliente: string | null; encerrado_em: string; nota: number | null; falha_critica: boolean; comentario: string | null;
-  avaliador_nome: string | null; avaliada_em: string | null; ciente_em: string | null; resposta_atendente: string | null;
+  avaliador_nome: string | null; avaliada_em: string | null; editada_em?: string | null;
+  ciente_em: string | null; resposta_atendente: string | null;
+  /** Ausente = banco antes da 20261240. */
+  contestacoes?: Contestacao[];
   criterios: CriterioAvaliado[];
   conteudo: {
     mensagens?: MensagemMonitoria[];
@@ -69,4 +79,23 @@ export function useDarCiencia() {
       chamar<{ ok: boolean }>("carbo_atend_monit_ciente", { p_id: a.id, p_resposta: a.resposta || null }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["minhas-monitorias"] }),
   });
+}
+
+export function useContestar() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (a: { id: string; motivo: string }) =>
+      chamar<{ ok: boolean }>("carbo_atend_monit_contestar", { p_id: a.id, p_motivo: a.motivo }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["minhas-monitorias"] }),
+  });
+}
+
+/** Dá para contestar: sem contestação aberta e nenhuma respondida depois da última avaliação. */
+export function podeContestar(it: Pick<MonitoriaDetalhe, "contestacoes" | "avaliada_em" | "editada_em">): boolean {
+  if (!it.contestacoes) return false;
+  const ultima = it.contestacoes[it.contestacoes.length - 1];
+  if (!ultima) return true;
+  if (!ultima.respondida_em) return false;
+  const versao = it.editada_em ?? it.avaliada_em;
+  return !!versao && new Date(ultima.respondida_em).getTime() < new Date(versao).getTime();
 }

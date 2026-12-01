@@ -57,7 +57,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
     titulo: "Minhas monitorias",
     rota: "/monitoria",
     resumo:
-      "As avaliações de qualidade dos seus atendimentos. Toda semana a gestão sorteia alguns atendimentos que você encerrou (conversas que você resolveu e casos de pós-venda que você encerrou), lê e avalia por um checklist. Aqui você vê a nota, o que foi bem, o que faltou, e dá ciência.",
+      "As avaliações de qualidade dos seus atendimentos. Toda semana a gestão sorteia alguns atendimentos que você encerrou (conversas que você resolveu e casos de pós-venda que você encerrou), lê e avalia por um checklist. Aqui você vê a nota, o que foi bem, o que faltou, e dá ciência — ou contesta, se discordar. Quando uma avaliação fica pronta, ou a gestão responde a sua contestação, chega um aviso no sininho que abre a avaliação.",
     regras: {
       colaborador: [
         "Fica no menu, em Acompanhamento.",
@@ -77,6 +77,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
           { n: 3, titulo: "Avaliação", texto: "O cliente, a semana e quando o atendimento foi encerrado. Clique para abrir. As que esperam ciência vêm primeiro." },
           { n: 4, titulo: "Dar ciência", texto: "Ainda não confirmada. Depois de confirmar, vira “Ciente”." },
           { n: 5, titulo: "Falha crítica", texto: "O triângulo diz que um critério crítico (informação errada, por exemplo) recebeu “Não”, e isso zera a nota." },
+          { n: 6, titulo: "Contestação", texto: "“Contestada” enquanto a gestão não responde; depois, “Nota mantida” ou “Nota revista” (a revista volta a pedir ciência)." },
         ],
       },
       {
@@ -89,6 +90,27 @@ export const SECOES_MINHA_FILA: Secao[] = [
           { n: 4, titulo: "Comentário", texto: "O retorno de quem avaliou." },
           { n: 5, titulo: "Sua resposta", texto: "Opcional: uma dúvida, uma explicação ou um combinado. Vai junto com a ciência e quem avaliou lê no Admin." },
           { n: 6, titulo: "Dar ciência", texto: "Confirma que você leu. Se a gestão reavaliar depois, a avaliação volta a pedir ciência." },
+          { n: 7, titulo: "Contestar", texto: "Se você discorda da nota. Veja “Contestar”, abaixo." },
+        ],
+      },
+      {
+        titulo: "Contestar",
+        texto: "Quando você acha que a avaliação não foi justa: um critério marcado “Não” que você cumpriu, uma informação que faltou a quem avaliou. A contestação vai para a gestão, que responde mantendo a nota ou revisando a avaliação. Contestar já conta como ciência.",
+        print: { chave: "minhas-monitorias-contestar", legenda: "Contestando: o motivo escrito, pronto para enviar." },
+        itens: [
+          { n: 1, titulo: "Por que você discorda?", texto: "Explique o que aconteceu no atendimento. Quem responde lê isso junto com a conversa ou o caso." },
+          { n: 2, titulo: "Enviar contestação", texto: "Avisa a gestão no sininho. Enquanto ela não responde, a avaliação fica “Contestada” e não dá para contestar de novo." },
+          { titulo: "Uma vez por avaliação", texto: "Respondida a contestação, aquela avaliação não pode ser contestada de novo. Se a gestão revisar a nota por outro motivo depois, a nova avaliação pode." },
+        ],
+      },
+      {
+        titulo: "A resposta da gestão",
+        texto: "Chega no sininho e fica na própria avaliação.",
+        print: { chave: "minhas-monitorias-respondida", legenda: "Uma contestação respondida: a nota foi mantida, com a explicação." },
+        itens: [
+          { n: 1, titulo: "Sua contestação", texto: "O que você escreveu e quando." },
+          { n: 2, titulo: "Nota mantida · Nota revista", texto: "Mantida: a nota continua a mesma. Revista: a gestão refez a avaliação, a nota nova aparece no topo (de → para) e a avaliação volta a pedir ciência." },
+          { n: 3, titulo: "Resposta", texto: "Quem respondeu, quando, e a explicação." },
         ],
       },
     ],

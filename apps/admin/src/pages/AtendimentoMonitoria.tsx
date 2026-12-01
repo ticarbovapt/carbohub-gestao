@@ -2,7 +2,9 @@
 // Admin → Atendimento → Monitoria (`/atendimento/monitoria`).
 // Plano: docs/atendimento-celula/PLANO.md (Etapa 3).
 //
-// Estado na URL: ?semana=<domingo> ?pessoa= ?status= ?pagina= ?item=<id> ?painel=checklist|pedir
+// Estado na URL: ?semana=<domingo> ?pessoa= ?status= ?pagina= ?item=<id> ?painel=checklist|pedir|contestacoes
+// ⚠️ Contestação (20261240): o atendente discorda; aqui se MANTÉM (com resposta) ou
+//    REVISA (salvar a nova avaliação fecha a contestação como revisada).
 // ⚠️ "Pedir" (20261229): o gestor monta o sorteio (resolvidas, em atendimento,
 //    nota do CSAT) e escolhe de quem; o sorteio semanal automático continua.
 // ⚠️ Lista, contagens, médias e a NOTA vêm do banco (20261217). A prévia da nota
@@ -13,7 +15,7 @@ import { useParamUrl, confirmar, pedirTexto } from "@carbo/shell";
 import { toast } from "sonner";
 import {
   ClipboardCheck, Shuffle, ListChecks, ChevronLeft, ChevronRight, Loader2, MessageCircle, PackageX,
-  ExternalLink, ArrowUp, ArrowDown, Pencil, Plus, AlertTriangle, CheckCircle2, Trash2, Send,
+  ExternalLink, ArrowUp, ArrowDown, Pencil, Plus, AlertTriangle, CheckCircle2, Trash2, Send, Hand,
 } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -28,6 +30,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import {
   usePainelMonitoria, useItemMonitoria, useCriterios, useSortear, useAvaliar, useDescartar,
   useSalvarCriterio, useOrdenarCriterios, useSalvarConfigMonitoria, usePedirMonitorias,
+  useContestacoes, useResponderContestacao, type Contestacao,
   type ItemMonitoria, type CriterioCadastro, type StatusMonitoria, type LinhaMonitoria, type RegraPedido,
   type PainelMonitoria,
 } from "@/hooks/useMonitoria";
@@ -77,6 +80,8 @@ export default function AtendimentoMonitoria() {
   const q = usePainelMonitoria({ semana: semanaUrl, pessoa, status, pagina, porPagina: POR_PAGINA });
   const d = q.data;
   const sortear = useSortear();
+  const contest = useContestacoes("abertas", 1);
+  const abertas = contest.data?.contagens.abertas ?? 0;
   const paginas = d ? Math.max(1, Math.ceil(d.total / d.por_pagina)) : 1;
   const semanaAtual = d ? d.semana : null;
   const ehEstaSemana = d ? d.semana > somaDias(d.hoje, -7) : true;
@@ -109,7 +114,11 @@ export default function AtendimentoMonitoria() {
         icon={ClipboardCheck}
         title="Monitoria"
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setPainel("contestacoes")} className="gap-2">
+              <Hand className="h-4 w-4" /><span>Contestações</span>
+              {abertas > 0 && <span className="rounded-full bg-amber-500 px-1.5 text-[11px] font-semibold text-white tabular-nums">{abertas}</span>}
+            </Button>
             <Button variant="outline" onClick={() => setPainel("checklist")} className="gap-2">
               <ListChecks className="h-4 w-4" /><span>Checklist</span>
             </Button>
@@ -257,6 +266,9 @@ export default function AtendimentoMonitoria() {
       {item && <DialogoAvaliar id={item} onFechar={() => setItem(null)} />}
       {painel === "checklist" && <DialogoChecklist onFechar={() => setPainel(null)} />}
       {painel === "pedir" && d && <DialogoPedir d={d} onFechar={() => setPainel(null)} />}
+      {painel === "contestacoes" && (
+        <DialogoContestacoes onFechar={() => setPainel(null)} onAbrir={(id) => { setPainel(null); setItem(id); }} />
+      )}
     </main>
   );
 }
@@ -282,6 +294,7 @@ function LinhaItem({ l, onAbrir }: { l: LinhaMonitoria; onAbrir: () => void }) {
       </TableCell>
       <TableCell>
         {l.status !== "avaliada" ? null
+          : l.contestacao === "aberta" ? <CarboBadge variant="warning" className="gap-1"><Hand className="h-3 w-3" />Contestada</CarboBadge>
           : l.ciente_em ? <CarboBadge variant="completed">Ciente{l.tem_resposta ? " · respondeu" : ""}</CarboBadge>
           : <CarboBadge variant="outline">Aguardando</CarboBadge>}
       </TableCell>
@@ -417,6 +430,10 @@ function FormAvaliacao({ it, onFechar }: { it: ItemMonitoria; onFechar: () => vo
   const [comentario, setComentario] = useState(it.comentario ?? "");
   const avaliar = useAvaliar();
   const descartar = useDescartar();
+  const responder = useResponderContestacao();
+  const contestacoes = it.contestacoes ?? [];
+  const aberta = contestacoes.find((c) => !c.respondida_em) ?? null;
+  const [respostaContest, setRespostaContest] = useState("");
 
   const previa = useMemo(() => notaDaMonitoria(it.criterios.map((c) => ({ ...c, resposta: resp[c.criterio_id] }))), [it.criterios, resp]);
   const faltam = it.criterios.filter((c) => !resp[c.criterio_id]).length;
@@ -436,10 +453,21 @@ function FormAvaliacao({ it, onFechar }: { it: ItemMonitoria; onFechar: () => vo
       id: it.id, comentario,
       respostas: it.criterios.map((c) => ({ criterio_id: c.criterio_id, resposta: resp[c.criterio_id]!, obs: obs[c.criterio_id] || null })),
     }, {
-      onSuccess: (r) => { toast.success(`Avaliado: ${r.nota.toLocaleString("pt-BR")}.`); onFechar(); },
+      onSuccess: (r) => {
+        if (!aberta) { toast.success(`Avaliado: ${r.nota.toLocaleString("pt-BR")}.`); onFechar(); return; }
+        // Revisou durante a contestação: fecha como revisada.
+        responder.mutate({ id: it.id, desfecho: "revisada", resposta: respostaContest }, {
+          onSuccess: () => { toast.success(`Nota revista: ${r.nota.toLocaleString("pt-BR")}.`); onFechar(); },
+          onError: (e) => toast.error(`Avaliação salva, mas a contestação não fechou: ${erroDe(e)}`),
+        });
+      },
       onError: (e) => toast.error(erroDe(e)),
     });
   };
+  const manter = () => responder.mutate({ id: it.id, desfecho: "mantida", resposta: respostaContest }, {
+    onSuccess: () => { toast.success("Nota mantida. O atendente foi avisado."); onFechar(); },
+    onError: (e) => toast.error(erroDe(e)),
+  });
   const fazerDescarte = async () => {
     const motivo = await pedirTexto({ titulo: "Descartar este atendimento?", rotulo: "Motivo", confirmar: "Descartar", obrigatorio: true });
     if (!motivo) return;
@@ -465,6 +493,25 @@ function FormAvaliacao({ it, onFechar }: { it: ItemMonitoria; onFechar: () => vo
               <div className="whitespace-pre-wrap">{it.resposta_atendente}</div>
             </div>
           )}
+        </div>
+      )}
+
+      {contestacoes.filter((c) => c.respondida_em).map((c) => <ContestacaoRespondida key={c.id} c={c} nome={it.nome} />)}
+
+      {aberta && (
+        <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-medium"><Hand className="h-4 w-4 text-amber-600" />{it.nome} contestou</span>
+            <span className="text-xs text-muted-foreground">{horaBR(aberta.aberta_em)}</span>
+          </div>
+          <div className="whitespace-pre-wrap">{aberta.motivo}</div>
+          <Label htmlFor="monit-resposta-contest" className="text-xs">Resposta</Label>
+          <Textarea id="monit-resposta-contest" rows={3} maxLength={2000} value={respostaContest}
+            onChange={(e) => setRespostaContest(e.target.value)} />
+          <div className="flex justify-end">
+            <Button variant="outline" size="sm" onClick={manter}
+              disabled={respostaContest.trim().length < 2 || responder.isPending}>Manter a nota</Button>
+          </div>
         </div>
       )}
 
@@ -522,8 +569,8 @@ function FormAvaliacao({ it, onFechar }: { it: ItemMonitoria; onFechar: () => vo
           {it.status === "pendente" && (
             <Button variant="ghost" onClick={fazerDescarte} disabled={descartar.isPending}>Descartar</Button>
           )}
-          <Button onClick={salvar} disabled={faltam > 0 || previa.nota == null || avaliar.isPending}>
-            {faltam > 0 ? `Faltam ${faltam}` : it.status === "avaliada" ? "Salvar nova avaliação" : "Salvar avaliação"}
+          <Button onClick={salvar} disabled={faltam > 0 || previa.nota == null || avaliar.isPending || responder.isPending}>
+            {faltam > 0 ? `Faltam ${faltam}` : aberta ? "Revisar a nota" : it.status === "avaliada" ? "Salvar nova avaliação" : "Salvar avaliação"}
           </Button>
         </div>
       </div>
@@ -788,6 +835,101 @@ function DialogoPedir({ d, onFechar }: { d: PainelMonitoria; onFechar: () => voi
             {pedir.isPending && <Loader2 className="h-4 w-4 animate-spin" />}<span>Pedir</span>
           </Button>
         </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Contestações (20261240) ─────────────────────────────────────────────────
+function ContestacaoRespondida({ c, nome }: { c: Contestacao; nome: string | null }) {
+  return (
+    <div className="space-y-1.5 rounded-lg border p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">{nome ?? "Atendente"} contestou · {horaBR(c.aberta_em)}</span>
+        {c.desfecho === "revisada" ? <CarboBadge variant="completed">Nota revista</CarboBadge> : <CarboBadge variant="draft">Nota mantida</CarboBadge>}
+      </div>
+      <div className="whitespace-pre-wrap">{c.motivo}</div>
+      <div className="rounded-md bg-muted/50 p-2">
+        <div className="text-xs font-medium text-muted-foreground">
+          {c.respondida_por_nome ?? "Gestão"}{c.respondida_em ? ` · ${horaBR(c.respondida_em)}` : ""}
+          {c.desfecho === "revisada" && c.nota_antes != null && c.nota_depois != null
+            ? ` · ${c.nota_antes.toLocaleString("pt-BR")} → ${c.nota_depois.toLocaleString("pt-BR")}` : ""}
+        </div>
+        {c.resposta && <div className="whitespace-pre-wrap">{c.resposta}</div>}
+      </div>
+    </div>
+  );
+}
+
+const ABAS_CONTEST = [
+  { valor: "abertas", rotulo: "Abertas" },
+  { valor: "respondidas", rotulo: "Respondidas" },
+  { valor: "todas", rotulo: "Todas" },
+] as const;
+
+function DialogoContestacoes({ onFechar, onAbrir }: { onFechar: () => void; onAbrir: (monitoriaId: string) => void }) {
+  const [aba, setAba] = useState<(typeof ABAS_CONTEST)[number]["valor"]>("abertas");
+  const [pagina, setPagina] = useState(1);
+  const q = useContestacoes(aba, pagina);
+  const d = q.data;
+  const paginas = d ? Math.max(1, Math.ceil(d.total / d.por_pagina)) : 1;
+  return (
+    <Dialog open onOpenChange={(v) => !v && onFechar()}>
+      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-auto">
+        <DialogHeader><DialogTitle>Contestações</DialogTitle></DialogHeader>
+        <div className="flex flex-wrap gap-1 rounded-lg border p-1 w-fit" role="tablist">
+          {ABAS_CONTEST.map((a) => (
+            <button key={a.valor} role="tab" aria-selected={aba === a.valor} onClick={() => { setAba(a.valor); setPagina(1); }}
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                aba === a.valor ? "bg-carbo-green/10 text-carbo-green" : "text-muted-foreground hover:bg-muted"}`}>
+              <span>{a.rotulo}</span>
+              <span className="tabular-nums opacity-70">{d?.contagens[a.valor] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+        {q.error ? (
+          <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{erroDe(q.error)}</div>
+        ) : !d ? (
+          <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
+        ) : d.linhas.length === 0 ? (
+          <div className="rounded-lg border p-8 text-center text-sm text-muted-foreground">Nenhuma contestação.</div>
+        ) : (
+          <ul className="divide-y rounded-lg border">
+            {d.linhas.map((l) => (
+              <li key={l.id}>
+                <button type="button" onClick={() => onAbrir(l.monitoria_id)}
+                  className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/50">
+                  {l.item_tipo === "conversa"
+                    ? <MessageCircle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-label="Conversa" />
+                    : <PackageX className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-label="Caso de pós-venda" />}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-medium">{l.nome}</span>
+                      <span className="truncate text-sm text-muted-foreground">{l.cliente ?? "Cliente"}</span>
+                    </div>
+                    <div className="line-clamp-2 text-sm">{l.motivo}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {horaBR(l.aberta_em)}{l.respondida_em ? ` · ${l.respondida_por_nome ?? "Gestão"}` : ""}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <Nota nota={l.nota_atual} falha={l.falha_critica} />
+                    {!l.respondida_em ? <CarboBadge variant="warning">Aberta</CarboBadge>
+                      : l.desfecho === "revisada" ? <CarboBadge variant="completed">Revista</CarboBadge>
+                      : <CarboBadge variant="draft">Mantida</CarboBadge>}
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {paginas > 1 && (
+          <div className="flex items-center justify-end gap-2 text-sm">
+            <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}><ChevronLeft className="h-4 w-4" /></Button>
+            <span className="tabular-nums text-muted-foreground">{pagina} de {paginas}</span>
+            <Button variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(pagina + 1)}><ChevronRight className="h-4 w-4" /></Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

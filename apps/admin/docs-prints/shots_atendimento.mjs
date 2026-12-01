@@ -80,6 +80,8 @@ SHOTS.push(
     [7, (p) => ld("Carla Mendes")(p).locator("td").nth(3)],
     [8, (p) => ld("Igor Nunes")(p).locator("td").nth(3)],
     [9, (p) => ld("Fernanda Luz")(p).locator("td").nth(4)],
+    [10, (p) => p.getByRole("button", { name: /Contestações/ })],
+    [11, (p) => ld("Gustavo Rocha")(p).locator("td").nth(4)],
   ] },
   { chave: "atend-monitoria-avaliar", papel: "gestor", url: `${M}?item=mo1`, viewport: { width: 1440, height: 1500 }, espera: 900,
     antes: async (p) => {
@@ -101,6 +103,24 @@ SHOTS.push(
     [7, (p) => dlg(p).getByText(/^Nota/).first()],
     [8, (p) => dlg(p).getByRole("button", { name: "Descartar" })],
     [9, (p) => dlg(p).getByRole("button", { name: /Salvar avaliação/ })],
+  ] },
+  { chave: "atend-monitoria-contestacoes", papel: "gestor", url: `${M}?painel=contestacoes`, viewport: { width: 1440, height: 1000 }, espera: 900,
+    clip: (p) => dlg(p), marcas: [
+    [1, (p) => dlg(p).locator('[role="tablist"]')],
+    [2, (p) => dlg(p).locator("ul li").first()],
+    [3, (p) => dlg(p).locator("ul li").first().getByText("Aberta")],
+  ] },
+  { chave: "atend-monitoria-contestada", papel: "gestor", url: `${M}?item=mo5`, viewport: { width: 1440, height: 1500 }, espera: 900,
+    antes: async (p) => {
+      await dlg(p).getByLabel("Resposta").fill("Ela mandou o número de um pedido antigo. Confirmar o número antes de procurar continua valendo.");
+      await p.waitForTimeout(200);
+    },
+    clip: (p) => dlg(p).locator(".lg\\:overflow-auto").last(), marcas: [
+    [1, (p) => dlg(p).getByText(/contestou$/).first()],
+    [2, (p) => dlg(p).getByLabel("Resposta")],
+    [3, (p) => dlg(p).getByRole("button", { name: "Manter a nota" })],
+    [4, (p) => dlg(p).locator('[role="radiogroup"]').nth(1)],
+    [5, (p) => dlg(p).getByRole("button", { name: "Revisar a nota" })],
   ] },
   { chave: "atend-monitoria-checklist", papel: "gestor", url: `${M}?painel=checklist`, viewport: { width: 1440, height: 1100 }, espera: 700,
     clip: (p) => dlg(p), marcas: [

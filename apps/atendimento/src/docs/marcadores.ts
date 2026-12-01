@@ -378,6 +378,11 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     3: { x: 1.04, y: 38.39, w: 97.92, h: 14.71 },
     4: { x: 87.04, y: 43.22, w: 10.06, h: 5.06 },
     5: { x: 85.53, y: 87.82, w: 3.28, h: 5.52 },
+    6: { x: 85.6, y: 73.1, w: 11.51, h: 5.06 },
+  },
+  "minhas-monitorias-contestar": {
+    1: { x: 7.28, y: 74, w: 85.44, h: 14.48 },
+    2: { x: 53.86, y: 89.66, w: 38.85, h: 5.91 },
   },
   "minhas-monitorias-item": {
     1: { x: 1.43, y: 12.7, w: 60.65, h: 85.27 },
@@ -386,6 +391,12 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     4: { x: 64.83, y: 60.95, w: 30.99, h: 2.16 },
     5: { x: 63.59, y: 78.51, w: 33.46, h: 10.81 },
     6: { x: 86.88, y: 90.41, w: 10.17, h: 5.41 },
+    7: { x: 74.55, y: 90.41, w: 11.57, h: 5.41 },
+  },
+  "minhas-monitorias-respondida": {
+    1: { x: 10.44, y: 62.68, w: 41.49, h: 2.12 },
+    2: { x: 65.43, y: 62.28, w: 24.13, h: 2.92 },
+    3: { x: 10.44, y: 75.3, w: 79.13, h: 12.22 },
   },
   "nao-contatar": {
     1: { x: 8.12, y: 56.15, w: 83.76, h: 22.2 },
