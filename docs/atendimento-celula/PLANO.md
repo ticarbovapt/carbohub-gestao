@@ -294,7 +294,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   app do ML precisa do escopo de pós-venda/mensagens — reconectar a conta em
   /integracoes depois de ajustar o app no painel de desenvolvedores do ML.
 
-### Etapa 6 — Shopee 🟨 (6a sonda ✅ · 6b espelho, dono e distribuição ✅ · 6c responder ⬜)
+### Etapa 6 — Shopee ✅ (6a sonda ✅ · 6b espelho, dono e distribuição ✅ · 6c responder ✅)
 - Objetivo: devoluções/reembolsos e cancelamentos pedidos pelo comprador como
   itens da célula (dono, fila, Minha fila), no molde do ML; chat só se a
   Shopee liberar a API do chat do vendedor (restrita a parceiros).
@@ -341,14 +341,22 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   que a célula respondeu. Os dropdowns de responsável (`carbo_wa_atendentes`)
   só oferecem quem tem o app Atendimento. O que já está no nome de quem não é
   atendente: `supabase/consultas/celula_donos_fora_da_equipe.sql` mostra e libera.
-- PRÓXIMO (6c): responder pelo sistema (chat e a devolução) — ESCREVE na
-  Shopee; confirmar com o dono do processo. Depois: polimento da célula.
+- **6c (01/12) — RESPONDER pelo chat** (migração `20261223000000`; "pode
+  fazer a 6c"): `shopee-posvenda` com o JWT de quem clicou (`acao:
+  "responder"`) → `carbo_shopee_posvenda_preparar_resposta` (app + interruptor
+  + comprador) → `POST /sellerchat/send_message` UMA vez → 
+  `shopee_posvenda_respostas` → relê as mensagens. Atendente sem dono vira
+  dono; gestor e líder não. ⚠️ `responder_ativo` NASCE DESLIGADO
+  (`supabase/consultas/shopee_posvenda_responder.sql`). ⚠️ Devolução (aceitar,
+  propor, contestar) NÃO: mexe no reembolso, continua no painel da Shopee.
+- PRÓXIMO: polimento da célula (decisão do dono do processo).
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 6c: responder o comprador da Shopee pelo chat (migração `20261223000000`), nasce DESLIGADO. Com isso as etapas 0–6 estão no ar; próximo: polimentos.
 - 01/12 — Etapa 6b (Shopee: espelho, tela, dono, fila) e a correção "só atendente vira dono" (migrações `20261221000000` e `20261222000000`).
 - 01/12 — Etapa 6a: sonda `shopee-posvenda` (devoluções, cancelamentos, chat). PRÓXIMO: o dono do processo roda `supabase/consultas/shopee_posvenda_sonda.sql` e cola o BLOCO 2.
 - 01/12 — Etapa 5c: LogHouse fora; dono, "Assumir", responder pelo sistema e fila `ml_full` na distribuição (migração `20261220000000`). Responder e distribuição nascem DESLIGADOS. Ligar com `supabase/consultas/ml_posvenda_responder.sql` e Admin → Equipe.

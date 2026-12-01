@@ -15,6 +15,15 @@
  *                   não coube volta na próxima rodada (a fila de conversas a ler
  *                   vem do BANCO: `shopee_posvenda_conversas_a_ler`).
  *
+ * {"acao": "responder", "conversation_id", "texto"}  (6c) chamada pela TELA, com
+ *                   o JWT de quem clicou (sem X-Cron-Secret): manda UMA mensagem
+ *                   de texto ao comprador pelo chat (`/sellerchat/send_message`).
+ *                   Quem pode e para quem o banco responde COM o JWT
+ *                   (`carbo_shopee_posvenda_preparar_resposta`: app Atendimento +
+ *                   `shopee_posvenda_config.responder_ativo`). O POST vai UMA vez
+ *                   (sem repetir: a mensagem pode ter saído). Devolução (aceitar,
+ *                   contestar) NÃO passa por aqui: mexe no reembolso.
+ *
  * ⚠️ NUNCA RENOVA o token. O refresh da Shopee é ROTATIVO (cada renovação
  *    invalida o anterior) e quem renova é o `ecommerce-sync` (cron 5 min); duas
  *    funções renovando derrubam a conexão de vez — só reconectando pelo OAuth.
@@ -28,6 +37,7 @@
  * ⚠️ Portaria = CRON_SECRET (FECHA sem ele: 500 ausente no servidor, 401 errado).
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cors } from "../_shared/cors.ts";
 import { hostShopee, ID_TOKEN_SHOPEE } from "../_shared/shopee.ts";
 import { urlAssinada } from "../_shared/shopeeAssina.ts";
 
@@ -328,7 +338,88 @@ async function sincronizar() {
   return { ...resumo, erros };
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// 6c — responder pela tela
+// ═══════════════════════════════════════════════════════════════════════════
+function json(corpo: unknown, h: Record<string, string>, status = 200) {
+  return new Response(JSON.stringify(corpo), { status, headers: h });
+}
+
+async function responder(req: Request, h: Record<string, string>) {
+  const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!jwt) return json({ ok: false, erro: "não autenticado" }, h, 401);
+  const { data: u, error: eu } = await supabase.auth.getUser(jwt);
+  if (eu || !u?.user) return json({ ok: false, erro: "sessão inválida" }, h, 401);
+
+  let corpo: Obj = {};
+  try { corpo = await req.json(); } catch { /* sem corpo */ }
+  if (corpo.acao !== "responder") return json({ ok: false, erro: "ação desconhecida" }, h, 400);
+  const conversa = String(corpo.conversation_id ?? "");
+  const texto = String(corpo.texto ?? "").trim();
+  if (!conversa) return json({ ok: false, erro: "pedido incompleto" }, h, 400);
+  if (!texto) return json({ ok: false, erro: "Escreva a mensagem." }, h);
+
+  // Quem pode e para quem: o banco responde, COM o JWT de quem clicou.
+  const comoUsuario = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false },
+  });
+  const { data: prep, error: ep } = await comoUsuario.rpc("carbo_shopee_posvenda_preparar_resposta",
+    { p_conversa: conversa });
+  if (ep || !prep) return json({ ok: false, erro: ep?.message ?? "não foi possível preparar a resposta" }, h);
+  const p = prep as Obj;
+  const max = Number(p.max_caracteres ?? 1000);
+  if (texto.length > max) return json({ ok: false, erro: `A mensagem passa de ${max} caracteres.` }, h);
+
+  const { c, motivo } = await credsSemRenovar();
+  if (!c) return json({ ok: false, erro: `Shopee indisponível agora: ${motivo}. Tente de novo em alguns minutos.` }, h);
+
+  // O POST, UMA vez.
+  let status: number | null = null;
+  let j: Obj | null = null;
+  let erro: string | null = null;
+  try {
+    const url = await urlAssinada(hostShopee(), "/api/v2/sellerchat/send_message", c.partnerId, c.partnerKey,
+      { access_token: c.accessToken, shop_id: c.shopId }, c.accessToken, c.shopId);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ to_id: Number(p.comprador_id), message_type: "text", content: { text: texto } }),
+    });
+    status = res.status;
+    const t = await res.text();
+    try { j = JSON.parse(t); } catch { erro = `HTTP ${res.status}: ${curto(t, 200)}`; }
+    if (j && j.error) erro = `${j.error} — ${curto(j.message, 200)}`;
+    else if (!res.ok && !erro) erro = `HTTP ${res.status}`;
+  } catch (e) {
+    erro = curto((e as Error).message, 300);
+  }
+
+  const ok = erro == null;
+  await supabase.rpc("shopee_posvenda_resposta_registrar", {
+    p_conversa: conversa, p_por: u.user.id, p_texto: texto, p_ok: ok, p_http: status,
+    p_resposta: j ?? (erro ? { erro } : null),
+  });
+  if (!ok) return json({ ok: false, erro, http: status }, h);
+
+  // Relê as mensagens da conversa: a enviada aparece como a Shopee a guardou.
+  try {
+    const r = await chamar(c, "/api/v2/sellerchat/get_message", { conversation_id: conversa, page_size: "50" });
+    const msgs = Array.isArray(r.messages) ? r.messages as Obj[] : [];
+    await rpc("shopee_posvenda_msgs_gravar", { p_conversa: conversa, p: msgs, p_ate: new Date().toISOString() });
+  } catch { /* o robô relê em até 15 min */ }
+  return json({ ok: true }, h);
+}
+
 Deno.serve(async (req: Request) => {
+  // A TELA (sem segredo de cron): só o "responder", com o JWT de quem clicou.
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
+  if (!req.headers.get("x-cron-secret") && !new URL(req.url).searchParams.get("secret")) {
+    const h = { "Content-Type": "application/json", ...cors(req) };
+    try { return await responder(req, h); }
+    catch (e) { return json({ ok: false, erro: curto((e as Error).message, 300) }, h, 500); }
+  }
+
   const segredo = Deno.env.get("CRON_SECRET");
   if (!segredo) {
     return new Response(JSON.stringify({ ok: false, erro: "CRON_SECRET ausente no servidor" }),

@@ -1,7 +1,7 @@
 import type { Secao } from "../tipos";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shopee (/shopee) — Etapa 6b da célula (docs/atendimento-celula/PLANO.md).
+// Shopee (/shopee) — Etapas 6b e 6c da célula (docs/atendimento-celula/PLANO.md).
 // ⚠️ O `n` de cada item é o número do marcador no print de mesma chave
 // (docs-prints/shots_shopee.mjs). Mudou a tela, refaça o print.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -12,18 +12,20 @@ export const SECOES_SHOPEE: Secao[] = [
     titulo: "Shopee",
     rota: "/shopee",
     resumo:
-      "As devoluções/reembolsos e o chat dos compradores da Shopee, num lugar só. A tela lê uma cópia que o sistema busca na Shopee a cada 15 minutos. Cada devolução e cada conversa tem um responsável. Por enquanto a resposta ao comprador e a decisão sobre a devolução continuam sendo dadas no painel da Shopee.",
+      "As devoluções/reembolsos e o chat dos compradores da Shopee, num lugar só. A tela lê uma cópia que o sistema busca na Shopee a cada 15 minutos. Cada devolução e cada conversa tem um responsável, e a resposta ao comprador pelo chat sai daqui mesmo. A decisão sobre a devolução (aceitar, propor outra solução, contestar) continua no painel da Shopee, porque mexe no reembolso.",
     regras: {
       colaborador: [
         "Fica no menu, em Cliente.",
         "Ler aqui não marca nada como lido na Shopee.",
         "O que aconteceu na Shopee há menos de 15 minutos pode ainda não estar aqui. A linha abaixo da busca diz quando a Shopee foi lida pela última vez.",
         "O que espera a sua resposta e está com você aparece também na Minha fila.",
+        "Quem é atendente da equipe e responde uma conversa sem dono vira o responsável. Se outra pessoa assumiu enquanto você olhava, o sistema avisa em vez de tomar o item dela.",
       ],
       gestor: [
         "A mesma tela para todos com o app Atendimento.",
         "A fila “Shopee” entra na distribuição automática como as outras (Admin → Equipe do atendimento): quando ligada, a devolução que espera o vendedor e a conversa em que o comprador escreveu por último ganham dono pelo rodízio. Ela nasce desligada.",
         "“Redistribuir” leva junto os itens da Shopee da pessoa que saiu ou se ausentou.",
+        "Responder pelo sistema tem um interruptor no banco e nasce desligado; desligado, a caixa de resposta não aparece. Gestor e líder respondem sem virar dono.",
       ],
     },
     blocos: [
@@ -59,6 +61,7 @@ export const SECOES_SHOPEE: Secao[] = [
         itens: [
           { n: 1, titulo: "Devolução do pedido", texto: "Quando há devolução do pedido de que a conversa trata, ela aparece aqui e abre com um clique." },
           { n: 2, titulo: "Mensagens", texto: "Comprador à esquerda, loja à direita. O que não é texto (pedido, produto, imagem, figurinha) aparece entre colchetes, em cinza." },
+          { n: 3, titulo: "Enviar", texto: "Manda a mensagem ao comprador pelo chat da Shopee (até 1.000 caracteres; o contador mostra quanto cabe). Ela aparece na conversa logo em seguida." },
         ],
       },
     ],

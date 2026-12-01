@@ -3349,7 +3349,10 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    `atendimento…/shopee`, dono e fila `shopee` (DESLIGADA). ⚠️ NUNCA renova o
    token (refresh rotativo; quem renova é o `ecommerce-sync`). ⚠️ O robô
    manda o corpo cru e o banco grava por FUNÇÃO (upsert em lote apagaria o
-   dono). ⚠️ A célula lê os itens de marketplace de UMA visão,
+   dono). 6c (`20261223`): responder pelo CHAT (`acao: "responder"`, JWT de
+   quem clicou, POST uma vez, `responder_ativo` NASCE DESLIGADO); devolução
+   (aceitar/contestar) fica no painel da Shopee — mexe no reembolso.
+   ⚠️ A célula lê os itens de marketplace de UMA visão,
    `carbo_atend_mkt_itens` (ML + Shopee): marketplace novo entra ali e em
    `carbo_atend_dar_mkt`.
 10. ⚠️ **Só ATENDENTE vira dono sozinho** (`20261222`, dono do processo: "eu

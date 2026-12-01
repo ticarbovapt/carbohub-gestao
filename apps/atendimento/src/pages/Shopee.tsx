@@ -2,22 +2,25 @@
 // Atendimento → Shopee (`/shopee`). Etapa 6b da célula
 // (docs/atendimento-celula/PLANO.md): devoluções/reembolsos e o chat do
 // vendedor, LIDOS do espelho que o cron atualiza a cada 15 min, com DONO
-// (Assumir). Responder pela tela é a 6c.
+// (Assumir). 6c: a resposta ao comprador sai daqui, pelo chat, quando
+// `shopee_posvenda_config.responder_ativo` está ligado. Devolução (aceitar,
+// contestar) continua no painel da Shopee: mexe no reembolso.
 // Estado na URL: ?aba=abertas|devolucoes|mensagens &dono=meus|sem_dono &busca=
 //                &pagina= &devolucao=<return_sn> &conversa=<conversation_id>
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { Loader2, Search, ShoppingBag, MessageSquare, ChevronLeft, ChevronRight, UserCheck, Image as ImageIcon } from "lucide-react";
+import { Loader2, Search, ShoppingBag, MessageSquare, ChevronLeft, ChevronRight, UserCheck, Send, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  useListaShopee, useDevolucaoShopee, useConversaShopee, useAssumirShopee, POR_PAGINA_SHOPEE,
+  useListaShopee, useDevolucaoShopee, useConversaShopee, useAssumirShopee, useResponderShopee, POR_PAGINA_SHOPEE,
   type AbaShopee, type DevolucaoShopee, type ConversaShopee, type PedidoShopee,
 } from "@/hooks/useShopee";
 
@@ -256,6 +259,31 @@ function Responsavel({ tipo, ref_, responsavel, nome, eu }: {
   );
 }
 
+/** A caixa de resposta do chat. Some quando o envio está desligado. */
+function Responder({ conversa, max }: { conversa: string; max: number }) {
+  const [texto, setTexto] = useState("");
+  useEffect(() => { setTexto(""); }, [conversa]);
+  const enviar = useResponderShopee();
+  const passou = texto.length > max;
+  const pode = texto.trim().length > 0 && !passou && !enviar.isPending;
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder="Mensagem para o comprador" />
+      <div className="flex items-center justify-between gap-2">
+        <span className={`text-xs tabular-nums ${passou ? "text-destructive" : "text-muted-foreground"}`}>{texto.length}/{max}</span>
+        <Button size="sm" className="gap-2" disabled={!pode}
+          onClick={() => enviar.mutate({ conversation_id: conversa, texto: texto.trim() }, {
+            onSuccess: () => { setTexto(""); toast.success("Enviada pela Shopee."); },
+            onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
+          })}>
+          {enviar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          <span>Enviar</span>
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
@@ -390,6 +418,7 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
                 </div>
               ))}
             </div>
+            {c.responder_ativo && <Responder conversa={c.conversation_id} max={c.max_caracteres || 1000} />}
           </div>
         )}
       </DialogContent>

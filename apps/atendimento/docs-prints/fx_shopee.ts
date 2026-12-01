@@ -49,6 +49,7 @@ export const RPC_FX: Record<string, unknown> = {
   carbo_shopee_posvenda_conversa: () => ({
     conversation_id: CONV[1].conversation_id, comprador: "comprador_teste1", nao_lidas: 0, verificado_em: ha(7),
     pedido_sn: "261125XYZ001", pedido: ped("CarboZé Kit 5 Frascos 100ml", 149), esperando: false, ...dono(true), eu: EU,
+    responder_ativo: true, max_caracteres: 1000,
     devolucoes: [{ return_sn: DEV[0].return_sn, status: "REQUESTED", motivo: "ITEM_DAMAGED" }],
     mensagens: [
       { id: "s1", de_vendedor: false, tipo: "order", texto: "[pedido 261125XYZ001]", em: ha(60 * 6) },
