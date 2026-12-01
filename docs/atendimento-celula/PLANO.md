@@ -388,6 +388,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — ML: reclamação de CANCELAMENTO aponta o ENVIO (`resource = shipment`); 13 abriam com "Internal Server Error" e sem pedido. `20261226000000`: `pedido_ref` (pedido pelo envio, gatilho + índice), o 500 do `/detail` de cancelamento deixa de ser erro, tela com "Compra cancelada", motivo e como terminou. O Escalar das Conversas foi para o cabeçalho (#988). Diagnóstico: `supabase/consultas/ml_posvenda_erros_detalhe.sql`.
 - 01/12 — Escalar para o gestor + decisão da devolução da Shopee só do gestor (migração `20261225000000`); a conversa de marketplace virou chat; Shopee: quem falou pelo remetente (`20261224000000`).
 - 01/12 — Etapa 6c: responder o comprador da Shopee pelo chat (migração `20261223000000`), nasce DESLIGADO. Com isso as etapas 0–6 estão no ar; próximo: polimentos.
 - 01/12 — Etapa 6b (Shopee: espelho, tela, dono, fila) e a correção "só atendente vira dono" (migrações `20261221000000` e `20261222000000`).

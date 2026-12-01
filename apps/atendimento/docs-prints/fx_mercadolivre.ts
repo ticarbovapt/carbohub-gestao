@@ -35,6 +35,11 @@ const ENCERRADAS = [
   { ...RECL[0], claim_id: 5299999991, status: "closed", etapa: "none", acao_responsavel: null, prazo: null,
     titulo: "Faltou um frasco no kit", problema: "Recebi 4 de 5", atualizada_em: ha(60 * 24 * 12),
     pedido: ped("2000011220001", "CarboZé Kit 5 Frascos 100ml", "COMPRADOR_TESTE5", 149) },
+  // Cancelamento: o ML não tem detalhe (sem título nem problema); o pedido vem pelo ENVIO.
+  { ...RECL[0], claim_id: 5299999992, status: "closed", tipo: "cancel_purchase", etapa: "none", motivo: "PNR9661",
+    acao_responsavel: null, prazo: null, titulo: null, problema: null, criada_em: ha(60 * 24 * 3 + 3), atualizada_em: ha(60 * 24 * 3), recurso: "shipment",
+    pedido_id: "2000011220002", mensagens: 0,
+    pedido: ped("2000011220002", "CarboZé Frasco 100ml", "COMPRADOR_TESTE9", 59.9, "cancelled") },
 ];
 
 const CONV = [
@@ -57,7 +62,7 @@ const ENC_DONO = ENCERRADAS.map((r) => ({ ...r, seller_id: SID, ...dono(false), 
 const CONV_DONO = CONV.map((c, i) => ({ ...c, ...dono(i === 0 ? null : i === 2 ? true : false),
   esperando: c.ultima?.de_vendedor === false && i === 0, ultimo_comprador_em: c.ultima_msg_em }));
 
-const CONTAGENS = { abertas: 4, vendedor_age: 2, vencendo: 1, reclamacoes: 5, mensagens: 3, nao_lidas: 1, esperando_conversas: 1 };
+const CONTAGENS = { abertas: 4, vendedor_age: 2, vencendo: 1, reclamacoes: 6, mensagens: 3, nao_lidas: 1, esperando_conversas: 1 };
 const SYNC = { mercadolivre_full: { em: ha(6), ok: true, erro: null } };
 
 export const RPC_FX: Record<string, unknown> = {
@@ -67,7 +72,12 @@ export const RPC_FX: Record<string, unknown> = {
     return { aba, total: itens.length, pagina: 1, por_pagina: 50, itens, contagens: CONTAGENS, sincronizacao: SYNC,
       contas: ["mercadolivre_full"], eu: EU, responder_ativo: true };
   },
-  carbo_ml_posvenda_reclamacao: () => ({
+  carbo_ml_posvenda_reclamacao: (a: { p_claim?: number }) => a?.p_claim === 5299999992 ? ({
+    ...ENC_DONO[1], eu: EU, responder_ativo: true, destinos: [], descricao: null, detalhe_em: ha(10), detalhe_erro: null,
+    resolucao: { reason: "coverage_decision", closed_by: "mediator", benefited: ["complainant"], applied_coverage: true,
+                 date_created: ha(60 * 24 * 3) },
+    mensagens: [], conversa: null,
+  }) : ({
     ...RECL_DONO[1], titulo: RECL[0].titulo, problema: RECL[0].problema, prazo: RECL[0].prazo, pedido: RECL[0].pedido,
     pedido_id: RECL[0].pedido_id, claim_id: RECL[0].claim_id,
     eu: EU, responder_ativo: true, destinos: ["complainant", "mediator"],
