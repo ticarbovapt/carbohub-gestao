@@ -16,6 +16,8 @@ export interface LinhaCelula {
   casos_abertos: number; casos_encerrados: number; caso_horas_mediana: number | null;
   reembolsos: number; reembolsos_valor: number;
   monit_avaliadas: number; monit_media: number | null; monit_falhas: number;
+  /** Respostas que SAÍRAM pelo sistema no Mercado Livre e na Shopee (20261242). */
+  mkt_respondidas: number; mkt_ml: number; mkt_shopee: number; mkt_tmr_util_mediana: number | null;
 }
 export interface PessoaCelula {
   user_id: string; nome: string; avatar_url: string | null; papel: "atendente" | "lider" | null;
@@ -37,7 +39,10 @@ export function usePainelCelula(f: { semanas: number; numero: string }) {
     queryFn: async () => {
       const { data, error } = await rpc("carbo_atend_celula_painel", { p_ate: null, p_semanas: f.semanas, p_numero: f.numero || null });
       if (error) throw new Error(error.message);
-      return data as PainelCelula;
+      const d = data as PainelCelula;
+      // Front antes do SQL (20261242): sem as colunas do marketplace, vale zero.
+      return { ...d, linhas: d.linhas.map((l) => ({
+        mkt_respondidas: 0, mkt_ml: 0, mkt_shopee: 0, mkt_tmr_util_mediana: null, ...l })) };
     },
     placeholderData: keepPreviousData,
     refetchInterval: 5 * 60_000,

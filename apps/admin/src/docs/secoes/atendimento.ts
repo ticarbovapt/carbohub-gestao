@@ -14,12 +14,13 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     titulo: "Painel da célula",
     rota: "/atendimento/painel",
     resumo:
-      "Os números da célula de atendimento por pessoa e por semana (domingo a sábado): conversas respondidas, tempo de resposta, dentro da meta, resolvidas no 1º contato, fechadas sem resposta, casos de pós-venda, reembolsos e a nota da monitoria. As contas são as MESMAS do Painel do atendimento (no app Atendimento), que continua igual; aqui elas vêm separadas por semana e só da célula.",
+      "Os números da célula de atendimento por pessoa e por semana (domingo a sábado): conversas respondidas (no WhatsApp e no marketplace), tempo de resposta, dentro da meta, resolvidas no 1º contato, fechadas sem resposta, casos de pós-venda, reembolsos e a nota da monitoria. As contas são as MESMAS do Painel do atendimento (no app Atendimento), que continua igual; aqui elas vêm separadas por semana e só da célula.",
     regras: {
       colaborador: ["Quem tem o Admin vê o painel inteiro."],
       gestor: [
         "Vê exatamente a mesma tela de quem tem o Admin.",
         "Conversa conta só nos números das filas de WhatsApp da célula (hoje o CarboZé SAC), ou no número escolhido no topo.",
+        "Respostas no Mercado Livre e na Shopee contam para quem respondeu, quando a resposta saiu pelo sistema (Atendimento → Mercado Livre / Shopee). Resposta dada direto no painel do Mercado Livre ou da Shopee não tem dono aqui e não conta.",
         "Aparece toda a equipe, mesmo quem não fez nada na semana, e quem trabalhou na célula sem estar na equipe (marcado “não está na equipe”: acrescente em Atendimento → Equipe).",
         "Período, semana escolhida e indicador ficam no endereço, para mandar o link.",
       ],
@@ -31,11 +32,11 @@ export const SECOES_ATENDIMENTO: Secao[] = [
         itens: [
           { n: 1, titulo: "Período", texto: "Quantas semanas o painel traz (4, 8, 12 ou 26). Vale para a tabela “Semana a semana”." },
           { n: 2, titulo: "Semana", texto: "Abre na última semana COMPLETA; a semana atual aparece como “em andamento”. As setas andam entre as semanas do período." },
-          { n: 3, titulo: "Respondidas", texto: "Rodadas do cliente que pediam resposta e foram respondidas por alguém do time. A seta compara com a semana anterior: verde quando melhorou, vermelha quando piorou." },
+          { n: 3, titulo: "Respondidas", texto: "Rodadas do cliente no WhatsApp que pediam resposta e foram respondidas por alguém do time, mais as respostas enviadas no Mercado Livre e na Shopee (embaixo, quanto foi de cada lado). A seta compara com a semana anterior: verde quando melhorou, vermelha quando piorou." },
           { n: 4, titulo: "Dentro da meta", texto: "Do time: respondidas dentro da meta de resposta (em horário útil) ÷ as que pediam resposta, contando a que esperou além da meta sem resposta. Da pessoa: dentro da meta ÷ as respondidas dela. A meta e o horário são os do “Horário e metas” do Painel do atendimento." },
           { n: 5, titulo: "Resolvidas no 1º contato", texto: "Atendimentos resolvidos numa rodada só, sem o cliente voltar a pedir nada em 7 dias. Só se julga o atendimento que já passou dos 7 dias: na semana que acabou, o número ainda aparece como “—”. Na pessoa, conta para quem deu a primeira resposta." },
           { n: 6, titulo: "Nota da monitoria", texto: "A média das avaliações da semana (pela semana do atendimento avaliado). Veja “Monitoria”." },
-          { n: 7, titulo: "Atendente", texto: "Respondidas, tempo de resposta (mediana, em horário útil), dentro da meta, 1º contato, fechadas sem resposta (em vermelho quando há), reabertas (resolvidas em que o cliente voltou a pedir algo em 7 dias), casos encerrados com o tempo até encerrar, reembolsos pedidos com o valor, e a nota da monitoria." },
+          { n: 7, titulo: "Atendente", texto: "Respondidas (WhatsApp + marketplace, com quantas foram no Mercado Livre e na Shopee embaixo), tempo de resposta (mediana, em horário útil; embaixo, o do marketplace — do 1º recado do comprador que esperava até a resposta), dentro da meta, 1º contato, fechadas sem resposta (em vermelho quando há), reabertas (resolvidas em que o cliente voltou a pedir algo em 7 dias), casos encerrados com o tempo até encerrar, reembolsos pedidos com o valor, e a nota da monitoria." },
           { n: 8, titulo: "Time", texto: "A célula inteira na semana. O tempo do time é a mediana de todas as respostas, não a média das pessoas." },
           { n: 9, titulo: "Metas", texto: "Quantas metas a pessoa bateu na semana, das que dá para julgar (sem meta ou sem número, não conta). Verde quando bateu todas, vermelho quando faltou alguma. Na semana em andamento fica cinza: ainda não acabou." },
           { n: 10, titulo: "Meta embaixo do número", texto: "A meta daquela semana. Nas semanas fechadas o número fica verde quando bateu e vermelho quando faltou. Respondidas e casos são proporcionais aos dias em que a pessoa estava disponível: com 2 dias de férias numa semana de 5, a meta de 100 vira 40; com a semana inteira fora, não há meta de volume. No Time, a meta de volume é a soma das metas das pessoas." },
@@ -50,7 +51,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
         itens: [
           { n: 1, titulo: "Semana de … a …", texto: "Só a semana que está na tela." },
           { n: 2, titulo: "Todas as semanas", texto: "Todas as semanas do período escolhido (4, 8, 12 ou 26)." },
-          { titulo: "O que vem", texto: "Uma linha por semana e por atendente, mais o Time: respondidas, tempo de resposta (minutos, mediana em horário útil), dentro da meta, perdidas, fechadas sem resposta, 1º contato, resolvidas, reabertas, mensagens, casos, reembolsos (quantos e R$), monitoria, e cada meta com “sim” ou “não”. Porcentagens e tempos vêm como número, para somar e filtrar na planilha; vazio quando não há o que medir." },
+          { titulo: "O que vem", texto: "Uma linha por semana e por atendente, mais o Time: respondidas (o total e, ao lado, WhatsApp, Mercado Livre e Shopee), tempo de resposta (minutos, mediana em horário útil, e o do marketplace), dentro da meta, perdidas, fechadas sem resposta, 1º contato, resolvidas, reabertas, mensagens, casos, reembolsos (quantos e R$), monitoria, e cada meta com “sim” ou “não”. Porcentagens e tempos vêm como número, para somar e filtrar na planilha; vazio quando não há o que medir." },
           { titulo: "Semana em andamento", texto: "Vem marcada como “em andamento”, sem julgar as metas — igual à tela." },
         ],
       },
@@ -58,7 +59,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
         titulo: "Semana a semana",
         print: { chave: "atend-painel-semanas", legenda: "O tempo de resposta de cada pessoa nas últimas 8 semanas." },
         itens: [
-          { n: 1, titulo: "Indicador", texto: "Qual número mostrar: respondidas, tempo de resposta, dentro da meta, 1º contato, fechadas sem resposta, conversas resolvidas, reabertas, casos encerrados, tempo do caso, reembolsos, nota da monitoria ou mensagens enviadas." },
+          { n: 1, titulo: "Indicador", texto: "Qual número mostrar: respondidas, respondidas no marketplace, tempo de resposta, tempo de resposta no marketplace, dentro da meta, 1º contato, fechadas sem resposta, conversas resolvidas, reabertas, casos encerrados, tempo do caso, reembolsos, nota da monitoria ou mensagens enviadas." },
           { n: 2, titulo: "Semanas", texto: "Cada coluna é uma semana (o dia é o domingo). A destacada é a escolhida em cima; clicar na data escolhe aquela semana. Com meta cadastrada, ela aparece embaixo e o número fica verde ou vermelho (a semana em andamento não é julgada)." },
           { n: 3, titulo: "Time", texto: "A célula inteira, semana a semana." },
         ],
@@ -69,7 +70,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
         print: { chave: "atend-metas", legenda: "Metas da equipe (Equipe → Metas da equipe, ou o botão Metas do Painel da célula)." },
         itens: [
           { n: 1, titulo: "A partir de", texto: "Esta semana ou a próxima. O formulário mostra o que vale na semana escolhida." },
-          { n: 2, titulo: "Respondidas por semana", texto: "Quantas rodadas do cliente cada atendente deve responder na semana. Proporcional aos dias disponíveis (ausências contam)." },
+          { n: 2, titulo: "Respondidas por semana", texto: "Quantas respostas cada atendente deve dar na semana: rodadas do WhatsApp mais respostas no Mercado Livre e na Shopee. Proporcional aos dias disponíveis (ausências contam)." },
           { n: 3, titulo: "Tempo de resposta máximo", texto: "A mediana do tempo de resposta (horário útil) não pode passar disto. As outras metas (dentro da meta, 1º contato, fechadas sem resposta, casos encerrados) seguem a mesma ideia: em branco = sem meta." },
           { n: 4, titulo: "Nota da monitoria", texto: "A média mínima das avaliações da semana (0 a 100)." },
           { n: 5, titulo: "Vigências", texto: "As metas anteriores, de quando valeram e quem cadastrou." },

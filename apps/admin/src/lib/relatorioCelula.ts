@@ -9,9 +9,11 @@
 // ⚠️ Os números saem CRUS (minutos, %, R$ sem símbolo), para dar para somar e
 //    filtrar na planilha. Vazio = não há o que medir, nunca zero inventado.
 // ⚠️ Semana em andamento sai, marcada, e sem julgar meta (como na tela).
+// ⚠️ "Respondidas" = WhatsApp + marketplace (a mesma conta da meta); as partes
+//    vêm ao lado. "Dentro da meta" continua sobre as do WhatsApp.
 // ─────────────────────────────────────────────────────────────────────────────
 import type { LinhaCelula, PainelCelula } from "@/hooks/usePainelCelula";
-import { CAMPOS_META, alvo, avaliar, placar, realizado, type MetaSemana } from "./metaAtendente";
+import { CAMPOS_META, alvo, avaliar, placar, realizado, respondidasTotal, type MetaSemana } from "./metaAtendente";
 
 type MetaDaLinha = Pick<MetaSemana, "meta" | "fator"> | null;
 
@@ -39,7 +41,9 @@ export function paraCsv(linhas: string[][]): string {
 
 export const CABECALHO = [
   "Semana (início)", "Semana (fim)", "Situação da semana", "Atendente", "Papel",
-  "Respondidas", "Pediram resposta", "Tempo de resposta (min, mediana útil)", "90% respondidas em até (min)",
+  "Respondidas", "Respondidas no WhatsApp", "Respostas no Mercado Livre", "Respostas na Shopee",
+  "Pediram resposta", "Tempo de resposta (min, mediana útil)", "90% respondidas em até (min)",
+  "Tempo de resposta no marketplace (min, mediana útil)",
   "Dentro da meta (%)", "Perdidas", "Fechadas sem resposta", "Resolvidas no 1º contato (%)",
   "Conversas resolvidas", "Reabertas (%)", "Mensagens enviadas", "Mensagens que falharam",
   "Casos abertos", "Casos encerrados", "Tempo do caso (h, mediana)", "Reembolsos pedidos", "Reembolsos (R$)",
@@ -58,7 +62,9 @@ function linhaCsv(semana: string, andamento: boolean, nome: string, papel: strin
   const pl = andamento ? null : placar(l, meta, time);
   return [
     dataBR(semana), dataBR(somaDias(semana, 6)), andamento ? "em andamento" : "fechada", nome, papel,
-    numeroCsv(l.respondidas), numeroCsv(l.pedem), numeroCsv(l.tmr_util_mediana, 1), numeroCsv(l.tmr_util_p90, 1),
+    numeroCsv(respondidasTotal(l)), numeroCsv(l.respondidas), numeroCsv(l.mkt_ml ?? 0), numeroCsv(l.mkt_shopee ?? 0),
+    numeroCsv(l.pedem), numeroCsv(l.tmr_util_mediana, 1), numeroCsv(l.tmr_util_p90, 1),
+    numeroCsv(l.mkt_tmr_util_mediana, 1),
     numeroCsv(pct(l.dentro_meta, time ? l.sla_base : l.respondidas), 1), numeroCsv(l.perdidas),
     numeroCsv(l.fechadas_sem_resposta), numeroCsv(pct(l.fcr, l.fcr_base), 1),
     numeroCsv(l.resolvidas), numeroCsv(pct(l.reabertas_maduras, l.resolvidas_maduras), 1),

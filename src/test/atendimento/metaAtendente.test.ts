@@ -9,7 +9,8 @@ const L = (x: Partial<LinhaCelula>): LinhaCelula => ({
   tmr_util_p90: null, tmr_mediana: null, pedem: 0, pedem_encerradas: 0, sla_base: 0, perdidas: 0,
   fechadas_sem_resposta: 0, fcr: 0, fcr_base: 0, mensagens: 0, falharam: 0, resolvidas: 0,
   resolvidas_maduras: 0, reabertas_maduras: 0, casos_abertos: 0, casos_encerrados: 0, caso_horas_mediana: null,
-  reembolsos: 0, reembolsos_valor: 0, monit_avaliadas: 0, monit_media: null, monit_falhas: 0, ...x,
+  reembolsos: 0, reembolsos_valor: 0, monit_avaliadas: 0, monit_media: null, monit_falhas: 0,
+  mkt_respondidas: 0, mkt_ml: 0, mkt_shopee: 0, mkt_tmr_util_mediana: null, ...x,
 });
 const M = (x: Partial<MetaSemana>): MetaSemana => ({
   semana: "2026-11-15", chave: "a", meta: {}, proprios: [], dias_semana: 5, dias_pessoa: 5, fator: 1, ...x,
@@ -51,6 +52,12 @@ describe("meta por atendente", () => {
     const m = M({ meta: { respondidas: 100, tmr_util_max: 15, monit_nota: 80 } });
     expect(placar(L({ respondidas: 120, tmr_util_mediana: 20 }), m, false)).toEqual({ atingiu: 1, total: 2 });
     expect(placar(L({}), M({}), false)).toBeNull();
+  });
+  it("respondidas somam WhatsApp e marketplace; dentro da meta segue o WhatsApp", () => {
+    const l = L({ respondidas: 30, mkt_respondidas: 12, dentro_meta: 15 });
+    expect(realizado("respondidas", l, false)).toBe(42);
+    expect(realizado("dentro_meta_pct", l, false)).toBe(50);
+    expect(avaliar("respondidas", realizado("respondidas", l, false), 40)).toBe("atingiu");
   });
   it("lê o número digitado", () => {
     expect(lerNumero("")).toBeNull();
