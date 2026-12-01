@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AtSign, Eye, Bell, Bug, Check, CheckCheck, Clock, ListTodo, MessageCircle, Trash2, WifiOff, FileText, Package, ShoppingCart, TrendingUp, CalendarClock, UserPlus, GraduationCap, Banknote, Undo2 } from "lucide-react";
+import { ShieldAlert, Timer } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { useNotifications, Notification } from "@/hooks/useNotifications";
@@ -33,6 +34,8 @@ const TYPE_CONFIG: Record<string, { Icon: React.ElementType; label: string; colo
   posvenda_reembolso_pago: { Icon: Banknote,     label: "Reembolso pago", color: "text-emerald-600", bg: "bg-emerald-500/10" },
   atend_escalado:         { Icon: TrendingUp,    label: "Escalado para você", color: "text-violet-600", bg: "bg-violet-500/10" },
   atend_escalado_resolvido: { Icon: Check,       label: "Escalado resolvido", color: "text-emerald-600", bg: "bg-emerald-500/10" },
+  atend_alerta_risco:     { Icon: ShieldAlert,   label: "Risco no atendimento", color: "text-red-600", bg: "bg-red-500/10" },
+  atend_alerta_espera:    { Icon: Timer,         label: "Clientes esperando", color: "text-amber-600", bg: "bg-amber-500/10" },
   posvenda_reembolso_devolvido: { Icon: Undo2,   label: "Reembolso devolvido", color: "text-destructive", bg: "bg-destructive/10" },
 };
 
@@ -141,6 +144,17 @@ export function NotificationBell() {
     // Escalado para o gestor (20261225): o aviso ao GESTOR abre Admin →
     // Atendimento → Escalados; o "resolvido" (a quem escalou) abre o próprio
     // atendimento, pelo `/escalados` do Atendimento (01/12/2026).
+    // Alertas do gestor (20261236): abrem Admin → Atendimento → Ao vivo, com o
+    // item em destaque (`?item=whatsapp:<número>:<cliente>`; o resumo, a fila).
+    if (n.reference_type === "atend_ao_vivo") {
+      setOpen(false);
+      const caminho = n.reference_id && n.reference_id !== "espera"
+        ? `/atendimento/ao-vivo?item=${encodeURIComponent(n.reference_id)}`
+        : "/atendimento/ao-vivo";
+      if (window.location.hostname.startsWith("admin.")) navigate(caminho);
+      else window.location.href = `https://admin.carbohub.com.br${caminho}`;
+      return;
+    }
     if (n.reference_type === "atend_escalado" && n.reference_id) {
       setOpen(false);
       const id = encodeURIComponent(n.reference_id);

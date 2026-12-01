@@ -63,6 +63,51 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     ],
   },
   {
+    id: "atendimento-ao-vivo",
+    titulo: "Ao vivo",
+    rota: "/atendimento/ao-vivo",
+    resumo:
+      "O que espera resposta AGORA na célula (WhatsApp dos números de atendimento, Mercado Livre e Shopee), com quem está cada cliente e há quanto tempo, e os alertas que o gestor recebe no sininho e no celular. A régua de “esperando” é a mesma da Minha fila do atendente.",
+    regras: {
+      colaborador: ["Quem tem o Admin vê a tela inteira."],
+      gestor: [
+        "A tela se atualiza sozinha a cada 30 segundos.",
+        "Trocar o responsável na linha passa o cliente para a pessoa (ou o deixa sem dono). Se alguém mudou antes, a tela avisa com quem está e não troca.",
+        "Os alertas nascem DESLIGADOS. Recebem os gestores que têm o app Atendimento e não são atendentes da equipe.",
+        "Alerta de risco: um por mensagem do cliente que fala em Procon, Reclame Aqui, advogado, golpe etc., no máximo um por conversa a cada 6 horas.",
+        "Alerta de espera: um resumo quando há clientes esperando além do tempo escolhido, repetido no intervalo escolhido enquanto durar.",
+        "Tocar no alerta abre esta tela, já com o cliente destacado.",
+      ],
+    },
+    blocos: [
+      {
+        titulo: "A fila de agora",
+        print: { chave: "atend-ao-vivo", legenda: "Quem espera resposta, quem está com cada um, e a equipe neste momento." },
+        itens: [
+          { n: 1, titulo: "Alertas", texto: "Mostra se os alertas estão ligados e abre a configuração." },
+          { n: 2, titulo: "Há mais de…", texto: "Quantos clientes esperam além do tempo dos alertas. O total, a espera mais antiga e os com risco ficam ao lado." },
+          { n: 3, titulo: "Sem dono", texto: "Quem espera sem responsável. Clicar filtra a lista." },
+          { n: 4, titulo: "Atendente", texto: "Situação (disponível, em pausa, ausente), quantos esperam por ele, em atendimento e casos abertos, a espera mais antiga e a última resposta. Clicar filtra a lista pela pessoa." },
+          { n: 5, titulo: "Risco", texto: "A mensagem fala em Procon, Reclame Aqui, advogado, golpe ou parecido." },
+          { n: 6, titulo: "Responsável", texto: "Passa o cliente para outra pessoa da equipe, ou deixa sem dono." },
+          { n: 7, titulo: "Abrir", texto: "Abre a conversa, a reclamação ou a devolução no app Atendimento." },
+        ],
+      },
+      {
+        titulo: "Alertas",
+        print: { chave: "atend-ao-vivo-alertas", legenda: "O que avisa o gestor, e quando." },
+        itens: [
+          { n: 1, titulo: "Alertas ligados", texto: "Liga ou desliga todos os alertas. Ao ligar, só conta o que acontecer dali em diante." },
+          { n: 2, titulo: "Cliente esperando há mais de", texto: "A partir de quanto tempo de espera o cliente entra no resumo." },
+          { n: 3, titulo: "Repetir o resumo a cada", texto: "De quanto em quanto tempo o resumo volta enquanto houver gente esperando." },
+          { n: 4, titulo: "Mensagem de risco", texto: "Avisa na hora quando o cliente fala em Procon, Reclame Aqui, advogado, golpe ou parecido." },
+          { n: 5, titulo: "Só no horário de atendimento", texto: "Fora do horário do “Horário e metas”, nenhum alerta sai." },
+          { n: 6, titulo: "Recebem", texto: "Quem recebe os alertas: os gestores com o app Atendimento que não são atendentes da equipe." },
+        ],
+      },
+    ],
+  },
+  {
     id: "atendimento-escalados",
     titulo: "Escalados",
     rota: "/atendimento/escalados",

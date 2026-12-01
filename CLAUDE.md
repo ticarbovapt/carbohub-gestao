@@ -3419,6 +3419,15 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ⚠️ A nota é de quem RESOLVEU. Telas: aba CSAT da tela da célula
    (`components/csat/CsatResumo.tsx` + `hooks/useCsat.ts`, IDÊNTICOS no
    Atendimento e no Admin) e `admin…/atendimento/csat`.
+15. **Ao vivo e alertas do gestor** (`20261236`, Admin → Atendimento → Ao
+   vivo): `carbo_atend_esperando()` é a régua da Minha fila (mudou lá, mude
+   aqui); a tela é `carbo_atend_ao_vivo()` (jsonb) e troca o responsável por
+   `carbo_atend_ao_vivo_transferir` (trava `mudou`). Alertas NASCEM DESLIGADOS
+   (`carbo_atend_alerta_config`, ligam na tela); recebem os gestores com o app
+   Atendimento que não são atendentes da equipe. Cron
+   `carbo-atend-alertas-5min`: risco (um por mensagem, ≤ 1 por conversa em
+   6 h) e resumo de espera, só no horário. `reference_type = atend_ao_vivo`
+   nos oito `NotificationBell` e no `carbo-push`.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

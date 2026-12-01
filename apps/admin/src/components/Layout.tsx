@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   Globe, Target,
   Store, Building2, LineChart, Trophy, BarChart3, BadgePercent, Tags, MessagesSquare,
-  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle,
+  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio,
 } from "lucide-react";
 import { useEscaladosAbertos } from "@/hooks/useEscalados";
 import { TopBar } from "@/components/TopBar";
@@ -79,6 +79,7 @@ export function Layout() {
         { to: "/ecommerce/anuncios", label: "Anúncios da Meta", icon: Megaphone },
     ] },
     { label: "Atendimento", items: [
+        { to: "/atendimento/ao-vivo", label: "Ao vivo", icon: Radio },
         { to: "/atendimento/painel", label: "Painel da célula", icon: Activity },
         { to: "/atendimento/escalados", label: "Escalados", icon: ArrowUpCircle, badge: <BolinhaEscalados /> },
         { to: "/atendimento/equipe", label: "Equipe", icon: Headset },
