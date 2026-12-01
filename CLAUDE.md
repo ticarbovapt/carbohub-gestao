@@ -3352,6 +3352,11 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    dono). 6c (`20261223`): responder pelo CHAT (`acao: "responder"`, JWT de
    quem clicou, POST uma vez, `responder_ativo` NASCE DESLIGADO); devolução
    (aceitar/contestar) fica no painel da Shopee — mexe no reembolso.
+   ⚠️ QUEM FALOU é o `from_id` (= comprador da conversa ⇒ comprador), NUNCA
+   `from_shop_id > 0`: na Shopee todo usuário tem loja (`20261224`, achado pelo
+   dono do processo: a tela mostrava o comprador como "Você"). Aviso
+   `notification` não é fala de ninguém. ⚠️ A conversa de ML e Shopee é o
+   MESMO componente (`components/marketplace/ChatMarketplace.tsx`).
    ⚠️ A célula lê os itens de marketplace de UMA visão,
    `carbo_atend_mkt_itens` (ML + Shopee): marketplace novo entra ali e em
    `carbo_atend_dar_mkt`.

@@ -10,15 +10,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { Loader2, Search, ShoppingBag, MessageSquare, ChevronLeft, ChevronRight, UserCheck, Send, Image as ImageIcon } from "lucide-react";
+import { Loader2, Search, ShoppingBag, MessageSquare, ChevronLeft, ChevronRight, UserCheck, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ChatMarketplace, BlocoLateral, CaixaResposta, ResponsavelLateral, type MsgChat } from "@/components/marketplace/ChatMarketplace";
 import {
   useListaShopee, useDevolucaoShopee, useConversaShopee, useAssumirShopee, useResponderShopee, POR_PAGINA_SHOPEE,
   type AbaShopee, type DevolucaoShopee, type ConversaShopee, type PedidoShopee,
@@ -37,7 +37,8 @@ const MOTIVO: Record<string, string> = {
 };
 const SOLUCAO: Record<string, string> = { "0": "Devolução e reembolso", "1": "Só reembolso" };
 const STATUS_PEDIDO: Record<string, string> = {
-  UNPAID: "Não pago", READY_TO_SHIP: "A enviar", PROCESSED: "Processado", SHIPPED: "Enviado",
+  delivered: "Entregue", shipped: "Enviado", paid: "Pago", cancelled: "Cancelado", pending: "Pendente",
+  completed: "Concluído", invoiced: "Faturado", UNPAID: "Não pago", READY_TO_SHIP: "A enviar", PROCESSED: "Processado", SHIPPED: "Enviado",
   TO_CONFIRM_RECEIVE: "Enviado", COMPLETED: "Concluído", IN_CANCEL: "Cancelamento pedido",
   CANCELLED: "Cancelado", TO_RETURN: "Em devolução",
 };
@@ -259,31 +260,6 @@ function Responsavel({ tipo, ref_, responsavel, nome, eu }: {
   );
 }
 
-/** A caixa de resposta do chat. Some quando o envio está desligado. */
-function Responder({ conversa, max }: { conversa: string; max: number }) {
-  const [texto, setTexto] = useState("");
-  useEffect(() => { setTexto(""); }, [conversa]);
-  const enviar = useResponderShopee();
-  const passou = texto.length > max;
-  const pode = texto.trim().length > 0 && !passou && !enviar.isPending;
-  return (
-    <div className="space-y-2 rounded-lg border p-3">
-      <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder="Mensagem para o comprador" />
-      <div className="flex items-center justify-between gap-2">
-        <span className={`text-xs tabular-nums ${passou ? "text-destructive" : "text-muted-foreground"}`}>{texto.length}/{max}</span>
-        <Button size="sm" className="gap-2" disabled={!pode}
-          onClick={() => enviar.mutate({ conversation_id: conversa, texto: texto.trim() }, {
-            onSuccess: () => { setTexto(""); toast.success("Enviada pela Shopee."); },
-            onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
-          })}>
-          {enviar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-          <span>Enviar</span>
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className="min-w-0">
@@ -293,11 +269,11 @@ function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode
   );
 }
 
-function Pedido({ p, sn }: { p: PedidoShopee | null; sn: string | null }) {
+function Pedido({ p, sn, comprador }: { p: PedidoShopee | null; sn: string | null; comprador?: string | null }) {
   return (
     <div className="grid grid-cols-2 gap-3 rounded-lg border p-3 sm:grid-cols-4">
       <Campo rotulo="Pedido">{sn ?? "—"}</Campo>
-      <Campo rotulo="Cliente">{p?.comprador ?? "—"}</Campo>
+      <Campo rotulo="Cliente">{p?.comprador ?? comprador ?? "—"}</Campo>
       <Campo rotulo="Produtos">{p?.produtos ?? "—"}</Campo>
       <Campo rotulo="Total">{brl(p?.total)}{p?.status ? ` · ${STATUS_PEDIDO[p.status] ?? p.status}` : ""}</Campo>
     </div>
@@ -359,7 +335,7 @@ function DetalheDevolucao({ sn, fechar, abrirConversa }: {
                 </ul>
               </div>
             )}
-            <Pedido p={r.pedido} sn={r.order_sn} />
+            <Pedido p={r.pedido} sn={r.order_sn} comprador={r.comprador} />
             {r.rastreio && <Campo rotulo="Rastreio da devolução">{r.rastreio}</Campo>}
             {r.conversa && (
               <Button variant="outline" className="gap-2" onClick={() => abrirConversa(r.conversa!.conversation_id)}>
@@ -379,49 +355,75 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
 }) {
   const q = useConversaShopee(id);
   const c = q.data;
+  const assumir = useAssumirShopee();
+  const responder = useResponderShopee();
+  const comprador = c?.comprador ?? "Comprador";
   return (
-    <Dialog open={!!id} onOpenChange={(o) => { if (!o) fechar(); }}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{c?.comprador ?? "Conversa"}</DialogTitle>
-        </DialogHeader>
-        {q.error ? (
-          <p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : String(q.error)}</p>
-        ) : !c ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-1.5">
-              {c.esperando && <CarboBadge variant="destructive">Você responde</CarboBadge>}
-              {c.nao_lidas > 0 && <CarboBadge variant="warning">não lida na Shopee</CarboBadge>}
-            </div>
-            <Responsavel tipo="conversa" ref_={c.conversation_id} responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu} />
-            {c.pedido_sn && <Pedido p={c.pedido} sn={c.pedido_sn} />}
-            {c.devolucoes.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+    <ChatMarketplace
+      aberto={!!id} fechar={fechar}
+      titulo={c?.comprador ?? "Conversa"}
+      subtitulo={c?.pedido?.produtos ?? (c?.pedido_sn ? `Pedido ${c.pedido_sn}` : "Shopee")}
+      etiquetas={c && (
+        <>
+          {c.esperando && <CarboBadge variant="destructive" size="sm">Você responde</CarboBadge>}
+          {c.nao_lidas > 0 && <CarboBadge variant="warning" size="sm">não lida na Shopee</CarboBadge>}
+        </>
+      )}
+      carregando={!c && !q.error}
+      erro={q.error ? (q.error instanceof Error ? q.error.message : String(q.error)) : null}
+      mensagens={(c?.mensagens ?? []).map((m): MsgChat => ({
+        id: m.id,
+        lado: m.de_vendedor == null ? "sistema" : m.de_vendedor ? "loja" : "comprador",
+        autor: m.de_vendedor == null ? "Shopee" : m.de_vendedor ? "Loja" : comprador,
+        texto: m.de_vendedor == null && m.texto === "[aviso da Shopee]" ? "aviso automático" : m.texto,
+        em: m.em,
+        especial: m.tipo !== "text",
+      }))}
+      lateral={c && (
+        <>
+          <ResponsavelLateral responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu}
+            pendente={assumir.isPending}
+            assumir={() => assumir.mutate({ tipo: "conversa", ref: c.conversation_id, dono_visto: c.responsavel }, {
+              onSuccess: () => toast.success("Agora é seu."),
+              onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
+            })} />
+          {c.pedido_sn ? (
+            <BlocoLateral titulo="Pedido">
+              <div className="space-y-1">
+                <div className="font-medium tabular-nums">{c.pedido_sn}</div>
+                {c.pedido?.produtos && <div className="text-muted-foreground">{c.pedido.produtos}</div>}
+                <div className="flex justify-between gap-2">
+                  <span className="tabular-nums">{brl(c.pedido?.total)}</span>
+                  {c.pedido?.status && <span className="text-muted-foreground">{STATUS_PEDIDO[c.pedido.status] ?? c.pedido.status}</span>}
+                </div>
+              </div>
+            </BlocoLateral>
+          ) : (
+            <BlocoLateral titulo="Pedido"><span className="text-muted-foreground">A conversa não cita pedido.</span></BlocoLateral>
+          )}
+          {c.devolucoes.length > 0 && (
+            <BlocoLateral titulo="Devoluções">
+              <div className="space-y-1.5">
                 {c.devolucoes.map((r) => (
-                  <Button key={r.return_sn} variant="outline" size="sm" onClick={() => abrirDevolucao(r.return_sn)}>
-                    <span>{motivo(r.motivo) ?? `Devolução ${r.return_sn}`} · {STATUS[r.status ?? ""] ?? r.status}</span>
-                  </Button>
+                  <button key={r.return_sn} type="button" onClick={() => abrirDevolucao(r.return_sn)}
+                    className="w-full rounded-md border px-2.5 py-1.5 text-left hover:bg-muted/50">
+                    <div className="font-medium">{motivo(r.motivo) ?? "Devolução"}</div>
+                    <div className="text-xs text-muted-foreground">{STATUS[r.status ?? ""] ?? r.status}</div>
+                  </button>
                 ))}
               </div>
-            )}
-            <div className="space-y-2">
-              {c.mensagens.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma mensagem.</p>
-              ) : c.mensagens.map((m) => (
-                <div key={m.id} className={`max-w-[85%] rounded-lg px-3 py-2 ${m.de_vendedor ? "bg-primary/10 ml-auto" : "bg-muted"}`}>
-                  <div className="mb-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
-                    <span className="font-medium">{m.de_vendedor ? "Você" : "Comprador"}</span><span>{quando(m.em)}</span>
-                  </div>
-                  <p className={`whitespace-pre-wrap text-sm break-words ${m.tipo !== "text" ? "italic text-muted-foreground" : ""}`}>{m.texto ?? ""}</p>
-                </div>
-              ))}
-            </div>
-            {c.responder_ativo && <Responder conversa={c.conversation_id} max={c.max_caracteres || 1000} />}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+            </BlocoLateral>
+          )}
+        </>
+      )}
+      resposta={c?.responder_ativo ? (
+        <CaixaResposta chave={c.conversation_id} max={c.max_caracteres || 1000} placeholder="Mensagem para o comprador"
+          pendente={responder.isPending}
+          enviar={async (texto) => {
+            await responder.mutateAsync({ conversation_id: c.conversation_id, texto });
+            toast.success("Enviada pela Shopee.");
+          }} />
+      ) : undefined}
+    />
   );
 }

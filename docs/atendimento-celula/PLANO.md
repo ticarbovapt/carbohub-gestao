@@ -349,7 +349,18 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   dono; gestor e líder não. ⚠️ `responder_ativo` NASCE DESLIGADO
   (`supabase/consultas/shopee_posvenda_responder.sql`). ⚠️ Devolução (aceitar,
   propor, contestar) NÃO: mexe no reembolso, continua no painel da Shopee.
-- PRÓXIMO: polimento da célula (decisão do dono do processo).
+- **Correção (01/12, migração `20261224000000`)**: a conversa mostrava as
+  mensagens do COMPRADOR como nossas. Na Shopee todo usuário tem loja, então
+  `from_shop_id > 0` não quer dizer "veio da loja": quem decide é o remetente
+  (`from_id` = comprador da conversa ⇒ comprador). Aviso automático
+  (`notification`) não é fala de ninguém nem "Você responde"; aparece como
+  "[aviso da Shopee]". Refez o gravado.
+- **A conversa virou CHAT** (ML e Shopee, `components/marketplace/ChatMarketplace.tsx`):
+  bolhas, dia, aviso da plataforma no centro, caixa de resposta fixa embaixo
+  (Ctrl+Enter), e responsável/pedido/reclamações numa coluna à direita.
+- PENDENTE (decisão do dono do processo): agir na DEVOLUÇÃO pelo sistema
+  (aceitar = reembolso; propor solução; contestar com prova). Ver a conversa de
+  01/12. Depois: polimento da célula.
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número

@@ -38,7 +38,7 @@ export const SHOTS = [
   { chave: "mercado-livre-conversa", url: "/mercado-livre?aba=mensagens&conversa=2000006655443:3644714010", viewport: { width: 1440, height: 1200 }, espera: 600,
     clip: (p) => dlg(p), marcas: [
     [1, (p) => dlg(p).getByText("não lida no ML")],
-    [2, (p) => dlg(p).getByText("Você", { exact: true }).first()],
+    [2, (p) => dlg(p).getByText("Loja", { exact: true }).first()],
     [3, (p) => dlg(p).getByText(/^0\/350$/)],
   ] },
 ];

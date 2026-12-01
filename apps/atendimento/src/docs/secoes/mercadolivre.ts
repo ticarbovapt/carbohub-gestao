@@ -74,8 +74,8 @@ export const SECOES_MERCADO_LIVRE: Secao[] = [
         print: { chave: "mercado-livre-conversa", legenda: "A conversa do pedido, com as reclamações do mesmo pedido em botões acima das mensagens." },
         itens: [
           { n: 1, titulo: "Não lida no ML", texto: "Continua não lida no Mercado Livre: abrir aqui não muda isso." },
-          { n: 2, titulo: "Mensagens", texto: "Comprador à esquerda, vendedor à direita, com data e hora." },
-          { n: 3, titulo: "Responder", texto: "A mensagem vai para o comprador pela conversa do pedido. O Mercado Livre limita o tamanho (o contador mostra quanto cabe). Quando o Mercado Livre fecha a conversa, a caixa some e a etiqueta “Fechada pelo Mercado Livre” aparece." },
+          { n: 2, titulo: "Mensagens", texto: "Como num chat: comprador à esquerda, loja à direita, com o dia e a hora. À direita da conversa ficam o responsável (com Assumir), o pedido e as reclamações do mesmo pedido." },
+          { n: 3, titulo: "Responder", texto: "A mensagem vai para o comprador pela conversa do pedido (Ctrl+Enter também envia). O Mercado Livre limita o tamanho (o contador mostra quanto cabe). Quando o Mercado Livre fecha a conversa, a caixa some e a etiqueta “Fechada pelo Mercado Livre” aparece." },
         ],
       },
     ],

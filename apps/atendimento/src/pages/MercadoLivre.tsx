@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ChatMarketplace, BlocoLateral, CaixaResposta, ResponsavelLateral, type MsgChat } from "@/components/marketplace/ChatMarketplace";
 import {
   useListaML, useReclamacaoML, useConversaML, useAssumirML, useResponderML, POR_PAGINA_ML,
   type AbaML, type ReclamacaoML, type ConversaML, type PedidoML, type TipoML,
@@ -441,50 +442,72 @@ function DetalheConversa({ chave, fechar, abrirReclamacao, variasContas }: {
   const q = useConversaML(pack || null, seller ? Number(seller) : null);
   const c = q.data;
   const bloqueada = c?.conversa_status?.status === "blocked";
+  const assumir = useAssumirML();
+  const responder = useResponderML();
+  const comprador = c?.pedido?.comprador ?? "Comprador";
+  const pedidos = c?.pedido?.pedidos?.join(", ") ?? c?.pack_id ?? null;
   return (
-    <Dialog open={!!chave} onOpenChange={(o) => { if (!o) fechar(); }}>
-      <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{c?.pedido?.comprador ?? (pack ? `Pedido ${pack}` : "")}</DialogTitle>
-        </DialogHeader>
-        {q.error ? (
-          <p className="text-sm text-destructive">{q.error instanceof Error ? q.error.message : String(q.error)}</p>
-        ) : !c ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
-        ) : (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-1.5">
-              {variasContas && <CarboBadge variant="outline">{CONTA[c.conta] ?? c.conta}</CarboBadge>}
-              {c.esperando && <CarboBadge variant="destructive">Você responde</CarboBadge>}
-              {c.nao_lidas > 0 && <CarboBadge variant="warning">não lida no ML</CarboBadge>}
-              {bloqueada && <CarboBadge variant="draft">Fechada pelo Mercado Livre</CarboBadge>}
+    <ChatMarketplace
+      aberto={!!chave} fechar={fechar}
+      titulo={c?.pedido?.comprador ?? (pack ? `Pedido ${pack}` : "Conversa")}
+      subtitulo={c?.pedido?.produtos ?? "Mercado Livre"}
+      etiquetas={c && (
+        <>
+          {variasContas && <CarboBadge variant="outline" size="sm">{CONTA[c.conta] ?? c.conta}</CarboBadge>}
+          {c.esperando && <CarboBadge variant="destructive" size="sm">Você responde</CarboBadge>}
+          {c.nao_lidas > 0 && <CarboBadge variant="warning" size="sm">não lida no ML</CarboBadge>}
+          {bloqueada && <CarboBadge variant="draft" size="sm">Fechada pelo Mercado Livre</CarboBadge>}
+        </>
+      )}
+      carregando={!c && !q.error}
+      erro={q.error ? (q.error instanceof Error ? q.error.message : String(q.error)) : null}
+      mensagens={(c?.mensagens ?? []).map((m): MsgChat => ({
+        id: m.id,
+        lado: m.de_vendedor ? "loja" : "comprador",
+        autor: m.de_vendedor ? "Loja" : comprador,
+        texto: m.texto, em: m.em, anexos: m.anexos,
+      }))}
+      lateral={c && (
+        <>
+          <ResponsavelLateral responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu}
+            pendente={assumir.isPending}
+            assumir={() => assumir.mutate({ tipo: "conversa", ref: c.pack_id, seller_id: c.seller_id, dono_visto: c.responsavel }, {
+              onSuccess: () => toast.success("Agora é seu."),
+              onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
+            })} />
+          <BlocoLateral titulo="Pedido">
+            <div className="space-y-1">
+              <div className="font-medium tabular-nums break-all">{pedidos ?? "—"}</div>
+              {c.pedido?.produtos && <div className="text-muted-foreground">{c.pedido.produtos}</div>}
+              <div className="flex justify-between gap-2">
+                <span className="tabular-nums">{brl(c.pedido?.total)}</span>
+                {c.pedido?.status && <span className="text-muted-foreground">{STATUS_PEDIDO[c.pedido.status] ?? c.pedido.status}</span>}
+              </div>
             </div>
-            <Responsavel tipo="conversa" ref_={c.pack_id} seller={c.seller_id}
-              responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu} />
-            <Pedido p={c.pedido} id={c.pedido?.pedidos?.join(", ") ?? null} />
-            {c.reclamacoes.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+          </BlocoLateral>
+          {c.reclamacoes.length > 0 && (
+            <BlocoLateral titulo="Reclamações">
+              <div className="space-y-1.5">
                 {c.reclamacoes.map((r) => (
-                  <Button key={r.claim_id} variant="outline" size="sm" onClick={() => abrirReclamacao(r.claim_id)}>
-                    <span>{r.titulo ?? `Reclamação ${r.claim_id}`}{r.status === "opened" ? " · aberta" : ""}</span>
-                  </Button>
+                  <button key={r.claim_id} type="button" onClick={() => abrirReclamacao(r.claim_id)}
+                    className="w-full rounded-md border px-2.5 py-1.5 text-left hover:bg-muted/50">
+                    <div className="font-medium">{r.titulo ?? `Reclamação ${r.claim_id}`}</div>
+                    <div className="text-xs text-muted-foreground">{r.status === "opened" ? "Aberta" : "Encerrada"}</div>
+                  </button>
                 ))}
               </div>
-            )}
-            <div className="space-y-2">
-              {c.mensagens.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma mensagem.</p>
-              ) : c.mensagens.map((m) => (
-                <Balao key={m.id} lado={m.de_vendedor ? "dir" : "esq"} autor={m.de_vendedor ? "Você" : "Comprador"}
-                  texto={m.texto} em={m.em} anexos={m.anexos} />
-              ))}
-            </div>
-            {c.responder_ativo && !bloqueada && (
-              <Responder tipo="conversa" ref_={c.pack_id} seller={c.seller_id} max={c.max_caracteres || 350} />
-            )}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+            </BlocoLateral>
+          )}
+        </>
+      )}
+      resposta={c?.responder_ativo && !bloqueada ? (
+        <CaixaResposta chave={c.pack_id} max={c.max_caracteres || 350} placeholder="Mensagem para o comprador"
+          pendente={responder.isPending}
+          enviar={async (texto) => {
+            await responder.mutateAsync({ tipo: "conversa", ref: c.pack_id, seller_id: c.seller_id, texto });
+            toast.success("Enviada ao Mercado Livre.");
+          }} />
+      ) : undefined}
+    />
   );
 }
