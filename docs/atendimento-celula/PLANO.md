@@ -197,10 +197,34 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
     `carbo_notif_tipos` + os 8 `NotificationBell`): o aviso é a faixa na Minha fila.
 - Falta: nada da Etapa 3. Possível depois: aviso no sininho; contestar a nota.
 
-### Etapa 4 — Painel da célula (Admin) ⬜
-- Por atendente e por semana: volume, tempo de resposta, resolvido no 1º
-  contato, SLA, fechadas sem resposta, nota da monitoria, casos e reembolsos.
-  Reaproveita as funções do Painel do atendimento (`20261148`, `20261149`).
+### Etapa 4 — Painel da célula (Admin) ✅ (PR desta etapa, 01/12)
+- **O que faz**: Admin → Atendimento → Painel da célula (`/atendimento/painel`).
+  Por PESSOA e por SEMANA (domingo a sábado), e o total do TIME: respondidas,
+  tempo de resposta (mediana útil e p90), dentro da meta, resolvidas no 1º
+  contato (FCR), fechadas sem resposta e perdidas, resolvidas, reabertas,
+  mensagens, casos abertos/encerrados com horas até encerrar, reembolsos
+  pedidos (quantidade e valor) e nota da monitoria. Cartões da semana com a
+  variação sobre a anterior; tabela "Semana a semana" com indicador escolhido.
+- **Desenho** (migração `20261218000000_atendimento_painel_da_celula.sql`): UMA
+  função `carbo_atend_celula_painel(p_ate, p_semanas ≤ 26, p_numero)` jsonb,
+  guarda de gestão. Base = `carbo_atendimento_rodadas` (a MESMA do Painel do
+  atendimento) + `carbo_atendimento_config` (horário e meta) + as mesmas regras
+  de FCR maduro e reabertura; `grouping sets` dão pessoa e time na mesma
+  passada (o tempo do time é a mediana de todas, não a média das pessoas).
+- Testado num Postgres 16 local (com a função de rodadas substituída por uma
+  tabela — a de verdade já roda em produção): respondidas/primeiras/dentro da
+  meta/mediana por pessoa, resposta de número fora da célula ignorada, fechada
+  sem resposta para quem fechou, resposta antiga sem id ("nome:") só no time,
+  quem trabalhou sem estar na equipe aparece marcado, reembolso, monitoria,
+  atendente recusado (42501).
+- Decisões tomadas sem perguntar (revisáveis):
+  - Conversa conta só nos números das filas de WhatsApp da célula (SAC).
+  - FCR da pessoa = atendimento cuja PRIMEIRA resposta foi dela.
+  - "Dentro da meta" da pessoa ÷ as respondidas dela; do time ÷ a base do SLA
+    do Painel do atendimento.
+  - Abre na última semana COMPLETA; casos e reembolsos contam toda a célula
+    (o pós-venda não tem número).
+- Falta: nada da Etapa 4. O Painel do atendimento (Atendimento) não mudou.
 
 ### Etapa 5 — Mercado Livre Full ⬜
 - Reclamações (`/post-purchase/v1/claims`) e mensagens pós-venda dos
@@ -221,7 +245,8 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
 ## Diário (mais recente em cima)
 - 30/11 — Etapa 2 (distribuição + Minha fila) no ar, DESLIGADA (migração `20261216000000`). Ligar pela tela do Admin.
 - 01/12 — Etapa 3 (monitoria) no ar (migração `20261217000000`).
-- PRÓXIMO: Etapa 4 (painel da célula no Admin).
+- 01/12 — Etapa 4 (painel da célula) no ar (migração `20261218000000`).
+- PRÓXIMO: Etapa 5 (ML Full) — antes, conferir se o token das contas do ML lê/responde reclamações e mensagens.
 - 30/11 — Etapa 1 no ar (PR #974; migração `20261215000000`, tela `/atendimento/equipe`). Check do Supabase veio `skipped`: conferir no banco com o bloco do chat.
 - 30/11 — Plano escrito. Decisões: Etapa 0 desligada; Painel do atendimento
   fica; gestão no Admin; começar pela Etapa 1.

@@ -39,7 +39,7 @@ export const SECOES_BASE: Secao[] = [
         print: { chave: "inicio", legenda: "O Carbo Admin, com a barra lateral e a barra de cima." },
         itens: [
           { n: 1, titulo: "Logo", texto: "Volta para o Hub (carbohub.com.br). Com o botão do meio do mouse, abre em outra guia." },
-          { n: 2, titulo: "Menu", texto: "Carbo Chat; Comercial (Dashboard Comercial, Dados Comerciais, Aprovações, Tabela de preços); Dashboards (Mapa da Conquista, Portal de Vendas, Licenciados, Metas, Suprimentos); E-commerce (Vendas Online, Esteira do On-line, Acompanhamento de Metas, Anúncios da Meta); Atendimento (Equipe, Monitoria); Configurações (Configurar Metas). A tela em que você está fica destacada. A primeira tela ao entrar é o Dashboard Comercial." },
+          { n: 2, titulo: "Menu", texto: "Carbo Chat; Comercial (Dashboard Comercial, Dados Comerciais, Aprovações, Tabela de preços); Dashboards (Mapa da Conquista, Portal de Vendas, Licenciados, Metas, Suprimentos); E-commerce (Vendas Online, Esteira do On-line, Acompanhamento de Metas, Anúncios da Meta); Atendimento (Painel da célula, Equipe, Monitoria); Configurações (Configurar Metas). A tela em que você está fica destacada. A primeira tela ao entrar é o Dashboard Comercial." },
           { n: 3, titulo: "Documentação", texto: "Esta página." },
           { n: 4, titulo: "Recolher menu", texto: "Deixa a barra lateral só com os ícones. No celular o menu abre pelo botão ☰ do topo." },
           { n: 5, titulo: "Trocar de sistema", texto: "Lista os sistemas liberados para você e o Início (o Hub)." },

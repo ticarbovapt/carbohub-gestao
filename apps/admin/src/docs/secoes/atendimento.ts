@@ -10,6 +10,47 @@ import type { Secao } from "../tipos";
 
 export const SECOES_ATENDIMENTO: Secao[] = [
   {
+    id: "atendimento-painel",
+    titulo: "Painel da célula",
+    rota: "/atendimento/painel",
+    resumo:
+      "Os números da célula de atendimento por pessoa e por semana (domingo a sábado): conversas respondidas, tempo de resposta, dentro da meta, resolvidas no 1º contato, fechadas sem resposta, casos de pós-venda, reembolsos e a nota da monitoria. As contas são as MESMAS do Painel do atendimento (no app Atendimento), que continua igual; aqui elas vêm separadas por semana e só da célula.",
+    regras: {
+      colaborador: ["Quem tem o Admin vê o painel inteiro."],
+      gestor: [
+        "Vê exatamente a mesma tela de quem tem o Admin.",
+        "Conversa conta só nos números das filas de WhatsApp da célula (hoje o CarboZé SAC), ou no número escolhido no topo.",
+        "Aparece toda a equipe, mesmo quem não fez nada na semana, e quem trabalhou na célula sem estar na equipe (marcado “não está na equipe”: acrescente em Atendimento → Equipe).",
+        "Período, semana escolhida e indicador ficam no endereço, para mandar o link.",
+      ],
+    },
+    blocos: [
+      {
+        titulo: "A semana",
+        print: { chave: "atend-painel", legenda: "A última semana completa, com o total do time e cada atendente." },
+        itens: [
+          { n: 1, titulo: "Período", texto: "Quantas semanas o painel traz (4, 8, 12 ou 26). Vale para a tabela “Semana a semana”." },
+          { n: 2, titulo: "Semana", texto: "Abre na última semana COMPLETA; a semana atual aparece como “em andamento”. As setas andam entre as semanas do período." },
+          { n: 3, titulo: "Respondidas", texto: "Rodadas do cliente que pediam resposta e foram respondidas por alguém do time. A seta compara com a semana anterior: verde quando melhorou, vermelha quando piorou." },
+          { n: 4, titulo: "Dentro da meta", texto: "Do time: respondidas dentro da meta de resposta (em horário útil) ÷ as que pediam resposta, contando a que esperou além da meta sem resposta. Da pessoa: dentro da meta ÷ as respondidas dela. A meta e o horário são os do “Horário e metas” do Painel do atendimento." },
+          { n: 5, titulo: "Resolvidas no 1º contato", texto: "Atendimentos resolvidos numa rodada só, sem o cliente voltar a pedir nada em 7 dias. Só se julga o atendimento que já passou dos 7 dias: na semana que acabou, o número ainda aparece como “—”. Na pessoa, conta para quem deu a primeira resposta." },
+          { n: 6, titulo: "Nota da monitoria", texto: "A média das avaliações da semana (pela semana do atendimento avaliado). Veja “Monitoria”." },
+          { n: 7, titulo: "Atendente", texto: "Respondidas, tempo de resposta (mediana, em horário útil), dentro da meta, 1º contato, fechadas sem resposta (em vermelho quando há), reabertas (resolvidas em que o cliente voltou a pedir algo em 7 dias), casos encerrados com o tempo até encerrar, reembolsos pedidos com o valor, e a nota da monitoria." },
+          { n: 8, titulo: "Time", texto: "A célula inteira na semana. O tempo do time é a mediana de todas as respostas, não a média das pessoas." },
+        ],
+      },
+      {
+        titulo: "Semana a semana",
+        print: { chave: "atend-painel-semanas", legenda: "O tempo de resposta de cada pessoa nas últimas 8 semanas." },
+        itens: [
+          { n: 1, titulo: "Indicador", texto: "Qual número mostrar: respondidas, tempo de resposta, dentro da meta, 1º contato, fechadas sem resposta, conversas resolvidas, reabertas, casos encerrados, tempo do caso, reembolsos, nota da monitoria ou mensagens enviadas." },
+          { n: 2, titulo: "Semanas", texto: "Cada coluna é uma semana (o dia é o domingo). A destacada é a escolhida em cima; clicar na data escolhe aquela semana." },
+          { n: 3, titulo: "Time", texto: "A célula inteira, semana a semana." },
+        ],
+      },
+    ],
+  },
+  {
     id: "atendimento-equipe",
     titulo: "Equipe do atendimento",
     rota: "/atendimento/equipe",
