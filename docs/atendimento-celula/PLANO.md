@@ -443,13 +443,21 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
    atendente + Time, com os MESMOS números da tela e cada meta com sim/não
    (`apps/admin/src/lib/relatorioCelula.ts`, testado). Semana em andamento vem
    marcada e sem julgar meta.
-7. ⏳ Ações do ML nos Escalados (precisa de sonda antes).
+7. ⏳ Ações do ML nos Escalados (precisa de sonda antes). Passo 1 (só leitura):
+   `supabase/consultas/ml_acoes_da_reclamacao.sql` — quais ações o ML oferece ao
+   vendedor (`players[respondent].available_actions`), em que etapa e quantas
+   chegaram aos Escalados. Medido antes: a reclamação em MEDIAÇÃO (`dispute`)
+   veio com a lista VAZIA — ali o ML decide e não há botão a fazer. Passo 2:
+   sonda dos endpoints das ações que aparecerem (corpo e resposta reais, numa
+   reclamação de teste ou só leitura). Passo 3: botões no Admin → Escalados, só
+   gestor, uma vez, com log, NASCENDO DESLIGADOS.
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Conversas: busca no histórico inteiro e telefone com/sem o 9 (`20261241000000`, #1007). Item 7: medição das ações do ML (`ml_acoes_da_reclamacao.sql`), esperando o resultado.
 - 01/12 — Etapa 8.6: exportar o Painel da célula em planilha (só tela). PRÓXIMO: ações do ML nos Escalados (sonda antes).
 - 01/12 — Etapa 8.5: retorno da monitoria (`20261240000000`): aviso no sininho, contestar no Atendimento, responder (manter/revisar) no Admin. PRÓXIMO: exportar relatório.
 - 01/12 — Etapa 8.4: jornada/escala (`20261238000000`); fora do horário = como pausa. PRÓXIMO: retorno da monitoria.
