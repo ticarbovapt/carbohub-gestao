@@ -3428,6 +3428,14 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    `carbo-atend-alertas-5min`: risco (um por mensagem, ≤ 1 por conversa em
    6 h) e resumo de espera, só no horário. `reference_type = atend_ao_vivo`
    nos oito `NotificationBell` e no `carbo-push`.
+16. **Meta por atendente** (`20261237`): `carbo_atend_metas`, CADASTRO por semana
+   (`vigente_desde` domingo; `user_id` nulo = equipe; a pessoa vence campo a
+   campo). Volume (respondidas, casos) proporcional aos dias disponíveis
+   (`carbo_atend_meta_dias`: ausências e entrada/saída). ⚠️ Só desta semana em
+   diante: o passado é julgado pela meta que valia. As MEDIDAS são as do Painel
+   da célula; a comparação é `apps/admin/src/lib/metaAtendente.ts`. ⚠️ No jsonb,
+   `-> campo` de valor nulo é o jsonb `'null'`, que NÃO cai no `coalesce`:
+   `nullif(..., 'null'::jsonb)` (o 1º teste escondia a meta da equipe).
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

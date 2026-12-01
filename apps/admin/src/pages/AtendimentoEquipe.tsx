@@ -3,7 +3,7 @@
 // Plano: docs/atendimento-celula/PLANO.md (Etapa 1).
 //
 // Estado na URL: ?busca= ?fila= ?situacao= ?pagina= e o painel aberto
-// (?pessoa=<id>&painel=editar|ausencias|historico, ou ?painel=novo).
+// (?pessoa=<id>&painel=editar|ausencias|historico|metas, ou ?painel=novo|metas).
 // ⚠️ Lista e contagens vêm PAGINADAS do banco — nunca filtre aqui.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState } from "react";
@@ -11,8 +11,9 @@ import { useParamUrl, confirmar } from "@carbo/shell";
 import { toast } from "sonner";
 import {
   Headset, UserPlus, Search, MoreHorizontal, Pause, Play, CalendarOff, History,
-  Pencil, UserMinus, UserCheck, ChevronLeft, ChevronRight, AlertTriangle, Loader2, Shuffle,
+  Pencil, UserMinus, UserCheck, ChevronLeft, ChevronRight, AlertTriangle, Loader2, Shuffle, Target,
 } from "lucide-react";
+import { DialogoMetas } from "@/components/atendimento/DialogoMetas";
 import { useQueryClient } from "@tanstack/react-query";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -157,9 +158,14 @@ export default function AtendimentoEquipe() {
         icon={Headset}
         title="Equipe do atendimento"
         actions={
-          <Button onClick={() => abrir(null, "novo")} className="gap-2">
-            <UserPlus className="h-4 w-4" /><span>Adicionar à equipe</span>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => abrir(null, "metas")} className="gap-2">
+              <Target className="h-4 w-4" /><span>Metas da equipe</span>
+            </Button>
+            <Button onClick={() => abrir(null, "novo")} className="gap-2">
+              <UserPlus className="h-4 w-4" /><span>Adicionar à equipe</span>
+            </Button>
+          </div>
         }
       />
 
@@ -277,6 +283,11 @@ export default function AtendimentoEquipe() {
                               <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "ausencias"))}>
                                 <CalendarOff className="h-4 w-4 mr-2" />Ausências
                               </DropdownMenuItem>
+                              {m.papel === "atendente" && (
+                                <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "metas"))}>
+                                  <Target className="h-4 w-4 mr-2" />Metas
+                                </DropdownMenuItem>
+                              )}
                             </>
                           ) : (
                             <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "editar"))}>
@@ -325,6 +336,8 @@ export default function AtendimentoEquipe() {
       {painel === "novo" && <DialogoMembro filas={filas} membro={null} onFechar={fechar} />}
       {painel === "editar" && membroAberto && <DialogoMembro filas={filas} membro={membroAberto} onFechar={fechar} />}
       {painel === "ausencias" && membroAberto && <DialogoAusencias membro={membroAberto} onFechar={fechar} />}
+      {painel === "metas" && !pessoa && <DialogoMetas userId={null} onFechar={fechar} />}
+      {painel === "metas" && pessoa && membroAberto && <DialogoMetas userId={pessoa} nome={membroAberto.nome} onFechar={fechar} />}
       {painel === "historico" && pessoa && (
         <DialogoHistorico userId={pessoa} nome={membroAberto?.nome ?? ""} filas={rotuloFila} onFechar={fechar} />
       )}

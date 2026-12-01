@@ -404,7 +404,19 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
      atendimento. Tipos `atend_alerta_risco`/`atend_alerta_espera`
      (`reference_type = atend_ao_vivo`) nos oito sininhos e no `carbo-push`.
      Ensaio: `select jsonb_pretty(public.carbo_atend_alertar(true));`
-3. ⏳ Meta por atendente (Admin → Equipe).
+3. ✅ **Meta por atendente** (`20261237000000`): `carbo_atend_metas` (CADASTRO por
+   semana, `vigente_desde` = domingo; `user_id` nulo = a da equipe; a da pessoa
+   vence CAMPO A CAMPO). Sete metas: respondidas, dentro da meta %, tempo de
+   resposta máx., 1º contato %, fechadas sem resposta máx., casos encerrados,
+   nota da monitoria. ⚠️ Respondidas e casos são PROPORCIONAIS aos dias
+   disponíveis (`carbo_atend_meta_dias`: dias de atendimento, entrada/saída da
+   equipe, ausências); semana inteira fora ⇒ sem meta de volume. ⚠️ Só vale a
+   partir desta semana ou da próxima: o passado é julgado pela meta de então.
+   Telas: Admin → Equipe ("Metas da equipe" e ⋯ → Metas) e Painel da célula
+   (coluna "Metas", a meta sob cada número, verde/vermelho só em semana
+   fechada; Time = soma das metas de volume). Regra pura em
+   `apps/admin/src/lib/metaAtendente.ts` (teste `src/test/atendimento/`).
+   Nasce SEM meta nenhuma.
 4. ⏳ Jornada / escala (Equipe).
 5. ⏳ Retorno da monitoria (aviso + contestar no Atendimento).
 6. ⏳ Exportar relatório (Painel da célula).
@@ -415,6 +427,7 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 8.3: meta por atendente (`20261237000000`), por semana, proporcional às ausências; Equipe e Painel da célula. PRÓXIMO: jornada/escala.
 - 01/12 — Etapa 8 (1+2): Ao vivo e alertas do gestor (`20261236000000`). Alertas nascem DESLIGADOS; ligar em Admin → Atendimento → Ao vivo → Alertas. PRÓXIMO: meta por atendente.
 - 01/12 — Tela da célula não nasceu em produção: o log da `20261227` disse `declare` e "quem e quais números" sem casar (o painel de lá foi colado à mão e difere do arquivo nessas linhas; as outras 12 trocas casaram). `20261230000000` cria a função pelo TEXTO FIXO. A integração não rodou no merge (#993); este registro é o commit que a dispara de novo.
 - 01/12 — Polimentos (`20261229000000`): Horário e metas e Escalados no Admin; barra do Atendimento com Mercado Livre e Shopee como canais (bolinha); monitoria PEDIDA (resolvidas, em atendimento, nota do CSAT; quantas e de quem). Diagnóstico do "esperando": volume do CarboZé (cliente volta a escrever, conversas sem dono); conferir os textos com `supabase/consultas/painel_esperando_textos.sql`. PENDENTE: a tela da célula não nasceu em produção — ler `carbo_migracao_log` (20261227).

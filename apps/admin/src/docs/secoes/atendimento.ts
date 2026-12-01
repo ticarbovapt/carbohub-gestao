@@ -37,6 +37,9 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 6, titulo: "Nota da monitoria", texto: "A média das avaliações da semana (pela semana do atendimento avaliado). Veja “Monitoria”." },
           { n: 7, titulo: "Atendente", texto: "Respondidas, tempo de resposta (mediana, em horário útil), dentro da meta, 1º contato, fechadas sem resposta (em vermelho quando há), reabertas (resolvidas em que o cliente voltou a pedir algo em 7 dias), casos encerrados com o tempo até encerrar, reembolsos pedidos com o valor, e a nota da monitoria." },
           { n: 8, titulo: "Time", texto: "A célula inteira na semana. O tempo do time é a mediana de todas as respostas, não a média das pessoas." },
+          { n: 9, titulo: "Metas", texto: "Quantas metas a pessoa bateu na semana, das que dá para julgar (sem meta ou sem número, não conta). Verde quando bateu todas, vermelho quando faltou alguma. Na semana em andamento fica cinza: ainda não acabou." },
+          { n: 10, titulo: "Meta embaixo do número", texto: "A meta daquela semana. Nas semanas fechadas o número fica verde quando bateu e vermelho quando faltou. Respondidas e casos são proporcionais aos dias em que a pessoa estava disponível: com 2 dias de férias numa semana de 5, a meta de 100 vira 40; com a semana inteira fora, não há meta de volume. No Time, a meta de volume é a soma das metas das pessoas." },
+          { n: 11, titulo: "Metas (botão)", texto: "Abre as metas da equipe. A meta de cada pessoa se muda em Atendimento → Equipe, no ⋯ dela." },
         ],
       },
       {
@@ -44,8 +47,28 @@ export const SECOES_ATENDIMENTO: Secao[] = [
         print: { chave: "atend-painel-semanas", legenda: "O tempo de resposta de cada pessoa nas últimas 8 semanas." },
         itens: [
           { n: 1, titulo: "Indicador", texto: "Qual número mostrar: respondidas, tempo de resposta, dentro da meta, 1º contato, fechadas sem resposta, conversas resolvidas, reabertas, casos encerrados, tempo do caso, reembolsos, nota da monitoria ou mensagens enviadas." },
-          { n: 2, titulo: "Semanas", texto: "Cada coluna é uma semana (o dia é o domingo). A destacada é a escolhida em cima; clicar na data escolhe aquela semana." },
+          { n: 2, titulo: "Semanas", texto: "Cada coluna é uma semana (o dia é o domingo). A destacada é a escolhida em cima; clicar na data escolhe aquela semana. Com meta cadastrada, ela aparece embaixo e o número fica verde ou vermelho (a semana em andamento não é julgada)." },
           { n: 3, titulo: "Time", texto: "A célula inteira, semana a semana." },
+        ],
+      },
+      {
+        titulo: "Metas da equipe e de cada atendente",
+        texto: "As metas são por semana (domingo a sábado) e valem a partir da semana escolhida: esta ou a próxima. Mudar a meta não muda o passado: cada semana é julgada pela meta que valia nela. Nenhuma meta vem preenchida: só aparece o que você cadastrar.",
+        print: { chave: "atend-metas", legenda: "Metas da equipe (Equipe → Metas da equipe, ou o botão Metas do Painel da célula)." },
+        itens: [
+          { n: 1, titulo: "A partir de", texto: "Esta semana ou a próxima. O formulário mostra o que vale na semana escolhida." },
+          { n: 2, titulo: "Respondidas por semana", texto: "Quantas rodadas do cliente cada atendente deve responder na semana. Proporcional aos dias disponíveis (ausências contam)." },
+          { n: 3, titulo: "Tempo de resposta máximo", texto: "A mediana do tempo de resposta (horário útil) não pode passar disto. As outras metas (dentro da meta, 1º contato, fechadas sem resposta, casos encerrados) seguem a mesma ideia: em branco = sem meta." },
+          { n: 4, titulo: "Nota da monitoria", texto: "A média mínima das avaliações da semana (0 a 100)." },
+          { n: 5, titulo: "Vigências", texto: "As metas anteriores, de quando valeram e quem cadastrou." },
+        ],
+      },
+      {
+        titulo: "A meta de uma pessoa",
+        print: { chave: "atend-metas-pessoa", legenda: "Equipe → ⋯ da pessoa → Metas." },
+        itens: [
+          { n: 1, titulo: "Campo preenchido", texto: "Vale para esta pessoa no lugar da meta da equipe." },
+          { n: 2, titulo: "Campo vazio", texto: "Vale a meta da equipe (ela aparece apagada no campo). Para voltar a seguir a equipe, apague o campo e salve." },
         ],
       },
       {
@@ -180,6 +203,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 2, titulo: "Filas", texto: "De onde vem o trabalho: o WhatsApp do CarboZé SAC e os casos de pós-venda (Mercado Livre e Shopee entram aqui depois). Cada cartão diz quantas pessoas atendem aquela fila e quantas estão disponíveis agora. Fica vermelho quando ninguém está disponível. Clique no nome da fila para ver só a equipe dela; clique de novo para voltar." },
           { n: 11, titulo: "Distribuição automática", texto: "Ligada, todo atendimento novo da fila ganha dono sozinho, em até um minuto: conversa do SAC esperando resposta e caso de pós-venda sem responsável. Só conta o que chegar DEPOIS de ligar (o “desde” ao lado): o que já estava parado continua em “Sem responsável” para alguém pegar. Quem recebe: atendente disponível que não chegou ao limite de abertos; o Líder só recebe quando nenhum atendente pode. Ninguém disponível: o atendimento fica sem dono, como hoje. Desligada, nada muda no jeito de trabalhar." },
           { n: 12, titulo: "Rodízio ou Menos ocupado", texto: "Rodízio: vai para quem recebeu há mais tempo, um de cada vez. Menos ocupado: vai para quem tem menos atendimentos abertos (no empate, o rodízio decide). Use Menos ocupado quando alguém volta de férias e você quer equilibrar a equipe mais rápido." },
+          { n: 13, titulo: "Metas da equipe", texto: "As metas semanais de cada atendente (veja “Painel da célula → Metas da equipe e de cada atendente”)." },
           { n: 3, titulo: "Situação", texto: "Na equipe (todos), Disponíveis, Pausados, Ausentes e Fora da equipe, com quantos há em cada. O número respeita a busca e a fila escolhidas." },
           { n: 4, titulo: "Buscar pessoa", texto: "Pelo nome, sem precisar de acento." },
           { n: 5, titulo: "Pessoa", texto: "Nome e papel (Atendente ou Líder). Se aparecer “sem o app Atendimento”, a pessoa perdeu o acesso ao app e não consegue trabalhar a fila: libere em TI → Usuários." },
@@ -199,6 +223,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 3, titulo: "Histórico", texto: "Tudo o que mudou na pessoa: quando entrou, saiu, foi pausada, as ausências e as alterações de cadastro, com quem fez." },
           { n: 4, titulo: "Redistribuir abertos", texto: "Tira da pessoa tudo o que está aberto com ela e manda para quem está disponível, pelo rodízio. Antes de fazer, a tela diz quantas conversas e casos vão e se algum vai ficar sem dono (quando não há ninguém para receber). Bom para quando alguém sai no meio do expediente." },
           { n: 5, titulo: "Tirar da equipe", texto: "A pessoa deixa de receber atendimentos e vai para “Fora da equipe”. Com a distribuição ligada, o que estava com ela volta sozinho para o rodízio. Nada é apagado: o histórico continua. Para voltar, abra ⋯ → Voltar à equipe." },
+          { n: 6, titulo: "Metas", texto: "As metas desta pessoa (só de atendente). Campo vazio segue a meta da equipe." },
         ],
       },
       {
