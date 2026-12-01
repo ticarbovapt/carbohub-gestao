@@ -55,7 +55,7 @@ export const ROTEIROS = [
           "Mandar o **modelo de retomada** (uma vez por dia por conversa): o cliente responde e a janela abre.",
           "Deixar um **recado interno** com o que já foi levantado — ele funciona com a janela fechada.",
         ],
-        legenda: "Por isso a conversa **mais antiga** é a primeira a responder.",
+        legenda: "Janela fechada: **modelo de retomada** e **recado interno**.",
         fala: "Com a janela fechada, não adianta tentar escrever: o campo de resposta some. Os avisos automáticos também não servem para responder dúvida. O caminho é mandar o modelo de retomada, que pode sair uma vez por dia em cada conversa: quando o cliente responde, a janela abre. Enquanto isso, deixe um recado interno com o que você já levantou. É por isso que a conversa mais antiga é sempre a primeira a responder." },
       { tipo: "texto", titulo: "Regra 2: decisão que não é sua, você escala",
         pontos: [
