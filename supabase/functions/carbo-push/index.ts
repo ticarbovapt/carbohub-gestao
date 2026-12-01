@@ -52,6 +52,8 @@ function destino(i: Item): string {
   if (i.reference_type === "atend_monitoria" && i.reference_id) return i.type === "atend_monit_contestada"
     ? `https://admin.carbohub.com.br/atendimento/monitoria?item=${i.reference_id}`
     : `https://atendimento.carbohub.com.br/monitoria?item=${i.reference_id}`;
+  // Nota baixa no CSAT (20261243): Admin → Atendimento → CSAT, a nota aberta.
+  if (i.reference_type === "atend_csat" && i.reference_id) return `https://admin.carbohub.com.br/atendimento/csat?ver=notas&nota=${i.reference_id}`;
   // Alertas do gestor da célula (20261236): Admin → Atendimento → Ao vivo.
   if (i.reference_type === "atend_ao_vivo") return i.reference_id && i.reference_id !== "espera"
     ? `https://admin.carbohub.com.br/atendimento/ao-vivo?item=${encodeURIComponent(i.reference_id)}`

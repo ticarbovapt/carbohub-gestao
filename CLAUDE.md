@@ -3490,6 +3490,16 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    `respondidasTotal` (`lib/metaAtendente.ts`) = WhatsApp + marketplace; as
    outras metas seguem do WhatsApp. ⚠️ Marketplace novo entra na função E no
    painel. ⚠️ Resposta dada no painel do ML/Shopee não tem dono e não conta.
+21. **Nota baixa no CSAT vira tarefa** (`20261243`, Etapa 9.2): nota até
+   `carbo_atend_csat_config.detrator_ate` (padrão 2) avisa os gestores dos
+   alertas (`atend_csat_nota_baixa`, `reference_type = atend_csat`, nos oito
+   `NotificationBell` e no `carbo-push`) e entra em Admin → Atendimento →
+   CSAT → Notas baixas (`?ver=notas&nota=<id>`, `components/csat/NotasBaixas.tsx`
+   + `hooks/useCsatNotasBaixas.ts`, só no Admin — o `useCsat.ts` é o idêntico).
+   `carbo_atend_csat_detratores` (lista) e `carbo_atend_csat_tratar`
+   (em_contato · encerrar com desfecho · reabrir · anotar, trava `p_esperado`).
+   ⚠️ "A tratar" é a AUSÊNCIA de linha em `carbo_atend_csat_trato`. ⚠️ O aviso
+   sai na transição para nota baixa (4→2 avisa; 2→1 não).
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.
