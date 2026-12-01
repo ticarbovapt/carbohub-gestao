@@ -4,10 +4,12 @@
 // fila e das métricas dele. O gestor resolve (aqui ou na aba Escalados).
 // Migração 20261225; regra em docs/atendimento-celula/PLANO.md.
 // ─────────────────────────────────────────────────────────────────────────────
+import { useState } from "react";
 import { ArrowUpCircle, Check, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar, pedirTexto } from "@carbo/shell";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   useEscaladoDe, useEscalar, useResolverEscalado, useCancelarEscalado, type OrigemEscalado,
 } from "@/hooks/useEscalados";
@@ -17,9 +19,12 @@ const quando = (iso: string) =>
 
 const erro = (e: unknown) => toast.error(e instanceof Error ? e.message : String(e));
 
-export function EscalarParaGestor({ origem, refItem, compacto }: {
+export function EscalarParaGestor({ origem, refItem, compacto, cabecalho }: {
   origem: OrigemEscalado; refItem: string | null; compacto?: boolean;
+  /** No cabeçalho da conversa: botão curto "Escalar" e, se escalado, a etiqueta que abre o detalhe. */
+  cabecalho?: boolean;
 }) {
+  const [verDetalhe, setVerDetalhe] = useState(false);
   const q = useEscaladoDe(origem, refItem);
   const escalar = useEscalar();
   const resolver = useResolverEscalado();
@@ -46,12 +51,12 @@ export function EscalarParaGestor({ origem, refItem, compacto }: {
           });
         }}>
         {escalar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowUpCircle className="h-3.5 w-3.5" />}
-        <span>Escalar para o gestor</span>
+        <span>{cabecalho ? "Escalar" : "Escalar para o gestor"}</span>
       </Button>
     );
   }
 
-  return (
+  const cartao = (
     <div className="space-y-2 rounded-lg border border-violet-500/40 bg-violet-500/10 p-3 text-sm">
       <div className="flex items-center gap-1.5 font-medium text-violet-700 dark:text-violet-300">
         <ArrowUpCircle className="h-4 w-4" /><span>Escalado para o gestor</span>
@@ -84,5 +89,21 @@ export function EscalarParaGestor({ origem, refItem, compacto }: {
         )}
       </div>
     </div>
+  );
+
+  if (!cabecalho) return cartao;
+  return (
+    <>
+      <Button size="sm" variant="outline" className="h-8 gap-1.5 border-violet-500/50 text-violet-700 dark:text-violet-300"
+        title={e.motivo} onClick={() => setVerDetalhe(true)}>
+        <ArrowUpCircle className="h-3.5 w-3.5" /><span>Escalado</span>
+      </Button>
+      <Dialog open={verDetalhe} onOpenChange={setVerDetalhe}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader><DialogTitle>Escalado para o gestor</DialogTitle></DialogHeader>
+          {cartao}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

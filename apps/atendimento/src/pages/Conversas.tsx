@@ -2117,6 +2117,9 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
             <div className="flex items-center gap-1">
               {/* Procurar e ver os arquivos ficam JUNTOS: as duas são a mesma
                   pergunta ("onde está aquilo?") por caminhos diferentes. */}
+              {/* Escalar para o gestor (20261225): no cabeçalho, que existe em
+                  toda largura (o painel do contato só aparece em tela larga). */}
+              <EscalarParaGestor origem="whatsapp" refItem={`${c.numero_id}:${c.wa_id}`} cabecalho />
               <Button size="sm" variant="ghost" className="h-8 w-8 p-0"
                       title="Procurar nesta conversa"
                       onClick={() => { setBuscando((v) => !v); setRealce(null); }}>
@@ -3719,9 +3722,6 @@ function PainelContato({ c, meuId, onVerPedido }: {
                 </select>
               </div>
             )}
-
-            {/* ── Escalar para o gestor (20261225) ── */}
-            <EscalarParaGestor origem="whatsapp" refItem={`${c.numero_id}:${c.wa_id}`} compacto />
 
             {/* ── Não contatar ───────────────────────────────────────────────
                 ⚠️ Fica na caixa de AÇÃO, abaixo do responsável, e não junto da
