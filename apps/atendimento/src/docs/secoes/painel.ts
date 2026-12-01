@@ -70,6 +70,19 @@ export const SECOES_PAINEL: Secao[] = [
         ],
       },
       {
+        titulo: "CSAT",
+        print: { chave: "painel-csat", legenda: "A aba CSAT da tela da célula: a nota que o cliente deu ao atendimento." },
+        itens: [
+          { n: 1, titulo: "CSAT", texto: "De quem respondeu à pesquisa, quantos deram nota 4 ou 5. Compara com o período anterior do mesmo tamanho." },
+          { n: 2, titulo: "Nota média", texto: "A média das notas, de 1 a 5." },
+          { n: 3, titulo: "Responderam", texto: "Quantos clientes que receberam a pesquisa responderam." },
+          { n: 4, titulo: "Notas", texto: "Quantas notas de cada valor, de 5 (excelente) a 1 (péssimo)." },
+          { n: 5, titulo: "Por atendente", texto: "O CSAT, a média e as respostas de cada um. Clicar no nome mostra a tela da célula daquela pessoa.", papel: "gestor" },
+          { n: 6, titulo: "Últimas avaliações", texto: "Cada nota, de quem e quando. O nome do cliente abre a conversa." },
+          { titulo: "Quando a pesquisa sai", texto: "Alguns minutos depois que a conversa do CarboZé SAC é marcada como resolvida, se alguém do time respondeu e a janela de 24 h do WhatsApp ainda está aberta. O cliente toca em “Avaliar” e escolhe a nota; a nota não reabre a conversa. Cada cliente recebe no máximo uma pesquisa por semana. A nota vale para quem marcou a conversa como resolvida." },
+        ],
+      },
+      {
         titulo: "Agora",
         print: { chave: "painel-agora", legenda: "A faixa de agora: 9 esperando, a mais antiga há 21 h, 3 com risco." },
         itens: [

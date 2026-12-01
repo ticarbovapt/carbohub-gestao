@@ -35,6 +35,15 @@ export const SHOTS = [
     [2, (p) => main(p).getByRole("combobox", { name: "Atendente" })],
     [3, (p) => main(p).getByRole("combobox").first()],
   ] },
+  { chave: "painel-csat", papel: "gestor", url: "/painel?tela=celula&aba=csat", viewport: { width: 1440, height: 1500 }, pad: 8, espera: 700,
+    clip: (p) => [p.getByRole("tablist").first(), main(p).getByText("Últimas avaliações").first()], marcas: [
+    [1, (p) => main(p).getByText("CSAT", { exact: true }).nth(1)],
+    [2, (p) => main(p).getByText("Nota média", { exact: true })],
+    [3, (p) => main(p).getByText("Responderam", { exact: true })],
+    [4, (p) => main(p).getByRole("heading", { name: "Notas" })],
+    [5, (p) => main(p).getByRole("heading", { name: "Por atendente" })],
+    [6, (p) => main(p).getByRole("heading", { name: /Últimas avaliações/ })],
+  ] },
   // ── O agora ──
   { chave: "painel-agora", papel: "gestor", url: "/painel", viewport: TOPO, pad: 6,
     clip: (p) => grade("Esperando resposta")(p), marcas: [

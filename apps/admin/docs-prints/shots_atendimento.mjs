@@ -122,3 +122,15 @@ SHOTS.push(
     [3, (p) => secaoP("Semana a semana")(p).locator("tbody tr").last()],
   ] },
 );
+
+// CSAT (Etapa 7b): a pesquisa de satisfação.
+SHOTS.push(
+  { chave: "atend-csat", papel: "gestor", url: "/atendimento/csat", viewport: { width: 1440, height: 1500 }, espera: 900,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main").getByText("Últimas avaliações").first()], marcas: [
+    [1, (p) => p.locator("main label").filter({ hasText: /Pesquisa/ }).first()],
+    [2, (p) => p.getByRole("combobox", { name: "Atendente" })],
+    [3, (p) => p.locator("main").getByText("CSAT", { exact: true }).nth(1)],
+    [4, (p) => p.getByRole("heading", { name: "Por atendente" })],
+    [5, (p) => p.getByRole("heading", { name: /Últimas avaliações/ })],
+  ] },
+);

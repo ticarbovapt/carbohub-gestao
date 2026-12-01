@@ -1,4 +1,5 @@
 // Fixtures da área "atendimento" (ver areas.ts): Admin → Atendimento → Equipe.
+import { csatResumo } from "./fx_csat";
 // Pessoas FICTÍCIAS (as mesmas de pessoas.ts, mais uma que saiu da equipe).
 import { U } from "./pessoas";
 
@@ -60,6 +61,8 @@ const HIST = [
 ];
 
 export const RPC_FX: Record<string, unknown> = {
+  carbo_atend_csat_resumo: csatResumo,
+  carbo_atend_csat_config_definir: { ativo: true },
   carbo_atend_equipe: equipe,
   carbo_atend_candidatos: () => [
     { user_id: "u-c1", nome: "Carla Nunes", avatar_url: avatar("Carla Nunes", "#8B5CF6"), saiu_da_equipe: false },

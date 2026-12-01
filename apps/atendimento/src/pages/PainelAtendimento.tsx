@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
-import { lerErroDoPainel, usePainelAtendimento, type PainelNumero, type TelaPainel } from "@/hooks/usePainelAtendimento";
+import { lerErroDoPainel, linkDaConversa, usePainelAtendimento, type PainelNumero, type TelaPainel } from "@/hooks/usePainelAtendimento";
 import { fmtHora } from "@/lib/painelAtendimento";
 import { Bolinha, useAgora } from "@/components/painel/comum";
 import { FaixaAgora, Indicadores, type Aba, type Ver } from "@/components/painel/Indicadores";
@@ -21,6 +21,7 @@ import { Excecoes } from "@/components/painel/Excecoes";
 import { Horarios } from "@/components/painel/Horarios";
 import { Assuntos } from "@/components/painel/Assuntos";
 import { ConfigDialog } from "@/components/painel/ConfigDialog";
+import { CsatResumoPainel } from "@/components/csat/CsatResumo";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Painel do atendimento — a tela do GESTOR (06/11/2026). `/painel`.
@@ -36,6 +37,7 @@ import { ConfigDialog } from "@/components/painel/ConfigDialog";
 //   ?ver=corrido                              (ausente = horário útil)
 //   ?assunto=&risco=1                         filtros da fila
 //   ?grupo=&topico=                           aba Assuntos (grupo; quem falou de um assunto)
+//   ?aba=csat                                 só na tela da célula: a pesquisa de satisfação (20261228)
 //   ?tela=celula                              a tela da célula (20261227): só os números de
 //                                             atendimento, por atendente. Ausente = a tela atual.
 //   ?atendente=<uuid>                         na tela da célula, o atendente que o GESTOR escolheu
@@ -49,6 +51,8 @@ const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "atendentes", rotulo: "Atendentes" },
   { id: "excecoes", rotulo: "Exceções" },
   { id: "horarios", rotulo: "Horários" },
+  // Só na tela da célula (a pesquisa é por atendente).
+  { id: "csat", rotulo: "CSAT" },
 ];
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -135,7 +139,10 @@ function Painel() {
 
   const fechadas = p?.kpis.atual?.fechadas_sem_resposta ?? 0;
   // Na tela da célula, Assuntos é da célula inteira: só para o gestor, sem atendente escolhido.
-  const abas = tela === "celula" && (!isGestor || atendente) ? ABAS.filter((a) => a.id !== "assuntos") : ABAS;
+  const abas = ABAS.filter((a) =>
+    a.id === "csat" ? tela === "celula"
+      : a.id === "assuntos" ? !(tela === "celula" && (!isGestor || atendente))
+      : true);
   const abaVisivel: Aba = abas.some((a) => a.id === aba) ? aba : "geral";
   const trocarTela = (t: TelaPainel) => {
     setTela(t === "atual" ? "" : t);
@@ -275,6 +282,12 @@ function Painel() {
               </TabsContent>
               <TabsContent value="horarios" className="mt-0">
                 <Horarios p={p} />
+              </TabsContent>
+              <TabsContent value="csat" className="mt-0">
+                {abaVisivel === "csat" && (
+                  <CsatResumoPainel de={de} ate={ate} atendente={atendente || null} numero={numero || null}
+                    linkConversa={(n, w) => linkDaConversa(n, w)} onAtendente={(id) => setAtendente(id)} />
+                )}
               </TabsContent>
             </Tabs>
 

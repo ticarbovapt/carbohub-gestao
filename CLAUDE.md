@@ -3384,6 +3384,19 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    da janela; a que espera, agora), pelo `carbo_wa_atendimento_hist`. Quem não é
    gestor vê só o próprio (o banco ignora `p_pessoa`); a lista é a EQUIPE.
    A tela atual (todos os números) NÃO mudou — até o marco.
+13. **CSAT do SAC** (`20261228`, Etapa 7b; NASCE DESLIGADO —
+   `carbo_atend_csat_config.ativo`, liga no Admin → Atendimento → CSAT ou por
+   `supabase/consultas/csat_sac.sql`). Robô `whatsapp-csat` (cron
+   `whatsapp-csat-2min`): conversa do número da pesquisa marcada RESOLVIDA por
+   alguém do time, com resposta de gente nas 24 h antes, cliente calado
+   depois e janela aberta ⇒ pergunta como mensagem de LISTA (`csat:<id>:<nota>`,
+   sem modelo aprovado). ⚠️ Uma por resolução e no máximo uma por cliente a
+   cada `intervalo_dias`. ⚠️ A NOTA não vira mensagem da conversa: o webhook a
+   entrega a `carbo_atend_csat_responder` e não grava (senão reabriria a
+   conversa resolvida); o agradecimento automático é que aparece nela.
+   ⚠️ A nota é de quem RESOLVEU. Telas: aba CSAT da tela da célula
+   (`components/csat/CsatResumo.tsx` + `hooks/useCsat.ts`, IDÊNTICOS no
+   Atendimento e no Admin) e `admin…/atendimento/csat`.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.
