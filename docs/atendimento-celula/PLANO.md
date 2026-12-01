@@ -451,13 +451,18 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
    sonda dos endpoints das ações que aparecerem (corpo e resposta reais, numa
    reclamação de teste ou só leitura). Passo 3: botões no Admin → Escalados, só
    gestor, uma vez, com log, NASCENDO DESLIGADOS.
+   ⏸️ **ADIADO em 01/12, pela medição**: 1 reclamação aberta, em MEDIAÇÃO,
+   sem nenhuma ação para o vendedor; ZERO reclamações do ML nos Escalados;
+   o BLOCO 1 voltou vazio (nenhuma ação, nem de mensagem). Não há o que
+   construir. Retomar quando o BLOCO 1 mostrar ação de reembolso/devolução
+   em `stage = claim` e houver reclamação escalada (rodar de tempos em tempos).
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
-- 01/12 — Conversas: busca no histórico inteiro e telefone com/sem o 9 (`20261241000000`, #1007). Item 7: medição das ações do ML (`ml_acoes_da_reclamacao.sql`), esperando o resultado.
+- 01/12 — Conversas: busca no histórico inteiro e telefone com/sem o 9 (`20261241000000`, #1007). Item 7 ADIADO pela medição (1 aberta, em mediação, sem ação do vendedor; nada escalado).
 - 01/12 — Etapa 8.6: exportar o Painel da célula em planilha (só tela). PRÓXIMO: ações do ML nos Escalados (sonda antes).
 - 01/12 — Etapa 8.5: retorno da monitoria (`20261240000000`): aviso no sininho, contestar no Atendimento, responder (manter/revisar) no Admin. PRÓXIMO: exportar relatório.
 - 01/12 — Etapa 8.4: jornada/escala (`20261238000000`); fora do horário = como pausa. PRÓXIMO: retorno da monitoria.
