@@ -226,7 +226,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
     (o pós-venda não tem número).
 - Falta: nada da Etapa 4. O Painel do atendimento (Atendimento) não mudou.
 
-### Etapa 5 — Mercado Livre Full 🟨 (5a sonda ✅ · 5b espelho ✅ · 5c responder ⬜)
+### Etapa 5 — Mercado Livre Full ✅ (5a sonda ✅ · 5b espelho ✅ · 5c responder ✅)
 - Objetivo: reclamações (`/post-purchase/v1/claims`) e mensagens pós-venda dos
   pedidos Full virando casos na fila do pós-venda; resposta por aqui com as
   regras do ML (uma mensagem por vez, 48 h úteis).
@@ -262,10 +262,34 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
     (quem espera VOCÊ primeiro, prazo mais curto no topo) · Todas · Mensagens;
     conta, busca, detalhe da reclamação e da conversa. Só leitura.
   - Conferir: `supabase/consultas/ml_posvenda_espelho.sql`.
-- PRÓXIMO (5c): responder pelo sistema (mensagem na reclamação e na conversa
-  do pedido — ESCREVE no ML, confirmar com o dono do processo antes), e a
-  reclamação aberta do ML entrar na distribuição / virar caso do pós-venda
-  (hoje o Pós-venda exclui o Full de propósito).
+- **5c (01/12) — RESPONDER, DONO e DISTRIBUIÇÃO** (migração `20261220000000`;
+  decisão do dono do processo: "a LogHouse pode retirar… segue com o 5c"):
+  - A LogHouse SAIU: `ml_posvenda_config.contas` = `{mercadolivre_full}`; o
+    robô só lê essas contas e a cópia da LogHouse foi apagada (anotado em
+    `carbo_migracao_log`). Com uma conta só, a tela esconde o seletor e a
+    etiqueta de conta. Conta nova = UPDATE no `contas`.
+  - "Esperando a gente" (UMA definição em lista, carga, distribuição e Minha
+    fila): reclamação `opened` com `acao_responsavel = 'seller'`; conversa cuja
+    ÚLTIMA mensagem é do comprador, nos últimos 30 dias (`ultima_de_vendedor`,
+    `ultimo_comprador_em`, calculados no `ml_posvenda_pack_resumir`). ⚠️ Não é o
+    "não lida" do ML.
+  - DONO: `responsavel` em claims e packs; "Assumir" na tela
+    (`carbo_ml_posvenda_assumir`, trava pelo dono que a tela mostrava →
+    `mudou_de_dono`), e quem responde sem dono vira o dono.
+  - RESPONDER: `ml-posvenda` com o JWT de quem clicou (`acao: "responder"`) →
+    `carbo_ml_posvenda_preparar_resposta` (app + interruptor + destinos) → POST
+    no ML (conversa: `/messages/packs/{pack}/sellers/{sid}?tag=post_sale`, até o
+    `max_caracteres` do ML; reclamação: `/claims/{id}/actions/send-message`, só
+    para os destinos que o ML libera, até 2.000) → `ml_posvenda_respostas` →
+    relê a conversa/reclamação na hora. ⚠️ `responder_ativo` NASCE DESLIGADO.
+  - DISTRIBUIÇÃO: fila `ml_full` (tipo `marketplace`, `plataforma =
+    mercadolivre_full`), desligada; `carbo_atend_distribuir` ganhou o ramo
+    marketplace; carga, redistribuir e Minha fila contam os itens do ML.
+  - ⚠️ A reclamação do ML NÃO vira caso do roteiro do pós-venda: o ML conduz a
+    reclamação; um caso paralelo seria a segunda verdade.
+  - Conferir/ligar: `supabase/consultas/ml_posvenda_responder.sql`.
+- PENDENTE da 5: anexos (fotos) só se veem no ML; ligar `responder_ativo` e a
+  distribuição da fila é decisão do dono do processo.
 - Se a sonda der 401/403 nos endpoints de claims/mensagens: a autorização do
   app do ML precisa do escopo de pós-venda/mensagens — reconectar a conta em
   /integracoes depois de ajustar o app no painel de desenvolvedores do ML.
@@ -280,6 +304,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 5c: LogHouse fora; dono, "Assumir", responder pelo sistema e fila `ml_full` na distribuição (migração `20261220000000`). Responder e distribuição nascem DESLIGADOS. Ligar com `supabase/consultas/ml_posvenda_responder.sql` e Admin → Equipe.
 - 01/12 — 5b conferida em produção: 5/5 no BLOCO 1; 1ª rodada leu 17 reclamações (LogHouse) e 23 (Full), detalhou as 40, 16 mensagens de reclamação, 3 conversas não lidas; rodadas seguintes sem erro. A fila de conversas do Full ainda drena 40 por rodada (muitos pedidos em 30 dias). PRÓXIMO: 5c (responder pelo sistema) depende de confirmação do dono do processo.
 - 01/12 — Etapa 5b: espelho do pós-venda do ML + tela `/mercado-livre` no Atendimento (migração `20261219000000`). Conferir com `supabase/consultas/ml_posvenda_espelho.sql`.
 - 30/11 — Etapa 2 (distribuição + Minha fila) no ar, DESLIGADA (migração `20261216000000`). Ligar pela tela do Admin.

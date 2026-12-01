@@ -3335,6 +3335,15 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    `ecommerce_orders` na leitura (`ml_posvenda_pedidos`), nunca copiado.
    ⚠️ As filas do robô moram no banco (`_claims_a_detalhar`,
    `_packs_a_verificar`): o que não coube nos 100 s volta na próxima rodada.
+   5c (`20261220`): a LogHouse SAIU (`ml_posvenda_config.contas`, só o Full);
+   dono (`responsavel`, "Assumir" com trava `mudou_de_dono`), RESPOSTA pelo
+   sistema (`ml-posvenda` `acao: "responder"` com o JWT de quem clicou →
+   `carbo_ml_posvenda_preparar_resposta` → POST no ML → `ml_posvenda_respostas`)
+   e a fila `ml_full` (tipo `marketplace`) na distribuição. ⚠️ `responder_ativo`
+   e a fila NASCEM DESLIGADOS. ⚠️ "Esperando a gente" = reclamação `opened` com
+   a vez do vendedor, ou conversa cuja última mensagem é do comprador (30 dias)
+   — UMA definição na lista, carga, distribuição e Minha fila. ⚠️ A
+   reclamação do ML NÃO vira caso do roteiro do pós-venda (o ML a conduz).
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada

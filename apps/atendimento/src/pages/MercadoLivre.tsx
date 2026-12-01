@@ -1,23 +1,28 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Atendimento → Mercado Livre (`/mercado-livre`). Etapa 5b da célula
-// (docs/atendimento-celula/PLANO.md): reclamações e mensagens pós-venda das duas
-// contas do ML (LogHouse e Full), LIDAS do espelho que o cron atualiza a cada
-// 15 min. Só leitura — responder pelo sistema é a 5c.
-// Estado na URL: ?aba=abertas|reclamacoes|mensagens &conta= &busca= &pagina=
-//                &reclamacao=<id> &conversa=<pack>:<seller>
+// (docs/atendimento-celula/PLANO.md): reclamações e mensagens pós-venda do ML,
+// LIDAS do espelho que o cron atualiza a cada 15 min. 5c: cada item tem DONO
+// (Assumir) e a resposta sai daqui (`ml-posvenda`, acao "responder"), quando
+// `ml_posvenda_config.responder_ativo` está ligado.
+// ⚠️ As contas vêm do banco (`ml_posvenda_config.contas`): com uma só, o
+// seletor e a etiqueta de conta somem.
+// Estado na URL: ?aba=abertas|reclamacoes|mensagens &conta= &dono=meus|sem_dono
+//                &busca= &pagina= &reclamacao=<id> &conversa=<pack>:<seller>
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { Loader2, Search, Store, MessageSquare, Paperclip, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2, Search, Store, MessageSquare, Paperclip, ChevronLeft, ChevronRight, Send, UserCheck } from "lucide-react";
+import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  useListaML, useReclamacaoML, useConversaML, POR_PAGINA_ML,
-  type AbaML, type ReclamacaoML, type ConversaML, type PedidoML,
+  useListaML, useReclamacaoML, useConversaML, useAssumirML, useResponderML, POR_PAGINA_ML,
+  type AbaML, type ReclamacaoML, type ConversaML, type PedidoML, type TipoML,
 } from "@/hooks/useMercadoLivre";
 
 const CONTA: Record<string, string> = { mercadolivre: "LogHouse", mercadolivre_full: "Full" };
@@ -33,6 +38,7 @@ const QUEM: Record<string, string> = {
   complainant: "Aguardando comprador", buyer: "Aguardando comprador", mediator: "Com o Mercado Livre",
 };
 const PAPEL: Record<string, string> = { complainant: "Comprador", respondent: "Você", mediator: "Mercado Livre" };
+const DESTINO: Record<string, string> = { complainant: "Comprador", mediator: "Mercado Livre" };
 const STATUS_PEDIDO: Record<string, string> = {
   paid: "Pago", shipped: "Enviado", delivered: "Entregue", cancelled: "Cancelado", pending: "Pendente",
 };
@@ -68,6 +74,8 @@ export default function MercadoLivre() {
   const [abaUrl, setAba] = useParamUrl("aba", "abertas");
   const aba: AbaML = abaUrl === "reclamacoes" || abaUrl === "mensagens" ? abaUrl : "abertas";
   const [conta, setConta] = useParamUrl("conta", "");
+  const [donoUrl, setDono] = useParamUrl("dono", "");
+  const dono = donoUrl === "meus" || donoUrl === "sem_dono" ? donoUrl : "";
   const [busca, setBusca] = useParamUrl("busca", "", { replace: true });
   const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
   const pagina = Math.max(1, Number(paginaUrl) || 1);
@@ -81,7 +89,7 @@ export default function MercadoLivre() {
     return () => clearTimeout(t);
   }, [texto]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const q = useListaML(aba, conta, busca, pagina);
+  const q = useListaML(aba, conta, busca, pagina, dono);
   const d = q.data;
   const c = d?.contagens;
   const paginas = d ? Math.max(1, Math.ceil(d.total / POR_PAGINA_ML)) : 1;
@@ -91,8 +99,10 @@ export default function MercadoLivre() {
   const abas: { id: AbaML; rotulo: string; n?: number; alerta?: number }[] = [
     { id: "abertas", rotulo: "Reclamações abertas", n: c?.abertas, alerta: c?.vendedor_age },
     { id: "reclamacoes", rotulo: "Todas as reclamações", n: c?.reclamacoes },
-    { id: "mensagens", rotulo: "Mensagens", n: c?.mensagens, alerta: c?.nao_lidas },
+    { id: "mensagens", rotulo: "Mensagens", n: c?.mensagens, alerta: c?.esperando_conversas ?? c?.nao_lidas },
   ];
+  const contas = d?.contas ?? ["mercadolivre_full"];
+  const variasContas = contas.length > 1;
 
   const syncs = Object.entries(d?.sincronizacao ?? {});
 
@@ -109,19 +119,28 @@ export default function MercadoLivre() {
               {a.n != null && <span className="tabular-nums opacity-70">{a.n}</span>}
               {!!a.alerta && (
                 <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white tabular-nums"
-                  title={a.id === "mensagens" ? "conversas não lidas no ML" : "esperando a sua resposta"}>
+                  title="esperando resposta">
                   {a.alerta}
                 </span>
               )}
             </button>
           ))}
         </div>
-        <Select value={conta || "todas"} onValueChange={(v) => { setConta(v === "todas" ? null : v); setPagina(null); }}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+        {variasContas && (
+          <Select value={conta || "todas"} onValueChange={(v) => { setConta(v === "todas" ? null : v); setPagina(null); }}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Todas as contas</SelectItem>
+              {contas.map((k) => <SelectItem key={k} value={k}>{CONTA[k] ?? k}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )}
+        <Select value={dono || "todos"} onValueChange={(v) => { setDono(v === "todos" ? null : v); setPagina(null); }}>
+          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="todas">Todas as contas</SelectItem>
-            <SelectItem value="mercadolivre">LogHouse</SelectItem>
-            <SelectItem value="mercadolivre_full">Full</SelectItem>
+            <SelectItem value="todos">Todos</SelectItem>
+            <SelectItem value="meus">Comigo</SelectItem>
+            <SelectItem value="sem_dono">Sem responsável</SelectItem>
           </SelectContent>
         </Select>
         <div className="relative min-w-[12rem] flex-1">
@@ -134,7 +153,7 @@ export default function MercadoLivre() {
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {syncs.map(([k, s]) => (
             <span key={k} className={s.ok ? "" : "text-destructive"} title={s.erro ?? undefined}>
-              {CONTA[k] ?? k}: lido {haQuanto(s.em)}{s.ok ? "" : " · com erro"}
+              {variasContas ? `${CONTA[k] ?? k}: ` : ""}lido {haQuanto(s.em)}{s.ok ? "" : " · com erro"}
             </span>
           ))}
         </div>
@@ -161,7 +180,8 @@ export default function MercadoLivre() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2">
                         <span className="font-medium truncate">{m.pedido?.comprador ?? `Pedido ${m.pack_id}`}</span>
-                        <CarboBadge variant="outline" size="sm">{CONTA[m.conta] ?? m.conta}</CarboBadge>
+                        {variasContas && <CarboBadge variant="outline" size="sm">{CONTA[m.conta] ?? m.conta}</CarboBadge>}
+                        {m.esperando && <CarboBadge variant="destructive" size="sm">Você responde</CarboBadge>}
                         {m.nao_lidas > 0 && <CarboBadge variant="warning" size="sm">não lida</CarboBadge>}
                       </div>
                       <p className="text-xs text-muted-foreground truncate">{linhaPedido(m.pedido, null, !m.pedido?.comprador)}</p>
@@ -172,6 +192,7 @@ export default function MercadoLivre() {
                     <div className="shrink-0 text-right text-xs text-muted-foreground">
                       <div>{quando(m.ultima_msg_em)}</div>
                       <div className="tabular-nums">{m.mensagens} msg</div>
+                      <Dono nome={m.responsavel_nome} eu={m.responsavel != null && m.responsavel === d.eu} />
                     </div>
                   </button>
                 </li>
@@ -186,7 +207,7 @@ export default function MercadoLivre() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="font-medium">{r.titulo ?? `Reclamação ${r.claim_id}`}</span>
-                          <CarboBadge variant="outline" size="sm">{CONTA[r.conta] ?? r.conta}</CarboBadge>
+                          {variasContas && <CarboBadge variant="outline" size="sm">{CONTA[r.conta] ?? r.conta}</CarboBadge>}
                           {r.tipo && TIPO[r.tipo] && r.tipo !== "mediations" && <CarboBadge variant="info" size="sm">{TIPO[r.tipo]}</CarboBadge>}
                           {r.etapa && r.etapa !== "claim" && ETAPA[r.etapa] && <CarboBadge variant="secondary" size="sm">{ETAPA[r.etapa]}</CarboBadge>}
                           {!aberta && <CarboBadge variant="draft" size="sm">Encerrada</CarboBadge>}
@@ -206,6 +227,7 @@ export default function MercadoLivre() {
                             <MessageSquare className="h-3 w-3" />{r.mensagens}
                           </div>
                         )}
+                        <Dono nome={r.responsavel_nome} eu={r.responsavel != null && r.responsavel === d.eu} />
                       </div>
                     </button>
                   </li>
@@ -228,13 +250,82 @@ export default function MercadoLivre() {
         </section>
       )}
 
-      <DetalheReclamacao id={reclamacao ? Number(reclamacao) : null}
+      <DetalheReclamacao id={reclamacao ? Number(reclamacao) : null} variasContas={variasContas}
         fechar={() => setReclamacao(null)}
         abrirConversa={(k) => { setReclamacao(null); setConversa(k); }} />
-      <DetalheConversa chave={conversa || null}
+      <DetalheConversa chave={conversa || null} variasContas={variasContas}
         fechar={() => setConversa(null)}
         abrirReclamacao={(id) => { setConversa(null); setReclamacao(String(id)); }} />
     </main>
+  );
+}
+
+function Dono({ nome, eu }: { nome: string | null; eu: boolean }) {
+  if (!nome) return null;
+  return <div className={eu ? "text-primary" : "text-muted-foreground"}>{eu ? "com você" : nome}</div>;
+}
+
+/** Dono do item + "Assumir". A trava é o dono que a tela mostrava. */
+function Responsavel({ tipo, ref_, seller, responsavel, nome, eu }: {
+  tipo: TipoML; ref_: string; seller: number; responsavel: string | null; nome: string | null; eu: string | null;
+}) {
+  const assumir = useAssumirML();
+  const meu = responsavel != null && responsavel === eu;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+      <span>
+        <span className="text-muted-foreground">Responsável: </span>
+        <span className="font-medium">{meu ? "você" : nome ?? "ninguém"}</span>
+      </span>
+      {!meu && (
+        <Button size="sm" variant="outline" className="gap-2" disabled={assumir.isPending}
+          onClick={() => assumir.mutate({ tipo, ref: ref_, seller_id: seller, dono_visto: responsavel }, {
+            onSuccess: () => toast.success("Agora é seu."),
+            onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
+          })}>
+          {assumir.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserCheck className="h-4 w-4" />}
+          <span>Assumir</span>
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** A caixa de resposta. Some quando o envio está desligado ou o ML não aceita. */
+function Responder({ tipo, ref_, seller, max, destinos }: {
+  tipo: TipoML; ref_: string; seller: number; max: number; destinos?: string[];
+}) {
+  const [texto, setTexto] = useState("");
+  const [para, setPara] = useState(destinos?.[0] ?? "");
+  useEffect(() => { setTexto(""); }, [ref_]);
+  useEffect(() => { if (destinos && !destinos.includes(para)) setPara(destinos[0] ?? ""); }, [destinos, para]);
+  const enviar = useResponderML();
+  const passou = texto.length > max;
+  const pode = texto.trim().length > 0 && !passou && !enviar.isPending && (tipo === "conversa" || !!para);
+  return (
+    <div className="space-y-2 rounded-lg border p-3">
+      {destinos && destinos.length > 1 && (
+        <Select value={para} onValueChange={setPara}>
+          <SelectTrigger className="w-48"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            {destinos.map((k) => <SelectItem key={k} value={k}>{DESTINO[k] ?? k}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      )}
+      <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3}
+        placeholder={destinos && destinos.length === 1 ? `Mensagem para ${DESTINO[destinos[0]] ?? destinos[0]}` : "Mensagem"} />
+      <div className="flex items-center justify-between gap-2">
+        <span className={`text-xs tabular-nums ${passou ? "text-destructive" : "text-muted-foreground"}`}>{texto.length}/{max}</span>
+        <Button size="sm" className="gap-2" disabled={!pode}
+          onClick={() => enviar.mutate({ tipo, ref: ref_, seller_id: seller, texto: texto.trim(), destino: tipo === "reclamacao" ? para : null }, {
+            onSuccess: () => { setTexto(""); toast.success("Enviada ao Mercado Livre."); },
+            onError: (e) => toast.error(e instanceof Error ? e.message : String(e)),
+          })}>
+          {enviar.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          <span>Enviar</span>
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -273,8 +364,8 @@ function Balao({ lado, autor, texto, em, anexos }: {
   );
 }
 
-function DetalheReclamacao({ id, fechar, abrirConversa }: {
-  id: number | null; fechar: () => void; abrirConversa: (chave: string) => void;
+function DetalheReclamacao({ id, fechar, abrirConversa, variasContas }: {
+  id: number | null; fechar: () => void; abrirConversa: (chave: string) => void; variasContas: boolean;
 }) {
   const q = useReclamacaoML(id);
   const r = q.data;
@@ -292,7 +383,7 @@ function DetalheReclamacao({ id, fechar, abrirConversa }: {
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
-              <CarboBadge variant="outline">{CONTA[r.conta] ?? r.conta}</CarboBadge>
+              {variasContas && <CarboBadge variant="outline">{CONTA[r.conta] ?? r.conta}</CarboBadge>}
               {r.tipo && r.tipo !== "mediations" && <CarboBadge variant="info">{TIPO[r.tipo] ?? r.tipo}</CarboBadge>}
               {r.etapa && r.etapa !== "claim" && ETAPA[r.etapa] && <CarboBadge variant="secondary">{ETAPA[r.etapa]}</CarboBadge>}
               <CarboBadge variant={aberta ? "active" : "draft"}>{aberta ? "Aberta" : "Encerrada"}</CarboBadge>
@@ -314,6 +405,8 @@ function DetalheReclamacao({ id, fechar, abrirConversa }: {
                 {r.descricao && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{r.descricao}</p>}
               </div>
             )}
+            <Responsavel tipo="reclamacao" ref_={String(r.claim_id)} seller={r.seller_id}
+              responsavel={r.responsavel} nome={r.responsavel_nome} eu={r.eu} />
             <Pedido p={r.pedido} id={r.pedido_id} />
             {r.detalhe_erro && <p className="text-xs text-destructive">{r.detalhe_erro}</p>}
             <div className="space-y-2">
@@ -325,6 +418,9 @@ function DetalheReclamacao({ id, fechar, abrirConversa }: {
                   autor={PAPEL[m.de ?? ""] ?? m.de ?? "—"} texto={m.texto} em={m.em} anexos={m.anexos} />
               ))}
             </div>
+            {r.responder_ativo && aberta && r.destinos.length > 0 && (
+              <Responder tipo="reclamacao" ref_={String(r.claim_id)} seller={r.seller_id} max={2000} destinos={r.destinos} />
+            )}
             {r.conversa && (
               <Button variant="outline" className="gap-2" onClick={() => abrirConversa(`${r.conversa!.pack_id}:${r.conversa!.seller_id}`)}>
                 <MessageSquare className="h-4 w-4" />
@@ -338,12 +434,13 @@ function DetalheReclamacao({ id, fechar, abrirConversa }: {
   );
 }
 
-function DetalheConversa({ chave, fechar, abrirReclamacao }: {
-  chave: string | null; fechar: () => void; abrirReclamacao: (id: number) => void;
+function DetalheConversa({ chave, fechar, abrirReclamacao, variasContas }: {
+  chave: string | null; fechar: () => void; abrirReclamacao: (id: number) => void; variasContas: boolean;
 }) {
   const [pack, seller] = (chave ?? "").split(":");
   const q = useConversaML(pack || null, seller ? Number(seller) : null);
   const c = q.data;
+  const bloqueada = c?.conversa_status?.status === "blocked";
   return (
     <Dialog open={!!chave} onOpenChange={(o) => { if (!o) fechar(); }}>
       <DialogContent className="sm:max-w-3xl max-h-[90vh] overflow-y-auto">
@@ -357,9 +454,13 @@ function DetalheConversa({ chave, fechar, abrirReclamacao }: {
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap gap-1.5">
-              <CarboBadge variant="outline">{CONTA[c.conta] ?? c.conta}</CarboBadge>
+              {variasContas && <CarboBadge variant="outline">{CONTA[c.conta] ?? c.conta}</CarboBadge>}
+              {c.esperando && <CarboBadge variant="destructive">Você responde</CarboBadge>}
               {c.nao_lidas > 0 && <CarboBadge variant="warning">não lida no ML</CarboBadge>}
+              {bloqueada && <CarboBadge variant="draft">Fechada pelo Mercado Livre</CarboBadge>}
             </div>
+            <Responsavel tipo="conversa" ref_={c.pack_id} seller={c.seller_id}
+              responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu} />
             <Pedido p={c.pedido} id={c.pedido?.pedidos?.join(", ") ?? null} />
             {c.reclamacoes.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -378,6 +479,9 @@ function DetalheConversa({ chave, fechar, abrirReclamacao }: {
                   texto={m.texto} em={m.em} anexos={m.anexos} />
               ))}
             </div>
+            {c.responder_ativo && !bloqueada && (
+              <Responder tipo="conversa" ref_={c.pack_id} seller={c.seller_id} max={c.max_caracteres || 350} />
+            )}
           </div>
         )}
       </DialogContent>

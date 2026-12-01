@@ -13,6 +13,7 @@ export const SHOTS = [
     [5, (p) => main(p).getByText(/^esperando há/).first()],
     [6, (p) => secao("Casos de pós-venda")(p).locator("li").first()],
     [7, (p) => main(p).getByText("Aguardando cliente")],
+    [8, (p) => secao("Mercado Livre")(p).locator("li").first()],
   ] },
 ];
 
