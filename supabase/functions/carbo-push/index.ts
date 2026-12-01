@@ -52,6 +52,10 @@ function destino(i: Item): string {
   if (i.reference_type === "atend_monitoria" && i.reference_id) return i.type === "atend_monit_contestada"
     ? `https://admin.carbohub.com.br/atendimento/monitoria?item=${i.reference_id}`
     : `https://atendimento.carbohub.com.br/monitoria?item=${i.reference_id}`;
+  // Feedback 1:1 (20261246): registro → Atendimento; ciência → Admin.
+  if (i.reference_type === "atend_feedback" && i.reference_id) return i.type === "atend_feedback_ciente"
+    ? `https://admin.carbohub.com.br/atendimento/feedbacks?item=${i.reference_id}`
+    : `https://atendimento.carbohub.com.br/feedbacks?item=${i.reference_id}`;
   // Resumo semanal da célula (20261245): Admin → Painel da célula, naquela semana.
   if (i.reference_type === "atend_resumo" && i.reference_id) return `https://admin.carbohub.com.br/atendimento/painel?semana=${i.reference_id}`;
   // Nota baixa no CSAT (20261243): Admin → Atendimento → CSAT, a nota aberta.

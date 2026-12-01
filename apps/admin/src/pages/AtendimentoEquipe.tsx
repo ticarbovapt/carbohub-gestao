@@ -6,11 +6,12 @@
 // (?pessoa=<id>&painel=editar|ausencias|escala|historico|metas, ou ?painel=novo|metas).
 // ⚠️ Lista e contagens vêm PAGINADAS do banco — nunca filtre aqui.
 // ─────────────────────────────────────────────────────────────────────────────
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { useParamUrl, confirmar } from "@carbo/shell";
 import { toast } from "sonner";
 import {
-  Headset, UserPlus, Search, MoreHorizontal, Pause, Play, CalendarOff, History,
+  Headset, UserPlus, Search, MoreHorizontal, Pause, Play, CalendarOff, History, Handshake,
   Pencil, UserMinus, UserCheck, ChevronLeft, ChevronRight, AlertTriangle, Loader2, Shuffle, Target, Clock,
 } from "lucide-react";
 import { DialogoEscala } from "@/components/atendimento/DialogoEscala";
@@ -302,6 +303,11 @@ export default function AtendimentoEquipe() {
                           )}
                           <DropdownMenuItem onSelect={() => setTimeout(() => abrir(m.user_id, "historico"))}>
                             <History className="h-4 w-4 mr-2" />Histórico
+                          </DropdownMenuItem>
+                          <DropdownMenuItem asChild>
+                            <Link to={`/atendimento/feedbacks?pessoa=${m.user_id}`}>
+                              <Handshake className="h-4 w-4 mr-2" />Feedback 1:1
+                            </Link>
                           </DropdownMenuItem>
                           {m.ativo && (
                             <DropdownMenuItem onSelect={() => setTimeout(() => redistribuirDe(m))}>

@@ -100,3 +100,27 @@ Object.assign(RPC_FX, {
     };
   },
 });
+
+// Meus 1:1 (Etapa 9.5, 20261246). Pessoas fictícias.
+const FB_NUM = { ate: "2026-11-28", csat_notas: 37, csat_media: 4.6, semanas: [
+  { semana: "2026-11-01", respondidas: 118, dentro_meta: 104, tmr_util_mediana: 9, fechadas_sem_resposta: 0, casos_encerrados: 6, monit_media: 91 },
+  { semana: "2026-11-08", respondidas: 131, dentro_meta: 112, tmr_util_mediana: 11, fechadas_sem_resposta: 1, casos_encerrados: 8, monit_media: 88 },
+  { semana: "2026-11-15", respondidas: 124, dentro_meta: 101, tmr_util_mediana: 14, fechadas_sem_resposta: 2, casos_encerrados: 5, monit_media: 84 },
+  { semana: "2026-11-22", respondidas: 140, dentro_meta: 126, tmr_util_mediana: 8, fechadas_sem_resposta: 0, casos_encerrados: 9, monit_media: 93 },
+] };
+Object.assign(RPC_FX, {
+  carbo_atend_fb_meus: { a_dar_ciencia: 1, acoes_abertas: 2, proximo_em: "2026-12-15", feedbacks: [
+    { id: "fb-2", user_id: "u-ana", data: "2026-11-17", pontos_fortes: "Clientes elogiaram a paciência nas trocas de produto.",
+      a_melhorar: "Tempo de resposta subiu na semana de 15/11; usar as respostas rápidas do pós-venda.",
+      nota_privada: null, proximo_em: "2026-12-15", numeros: FB_NUM, criado_por_nome: "Carla Mendes",
+      criado_em: "2026-11-17T15:10:00Z", editado_em: null, ciente_em: null, comentario_atendente: null,
+      acoes: [
+        { id: "a-1", texto: "Usar as respostas rápidas nos casos de avaria", prazo: "2026-12-24", feita_em: null, feita_por_nome: null },
+        { id: "a-2", texto: "Revisar os 3 casos abertos há mais de 7 dias", prazo: "2026-12-05", feita_em: null, feita_por_nome: null },
+      ] },
+    { id: "fb-1", user_id: "u-ana", data: "2026-11-03", pontos_fortes: "Primeira semana com a fila do Mercado Livre sem atraso.",
+      a_melhorar: null, nota_privada: null, proximo_em: "2026-11-17", numeros: FB_NUM, criado_por_nome: "Carla Mendes",
+      criado_em: "2026-11-03T14:00:00Z", editado_em: null, ciente_em: "2026-11-03T18:22:00Z", comentario_atendente: "Combinado, obrigada!",
+      acoes: [{ id: "a-0", texto: "Estudar o fluxo de arrependimento", prazo: "2026-11-10", feita_em: "2026-11-08T12:00:00Z", feita_por_nome: "Ana Souza" }] },
+  ] },
+});

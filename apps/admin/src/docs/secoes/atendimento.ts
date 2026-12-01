@@ -269,6 +269,58 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     ],
   },
   {
+    id: "atendimento-feedbacks",
+    titulo: "Feedback 1:1",
+    rota: "/atendimento/feedbacks",
+    resumo:
+      "O registro das conversas individuais com cada pessoa da equipe: o que foi bem, o que melhorar, os combinados (com prazo) e a data do próximo 1:1. Quem recebe o 1:1 é avisado, lê em Atendimento → Meus 1:1, marca os combinados que fez e dá ciência.",
+    regras: {
+      colaborador: ["Quem tem o Admin vê a tela inteira."],
+      gestor: [
+        "Registra, edita e exclui um 1:1 enquanto a pessoa não deu ciência. Depois da ciência o registro não muda: corrigir é registrar um 1:1 novo.",
+        "A nota privada nunca aparece para a pessoa.",
+      ],
+    },
+    blocos: [
+      {
+        titulo: "A equipe",
+        print: { chave: "atend-feedbacks", legenda: "Cada pessoa da equipe com o último e o próximo 1:1." },
+        itens: [
+          { n: 1, titulo: "Pessoa", texto: "Clique para abrir o histórico de 1:1 dela. Também se chega por Equipe → ⋯ → Feedback 1:1." },
+          { n: 2, titulo: "Próximo", texto: "A data combinada no último 1:1. Em vermelho, com “atrasado”, quando já passou." },
+          { n: 3, titulo: "Combinados", texto: "Quantos combinados dos 1:1 dessa pessoa ainda não foram feitos." },
+          { n: 4, titulo: "Sem ciência", texto: "1:1 que a pessoa ainda não leu e confirmou." },
+        ],
+      },
+      {
+        titulo: "O histórico de uma pessoa",
+        print: { chave: "atend-feedbacks-pessoa", legenda: "Os números, os combinados em aberto e os 1:1 anteriores." },
+        itens: [
+          { n: 1, titulo: "Registrar 1:1", texto: "Abre o registro de um 1:1 novo — veja abaixo." },
+          { n: 2, titulo: "Últimas 4 semanas", texto: "Os números da pessoa nas quatro últimas semanas fechadas, os mesmos do Painel da célula: respondidas (WhatsApp, Mercado Livre e Shopee), dentro da meta, tempo de resposta (mediana em horário útil), fechadas sem resposta, casos encerrados e a nota da monitoria. Embaixo, o CSAT dos últimos 28 dias. Cada 1:1 guarda a foto desses números do dia em que foi registrado." },
+          { n: 3, titulo: "Combinados em aberto", texto: "Os combinados de todos os 1:1 que ainda não foram feitos. Marque quando a pessoa cumprir — ela também pode marcar." },
+          { n: 4, titulo: "Um 1:1", texto: "A data, quem registrou, o próximo 1:1 e se a pessoa já deu ciência." },
+          { n: 5, titulo: "Nota privada", texto: "O que só a gestão lê. Não aparece para a pessoa." },
+          { n: 6, titulo: "⋯", texto: "Editar ou excluir, enquanto a pessoa não deu ciência." },
+          { n: 7, titulo: "Comentário do atendente", texto: "O que a pessoa escreveu ao dar ciência." },
+        ],
+      },
+      {
+        titulo: "Registrar um 1:1",
+        print: { chave: "atend-feedbacks-registrar", legenda: "O registro do encontro." },
+        itens: [
+          { n: 1, titulo: "Data do 1:1", texto: "O dia da conversa (hoje ou antes)." },
+          { n: 2, titulo: "Próximo 1:1", texto: "Quando vai ser o próximo. Passou da data sem um 1:1 novo, a lista mostra “atrasado”." },
+          { n: 3, titulo: "O que foi bem", texto: "O que reconhecer." },
+          { n: 4, titulo: "O que melhorar", texto: "Os pontos de desenvolvimento." },
+          { n: 5, titulo: "Combinados", texto: "As ações combinadas, cada uma com prazo opcional. Elas aparecem para a pessoa e ficam em aberto até alguém marcar como feitas." },
+          { n: 6, titulo: "Nota privada", texto: "Para a gestão. A pessoa não vê." },
+          { titulo: "Ao salvar", texto: "A pessoa recebe o aviso no sininho e no celular, e o 1:1 aparece em Atendimento → Meus 1:1. Quando ela der ciência, quem registrou é avisado." },
+        ],
+      },
+    ],
+  },
+  {
     id: "atendimento-equipe",
     titulo: "Equipe do atendimento",
     rota: "/atendimento/equipe",

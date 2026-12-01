@@ -27,7 +27,7 @@ const TODAS = [...SECOES_BASE, ...SECOES_MINHA_FILA, ...SECOES_CONVERSAS, ...SEC
 
 /** A ordem do índice: a do menu. Seção que não estiver aqui vai para o fim. */
 const ORDEM = ["comece", "inicio", "navegacao", "chat", "minha-fila", "conversas", "conversa-aberta", "esteira", "mensagens",
-  "mercado-livre", "shopee", "escalados", "painel", "painel-assuntos", "minhas-monitorias", "vender", "bugs", "perfil"];
+  "mercado-livre", "shopee", "escalados", "painel", "painel-assuntos", "minhas-monitorias", "meus-1a1", "vender", "bugs", "perfil"];
 const pos = (id: string) => (ORDEM.indexOf(id) === -1 ? ORDEM.length : ORDEM.indexOf(id));
 
 export const SECOES: Secao[] = [...TODAS].sort((a, b) => pos(a.id) - pos(b.id));

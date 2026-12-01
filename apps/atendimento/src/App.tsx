@@ -12,6 +12,7 @@ import Conversas from "./pages/Conversas";
 import MinhaFila from "./pages/MinhaFila";
 import Escalados from "./pages/Escalados";
 import MinhasMonitorias from "./pages/MinhasMonitorias";
+import MeusFeedbacks from "./pages/MeusFeedbacks";
 import MercadoLivre from "./pages/MercadoLivre";
 import Shopee from "./pages/Shopee";
 import EsteiraOnline from "./pages/EsteiraOnline";
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="/minha-fila" element={<MinhaFila />} />
         <Route path="/escalados" element={<Escalados />} />
         <Route path="/monitoria" element={<MinhasMonitorias />} />
+        <Route path="/feedbacks" element={<MeusFeedbacks />} />
         <Route path="/mercado-livre" element={<MercadoLivre />} />
         <Route path="/shopee" element={<Shopee />} />
         {/* ⚠️ O caminho é `/ecommerce/...`, e não `/esteira`, DE PROPÓSITO.

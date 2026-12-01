@@ -3522,6 +3522,18 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    `carbo.atend_resumo = on` só SEM requisição do PostgREST (quem liga é
    `carbo_atend_resumo_montar`). Mudou a guarda, mantenha a exceção.
    ⚠️ Uma vez por semana: linha com `enviado_em` em `carbo_atend_resumos`.
+24. **Feedback 1:1** (`20261246`, Etapa 9.5): `carbo_atend_feedbacks` +
+   `carbo_atend_feedback_acoes` (combinados com prazo), escrita só por função.
+   Admin → Atendimento → Feedback 1:1 registra (`carbo_atend_fb_salvar`);
+   Atendimento → Meus 1:1 lê (`carbo_atend_fb_meus`, SEM a nota privada), marca
+   combinado (`carbo_atend_fb_acao`, o dono ou a gestão) e dá ciência. Avisos
+   `atend_feedback` (ao atendente) e `atend_feedback_ciente` (a quem registrou),
+   `reference_type = atend_feedback`, nos oito `NotificationBell` e no
+   `carbo-push`. ⚠️ Os números são FOTO do dia do registro (4 semanas fechadas do
+   `carbo_atend_celula_painel` + CSAT 28 dias, `carbo_atend_fb_numeros`).
+   ⚠️ Depois da ciência o registro congela. `components/feedback/Feedback1a1Ui.tsx`
+   é IDÊNTICO no Admin e no Atendimento — mudou um, copie o outro.
+   Conferência da Etapa 9: `supabase/consultas/celula_etapa9_conferencia.sql`.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.
