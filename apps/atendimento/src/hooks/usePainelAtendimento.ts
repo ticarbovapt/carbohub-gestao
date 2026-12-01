@@ -148,7 +148,17 @@ export interface PainelAtendimento {
   fechadas_sem_resposta: PainelFechada[];
   /** Desde quando há histórico de quem marcou resolvido (antes disso, só o retrato). */
   historico_desde: string | null;
+  /** Só na tela da célula (`carbo_atendimento_painel_celula`, 20261227). */
+  modo?: "celula";
+  /** De quem são os números (null = a célula inteira). Quem não é gestor recebe sempre o próprio. */
+  pessoa?: string | null;
+  gestor?: boolean;
+  /** Os atendentes da equipe, para o gestor escolher (vazio para quem não é gestor). */
+  equipe?: { id: string; nome: string | null }[];
 }
+
+/** "atual" = todos os números (até o marco); "celula" = só os de atendimento, por atendente. */
+export type TelaPainel = "atual" | "celula";
 
 export interface DetalhePessoa {
   respondidas: Array<{
@@ -183,9 +193,10 @@ export function linkDaConversa(numeroId: string, waId: string): string {
 
 const db = supabase as unknown as { rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> };
 
-export function usePainelAtendimento(de: string, ate: string, numero: string | null, ativo = true) {
+export function usePainelAtendimento(de: string, ate: string, numero: string | null, ativo = true,
+  tela: TelaPainel = "atual", atendente: string | null = null) {
   return useQuery({
-    queryKey: ["painel-atendimento", de, ate, numero],
+    queryKey: ["painel-atendimento", de, ate, numero, tela, tela === "celula" ? atendente : null],
     enabled: ativo && !!de && !!ate,
     // A fila é o trabalho de AGORA: relê de minuto em minuto enquanto a aba
     // está aberta (é uma consulta agregada, barata — e uma por gestor, não por time).
@@ -193,7 +204,9 @@ export function usePainelAtendimento(de: string, ate: string, numero: string | n
     staleTime: 30_000,
     retry: (n, e) => lerErroDoPainel(e).tipo === "outro" && n < 2,
     queryFn: async (): Promise<PainelAtendimento> => {
-      const { data, error } = await db.rpc("carbo_atendimento_painel", { p_de: de, p_ate: ate, p_numero: numero });
+      const { data, error } = tela === "celula"
+        ? await db.rpc("carbo_atendimento_painel_celula", { p_de: de, p_ate: ate, p_numero: numero, p_pessoa: atendente })
+        : await db.rpc("carbo_atendimento_painel", { p_de: de, p_ate: ate, p_numero: numero });
       if (error) throw error;
       return data as PainelAtendimento;
     },

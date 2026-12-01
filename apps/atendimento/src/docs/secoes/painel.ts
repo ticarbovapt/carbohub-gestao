@@ -59,6 +59,17 @@ export const SECOES_PAINEL: Secao[] = [
         ],
       },
       {
+        titulo: "A tela da célula",
+        print: { chave: "painel-celula", legenda: "A tela da célula: só os números de atendimento, por atendente." },
+        itens: [
+          { n: 1, titulo: "Tela atual | Tela da célula", texto: "A tela atual soma todos os números. A tela da célula é como o painel fica quando o CarboZé deixar de ser número de atendimento: conta só o CarboZé SAC, o CarboVAPT e o Grupo Carbo." },
+          { n: 2, titulo: "Atendente", texto: "Toda a célula ou um atendente. Escolhido um atendente, todos os números da tela são os dele: o que ele respondeu, o que fechou e o que esperava ou se perdeu enquanto a conversa era dele.", papel: "gestor" },
+          { n: 3, titulo: "Número", texto: "Os números de atendimento juntos ou um só." },
+          { titulo: "Seus números", texto: "Para quem atende, a tela da célula mostra sempre os próprios números: as conversas que eram suas quando o cliente foi respondido, quando a conversa foi fechada ou quando a janela de 24 h acabou." },
+          { titulo: "De quem é a rodada", texto: "De quem era a conversa no momento em que a rodada se decidiu: a resposta, o “resolvido” ou o fim da janela. A que ainda espera é de quem tem a conversa agora. Rodada de conversa sem responsável só aparece em “Toda a célula”." },
+        ],
+      },
+      {
         titulo: "Agora",
         print: { chave: "painel-agora", legenda: "A faixa de agora: 9 esperando, a mais antiga há 21 h, 3 com risco." },
         itens: [
