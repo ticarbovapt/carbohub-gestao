@@ -3,7 +3,8 @@
 // A meta vem do banco (`carbo_atend_metas_painel`, 20261237): campo a campo, a
 // da pessoa vence a da equipe, e `fator` é a fração da semana em que ela estava
 // disponível (ausência, entrada/saída da equipe). As MEDIDAS são as do painel
-// (20261218): aqui só se compara. PURO — testado em src/test/metaAtendente.test.ts.
+// (20261218): aqui só se compara. "Respondidas" soma WhatsApp e marketplace
+// (20261242); as outras metas são do WhatsApp. PURO — testado em src/test/metaAtendente.test.ts.
 // ─────────────────────────────────────────────────────────────────────────────
 import type { LinhaCelula } from "@/hooks/usePainelCelula";
 
@@ -32,10 +33,14 @@ export const CAMPOS_META: { campo: CampoMeta; rotulo: string; curto: string; uni
 
 const pct = (a: number, b: number) => (b > 0 ? (100 * a) / b : null);
 
+/** Respondidas no WhatsApp + respostas no Mercado Livre e na Shopee (20261242). */
+export const respondidasTotal = (l: Pick<LinhaCelula, "respondidas" | "mkt_respondidas">) =>
+  l.respondidas + (l.mkt_respondidas ?? 0);
+
 /** O que a pessoa fez, na unidade da meta. Nulo = não há o que medir. */
 export function realizado(campo: CampoMeta, l: LinhaCelula, time: boolean): number | null {
   switch (campo) {
-    case "respondidas": return l.respondidas;
+    case "respondidas": return respondidasTotal(l);
     case "dentro_meta_pct": return pct(l.dentro_meta, time ? l.sla_base : l.respondidas);
     case "tmr_util_max": return l.tmr_util_mediana;
     case "fcr_pct": return pct(l.fcr, l.fcr_base);

@@ -9,7 +9,8 @@ const L = (semana: string, chave: string, x: Partial<LinhaCelula> = {}): LinhaCe
   tmr_util_p90: null, tmr_mediana: null, pedem: 0, pedem_encerradas: 0, sla_base: 0, perdidas: 0,
   fechadas_sem_resposta: 0, fcr: 0, fcr_base: 0, mensagens: 0, falharam: 0, resolvidas: 0,
   resolvidas_maduras: 0, reabertas_maduras: 0, casos_abertos: 0, casos_encerrados: 0, caso_horas_mediana: null,
-  reembolsos: 0, reembolsos_valor: 0, monit_avaliadas: 0, monit_media: null, monit_falhas: 0, ...x,
+  reembolsos: 0, reembolsos_valor: 0, monit_avaliadas: 0, monit_media: null, monit_falhas: 0,
+  mkt_respondidas: 0, mkt_ml: 0, mkt_shopee: 0, mkt_tmr_util_mediana: null, ...x,
 });
 
 const D: PainelCelula = {
@@ -23,7 +24,8 @@ const D: PainelCelula = {
   linhas: [],
 };
 const dados: Record<string, LinhaCelula> = {
-  "2026-11-22|a": L("2026-11-22", "a", { respondidas: 40, dentro_meta: 30, tmr_util_mediana: 12.345, reembolsos_valor: 1234.5 }),
+  "2026-11-22|a": L("2026-11-22", "a", { respondidas: 40, dentro_meta: 30, tmr_util_mediana: 12.345, reembolsos_valor: 1234.5,
+                                      mkt_respondidas: 6, mkt_ml: 4, mkt_shopee: 2, mkt_tmr_util_mediana: 33.33 }),
   "2026-11-22|*": L("2026-11-22", "*", { respondidas: 50, dentro_meta: 45, sla_base: 60 }),
 };
 const linha = (s: string, c: string) => dados[`${s}|${c}`] ?? L(s, c);
@@ -42,7 +44,11 @@ describe("relatório do painel da célula", () => {
 
   it("números crus, vírgula decimal, vazio quando não há medida", () => {
     const r = montarRelatorio(D, linha, metaDe);
-    expect(r[1][col("Respondidas")]).toBe("40");
+    expect(r[1][col("Respondidas")]).toBe("46");              // WhatsApp + marketplace
+    expect(r[1][col("Respondidas no WhatsApp")]).toBe("40");
+    expect(r[1][col("Respostas no Mercado Livre")]).toBe("4");
+    expect(r[1][col("Respostas na Shopee")]).toBe("2");
+    expect(r[1][col("Tempo de resposta no marketplace (min, mediana útil)")]).toBe("33,3");
     expect(r[1][col("Tempo de resposta (min, mediana útil)")]).toBe("12,3");
     expect(r[1][col("Dentro da meta (%)")]).toBe("75");        // pessoa: ÷ respondidas
     expect(r[3][col("Dentro da meta (%)")]).toBe("75");        // time: ÷ base do SLA (45/60)

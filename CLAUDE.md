@@ -3483,6 +3483,13 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    consulta própria — senão o arquivo e a tela divergem. CSV `;` + vírgula
    decimal + BOM; vazio = não há medida (nunca zero). Coluna nova no painel ⇒
    coluna nova no `CABECALHO` e no `linhaCsv`, na mesma ordem.
+20. **ML e Shopee no placar** (`20261242`, Etapa 9.1): o Painel da célula, a
+   meta de "Respondidas" e a planilha contam as respostas que SAÍRAM pelo
+   sistema no Mercado Livre e na Shopee (`carbo_atend_mkt_respostas`, interna),
+   com o tempo em minutos úteis desde a 1ª mensagem do comprador que esperava.
+   `respondidasTotal` (`lib/metaAtendente.ts`) = WhatsApp + marketplace; as
+   outras metas seguem do WhatsApp. ⚠️ Marketplace novo entra na função E no
+   painel. ⚠️ Resposta dada no painel do ML/Shopee não tem dono e não conta.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.

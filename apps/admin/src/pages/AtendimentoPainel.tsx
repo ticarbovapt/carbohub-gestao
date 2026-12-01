@@ -30,7 +30,7 @@ import { ConfigDialog, useConfigAtendimento } from "@/components/atendimento/Con
 import { DialogoMetas } from "@/components/atendimento/DialogoMetas";
 import { useMetasPainel } from "@/hooks/useMetasAtendente";
 import {
-  alvo, avaliar, fmtMeta, metaDoTime, placar, realizado,
+  alvo, avaliar, respondidasTotal, fmtMeta, metaDoTime, placar, realizado,
   type CampoMeta, type MetaSemana, type Resultado,
 } from "@/lib/metaAtendente";
 import { montarRelatorio, nomeArquivo, paraCsv } from "@/lib/relatorioCelula";
@@ -62,13 +62,16 @@ const VAZIA: Omit<LinhaCelula, "semana" | "chave"> = {
   mensagens: 0, falharam: 0, resolvidas: 0, resolvidas_maduras: 0, reabertas_maduras: 0,
   casos_abertos: 0, casos_encerrados: 0, caso_horas_mediana: null, reembolsos: 0, reembolsos_valor: 0,
   monit_avaliadas: 0, monit_media: null, monit_falhas: 0,
+  mkt_respondidas: 0, mkt_ml: 0, mkt_shopee: 0, mkt_tmr_util_mediana: null,
 };
 
 /** Os indicadores da visão "semana a semana". `menor` = quanto menor, melhor. */
 const INDICADORES: { valor: string; rotulo: string; menor?: boolean; campo?: CampoMeta;
   calc: (l: LinhaCelula, time: boolean) => number | null; fmt: (v: number | null) => string }[] = [
-  { valor: "respondidas", rotulo: "Respondidas", campo: "respondidas", calc: (l) => l.respondidas, fmt: (v) => num(v) },
+  { valor: "respondidas", rotulo: "Respondidas", campo: "respondidas", calc: (l) => respondidasTotal(l), fmt: (v) => num(v) },
+  { valor: "marketplace", rotulo: "Respondidas no marketplace", calc: (l) => l.mkt_respondidas, fmt: (v) => num(v) },
   { valor: "tempo", rotulo: "Tempo de resposta", menor: true, campo: "tmr_util_max", calc: (l) => l.tmr_util_mediana, fmt: fmtMin },
+  { valor: "tempo_mkt", rotulo: "Tempo de resposta no marketplace", menor: true, calc: (l) => l.mkt_tmr_util_mediana, fmt: fmtMin },
   { valor: "meta", rotulo: "Dentro da meta", campo: "dentro_meta_pct", calc: (l, t) => pct(l.dentro_meta, t ? l.sla_base : l.respondidas), fmt: fmtPct },
   { valor: "fcr", rotulo: "Resolvidas no 1º contato", campo: "fcr_pct", calc: (l) => pct(l.fcr, l.fcr_base), fmt: fmtPct },
   { valor: "sem_resposta", rotulo: "Fechadas sem resposta", menor: true, campo: "sem_resposta_max", calc: (l) => l.fechadas_sem_resposta, fmt: (v) => num(v) },
@@ -297,11 +300,16 @@ export default function AtendimentoPainel() {
 
 function Cartoes({ atual, ant }: { atual: LinhaCelula; ant: LinhaCelula | null }) {
   const c: { rotulo: string; valor: string; delta: number | null; menor?: boolean; detalhe?: string; sufixo?: string }[] = [
-    { rotulo: "Respondidas", valor: num(atual.respondidas), delta: ant ? atual.respondidas - ant.respondidas : null,
-      detalhe: `${num(atual.pedem)} pediram resposta` },
+    { rotulo: "Respondidas", valor: num(respondidasTotal(atual)),
+      delta: ant ? respondidasTotal(atual) - respondidasTotal(ant) : null,
+      detalhe: atual.mkt_respondidas > 0
+        ? `${num(atual.respondidas)} no WhatsApp · ${num(atual.mkt_respondidas)} no marketplace`
+        : `${num(atual.pedem)} pediram resposta` },
     { rotulo: "Tempo de resposta", valor: fmtMin(atual.tmr_util_mediana), menor: true, sufixo: " min",
       delta: ant && atual.tmr_util_mediana != null && ant.tmr_util_mediana != null ? atual.tmr_util_mediana - ant.tmr_util_mediana : null,
-      detalhe: atual.tmr_util_p90 != null ? `90% em até ${fmtMin(atual.tmr_util_p90)}` : undefined },
+      detalhe: [atual.tmr_util_p90 != null ? `90% em até ${fmtMin(atual.tmr_util_p90)}` : null,
+                atual.mkt_tmr_util_mediana != null ? `marketplace ${fmtMin(atual.mkt_tmr_util_mediana)}` : null]
+        .filter(Boolean).join(" · ") || undefined },
     { rotulo: "Dentro da meta", valor: fmtPct(pct(atual.dentro_meta, atual.sla_base)), sufixo: " p.p.",
       delta: ant ? diff(pct(atual.dentro_meta, atual.sla_base), pct(ant.dentro_meta, ant.sla_base)) : null },
     { rotulo: "Sem resposta", valor: num(atual.perdidas + atual.fechadas_sem_resposta), menor: true,
@@ -375,8 +383,21 @@ function LinhaPessoa({ p, l, time, meta, andamento }: {
         !pl || andamento ? "text-muted-foreground" : pl.atingiu === pl.total ? "text-success" : "text-destructive"}`}>
         {pl ? `${pl.atingiu} de ${pl.total}` : "—"}
       </TableCell>
-      <ComMeta campo="respondidas" l={l} time={time} meta={meta} andamento={andamento}>{num(l.respondidas)}</ComMeta>
-      <ComMeta campo="tmr_util_max" l={l} time={time} meta={meta} andamento={andamento}>{fmtMin(l.tmr_util_mediana)}</ComMeta>
+      <ComMeta campo="respondidas" l={l} time={time} meta={meta} andamento={andamento}>
+        {num(respondidasTotal(l))}
+        {l.mkt_respondidas > 0 && (
+          <div className="whitespace-nowrap text-xs font-normal text-muted-foreground">
+            {[l.mkt_ml > 0 ? `${num(l.mkt_ml)} ML` : null, l.mkt_shopee > 0 ? `${num(l.mkt_shopee)} Shopee` : null]
+              .filter(Boolean).join(" · ")}
+          </div>
+        )}
+      </ComMeta>
+      <ComMeta campo="tmr_util_max" l={l} time={time} meta={meta} andamento={andamento}>
+        {fmtMin(l.tmr_util_mediana)}
+        {l.mkt_tmr_util_mediana != null && (
+          <div className="whitespace-nowrap text-xs font-normal text-muted-foreground">marketplace {fmtMin(l.mkt_tmr_util_mediana)}</div>
+        )}
+      </ComMeta>
       <ComMeta campo="dentro_meta_pct" l={l} time={time} meta={meta} andamento={andamento}>
         {fmtPct(pct(l.dentro_meta, time ? l.sla_base : l.respondidas))}
       </ComMeta>

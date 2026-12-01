@@ -260,7 +260,7 @@ function painelCelula(a: Record<string, unknown>) {
     const dentro = Math.round(resp * (0.74 + ruido(i, k + 1) * 0.2));
     const fsr = Math.round(ruido(i, k + 2) * (peso < 0.9 ? 4 : 2));
     const encerr = r(peso * (6 + ruido(i, k + 3) * 5));
-    return {
+    return comMkt({
       semana: s, chave, respondidas: resp, primeiras: Math.round(resp * 0.6), dentro_meta: dentro,
       tmr_util_mediana: Math.round((9 + ruido(i, k + 4) * 14) * 10) / 10, tmr_util_p90: Math.round((40 + ruido(i, k + 5) * 80) * 10) / 10,
       tmr_mediana: Math.round((14 + ruido(i, k + 4) * 30) * 10) / 10,
@@ -271,14 +271,17 @@ function painelCelula(a: Record<string, unknown>) {
       casos_abertos: encerr + 1, casos_encerrados: encerr, caso_horas_mediana: Math.round((20 + ruido(i, k + 8) * 50) * 10) / 10,
       reembolsos: Math.round(ruido(i, k + 9) * 3), reembolsos_valor: Math.round(ruido(i, k + 9) * 3) * 149.5,
       monit_avaliadas: s === ult ? 0 : 5, monit_media: s === ult ? null : Math.round((72 + ruido(i, k + 10) * 26) * 10) / 10, monit_falhas: 0,
-    };
+      mkt_ml: Math.round(peso * (3 + ruido(i, k + 11) * 6)), mkt_shopee: Math.round(peso * ruido(i, k + 12) * 3),
+      mkt_respondidas: 0, mkt_tmr_util_mediana: Math.round((25 + ruido(i, k + 13) * 60) * 10) / 10,
+    });
   };
+  const comMkt = <T extends Record<string, unknown>>(l: T) => ({ ...l, mkt_respondidas: Number(l.mkt_ml) + Number(l.mkt_shopee) });
   const pes = [{ u: U.colab, peso: 1.1, k: 1 }, { u: U.vend2, peso: 0.9, k: 20 }, { u: U.closer, peso: 0.7, k: 40 }];
   const linhas: Record<string, unknown>[] = [];
   semanas.forEach((s, i) => {
     const ls = pes.map((p) => {
       const l = base(s, i, p.u.id, p.k, p.peso);
-      if (p.u === U.vend2 && s >= somaD(ult, -7)) { Object.keys(l).forEach((key) => { if (typeof (l as Record<string, unknown>)[key] === "number") (l as Record<string, unknown>)[key] = 0; }); (l as Record<string, unknown>).tmr_util_mediana = null; (l as Record<string, unknown>).monit_media = null; (l as Record<string, unknown>).caso_horas_mediana = null; }
+      if (p.u === U.vend2 && s >= somaD(ult, -7)) { Object.keys(l).forEach((key) => { if (typeof (l as Record<string, unknown>)[key] === "number") (l as Record<string, unknown>)[key] = 0; }); (l as Record<string, unknown>).tmr_util_mediana = null; (l as Record<string, unknown>).monit_media = null; (l as Record<string, unknown>).caso_horas_mediana = null; (l as Record<string, unknown>).mkt_tmr_util_mediana = null; }
       return l;
     });
     linhas.push(...ls);
@@ -287,6 +290,7 @@ function painelCelula(a: Record<string, unknown>) {
     for (const k of Object.keys(ls[0])) if (typeof (ls[0] as Record<string, unknown>)[k] === "number") t[k] = soma(k);
     t.tmr_util_mediana = ls[0].tmr_util_mediana; t.tmr_util_p90 = ls[0].tmr_util_p90; t.tmr_mediana = ls[0].tmr_mediana;
     t.caso_horas_mediana = ls[0].caso_horas_mediana;
+    t.mkt_tmr_util_mediana = ls[0].mkt_tmr_util_mediana;
     const mon = ls.filter((l) => l.monit_media != null);
     t.monit_media = mon.length ? Math.round((mon.reduce((x, l) => x + Number(l.monit_media), 0) / mon.length) * 10) / 10 : null;
     linhas.push(t);

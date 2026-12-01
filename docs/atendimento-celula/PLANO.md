@@ -457,11 +457,34 @@ para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
    construir. Retomar quando o BLOCO 1 mostrar ação de reembolso/devolução
    em `stage = claim` e houver reclamação escalada (rodar de tempos em tempos).
 
+### Etapa 9 — Ferramentas do gestor, 2ª rodada (pedido de 01/12)
+Pergunta do dono do processo: "o que mais o atendimento ainda não tem para o
+gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe crescer.
+1. ✅ **Mercado Livre e Shopee no placar** (`20261242000000`):
+   `carbo_atend_mkt_respostas(de, fim)` (interna) = uma linha por resposta que
+   SAIU pelo sistema (`ml_posvenda_respostas` / `shopee_posvenda_respostas`,
+   `ok`, com `por`), com `espera_desde` = 1ª mensagem do comprador desde a
+   última fala do vendedor. O `carbo_atend_celula_painel` ganhou (troca no
+   texto vivo, no `__nucleo` se houver) `mkt_respondidas`, `mkt_ml`,
+   `mkt_shopee` e `mkt_tmr_util_mediana` (minutos úteis). Na tela:
+   "Respondidas" = WhatsApp + marketplace (com ML/Shopee embaixo), o tempo do
+   marketplace embaixo do tempo de resposta, dois indicadores novos no "Semana
+   a semana", e colunas próprias na planilha. A META de respondidas soma os
+   dois (`respondidasTotal`); as outras metas continuam do WhatsApp.
+   ⚠️ Resposta dada direto no painel do ML/Shopee não tem dono e não conta.
+   ⚠️ Monitoria ainda não sorteia atendimento de marketplace.
+2. ⏳ Nota baixa no CSAT vira tarefa do gestor (aviso + lista + desfecho).
+3. ⏳ Motivo e desfecho ao resolver (tabulação, cadastro).
+4. ⏳ Resumo semanal automático ao gestor.
+5. ⏳ Registro de feedback 1:1 por atendente.
+6. ⏳ Dimensionamento e trilha de treinamento no Academy.
+
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 9.1: ML e Shopee no placar do atendente (`20261242000000`): painel da célula, meta de respondidas e planilha.
 - 01/12 — Conversas: busca no histórico inteiro e telefone com/sem o 9 (`20261241000000`, #1007). Item 7 ADIADO pela medição (1 aberta, em mediação, sem ação do vendedor; nada escalado).
 - 01/12 — Etapa 8.6: exportar o Painel da célula em planilha (só tela). PRÓXIMO: ações do ML nos Escalados (sonda antes).
 - 01/12 — Etapa 8.5: retorno da monitoria (`20261240000000`): aviso no sininho, contestar no Atendimento, responder (manter/revisar) no Admin. PRÓXIMO: exportar relatório.
