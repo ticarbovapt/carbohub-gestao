@@ -134,3 +134,39 @@ SHOTS.push(
     [5, (p) => p.getByRole("heading", { name: /Últimas avaliações/ })],
   ] },
 );
+
+// Polimentos (01/12/2026): escalados e horário e metas no Admin; pedir monitorias.
+SHOTS.push(
+  { chave: "atend-escalados", papel: "gestor", url: "/atendimento/escalados", viewport: { width: 1280, height: 900 }, espera: 800,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main section").first()], marcas: [
+    [1, (p) => p.locator("main").getByRole("button", { name: /Aguardando/ })],
+    [2, (p) => p.locator("main section li").first().getByText(/reembolso total/)],
+    [3, (p) => p.locator("main section li").first().getByText(/escalou há/)],
+    [4, (p) => p.locator("main section li").first().getByRole("link", { name: "Abrir" })],
+    [5, (p) => p.locator("main section li").first().getByRole("button", { name: "Resolver" })],
+    [6, (p) => p.locator("main section li").first().getByRole("button", { name: "Desfazer" })],
+  ] },
+  { chave: "atend-painel-config", papel: "gestor", url: "/atendimento/painel", viewport: { width: 1440, height: 1000 }, espera: 900,
+    antes: async (p) => { await p.getByRole("button", { name: /Horário e metas/ }).click(); await p.waitForTimeout(400); await p.locator('[role="dialog"] h2').click(); },
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator("#cfg-ini").locator("../..")],
+    [2, (p) => p.locator('[role="dialog"] button[aria-pressed]').first().locator("..")],
+    [3, (p) => p.locator("#cfg-meta-min").locator("../..")],
+    [4, (p) => p.locator("#cfg-meta-sla").locator("../..")],
+    [5, (p) => p.locator("#cfg-meta-taxa").locator("../..")],
+  ] },
+  { chave: "atend-monitoria-pedir", papel: "gestor", url: "/atendimento/monitoria?painel=pedir", viewport: { width: 1440, height: 1000 }, espera: 900,
+    antes: async (p) => {
+      await p.getByRole("button", { name: /Adicionar linha/ }).click();
+      await p.getByRole("button", { name: /Adicionar linha/ }).click();
+      await p.locator('[role="dialog"] select').nth(1).selectOption("em_atendimento");
+      await p.locator('[role="dialog"] select').nth(2).selectOption("csat:1");
+    },
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator('[role="dialog"] select').first()],
+    [2, (p) => p.locator('[role="dialog"] input[type="number"]').first()],
+    [3, (p) => p.getByRole("button", { name: /Adicionar linha/ })],
+    [4, (p) => p.getByRole("button", { name: "Toda a equipe" })],
+    [5, (p) => p.locator('[role="dialog"]').getByRole("button", { name: "Pedir" })],
+  ] },
+);

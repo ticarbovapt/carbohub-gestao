@@ -3384,6 +3384,21 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    da janela; a que espera, agora), pelo `carbo_wa_atendimento_hist`. Quem não é
    gestor vê só o próprio (o banco ignora `p_pessoa`); a lista é a EQUIPE.
    A tela atual (todos os números) NÃO mudou — até o marco.
+14. **Gestão no ADMIN, canais na barra, monitoria PEDIDA** (`20261229`, 01/12/2026):
+   "Horário e metas" e "Escalados" saíram do Atendimento — Admin → Atendimento
+   → Painel da célula (botão) e → Escalados (com a bolinha); as funções aceitam
+   `carbo_atend_gestao_pode()` além do gestor do app. O `/escalados` do
+   Atendimento ficou como DESVIO (`?escalado=` abre o próprio atendimento, pela
+   `carbo_atend_escalado_item`); o aviso ao gestor abre o Admin e o
+   "resolvido" (a quem escalou) abre o atendimento — nos oito `NotificationBell`
+   e no `carbo-push`. Barra do Atendimento: "Atendimento" = Minha fila,
+   Conversas (números), Mercado Livre e Shopee com a bolinha
+   (`carbo_atend_canais_pendentes`, a régua `esperando` da
+   `carbo_atend_mkt_itens`); "Pedidos e pós-venda" = o resto.
+   Monitoria: botão "Pedir" (`carbo_atend_monit_pedir`): resolvidas, EM
+   ATENDIMENTO agora (FOTO até o instante) e nota do CSAT, N por atendente, de
+   quem o gestor marcar; coluna `pedido` vira etiqueta. O sorteio semanal
+   continua igual.
 13. **CSAT do SAC** (`20261228`, Etapa 7b; NASCE DESLIGADO —
    `carbo_atend_csat_config.ativo`, liga no Admin → Atendimento → CSAT ou por
    `supabase/consultas/csat_sac.sql`). Robô `whatsapp-csat` (cron

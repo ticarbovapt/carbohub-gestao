@@ -3,8 +3,9 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   Globe, Target,
   Store, Building2, LineChart, Trophy, BarChart3, BadgePercent, Tags, MessagesSquare,
-  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star,
+  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle,
 } from "lucide-react";
+import { useEscaladosAbertos } from "@/hooks/useEscalados";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -16,6 +17,19 @@ import { HUB_URL } from "@/lib/sso";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEcommerceNotifications } from "@/hooks/useEcommerceNotifications";
+
+/** Quantos escalados esperam o gestor (Atendimento → Escalados). Zero não mostra nada. */
+function BolinhaEscalados() {
+  const { data: n } = useEscaladosAbertos();
+  if (!n) return null;
+  return (
+    <span title={`${n} escalado${n > 1 ? "s" : ""} aguardando`}
+          className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-500
+                     px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums">
+      {n > 99 ? "99+" : n}
+    </span>
+  );
+}
 
 export function Layout() {
   // Venda online avisa em qualquer app que a pessoa esteja usando.
@@ -66,6 +80,7 @@ export function Layout() {
     ] },
     { label: "Atendimento", items: [
         { to: "/atendimento/painel", label: "Painel da célula", icon: Activity },
+        { to: "/atendimento/escalados", label: "Escalados", icon: ArrowUpCircle, badge: <BolinhaEscalados /> },
         { to: "/atendimento/equipe", label: "Equipe", icon: Headset },
         { to: "/atendimento/monitoria", label: "Monitoria", icon: ClipboardCheck },
         { to: "/atendimento/csat", label: "CSAT", icon: Star },

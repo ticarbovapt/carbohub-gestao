@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, ArrowUpCircle, type LucideIcon } from "lucide-react";
+import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, type LucideIcon } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -14,7 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useEcommerceNotifications } from "@/hooks/useEcommerceNotifications";
 import { useNumeros } from "@/hooks/useConversas";
 import { usePendentesPorNumero } from "@/hooks/usePendentesPorNumero";
-import { useEscaladosAbertos } from "@/hooks/useEscalados";
+import { useCanaisPendentes } from "@/hooks/useCanaisPendentes";
 
 /** O ícone do número é a bolinha da cor do CADASTRO (`carbo_wa_numeros.cor`). */
 function pontoDaCor(cor: string | null): LucideIcon {
@@ -34,18 +34,6 @@ function BolinhaPendentes({ n }: { n: number | undefined }) {
           className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500
                      px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums">
       {n > 999 ? "999+" : n}
-    </span>
-  );
-}
-
-function BolinhaEscalados() {
-  const { data: n } = useEscaladosAbertos();
-  if (!n) return null;
-  return (
-    <span title={`${n} escalado${n > 1 ? "s" : ""} aguardando`}
-          className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-500
-                     px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums">
-      {n > 99 ? "99+" : n}
     </span>
   );
 }
@@ -74,6 +62,7 @@ export function Layout() {
      (ainda carregando ou sem acesso) o item "Conversas" continua sozinho. */
   const { data: numeros } = useNumeros();
   const { data: pendentes } = usePendentesPorNumero();
+  const { data: canais } = useCanaisPendentes();
   const subConversas = useMemo(() => {
     const lista = numeros ?? [];
     const primeiro = lista[0]?.phone_number_id ?? null;
@@ -110,9 +99,10 @@ export function Layout() {
         { to: "/", label: "Visão geral", icon: LayoutDashboard, end: true },
         { to: "/chat", label: "Carbo Chat", icon: MessagesSquare, badge: <ChatBadge /> },
     ] },
-    { label: "Cliente", items: [
+    // Os CANAIS de atendimento (decisão do dono do processo, 01/12/2026): cada
+    // um com a bolinha do que espera resposta. Escalados saiu (mora no Admin).
+    { label: "Atendimento", items: [
         { to: "/minha-fila", label: "Minha fila", icon: ListTodo },
-        { to: "/escalados", label: "Escalados", icon: ArrowUpCircle, badge: <BolinhaEscalados /> },
         // A tela de Conversas do WhatsApp, portada do admin/ops em 28/08/2026.
         // ⚠️ Ela e o UNICO lugar onde essas mensagens existem: o numero da Cloud
         // API nao aparece na Caixa de Entrada do Meta Business Suite e a API nao
@@ -122,11 +112,13 @@ export function Layout() {
           // Um número só: a bolinha vai no próprio item, sem subitem repetido.
           badge: subConversas.length === 1 ? subConversas[0].badge : undefined,
           sub: subConversas.length > 1 ? subConversas : undefined },
+        { to: "/mercado-livre", label: "Mercado Livre", icon: Store, badge: <BolinhaPendentes n={canais?.mercado_livre} /> },
+        { to: "/shopee", label: "Shopee", icon: ShoppingBag, badge: <BolinhaPendentes n={canais?.shopee} /> },
+    ] },
+    { label: "Pedidos e pós-venda", items: [
         { to: "/ecommerce/esteira", label: "Esteira do On-line", icon: PackageSearch },
         { to: "/pos-venda", label: "Pós-venda", icon: PackageX, end: true },
         { to: "/pos-venda/fluxos", label: "Fluxos do pós-venda", icon: GitBranch },
-        { to: "/mercado-livre", label: "Mercado Livre", icon: Store },
-        { to: "/shopee", label: "Shopee", icon: ShoppingBag },
         { to: "/ecommerce/mensagens", label: "Mensagens ao Cliente", icon: Send },
     ] },
     // Para todo mundo que tem o app (decisão do dono do processo, 16/11/2026). Só ALTERAR

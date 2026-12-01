@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, Gauge, Loader2, Lock, Settings2 } from "lucide-react";
+import { AlertTriangle, Gauge, Loader2, Lock } from "lucide-react";
 import { useParamUrl, intervaloDoAtalho } from "@carbo/shell";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,7 +20,6 @@ import { DetalhePessoaSheet } from "@/components/painel/DetalhePessoa";
 import { Excecoes } from "@/components/painel/Excecoes";
 import { Horarios } from "@/components/painel/Horarios";
 import { Assuntos } from "@/components/painel/Assuntos";
-import { ConfigDialog } from "@/components/painel/ConfigDialog";
 import { CsatResumoPainel } from "@/components/csat/CsatResumo";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -114,9 +113,9 @@ function Painel() {
   const [grupoAssunto, setGrupoAssunto] = useParamUrl("grupo", "");
   const [topico, setTopico] = useParamUrl("topico", "");
 
-  // Só o gestor ALTERA horário e metas (o botão e o diálogo); todos veem os números.
+  // Horário e metas saíram daqui (01/12/2026): só a gestão altera, no Admin →
+  // Atendimento → Painel da célula. `isGestor` segue decidindo o que o gestor vê.
   const { isGestor } = useAuth();
-  const [configAberta, setConfigAberta] = useState(false);
   const [focarPerdidas, setFocarPerdidas] = useState(0);
   const agora = useAgora();
 
@@ -174,11 +173,6 @@ function Painel() {
                   Atualizado às {fmtHora(p.gerado_em)}
                 </span>
               )}
-              {p && isGestor && (
-                <Button variant="outline" size="sm" onClick={() => setConfigAberta(true)}>
-                  <Settings2 className="mr-1.5 h-4 w-4" /> Horário e metas
-                </Button>
-              )}
             </>
           }
         />
@@ -225,7 +219,7 @@ function Painel() {
 
         {erro && !p ? (
           erro.tipo === "sem_funcao"
-            ? <Erro titulo={tela === "celula" ? "A tela da célula ainda não foi instalada no banco." : "O painel ainda não foi instalado no banco."} />
+            ? <Erro titulo={tela === "celula" ? "A tela da célula ainda não foi instalada no banco." : "O painel ainda não foi instalado no banco."} mensagem={erro.mensagem} />
             : <Erro titulo="Não foi possível carregar o painel." mensagem={erro.mensagem} />
         ) : !p ? <Esqueleto /> : (
           <>
@@ -297,7 +291,6 @@ function Painel() {
                 onFechar={() => setPessoa("")}
               />
             )}
-            {isGestor && <ConfigDialog aberto={configAberta} onAberto={setConfigAberta} config={p.config} />}
           </>
         )}
       </div>

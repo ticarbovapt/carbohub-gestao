@@ -136,12 +136,17 @@ export function NotificationBell() {
       else window.location.href = `https://finance.carbohub.com.br${caminho}`;
       return;
     }
-    // Escalado para o gestor (20261225): a aba Escalados do Atendimento.
+    // Escalado para o gestor (20261225): o aviso ao GESTOR abre Admin →
+    // Atendimento → Escalados; o "resolvido" (a quem escalou) abre o próprio
+    // atendimento, pelo `/escalados` do Atendimento (01/12/2026).
     if (n.reference_type === "atend_escalado" && n.reference_id) {
       setOpen(false);
-      const caminho = `/escalados?escalado=${encodeURIComponent(n.reference_id)}`;
-      if (window.location.hostname.startsWith("atendimento.")) navigate(caminho);
-      else window.location.href = `https://atendimento.carbohub.com.br${caminho}`;
+      const id = encodeURIComponent(n.reference_id);
+      const [host, caminho] = n.type === "atend_escalado_resolvido"
+        ? ["atendimento.", `/escalados?escalado=${id}`]
+        : ["admin.", `/atendimento/escalados?escalado=${id}`];
+      if (window.location.hostname.startsWith(host)) navigate(caminho);
+      else window.location.href = `https://${host}carbohub.com.br${caminho}`;
       return;
     }
     if (n.reference_type === "posvenda_pedido" && n.reference_id) {

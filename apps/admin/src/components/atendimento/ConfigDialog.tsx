@@ -1,3 +1,9 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin → Atendimento → Painel da célula: "Horário e metas" do time (saiu do
+// app Atendimento em 01/12/2026 — só a gestão altera). A regra é do banco
+// (`carbo_atendimento_config_definir`); valem para o Painel do atendimento e
+// para o painel da célula.
+// ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -6,8 +12,43 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useSalvarConfigAtendimento, type PainelConfig } from "@/hooks/usePainelAtendimento";
-import { DIAS_CURTOS, hhmm } from "@/lib/painelAtendimento";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface PainelConfig {
+  hora_inicio: string; hora_fim: string; dias: number[];
+  meta_resposta_min: number; meta_sla_pct: number; meta_taxa_resposta_pct: number;
+}
+const DIAS_CURTOS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : "");
+const db = supabase as unknown as { rpc: (fn: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }> };
+
+export function useConfigAtendimento(ativo = true) {
+  return useQuery({
+    queryKey: ["atendimento-config"],
+    enabled: ativo,
+    queryFn: async (): Promise<PainelConfig> => {
+      const { data, error } = await db.rpc("carbo_atendimento_config_ler");
+      if (error) throw error;
+      return data as PainelConfig;
+    },
+  });
+}
+
+function useSalvarConfigAtendimento() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (c: PainelConfig) => {
+      const { error } = await db.rpc("carbo_atendimento_config_definir", {
+        p_hora_inicio: c.hora_inicio, p_hora_fim: c.hora_fim, p_dias: c.dias,
+        p_meta_resposta_min: c.meta_resposta_min, p_meta_sla_pct: c.meta_sla_pct,
+        p_meta_taxa_resposta_pct: c.meta_taxa_resposta_pct,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["atendimento-config"] }),
+  });
+}
 
 function Campo({ id, rotulo, sufixo, valor, onChange, min, max }: {
   id: string; rotulo: string; sufixo: string; valor: string; onChange: (v: string) => void; min: number; max: number;

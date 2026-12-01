@@ -48,6 +48,47 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 3, titulo: "Time", texto: "A célula inteira, semana a semana." },
         ],
       },
+      {
+        titulo: "Horário e metas",
+        texto: "Vale para o time inteiro, no Painel do atendimento e aqui, e muda as contas na hora, inclusive as do passado. Só se altera aqui.",
+        print: { chave: "atend-painel-config", legenda: "O botão “Horário e metas”, no topo do Painel da célula." },
+        itens: [
+          { n: 1, titulo: "Início e fim", texto: "O horário de atendimento. É dele que sai o tempo em horário útil." },
+          { n: 2, titulo: "Dias", texto: "Os dias em que há atendimento. Dia desmarcado não conta no horário útil." },
+          { n: 3, titulo: "1ª resposta em até", texto: "A meta, em minutos, de tempo até a resposta (horário útil)." },
+          { n: 4, titulo: "Dentro da meta", texto: "Quantos por cento das rodadas o time quer responder dentro da meta de minutos." },
+          { n: 5, titulo: "Taxa de resposta", texto: "Quantos por cento das rodadas que pediam resposta o time quer responder." },
+        ],
+      },
+    ],
+  },
+  {
+    id: "atendimento-escalados",
+    titulo: "Escalados",
+    rota: "/atendimento/escalados",
+    resumo:
+      "O que os atendentes escalaram para o gestor decidir: reembolso, devolução, ameaça de Procon, caso fora do roteiro. O atendente escala no próprio atendimento (botão “Escalar”); aqui você vê o que espera, abre o atendimento, trata pela tela normal e marca como resolvido.",
+    regras: {
+      colaborador: ["Quem tem o Admin vê a lista inteira."],
+      gestor: [
+        "A cada escalada chega um aviso no sininho (e no celular, se estiver ativado); a bolinha roxa do menu mostra quantas esperam.",
+        "Enquanto está escalado, o atendimento NÃO conta nas métricas do atendente.",
+        "Resolver pede a decisão (opcional), que vai para quem escalou.",
+      ],
+    },
+    blocos: [
+      {
+        titulo: "A lista",
+        print: { chave: "atend-escalados", legenda: "Aguardando: o que ainda espera o gestor, o mais antigo primeiro." },
+        itens: [
+          { n: 1, titulo: "Aguardando e Resolvidos", texto: "Aguardando mostra o que ainda espera; Resolvidos, o que foi resolvido (com a decisão) ou desfeito." },
+          { n: 2, titulo: "O motivo", texto: "O que o atendente escreveu ao escalar." },
+          { n: 3, titulo: "Quem e quando", texto: "Quem escalou e há quanto tempo espera." },
+          { n: 4, titulo: "Abrir", texto: "Abre o atendimento no app Atendimento (a conversa, a reclamação ou a devolução), para tratar." },
+          { n: 5, titulo: "Resolver", texto: "Pede a decisão (opcional) e avisa quem escalou." },
+          { n: 6, titulo: "Desfazer", texto: "Devolve o atendimento para a fila de quem escalou, sem resolver." },
+        ],
+      },
     ],
   },
   {
@@ -184,6 +225,19 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 7, titulo: "Nota", texto: "Muda enquanto você marca. É o peso dos critérios “Sim” dividido pelo peso dos “Sim” e “Não”, vezes 100." },
           { n: 8, titulo: "Descartar", texto: "Para o que não serve para avaliar (conversa de teste, engano). Pede o motivo e sorteia outro atendimento da mesma pessoa no lugar, se houver." },
           { n: 9, titulo: "Salvar avaliação", texto: "Só libera com todos os critérios respondidos. Dá para reavaliar depois: os critérios continuam os daquela avaliação, mesmo que o checklist mude, e o atendente precisa dar ciência de novo." },
+        ],
+      },
+      {
+        titulo: "Pedir monitorias",
+        texto: "Além do sorteio da semana, você monta o seu: o que quer ver, quantas por atendente e de quem. Entram na lista da semana escolhida, com a etiqueta de como entraram.",
+        print: { chave: "atend-monitoria-pedir", legenda: "Pedido: 5 resolvidas, 2 em atendimento agora e 2 com nota 1 no CSAT, de toda a equipe." },
+        itens: [
+          { n: 1, titulo: "O que", texto: "Resolvidas na semana; Em atendimento agora (a conversa ou o caso que ainda está com a pessoa, até este momento — para ver o meio do atendimento antes de ele acabar); ou uma nota do CSAT (1 a 5), para ver por que o cliente deu aquela nota, inclusive quando a culpa não foi do atendente." },
+          { n: 2, titulo: "Quantas", texto: "Quantas de cada atendente, de 1 a 50. Se a pessoa não tem tantas, vêm as que houver." },
+          { n: 3, titulo: "Adicionar linha", texto: "Monte o pedido como quiser: por exemplo, 2 com nota 1 e 2 com nota 3." },
+          { n: 4, titulo: "De quem", texto: "Toda a equipe ou só quem você marcar." },
+          { n: 5, titulo: "Pedir", texto: "Sorteia na hora. O mesmo atendimento nunca entra duas vezes, e a mesma conversa entra uma vez por semana." },
+          { titulo: "As etiquetas na lista", texto: "“Em atendimento” e “CSAT 1” (a nota) mostram como a monitoria entrou. Sem etiqueta: sorteio da semana ou resolvida pedida." },
         ],
       },
       {

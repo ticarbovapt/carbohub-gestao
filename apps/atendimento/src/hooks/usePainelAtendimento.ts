@@ -228,21 +228,6 @@ export function useDetalhePessoa(de: string, ate: string, pessoa: string | null,
   });
 }
 
-export function useSalvarConfigAtendimento() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (c: PainelConfig) => {
-      const { error } = await db.rpc("carbo_atendimento_config_definir", {
-        p_hora_inicio: c.hora_inicio, p_hora_fim: c.hora_fim, p_dias: c.dias,
-        p_meta_resposta_min: c.meta_resposta_min, p_meta_sla_pct: c.meta_sla_pct,
-        p_meta_taxa_resposta_pct: c.meta_taxa_resposta_pct,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["painel-atendimento"] }),
-  });
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Aba ASSUNTOS (migração 20261149): o que os clientes falam, medido.
 // ⚠️ A classificação é do BANCO (`carbo_wa_assuntos`, cadastro): a tela não
