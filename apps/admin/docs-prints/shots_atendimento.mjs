@@ -170,3 +170,29 @@ SHOTS.push(
     [5, (p) => p.locator('[role="dialog"]').getByRole("button", { name: "Pedir" })],
   ] },
 );
+
+// Ao vivo e alertas (20261236).
+const AV = "/atendimento/ao-vivo";
+const lf = (t) => (p) => p.locator("main ul li").filter({ hasText: t }).first();
+SHOTS.push(
+  { chave: "atend-ao-vivo", papel: "gestor", url: AV, viewport: { width: 1440, height: 1000 }, espera: 900,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main ul").first()], marcas: [
+    [1, (p) => p.getByRole("button", { name: /Alertas ligados/ })],
+    [2, (p) => p.locator("main").getByText(/^Há mais de/).locator("..")],
+    [3, (p) => p.locator("main").getByRole("button", { name: /Sem dono/ }).first()],
+    [4, (p) => p.locator("main section").first().locator("button").first()],
+    [5, (p) => lf("Carla Mendes")(p).getByText("Risco")],
+    [6, (p) => lf("Carla Mendes")(p).getByRole("combobox")],
+    [7, (p) => lf("Carla Mendes")(p).getByRole("link", { name: "Abrir" })],
+  ] },
+  { chave: "atend-ao-vivo-alertas", papel: "gestor", url: AV, viewport: { width: 1440, height: 1000 }, espera: 900,
+    antes: async (p) => { await p.getByRole("button", { name: /Alertas ligados/ }).click(); await p.waitForTimeout(400); },
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator('[role="dialog"]').getByText("Alertas ligados").locator("..")],
+    [2, (p) => p.locator('[role="dialog"]').getByText("Cliente esperando há mais de").locator("..")],
+    [3, (p) => p.locator('[role="dialog"]').getByText("Repetir o resumo a cada").locator("..")],
+    [4, (p) => p.locator('[role="dialog"]').getByText(/Avisar mensagem de risco/).locator("..")],
+    [5, (p) => p.locator('[role="dialog"]').getByText("Só no horário de atendimento").locator("..")],
+    [6, (p) => p.locator('[role="dialog"]').getByText("Recebem").locator("..")],
+  ] },
+);

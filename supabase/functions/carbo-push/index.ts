@@ -48,6 +48,10 @@ function destino(i: Item): string {
     ? `https://atendimento.carbohub.com.br/escalados?escalado=${i.reference_id}`
     : `https://admin.carbohub.com.br/atendimento/escalados?escalado=${i.reference_id}`;
   if (i.reference_type === "posvenda_pedido" && i.reference_id) return `https://atendimento.carbohub.com.br/pos-venda?pedido=${i.reference_id}`;
+  // Alertas do gestor da célula (20261236): Admin → Atendimento → Ao vivo.
+  if (i.reference_type === "atend_ao_vivo") return i.reference_id && i.reference_id !== "espera"
+    ? `https://admin.carbohub.com.br/atendimento/ao-vivo?item=${encodeURIComponent(i.reference_id)}`
+    : "https://admin.carbohub.com.br/atendimento/ao-vivo";
   const t = i.type ?? "";
   if (t === "ecommerce_sale" || t === "ecommerce_disconnected") return "https://admin.carbohub.com.br/ecommerce/vendas-online";
   if (t.startsWith("bug_")) return "https://ti.carbohub.com.br/chamados";

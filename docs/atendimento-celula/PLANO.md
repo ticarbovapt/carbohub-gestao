@@ -383,11 +383,39 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   precisam de sonda antes; hoje o gestor decide pelo painel do ML. Depois:
   polimento da célula.
 
+### Etapa 8 — Ferramentas do gestor (pedido de 01/12)
+Pergunta do dono do processo: "o que o sistema de atendimento ainda não tem
+para o gestor?". Ordem combinada: 1+2 primeiro, depois 3 a 7.
+1. ✅ **Alertas ativos** e 2. ✅ **Ao vivo** (`20261236000000`, Admin →
+   Atendimento → Ao vivo, `/atendimento/ao-vivo`):
+   - `carbo_atend_esperando()` = a régua da Minha fila (WhatsApp dos números da
+     célula + `carbo_atend_mkt_itens.esperando`), com risco e responsável.
+     ⚠️ Mudou a régua da Minha fila/`carbo_wa_pendentes_por_numero`, mude aqui.
+   - `carbo_atend_ao_vivo()` (jsonb): resumo, a equipe agora (situação,
+     esperando, em atendimento, casos, última resposta), a fila (até 300).
+     Trocar o responsável na linha: `carbo_atend_ao_vivo_transferir` (trava
+     `mudou` se outro mexeu antes).
+   - Alertas NASCEM DESLIGADOS (`carbo_atend_alerta_config`), ligam na tela.
+     Recebem: gestores (`carbo_is_gestor`) com o app Atendimento que NÃO são
+     atendentes da equipe — hoje o dono do processo ("eu sou o gestor/líder").
+     Cron `carbo-atend-alertas-5min` (`carbo_atend_alertar`): risco (um por
+     mensagem, uma conversa no máximo a cada 6 h, só depois de ligar) e resumo
+     de espera (além de `espera_min`, a cada `repetir_min`), só no horário de
+     atendimento. Tipos `atend_alerta_risco`/`atend_alerta_espera`
+     (`reference_type = atend_ao_vivo`) nos oito sininhos e no `carbo-push`.
+     Ensaio: `select jsonb_pretty(public.carbo_atend_alertar(true));`
+3. ⏳ Meta por atendente (Admin → Equipe).
+4. ⏳ Jornada / escala (Equipe).
+5. ⏳ Retorno da monitoria (aviso + contestar no Atendimento).
+6. ⏳ Exportar relatório (Painel da célula).
+7. ⏳ Ações do ML nos Escalados (precisa de sonda antes).
+
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — Etapa 8 (1+2): Ao vivo e alertas do gestor (`20261236000000`). Alertas nascem DESLIGADOS; ligar em Admin → Atendimento → Ao vivo → Alertas. PRÓXIMO: meta por atendente.
 - 01/12 — Tela da célula não nasceu em produção: o log da `20261227` disse `declare` e "quem e quais números" sem casar (o painel de lá foi colado à mão e difere do arquivo nessas linhas; as outras 12 trocas casaram). `20261230000000` cria a função pelo TEXTO FIXO. A integração não rodou no merge (#993); este registro é o commit que a dispara de novo.
 - 01/12 — Polimentos (`20261229000000`): Horário e metas e Escalados no Admin; barra do Atendimento com Mercado Livre e Shopee como canais (bolinha); monitoria PEDIDA (resolvidas, em atendimento, nota do CSAT; quantas e de quem). Diagnóstico do "esperando": volume do CarboZé (cliente volta a escrever, conversas sem dono); conferir os textos com `supabase/consultas/painel_esperando_textos.sql`. PENDENTE: a tela da célula não nasceu em produção — ler `carbo_migracao_log` (20261227).
 - 01/12 — Etapa 7b: CSAT do CarboZé SAC (`20261228000000`, robô `whatsapp-csat`, cron `whatsapp-csat-2min`), NASCE DESLIGADO. Pesquisa por lista dentro da janela depois do "resolvido"; a nota não reabre a conversa. Telas: aba CSAT na tela da célula (Atendimento, cada um o seu) e Admin → Atendimento → CSAT (com o interruptor). Ligar/conferir: `supabase/consultas/csat_sac.sql`.

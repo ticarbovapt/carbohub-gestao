@@ -71,7 +71,41 @@ const ESCALADOS = [
     escalado_em: haE(130), escalado_por: "u-bruno", escalado_por_nome: "Bruno Lima", fechado_em: null, fechado_por_nome: null, nota: null },
 ];
 
+
+// Ao vivo (20261236) — pessoas e clientes FICTÍCIOS.
+const AT = (u: { id: string; full_name: string; avatar_url: string }, x: Record<string, unknown>) => ({
+  user_id: u.id, nome: u.full_name, avatar_url: u.avatar_url, papel: "atendente", situacao: "disponivel",
+  ausencia: null, pausado_desde: null, capacidade: 15, esperando: 0, acima: 0, risco: 0, mais_antiga: null,
+  em_atendimento: 0, casos: 0, ultima_resposta: null, ...x,
+});
+const FILA_AV = [
+  { origem: "whatsapp", ref: "1:5584900000011", nome: "Carla Mendes", onde: "CarboZé SAC", texto: "Vou abrir reclamação no Procon, já são 12 dias sem o pedido.",
+    espera_desde: haE(95), responsavel: U.colab.id, responsavel_nome: U.colab.full_name, risco: true, prazo: null },
+  { origem: "ml_claim", ref: "5001234567", nome: "comprador_teste2", onde: "Mercado Livre · reclamação", texto: "O produto chegou vazando.",
+    espera_desde: haE(70), responsavel: null, responsavel_nome: null, risco: false, prazo: null },
+  { origem: "whatsapp", ref: "1:5584900000012", nome: "Igor Nunes", onde: "CarboZé SAC", texto: "Qual o prazo para chegar em Natal?",
+    espera_desde: haE(22), responsavel: U.vend2.id, responsavel_nome: U.vend2.full_name, risco: false, prazo: null },
+  { origem: "whatsapp", ref: "1:5584900000013", nome: "Fernanda Luz", onde: "CarboZé SAC", texto: "Bom dia, quero trocar o kit.",
+    espera_desde: haE(8), responsavel: U.colab.id, responsavel_nome: U.colab.full_name, risco: false, prazo: null },
+];
+const AO_VIVO = {
+  agora: new Date().toISOString(),
+  config: { ativo: true, ativo_desde: haE(60 * 24), espera_min: 60, repetir_min: 120, risco: true, so_no_horario: true },
+  destinatarios: [{ user_id: U.gestor.id, nome: U.gestor.full_name }],
+  resumo: { esperando: 4, acima: 2, sem_dono: 1, risco: 1, mais_antiga: haE(95), escalados: 2 },
+  atendentes: [
+    AT(U.colab, { esperando: 2, acima: 1, risco: 1, mais_antiga: haE(95), em_atendimento: 3, casos: 2, ultima_resposta: haE(4) }),
+    AT(U.vend2, { esperando: 1, mais_antiga: haE(22), em_atendimento: 1, casos: 1, ultima_resposta: haE(12) }),
+    AT(U.closer, { situacao: "pausado", pausado_desde: haE(25), em_atendimento: 2, ultima_resposta: haE(40) }),
+  ],
+  fora_da_equipe: [],
+  fila: FILA_AV,
+  fila_total: FILA_AV.length,
+};
+
 export const RPC_FX: Record<string, unknown> = {
+  carbo_atend_ao_vivo: AO_VIVO,
+  carbo_atend_alerta_config_definir: { ok: true },
   carbo_atend_escalados_lista: (a: { p_status?: string; p_por_pagina?: number }) => ({
     gestor: true, eu: "u-gestor", status: (a?.p_status ?? "aberto") === "aberto" ? "aberto" : "fechado",
     total: (a?.p_status ?? "aberto") === "aberto" ? ESCALADOS.length : 0, abertos: ESCALADOS.length,
