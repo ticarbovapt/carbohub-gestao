@@ -280,6 +280,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 01/12 — 5b conferida em produção: 5/5 no BLOCO 1; 1ª rodada leu 17 reclamações (LogHouse) e 23 (Full), detalhou as 40, 16 mensagens de reclamação, 3 conversas não lidas; rodadas seguintes sem erro. A fila de conversas do Full ainda drena 40 por rodada (muitos pedidos em 30 dias). PRÓXIMO: 5c (responder pelo sistema) depende de confirmação do dono do processo.
 - 01/12 — Etapa 5b: espelho do pós-venda do ML + tela `/mercado-livre` no Atendimento (migração `20261219000000`). Conferir com `supabase/consultas/ml_posvenda_espelho.sql`.
 - 30/11 — Etapa 2 (distribuição + Minha fila) no ar, DESLIGADA (migração `20261216000000`). Ligar pela tela do Admin.
 - 01/12 — Etapa 3 (monitoria) no ar (migração `20261217000000`).
