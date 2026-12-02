@@ -460,3 +460,56 @@ Object.assign(RPC_FX, {
     ],
   },
 });
+
+// Dimensionamento da célula (Etapa 9.6): a grade dia × hora com números FICTÍCIOS.
+(() => {
+  // chegadas por hora num dia útil (WhatsApp, marketplace)
+  const perfil: Record<number, [number, number]> = {
+    7: [2, 0], 8: [9, 1], 9: [16, 2], 10: [22, 3], 11: [19, 2], 12: [11, 1], 13: [14, 2],
+    14: [18, 2], 15: [17, 2], 16: [13, 1], 17: [9, 1], 18: [6, 1], 19: [5, 0], 20: [4, 0], 21: [3, 0],
+  };
+  const escala = (dia: number, hora: number) => {
+    let p = 0;
+    if (dia <= 5 && hora >= 8 && hora < 17) p += 1;             // Júlia
+    if (dia >= 2 && dia <= 6 && hora >= 13 && hora < 19) p += 1; // Caio
+    return p;
+  };
+  const grade = [];
+  let w = 0, mk = 0, precisaTot = 0, escTot = 0, desc = 0, descH = 0, ocio = 0;
+  let pico = { dia: 1, hora: 10, precisa: 0, carga_min: 0 };
+  for (let dia = 1; dia <= 7; dia++) for (let hora = 0; hora < 24; hora++) {
+    const f = dia <= 5 ? 1 : dia === 6 ? 0.45 : 0.25;
+    const [pw, pm] = perfil[hora] ?? [0, 0];
+    const whats = Math.round(pw * f * (dia === 1 ? 1.3 : 1) * 10) / 10;
+    const mkt = Math.round(pm * f * 10) / 10;
+    const carga = Math.round((whats * 4 + mkt * 5) * 10) / 10;
+    const precisa = Math.max(0, Math.ceil(carga / 60 / 0.75 - 0.25));
+    const esc = escala(dia, hora);
+    const no = dia <= 5 && hora >= 8 && hora < 18;
+    const falta = Math.max(0, precisa - esc);
+    w += whats; mk += mkt; precisaTot += precisa; escTot += esc;
+    if (falta > 0) { desc++; if (no) descH++; }
+    if (precisa === 0 && esc >= 1) ocio++;
+    if (precisa > pico.precisa || (precisa === pico.precisa && carga > pico.carga_min)) pico = { dia, hora, precisa, carga_min: carga };
+    grade.push({ dia, hora, whats, mkt, carga_min: carga, precisa, escalados: esc, falta, no_horario: no });
+  }
+  Object.assign(RPC_FX, {
+    carbo_atend_dimensionamento: {
+      de: dia(-28), ate: dia(-1), semanas: 4,
+      parametros: { min_por_rodada: 4, min_por_item_mkt: 5, ocupacao_pct: 75, semanas: 4 },
+      horario: { hora_inicio: "08:00", hora_fim: "18:00", dias: [1, 2, 3, 4, 5] },
+      grade,
+      totais: {
+        chegadas_semana_whats: Math.round(w), chegadas_semana_mkt: Math.round(mk),
+        horas_pessoa_precisa: precisaTot, horas_pessoa_escala: escTot,
+        horas_descobertas: desc, horas_descobertas_no_horario: descH, horas_ociosas: ocio,
+        maximo_simultaneo: pico.precisa, pico,
+      },
+      pessoas: [
+        { user_id: JULIA.id, nome: JULIA.full_name, dias: [1, 2, 3, 4, 5], hora_inicio: "08:00", hora_fim: "17:00", sem_escala: false },
+        { user_id: CAIO.id, nome: CAIO.full_name, dias: [2, 3, 4, 5, 6], hora_inicio: "13:00", hora_fim: "19:00", sem_escala: false },
+        { user_id: "u-nova", nome: "Lara Nogueira", dias: null, hora_inicio: null, hora_fim: null, sem_escala: true },
+      ],
+    },
+  });
+})();

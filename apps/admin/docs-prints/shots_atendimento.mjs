@@ -333,3 +333,26 @@ SHOTS.push(
     [2, (p) => dlg(p).locator("#meta-dentro_meta_pct")],
   ] },
 );
+
+// Dimensionamento da célula (Etapa 9.6).
+SHOTS.push(
+  { chave: "atend-dimensionamento", papel: "gestor", url: "/atendimento/dimensionamento", viewport: { width: 1440, height: 1500 }, espera: 900,
+    clip: (p) => [p.locator("main h1").first(), p.locator("main section").last()], marcas: [
+    [1, (p) => p.getByRole("button", { name: /Parâmetros/ })],
+    [2, (p) => p.locator('main [aria-label="Semanas de base"]')],
+    [3, (p) => p.locator('main [role="tablist"]')],
+    [4, (p) => p.locator("main").getByText("Chegadas por semana", { exact: true }).locator("..")],
+    [5, (p) => p.locator("main").getByText("Pico", { exact: true }).locator("..")],
+    [6, (p) => p.locator("main").getByText("Horas-pessoa por semana", { exact: true }).locator("..")],
+    [7, (p) => p.locator("main").getByText("Horas sem gente suficiente", { exact: true }).locator("..")],
+    [8, (p) => p.locator("main table")],
+    [9, (p) => p.getByRole("heading", { name: "Escala da equipe" })],
+  ] },
+  { chave: "atend-dimensionamento-parametros", papel: "gestor", url: "/atendimento/dimensionamento?parametros=1", viewport: { width: 1440, height: 900 }, espera: 900,
+    clip: (p) => p.locator('[role="dialog"]').last(), pad: 0, marcas: [
+    [1, (p) => p.locator("#dim-rodada")],
+    [2, (p) => p.locator("#dim-mkt")],
+    [3, (p) => p.locator("#dim-ocup")],
+    [4, (p) => p.locator("#dim-sem")],
+  ] },
+);

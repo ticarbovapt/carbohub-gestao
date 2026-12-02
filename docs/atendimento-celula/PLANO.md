@@ -525,13 +525,24 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
    nota 80). Gerado de `docs/treinamento-atendimento/` (ver o README). O
    Academy ganhou as aulas de leitura e de exercício (produtos PR #421,
    `199`); o curso é o `200`, em rascunho até os MP4 subirem pelo editor.
-   ⏳ Dimensionamento (quantos atendentes por volume) continua pendente.
+   ✅ **Dimensionamento** (`20261247`, Admin → Atendimento → Dimensionamento,
+   `/atendimento/dimensionamento`, `?semanas=` `?ver=chegadas` `?parametros=1`):
+   `carbo_atend_dimensionamento(semanas)` (jsonb, gestão) monta a grade dia ×
+   hora das últimas N semanas inteiras: chegadas (rodadas que PEDEM resposta nos
+   números da célula + mensagens de comprador do ML/Shopee respondidas pelo
+   sistema) × minutos de trabalho ÷ 60 ÷ ocupação, para cima com folga de 0,25
+   = pessoas que a hora pede; contra a escala vigente HOJE de cada atendente
+   ativo (fração da hora coberta). Parâmetros em `carbo_atend_dim_config`
+   (4 min · 5 min · 75% · 4 semanas). ⚠️ Os minutos são ESTIMATIVA (o esforço
+   não aparece nos dados); quem não tem escala fica FORA da conta e aparece
+   listado. Conferência: `supabase/consultas/celula_dimensionamento_conferencia.sql`.
 
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 02/12 — Etapa 9.6: Dimensionamento (`20261247000000`): grade dia × hora no Admin, precisa × escala, parâmetros. Com isso a Etapa 9 está completa.
 - 01/12 — Etapa 9.6: trilha de treinamento no Academy (aulas de leitura e exercício no Academy + curso gerado de `docs/treinamento-atendimento`). Vídeos sobem pelo editor.
 - 01/12 — Etapa 9.5: feedback 1:1 (`20261246000000`): Admin → Atendimento → Feedback 1:1 e Atendimento → Meus 1:1. Conferência dos itens 3, 4 e 5 em `supabase/consultas/celula_etapa9_conferencia.sql` (o dono do processo roda no fim).
 - 01/12 — Etapa 9.4: resumo semanal ao gestor (`20261245000000`): notificação toda segunda, botão "Resumo semanal" no Painel da célula. Nasce desligado.

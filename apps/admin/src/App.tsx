@@ -29,6 +29,7 @@ import AtendimentoMonitoria from "./pages/AtendimentoMonitoria";
 import AtendimentoPainel from "./pages/AtendimentoPainel";
 import AtendimentoCsat from "./pages/AtendimentoCsat";
 import AtendimentoMotivos from "./pages/AtendimentoMotivos";
+import AtendimentoDimensionamento from "./pages/AtendimentoDimensionamento";
 import AtendimentoFeedbacks from "./pages/AtendimentoFeedbacks";
 import AtendimentoEscalados from "./pages/AtendimentoEscalados";
 import AtendimentoAoVivo from "./pages/AtendimentoAoVivo";
@@ -118,6 +119,7 @@ export default function App() {
         <Route path="/atendimento/painel" element={<AtendimentoPainel />} />
         <Route path="/atendimento/csat" element={<AtendimentoCsat />} />
         <Route path="/atendimento/motivos" element={<AtendimentoMotivos />} />
+        <Route path="/atendimento/dimensionamento" element={<AtendimentoDimensionamento />} />
         <Route path="/atendimento/feedbacks" element={<AtendimentoFeedbacks />} />
         <Route path="/atendimento/ao-vivo" element={<AtendimentoAoVivo />} />
         <Route path="/atendimento/escalados" element={<AtendimentoEscalados />} />

@@ -269,6 +269,46 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     ],
   },
   {
+    id: "atendimento-dimensionamento",
+    titulo: "Dimensionamento",
+    rota: "/atendimento/dimensionamento",
+    resumo:
+      "Quantos atendentes a célula precisa em cada dia da semana e em cada hora, pelo volume que chegou nas últimas semanas, comparado com a escala cadastrada na Equipe. Serve para montar turnos e para saber quando contratar.",
+    regras: {
+      colaborador: ["Quem tem o Admin vê a tela."],
+      gestor: ["Só a gestão da célula lê e muda os parâmetros (o banco recusa o resto)."],
+    },
+    blocos: [
+      {
+        titulo: "A grade",
+        print: { chave: "atend-dimensionamento", legenda: "As últimas 4 semanas, com duas pessoas na escala e uma ainda sem escala." },
+        itens: [
+          { n: 1, titulo: "Parâmetros", texto: "Os minutos de trabalho de cada atendimento, a ocupação e quantas semanas entram na conta — veja abaixo." },
+          { n: 2, titulo: "Semanas de base", texto: "Quantas semanas inteiras, até ontem, entram na média. Mais semanas suavizam um dia atípico; menos mostram melhor uma mudança recente." },
+          { n: 3, titulo: "Precisa / escala · Chegadas", texto: "A grade mostra quantas pessoas cada hora pede contra quantas a escala põe ali, ou só quantos atendimentos chegam, em média por semana." },
+          { n: 4, titulo: "Chegadas por semana", texto: "Atendimentos que pediram resposta no WhatsApp da célula (SAC, CarboVAPT e Grupo Carbo — o CarboZé dos disparos fica de fora) mais as mensagens de comprador do Mercado Livre e da Shopee respondidas pelo sistema." },
+          { n: 5, titulo: "Pico", texto: "A hora que mais pede gente, e quantas pessoas." },
+          { n: 6, titulo: "Horas-pessoa por semana", texto: "A soma do que a grade pede contra a soma do que a escala oferece. Escala muito maior que a necessidade quase sempre é gente na hora errada, não gente demais: veja onde estão as horas vermelhas." },
+          { n: 7, titulo: "Horas sem gente suficiente", texto: "Quantas horas da semana pedem mais gente do que a escala tem, e quantas delas caem dentro do horário de atendimento." },
+          { n: 8, titulo: "A grade dia × hora", texto: "Em cada hora: quantos precisa / quantos na escala. Vermelho = falta gente; verde = coberto; cinza = fora do horário de atendimento. Passe o mouse para ver as chegadas e os minutos de trabalho daquela hora." },
+          { n: 9, titulo: "Escala da equipe", texto: "A escala vigente hoje de cada atendente ativo. Quem está “sem escala” não entra na conta — cadastre a escala na Equipe." },
+          { titulo: "Como a conta é feita", texto: "Precisa = chegadas da hora × minutos de trabalho de cada uma ÷ 60 ÷ ocupação, arredondado para cima com uma folga de 0,25 — hora com duas mensagens por semana não pede uma pessoa, e 1,1 pessoa não pede duas. Na escala = a fração da hora que cada escala cobre (quem entra às 8h30 conta meia pessoa às 8h). Líder não entra: só atendentes ativos." },
+          { titulo: "O que a conta não sabe", texto: "Os minutos de trabalho são uma estimativa: no WhatsApp o atendimento é picado e o tempo de cada um não aparece nos dados. Ajuste pelo que a monitoria mostra. Mensagem respondida direto no painel do Mercado Livre ou da Shopee não entra nas chegadas." },
+        ],
+      },
+      {
+        titulo: "Parâmetros",
+        print: { chave: "atend-dimensionamento-parametros", legenda: "Os parâmetros da conta." },
+        itens: [
+          { n: 1, titulo: "Minutos por atendimento no WhatsApp", texto: "Quanto trabalho, em média, cada atendimento que pede resposta dá: ler, consultar o pedido, responder. Padrão 4." },
+          { n: 2, titulo: "Minutos por mensagem no marketplace", texto: "O mesmo para cada mensagem de comprador no Mercado Livre e na Shopee. Padrão 5." },
+          { n: 3, titulo: "Ocupação", texto: "Quanto da hora uma pessoa passa de fato atendendo. 75% (o padrão) deixa folga para registro, pausa curta e caso difícil; 100% é ninguém respirar." },
+          { n: 4, titulo: "Semanas de base", texto: "O padrão do filtro de semanas da tela." },
+        ],
+      },
+    ],
+  },
+  {
     id: "atendimento-feedbacks",
     titulo: "Feedback 1:1",
     rota: "/atendimento/feedbacks",
