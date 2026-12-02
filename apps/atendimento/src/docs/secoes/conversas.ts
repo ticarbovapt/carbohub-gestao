@@ -92,7 +92,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         itens: [
           { n: 1, titulo: "Sem resposta há mais de 24 h", texto: "O cliente escreveu e ninguém respondeu há mais de um dia. Clique no número para abrir a lista já filtrada, da mais antiga para a mais nova." },
           { n: 2, titulo: "Respondidas e abertas há mais de 2 dias", texto: "O time respondeu, o cliente não voltou e a conversa ficou como “Em atendimento”. Se o assunto acabou, marque como resolvida." },
-          { n: 3, titulo: "Esperando há mais tempo", texto: "As três conversas sem resposta mais antigas, com há quantos dias esperam. Clique numa para abri-la direto." },
+          { n: 3, titulo: "Esperando há mais tempo", texto: "As três conversas sem resposta mais antigas, com há quanto tempo esperam. O tempo conta da primeira mensagem do cliente que ficou sem resposta; \"ok\", \"obrigado\" e 👍 não contam. Clique numa para abri-la direto." },
           { n: 4, titulo: "Para manter a caixa limpa", texto: "Acabou o atendimento: Resolvida (se o cliente escrever de novo, ela volta sozinha). Esperando o cliente mandar algo: Aguardando (sai da fila e volta quando ele responder). E comece pela mais antiga." },
           { n: 5, titulo: "Agora não", texto: "Fecha o aviso; ele volta daqui a 1 hora se ainda houver conversa parada. Fechar pelo X conta igual." },
           { n: 6, titulo: "Ver as sem resposta", texto: "Abre a lista das sem resposta, da mais antiga para a mais nova." },

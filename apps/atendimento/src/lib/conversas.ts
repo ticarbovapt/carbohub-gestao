@@ -230,8 +230,9 @@ export interface Conversa {
   /** Qual sugestão: "agradecimento" (só um ok/obrigado) ou "automatica"
    *  (resposta automática do WhatsApp do cliente). Null = nenhuma. */
   sugestao: SugestaoConversa;
-  /** A PRIMEIRA mensagem do cliente ainda sem resposta — de onde conta a
-   *  espera. Null = não espera nada. */
+  /** A PRIMEIRA mensagem do cliente ainda sem resposta que PEDE resposta — de
+   *  onde conta a espera ("ok"/👍/"obrigado" não começam espera). Null = não
+   *  espera nada. */
   aguardando_desde: string | null;
   /** O que o time decidiu — já com a reabertura aplicada. Null = sem status. */
   status: StatusAtendimento | null;
@@ -334,6 +335,17 @@ export function pareceRespostaAutomatica(texto: string | null): boolean {
  *  template mandado por uma PESSOA (retomada) conta — ela agiu. */
 export function ehRespostaDeGente(m: Pick<MensagemConversa, "direcao" | "tipo" | "enviado_por_nome">): boolean {
   return m.direcao === "saida" && (m.tipo !== "template" || !!m.enviado_por_nome);
+}
+
+/** Esta mensagem do cliente PEDE resposta? ESPELHO (aproximado) de
+ *  `public.carbo_wa_pede_resposta`: reação e figurinha não pedem; mídia pede;
+ *  "ok", 👍, "obrigado" e a resposta automática do WhatsApp Business do
+ *  cliente não pedem. É ela que diz de onde a ESPERA conta (02/12/2026). */
+export function pedeResposta(m: Pick<MensagemConversa, "tipo" | "texto">): boolean {
+  if (m.tipo === "reaction" || m.tipo === "sticker") return false;
+  if (["audio", "voice", "image", "video", "document", "location", "contacts"].includes(m.tipo)) return true;
+  if (!m.texto?.trim()) return !["text", "button", "interactive"].includes(m.tipo);
+  return !pareceRespostaAutomatica(m.texto) && !pareceEncerramento(m.texto);
 }
 
 export function pareceEncerramento(texto: string | null): boolean {
@@ -464,7 +476,10 @@ export function agruparConversas(
       resolvido_ate: resolvidoAte,
       parece_encerrada,
       sugestao,
-      aguardando_desde: aguardando > 0 ? pendentes[0].ocorrido_em : null,
+      // ⚠️ Da 1ª pendente que PEDE resposta (02/12/2026): o "obrigado" ao
+      // aviso do dia da compra fazia a pergunta de semanas depois aparecer
+      // "há 43 dias". Mais mensagens depois não mudam o início.
+      aguardando_desde: pendentes.find(pedeResposta)?.ocorrido_em ?? null,
       // ⚠️ `respondidaPorGente` olha o TIPO: aviso automático da esteira não é
       // atendimento, e sem essa distinção toda conversa que recebeu um
       // "nota fiscal emitida" apareceria como "em atendimento" sem ninguém ter
@@ -787,6 +802,9 @@ export interface ResumoConversa {
   ultima_resposta_em: string | null;
   /** Instantes das mensagens do cliente depois da última resposta de gente. */
   pendentes_em: string[] | null;
+  /** Os de `pendentes_em` que PEDEM resposta (20261251). Ausente/nulo = não
+   *  calculado: a espera conta de `pendentes_em`, como antes. */
+  pendentes_pede_em?: string[] | null;
   ultima_pendente_texto: string | null;
   bling_id: number | null;
   sobre_a_etapa: string | null;
@@ -868,7 +886,10 @@ export function conversaDoResumo(r: ResumoConversa): Conversa {
     resolvido_ate: resolvidoAte,
     parece_encerrada: sugestao !== null,
     sugestao,
-    aguardando_desde: aguardando > 0 ? pend[0] : null,
+    aguardando_desde: r.pendentes_pede_em
+      ? (r.pendentes_pede_em.filter((t) => ms(t) > corte)
+           .sort((a, b) => ms(a) - ms(b))[0] ?? null)
+      : (aguardando > 0 ? pend[0] : null),
     status: statusEfetivo(at, r.ultima_entrada_em, aguardando, !!r.ultima_resposta_em),
     reaberta: foiReaberta(at, r.ultima_entrada_em),
     responsavel: at?.responsavel ?? null,
