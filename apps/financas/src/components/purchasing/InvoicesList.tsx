@@ -6,6 +6,8 @@ import { usePurchaseInvoices, usePurchaseOrders } from "@/hooks/usePurchasing";
 import { LancarNFDialog } from "./OCActionsDialogs";
 import type { PurchaseOrder } from "@/types/purchasing";
 import { dataBR } from "@/lib/datas";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import {
   CarboTable, CarboTableHeader, CarboTableBody, CarboTableRow, CarboTableHead, CarboTableCell,
 } from "@/components/ui/carbo-table";
@@ -16,6 +18,30 @@ function MatchIcon({ match, okTitle, failTitle }: { match: boolean; okTitle: str
   ) : (
     <XCircle className="h-4 w-4 text-destructive" aria-label={failTitle}><title>{failTitle}</title></XCircle>
   );
+}
+
+// O bucket `purchase-invoices` é PRIVADO desde 02/12/2026 (antes a URL da NF
+// de fornecedor abria sem login). `file_url` continua guardando a URL antiga
+// (pública): daqui sai só o caminho, e o link assinado é pedido no clique.
+const MARCA_BUCKET = "/purchase-invoices/";
+function caminhoNoBucket(fileUrl: string): string {
+  const i = fileUrl.indexOf(MARCA_BUCKET);
+  const bruto = i >= 0 ? fileUrl.slice(i + MARCA_BUCKET.length) : fileUrl;
+  return decodeURIComponent(bruto.split("?")[0]);
+}
+
+async function abrirNF(fileUrl: string) {
+  const aba = window.open("", "_blank");
+  const { data, error } = await supabase.storage
+    .from("purchase-invoices")
+    .createSignedUrl(caminhoNoBucket(fileUrl), 300);
+  if (error || !data?.signedUrl) {
+    aba?.close();
+    toast.error("Não foi possível abrir a NF", { description: error?.message });
+    return;
+  }
+  if (aba) aba.location.href = data.signedUrl;
+  else window.location.href = data.signedUrl;
 }
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v ?? 0);
@@ -145,9 +171,9 @@ export function InvoicesList() {
                     </CarboTableCell>
                     <CarboTableCell>
                       {inv.file_url ? (
-                        <a href={inv.file_url} target="_blank" rel="noopener" className="inline-flex items-center gap-1 text-carbo-green text-sm hover:underline">
+                        <button type="button" onClick={() => abrirNF(inv.file_url!)} className="inline-flex items-center gap-1 text-carbo-green text-sm hover:underline">
                           <Download className="h-3.5 w-3.5" /> Baixar
-                        </a>
+                        </button>
                       ) : (
                         <span className="text-muted-foreground text-sm">—</span>
                       )}
