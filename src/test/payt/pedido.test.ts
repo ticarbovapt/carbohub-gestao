@@ -141,7 +141,21 @@ describe("PayT · o pedido de cartão (payload real)", () => {
 
   it("marca como pago e no fuso certo", () => {
     expect(linhas[0].status).toBe("paid");
-    expect(linhas[0].ordered_at).toBe("2020-07-10T16:47:17.000Z");
+    // A data da TRANSAÇÃO (13:48:37 de Brasília), não o started_at (13:47:17).
+    expect(linhas[0].ordered_at).toBe("2020-07-10T16:48:37.000Z");
+  });
+});
+
+describe("PayT · a data da venda é a da transação, não a do checkout", () => {
+  it("carrinho recuperado dias depois fica no dia em que PAGOU", () => {
+    const corpo = { ...fx("cart_recovered"), started_at: "2026-11-29 11:12:00" };
+    corpo.transaction = { ...corpo.transaction, created_at: "2026-12-02 09:13:33" };
+    expect(linhasDaPayt(corpo).linhas[0].ordered_at).toBe("2026-12-02T12:13:33.000Z");
+  });
+  it("sem transaction.created_at, cai no started_at", () => {
+    const corpo = { ...fx("credit_card") };
+    corpo.transaction = { ...corpo.transaction, created_at: undefined };
+    expect(linhasDaPayt(corpo).linhas[0].ordered_at).toBe("2020-07-10T16:47:17.000Z");
   });
 });
 
