@@ -15,9 +15,11 @@
 // questão): sem isso, a certa cairia quase sempre na mesma letra.
 // ─────────────────────────────────────────────────────────────────────────────
 import { createHash } from "node:crypto";
-import { CURSO } from "./curso.mjs";
-import { LEITURAS } from "./leituras.mjs";
-import { EXERCICIOS } from "./questoes.mjs";
+// TRILHA=gestor gera o curso do gestor da célula (./gestor/).
+const TRILHA = process.env.TRILHA ? `./${process.env.TRILHA}/` : "./";
+const { CURSO } = await import(`${TRILHA}curso.mjs`);
+const { LEITURAS } = await import(`${TRILHA}leituras.mjs`);
+const { EXERCICIOS } = await import(`${TRILHA}questoes.mjs`);
 
 const ACADEMY = "https://academy.carbohub.com.br";
 
