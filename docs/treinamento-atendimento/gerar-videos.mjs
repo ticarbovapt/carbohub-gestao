@@ -22,7 +22,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROTEIROS } from "./roteiros.mjs";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = resolve(AQUI, "../..");
@@ -38,14 +37,24 @@ const PW = process.env.PW ?? "playwright";
 const CHROME = process.env.CHROME;
 
 const { chromium } = await import(PW);
+// TRILHA=gestor lê os roteiros de ./gestor/ (o curso do gestor da célula).
+const TRILHA = process.env.TRILHA ? `./${process.env.TRILHA}/` : "./";
+const { ROTEIROS } = await import(`${TRILHA}roteiros.mjs`);
 
 // ── Insumos ─────────────────────────────────────────────────────────────────
 const FLUXOS = JSON.parse(readFileSync(join(RAIZ, "docs/posvenda/fluxos-pos-venda.json"), "utf8"));
-const marcTs = readFileSync(join(RAIZ, "apps/atendimento/src/docs/marcadores.ts"), "utf8");
-const MARCADORES = new Function(`return ${marcTs.slice(marcTs.indexOf("= {") + 2).replace(/;\s*$/, "")}`)();
+// Os prints da Documentação de cada app (`app` na cena; padrão: atendimento).
+const MARC = {};
+function marcadoresDe(app) {
+  if (!MARC[app]) {
+    const t = readFileSync(join(RAIZ, `apps/${app}/src/docs/marcadores.ts`), "utf8");
+    MARC[app] = new Function(`return ${t.slice(t.indexOf("= {") + 2).replace(/;\s*$/, "")}`)();
+  }
+  return MARC[app];
+}
 const dataUri = (arq) => `data:image/jpeg;base64,${readFileSync(arq).toString("base64")}`;
 const slideArq = (n) => join(RAIZ, `apps/atendimento/public/fluxos-posvenda/pagina-${n}.jpg`);
-const printArq = (k) => join(RAIZ, `apps/atendimento/public/docs/${k}.jpg`);
+const printArq = (k, app = "atendimento") => join(RAIZ, `apps/${app}/public/docs/${k}.jpg`);
 
 /** A caixa (em polegadas do slide) vira % da imagem. */
 function caixaDoPasso(slide, passo) {
@@ -140,13 +149,13 @@ function htmlCena(video, c) {
     case "fluxo":
     case "print": {
       const ehFluxo = c.tipo === "fluxo";
-      const img = ehFluxo ? dataUri(slideArq(c.slide)) : dataUri(printArq(c.print));
+      const img = ehFluxo ? dataUri(slideArq(c.slide)) : dataUri(printArq(c.print, c.app));
       const caixas = [];
       if (ehFluxo) {
         for (const p of c.feitos ?? []) caixas.push({ ...caixaDoPasso(c.slide, p), cls: "feito" });
         for (const p of [].concat(c.passo ?? [])) caixas.push({ ...caixaDoPasso(c.slide, p), cls: "atual" });
       } else {
-        const m = MARCADORES[c.print] ?? {};
+        const m = marcadoresDe(c.app ?? "atendimento")[c.print] ?? {};
         for (const n of [].concat(c.marcador ?? [])) {
           if (!m[n]) throw new Error(`print ${c.print} sem marcador ${n}`);
           caixas.push({ ...m[n], cls: "atual", n: c.numero === false ? null : n });

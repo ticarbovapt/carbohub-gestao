@@ -15,6 +15,25 @@ gerar-videos.mjs  roteiros → MP4 (voz pt-BR-AntonioNeural, 720p)
 gerar-sql.mjs     curso + leituras + questões → SQL do Academy
 ```
 
+## O segundo curso: gestão da célula (`gestor/`)
+
+**"Gestão da célula de atendimento"** (02/12/2026, pedido do dono do processo:
+"um minicurso para o gestor de atendimento saber gestionar"): 5 módulos, 6
+vídeos, 5 leituras e 36 questões, sobre o Admin → Atendimento. Mesmos
+geradores, com `TRILHA=gestor`:
+
+```bash
+TRILHA=gestor node docs/treinamento-atendimento/gerar-sql.mjs > ../carbohub-produtos/supabase/_aplicar_manual/201_curso_gestao_celula_atendimento.sql
+TRILHA=gestor PYTHON=python3 PW=… node docs/treinamento-atendimento/gerar-videos.mjs <saida>
+```
+
+- As cenas `print` levam `app: "admin"` e usam os prints da Documentação do
+  Admin (`apps/admin/public/docs`, marcadores em `apps/admin/src/docs/marcadores.ts`).
+- ⚠️ Fiel a `apps/admin/src/docs/secoes/atendimento.ts`: mudou tela ou regra
+  do Admin → Atendimento, revise a leitura, a questão e o vídeo.
+- `publico: "equipe"` de propósito: "Só a gestão" do Academy segue papéis do
+  Portal e esconderia o curso do time interno. Quem vê decide a liberação do TI.
+
 ## Gerar os vídeos
 
 Precisa de Python 3.10+ com `edge-tts`, Playwright/Chromium e ffmpeg.

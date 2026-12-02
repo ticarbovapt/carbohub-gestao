@@ -3552,6 +3552,11 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ou tela do Atendimento mudou ⇒ o vídeo que a mostra fica velho: gere de novo
    e troque o MP4 na aula. Questões com âncora de apoio usam a MESMA `ancora()`
    do `Markdown.tsx` do Academy.
+   **O curso do GESTOR** (02/12/2026, "Gestão da célula de atendimento",
+   `docs/treinamento-atendimento/gestor/`, `TRILHA=gestor` nos dois geradores →
+   `carbohub-produtos/supabase/_aplicar_manual/201`): rotina, equipe/escala/
+   distribuição, dimensionamento, Ao vivo/alertas/escalados, números e
+   monitoria/1:1, com os prints do Admin. Mudou o Admin → Atendimento ⇒ revise.
    **Dimensionamento** (`20261247`, Admin → Atendimento → Dimensionamento):
    `carbo_atend_dimensionamento(semanas)` (jsonb, gestão) = chegadas por dia ×
    hora (rodadas que pedem resposta nos números da célula + ML/Shopee
