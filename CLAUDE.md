@@ -3261,6 +3261,12 @@ webhook com log cru e reprocessamento.
      último registro dela no banco (`ultimoAvisoParadas`, vale entre
      aparelhos); leitura do banco que falha decide só pela marca local.
      "Aguardando" fica fora (foi decisão de alguém).
+     ⚠️ **A espera conta da 1ª mensagem que PEDE resposta** (`20261251`,
+     02/12/2026: o aviso dizia "há 43 dias" porque o "obrigado" ao aviso do
+     dia da compra virava o início). `carbo_wa_resumo.pendentes_pede_em`
+     (gatilho no resumo, `carbo_wa_pede_resposta`) e, no front, `pedeResposta`
+     — vale para o aviso e para a ordem "Esperando há mais tempo". Mais
+     mensagens depois não mudam o início; só "ok"/👍 pendente = não espera.
    - **Limpeza** (`carbo_wa_resolver_antigas(corte, ensaio)`, só SQL Editor,
      `supabase/consultas/conversas_limpeza_antigas.sql`): resolve o que parou
      antes do corte e a tela ainda mostra como trabalho. ⚠️ No histórico vai

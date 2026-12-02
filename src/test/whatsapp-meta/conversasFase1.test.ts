@@ -160,3 +160,52 @@ describe("fase 3 — conversa montada do resumo", () => {
     expect(c.sugestao).toBe("automatica");
   });
 });
+
+describe("a espera conta da 1ª mensagem que PEDE resposta (02/12/2026)", () => {
+  it("o 'obrigado' ao aviso do dia da compra não começa a espera", () => {
+    const [c] = agruparConversas([
+      msg({ wa_id: "1", wamid: "a", ocorrido_em: "2026-10-20T10:00:00Z", texto: "Obrigado!" }),
+      msg({ wa_id: "1", wamid: "b", ocorrido_em: "2026-10-24T10:00:00Z", tipo: "reaction", texto: "👍" }),
+      msg({ wa_id: "1", wamid: "c", ocorrido_em: "2026-11-30T09:00:00Z", texto: "meu pedido não chegou?" }),
+      msg({ wa_id: "1", wamid: "d", ocorrido_em: "2026-12-01T09:00:00Z", texto: "alô" }),
+    ], {});
+    expect(c.aguardando).toBe(4);
+    expect(c.aguardando_desde).toBe("2026-11-30T09:00:00Z");
+  });
+
+  it("mais mensagens depois não mudam o início", () => {
+    const [c] = agruparConversas([
+      msg({ wa_id: "1", wamid: "a", ocorrido_em: "2026-11-30T09:00:00Z", texto: "não recebi" }),
+      ...Array.from({ length: 10 }, (_, i) =>
+        msg({ wa_id: "1", wamid: `x${i}`, ocorrido_em: `2026-12-01T0${i}:00:00Z`, texto: "?" })),
+    ], {});
+    expect(c.aguardando_desde).toBe("2026-11-30T09:00:00Z");
+  });
+
+  it("só 'ok obrigado' pendente: não espera nada", () => {
+    const [c] = agruparConversas([
+      msg({ wa_id: "1", wamid: "a", ocorrido_em: "2026-11-30T09:00:00Z", texto: "ok obrigado" }),
+    ], {});
+    expect(c.aguardando).toBe(1);
+    expect(c.aguardando_desde).toBeNull();
+  });
+
+  it("resumo: usa pendentes_pede_em, e cai em pendentes_em sem ele", () => {
+    const r: ResumoConversa = {
+      wa_id: "1", numero_id: "N", ultima_em: "2026-12-01T09:00:00Z", ultima_wamid: "d",
+      ultima_texto: "alô", ultima_tipo: "text", ultima_direcao: "entrada",
+      ultima_entrada_em: "2026-12-01T09:00:00Z", ultima_resposta_em: null,
+      pendentes_em: ["2026-10-20T10:00:00Z", "2026-11-30T09:00:00Z", "2026-12-01T09:00:00Z"],
+      pendentes_pede_em: ["2026-11-30T09:00:00Z", "2026-12-01T09:00:00Z"],
+      ultima_pendente_texto: "alô", bling_id: null, sobre_a_etapa: null, vinculo_exato: null,
+      cliente_pedido: null, nome_whatsapp: null, last_inbound_at: null,
+      at_status: null, at_desde: null, responsavel: null, responsavel_nome: null, tags: [],
+    };
+    expect(conversaDoResumo(r).aguardando_desde).toBe("2026-11-30T09:00:00Z");
+    expect(conversaDoResumo({ ...r, pendentes_pede_em: [] }).aguardando_desde).toBeNull();
+    expect(conversaDoResumo({ ...r, pendentes_pede_em: undefined }).aguardando_desde).toBe("2026-10-20T10:00:00Z");
+    // Resolvida depois da pergunta: a espera recomeça na mensagem seguinte.
+    expect(conversaDoResumo({ ...r, at_status: "resolvido", at_desde: "2026-11-30T10:00:00Z" })
+      .aguardando_desde).toBe("2026-12-01T09:00:00Z");
+  });
+});
