@@ -48,6 +48,7 @@ export const SHOTS = [
     [6, (p) => p.locator("tbody tr").nth(1).getByText("Expedição", { exact: true }).locator("..")],
     [7, (p) => p.locator("tbody tr").nth(1).getByText(/Nº pedido de compra/).locator("..")],
     [8, (p) => p.locator("tbody tr").nth(1).getByText("Observações", { exact: true }).locator("..")],
+    [9, (p) => p.locator("tbody tr").nth(1).getByText(/Notas internas/).locator("..")],
   ] },
   { chave: "fat-bling", papel: "colaborador", url: F + "?aba=bling", viewport: MEDIO, espera: 1200,
     clip: (p) => [p.getByRole("tablist").first(), cartao(p)], marcas: [

@@ -86,6 +86,8 @@ export interface FaturamentoOrder {
   created_at: string;
   sale_date: string | null;
   customer_name: string;
+  /** Notas internas da venda (`/vender`). Nunca vão ao cliente nem à NF. */
+  internal_notes?: string | null;
   // Dados do cliente para o detalhe (nomes reais das colunas em carboze_orders).
   cnpj: string | null;
   customer_ie: string | null;
