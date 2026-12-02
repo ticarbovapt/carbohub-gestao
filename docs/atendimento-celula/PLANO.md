@@ -542,6 +542,7 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 02/12 — Fotos e arquivos do ML e da Shopee na tela (`20261248000000`, `ml-posvenda` acao `anexo`, cofre `marketplace-anexos`). Sonda 2 do ML: caminho do download e busca do código diário de devolução (`supabase/consultas/ml_fotos_e_codigo_sonda.sql`).
 - 02/12 — Etapa 9.6: Dimensionamento (`20261247000000`): grade dia × hora no Admin, precisa × escala, parâmetros. Com isso a Etapa 9 está completa.
 - 01/12 — Etapa 9.6: trilha de treinamento no Academy (aulas de leitura e exercício no Academy + curso gerado de `docs/treinamento-atendimento`). Vídeos sobem pelo editor.
 - 01/12 — Etapa 9.5: feedback 1:1 (`20261246000000`): Admin → Atendimento → Feedback 1:1 e Atendimento → Meus 1:1. Conferência dos itens 3, 4 e 5 em `supabase/consultas/celula_etapa9_conferencia.sql` (o dono do processo roda no fim).

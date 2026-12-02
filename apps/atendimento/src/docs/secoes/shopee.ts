@@ -50,7 +50,7 @@ export const SECOES_SHOPEE: Secao[] = [
         itens: [
           { n: 1, titulo: "Situação", texto: "Pedida, Em andamento, Em análise na Shopee, Contestada, Aceita, Cancelada ou Encerrada, e se a vez é do vendedor. Ao lado, se o comprador pediu devolução e reembolso ou só reembolso." },
           { n: 2, titulo: "Prazo", texto: "O mesmo prazo da lista, com data e hora." },
-          { n: 3, titulo: "Fotos e vídeos", texto: "Quantos o comprador mandou. Eles se veem no painel da Shopee." },
+          { n: 3, titulo: "Fotos e vídeos", texto: "O que o comprador mandou como prova, em miniatura. Clicar abre a foto ou o vídeo em outra guia." },
           { n: 4, titulo: "Assumir", texto: "Torna você o responsável. Se outra pessoa assumiu enquanto a tela estava aberta, aparece quem foi e nada muda." },
           { n: 5, titulo: "Itens devolvidos", texto: "O que o comprador quer devolver, com quantidade e preço." },
           { n: 6, titulo: "Conversa com o comprador", texto: "Quando o comprador escreveu no chat sobre o mesmo pedido, o botão abre essa conversa." },
@@ -61,7 +61,7 @@ export const SECOES_SHOPEE: Secao[] = [
         print: { chave: "shopee-conversa", legenda: "A conversa do comprador, com a devolução do mesmo pedido em botão acima das mensagens." },
         itens: [
           { n: 1, titulo: "Devolução do pedido", texto: "Na coluna da direita, com o responsável (e o Assumir) e o pedido de que a conversa trata. Quando há devolução desse pedido, ela aparece ali e abre com um clique." },
-          { n: 2, titulo: "Mensagens", texto: "Como num chat: comprador à esquerda, loja à direita, aviso automático da Shopee no centro. O que não é texto (pedido, produto, imagem, figurinha) aparece entre colchetes, em itálico." },
+          { n: 2, titulo: "Mensagens", texto: "Como num chat: comprador à esquerda, loja à direita, aviso automático da Shopee no centro. Foto que o comprador manda no chat aparece em miniatura; o resto que não é texto (pedido, produto, figurinha) aparece entre colchetes, em itálico." },
           { n: 3, titulo: "Enviar", texto: "Manda a mensagem ao comprador pelo chat da Shopee (até 1.000 caracteres; o contador mostra quanto cabe). Ctrl+Enter também envia. Ela aparece na conversa logo em seguida." },
         ],
       },

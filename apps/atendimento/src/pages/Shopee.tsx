@@ -22,6 +22,8 @@ import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
 import { DecisaoDevolucaoShopee } from "@/components/escalar/DecisaoDevolucaoShopee";
 import { useEscaladoDe } from "@/hooks/useEscalados";
 import { ChatMarketplace, BlocoLateral, CaixaResposta, ResponsavelLateral, type MsgChat } from "@/components/marketplace/ChatMarketplace";
+import { Midias } from "@/components/marketplace/Midias";
+import { useMidiasMkt, porMensagem } from "@/hooks/useMidiasMarketplace";
 import {
   useListaShopee, useDevolucaoShopee, useConversaShopee, useAssumirShopee, useResponderShopee, POR_PAGINA_SHOPEE,
   type AbaShopee, type DevolucaoShopee, type ConversaShopee, type PedidoShopee,
@@ -286,6 +288,7 @@ function Pedido({ p, sn, comprador }: { p: PedidoShopee | null; sn: string | nul
 function DetalheDevolucao({ sn, fechar, abrirConversa }: {
   sn: string | null; fechar: () => void; abrirConversa: (id: string) => void;
 }) {
+  const provas = useMidiasMkt("shopee", "devolucao", sn);
   const q = useDevolucaoShopee(sn);
   const r = q.data;
   const aberta = ABERTAS.includes(r?.status ?? "");
@@ -317,7 +320,9 @@ function DetalheDevolucao({ sn, fechar, abrirConversa }: {
               <div className="rounded-lg bg-muted/50 p-3 text-sm">
                 {r.motivo && <div className="font-medium">{motivo(r.motivo)}</div>}
                 {r.texto_motivo && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{r.texto_motivo}</p>}
-                {(r.fotos > 0 || r.videos > 0) && (
+                {provas.data && provas.data.length > 0 ? (
+                  <Midias midias={provas.data} />
+                ) : (r.fotos > 0 || r.videos > 0) && (
                   <p className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <ImageIcon className="h-3.5 w-3.5" />
                     {[r.fotos ? `${r.fotos} foto${r.fotos > 1 ? "s" : ""}` : null, r.videos ? `${r.videos} vídeo${r.videos > 1 ? "s" : ""}` : null].filter(Boolean).join(" e ")} na Shopee
@@ -360,6 +365,8 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
   id: string | null; fechar: () => void; abrirDevolucao: (sn: string) => void;
 }) {
   const q = useConversaShopee(id);
+  const midiasQ = useMidiasMkt("shopee", "conversa", id);
+  const midias = porMensagem(midiasQ.data);
   const c = q.data;
   const assumir = useAssumirShopee();
   const responder = useResponderShopee();
@@ -384,6 +391,7 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
         texto: m.de_vendedor == null && m.texto === "[aviso da Shopee]" ? "aviso automático" : m.texto,
         em: m.em,
         especial: m.tipo !== "text",
+        midias: midias.get(m.id),
       }))}
       lateral={c && (
         <>

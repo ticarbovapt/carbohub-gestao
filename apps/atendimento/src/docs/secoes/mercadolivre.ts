@@ -54,7 +54,7 @@ export const SECOES_MERCADO_LIVRE: Secao[] = [
           { n: 2, titulo: "Prazo", texto: "O mesmo prazo da lista, com data e hora." },
           { n: 3, titulo: "O problema", texto: "O que o comprador relatou, como o Mercado Livre resume para o vendedor." },
           { n: 4, titulo: "Pedido", texto: "Número do pedido, comprador, produtos, total e a situação do pedido." },
-          { n: 5, titulo: "Mensagens da reclamação", texto: "O que o comprador, você e o Mercado Livre escreveram dentro da reclamação, na ordem. O clipe indica quantos anexos (fotos) a mensagem tem; os anexos se veem no Mercado Livre." },
+          { n: 5, titulo: "Mensagens da reclamação", texto: "O que o comprador, você e o Mercado Livre escreveram dentro da reclamação, na ordem. As fotos que vieram na mensagem aparecem em miniatura; clicar abre a foto inteira em outra guia. Arquivo que não é foto aparece pelo nome e abre ao clicar." },
           { n: 6, titulo: "Conversa do pedido", texto: "Quando o comprador também escreveu pelo pedido, o botão abre essa conversa." },
           { n: 7, titulo: "Assumir", texto: "Torna você o responsável. Se outra pessoa assumiu enquanto a tela estava aberta, aparece quem foi e nada muda." },
           { n: 8, titulo: "Para quem", texto: "Comprador ou Mediação do Mercado Livre. Só aparecem os destinos que o Mercado Livre aceita naquela etapa; com um só, aparece “Para:” com o destino. Depois que o Mercado Livre decide (por exemplo, aplica a devolução), o comprador costuma sair da lista: para contestar a decisão, escreva para a mediação. Se nenhum destino é aceito, a tela diz que o Mercado Livre não aceita mensagem nesta etapa." },

@@ -87,7 +87,10 @@ export const supabase: Record<string, unknown> = {
     remove: async () => ({ data: [], error: null }),
     list: async () => ({ data: [], error: null }),
   }) },
-  functions: { invoke: async () => ({ data: null, error: null }) },
+  functions: { invoke: async (nome: string, o?: { body?: Record<string, unknown> }) => {
+    const f = RPC[`fn:${nome}`];
+    return { data: typeof f === "function" ? f(o?.body ?? {}) : f ?? null, error: null };
+  } },
   auth: {
     getSession: async () => ({ data: { session: sessao } }),
     getUser: async () => ({ data: { user: (sessao as { user?: unknown } | null)?.user ?? null }, error: null }),
