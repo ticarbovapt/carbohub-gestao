@@ -3392,6 +3392,17 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ⚠️ A célula lê os itens de marketplace de UMA visão,
    `carbo_atend_mkt_itens` (ML + Shopee): marketplace novo entra ali e em
    `carbo_atend_dar_mkt`.
+   **Fotos e arquivos** (`20261248`, 02/12/2026): `carbo_mkt_midias(canal, tipo,
+   ref, seller)` lista o que já estava no espelho (anexos do ML; fotos/vídeos da
+   devolução e imagens do chat da Shopee), com a chave da mensagem que a tela já
+   recebe (ML conversa `id`, ML reclamação `em`, Shopee `id`). O arquivo do ML só
+   abre com o token: `ml-posvenda` acao `anexo` (JWT; `carbo_ml_anexo_conferir`
+   prova que o arquivo é do item) baixa UMA vez, guarda no bucket PRIVADO
+   `marketplace-anexos` e devolve URL assinada de 1 h. A URL da Shopee vai direto.
+   ⚠️ O caminho de download do ML é MEDIDO pela sonda
+   (`supabase/consultas/ml_fotos_e_codigo_sonda.sql`), não lido da doc (403).
+   ⚠️ Funções NOVAS: as `carbo_ml_posvenda_*`/`carbo_shopee_posvenda_*` não
+   foram tocadas. Componente: `components/marketplace/Midias.tsx`.
 10. ⚠️ **Só ATENDENTE vira dono sozinho** (`20261222`, dono do processo: "eu
    sou o gestor… não faz sentido"): responder (WhatsApp, ML) ou abrir caso só
    dá o dono a quem é atendente ativo da equipe (`carbo_atend_e_atendente`);

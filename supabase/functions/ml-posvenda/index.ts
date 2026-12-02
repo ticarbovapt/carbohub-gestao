@@ -510,6 +510,194 @@ async function postarNoMl(conta: ContaML, caminho: string, corpo: unknown) {
   return { status: null, j: null, erro: "não foi possível enviar" };
 }
 
+//////////////////////////////////////////////////////////////////////////////
+// FOTOS e ARQUIVOS (migração 20261248): o arquivo do ML só abre com o token
+// da conta. A tela pede UM arquivo; a função confere no banco (COM o JWT) que
+// ele é daquele item, baixa do ML UMA vez, guarda no cofre
+// (`marketplace-anexos`, privado) e devolve uma URL assinada de 1 h.
+//////////////////////////////////////////////////////////////////////////////
+
+const COFRE = "marketplace-anexos";
+
+/** Os caminhos que o ML usa para baixar o anexo — a sonda mede qual responde. */
+function caminhosDoAnexo(tipo: string, ref: string, arquivo: string): string[] {
+  const a = encodeURIComponent(arquivo);
+  return tipo === "reclamacao"
+    ? [`/post-purchase/v1/claims/${ref}/attachments/${a}/download`,
+       `/post-purchase/v1/claims/${ref}/attachments/${a}`]
+    : [`/messages/attachments/${a}?tag=post_sale&site_id=MLB`,
+       `/messages/attachments/${a}?site_id=MLB`];
+}
+
+const ehJson = (ct: string | null) => (ct ?? "").toLowerCase().includes("json");
+
+/** Baixa o anexo do ML. JSON no lugar do arquivo é RECUSA (ou um link), nunca o arquivo. */
+async function baixarAnexo(conta: ContaML, tipo: string, ref: string, arquivo: string) {
+  const tentativas: { caminho: string; status: number | null; tipo: string | null }[] = [];
+  for (const caminho of caminhosDoAnexo(tipo, ref, arquivo)) {
+    const res = await mlFetch(supabase as never, conta, caminho, {}, 2);
+    if (!res) return { erro: "sem token do Mercado Livre", tentativas };
+    const ct = res.headers.get("content-type");
+    tentativas.push({ caminho: caminho.split("?")[0].replace(encodeURIComponent(arquivo), "{arquivo}"), status: res.status, tipo: ct });
+    if (!res.ok) { await res.body?.cancel(); continue; }
+    if (ehJson(ct)) {
+      // Algumas rotas devolvem os dados do arquivo com um link para baixar.
+      const j = await res.json().catch(() => null) as Obj | null;
+      const link = txt(j?.url ?? j?.download_url ?? j?.link);
+      if (link) {
+        const r2 = link.includes("mercadolibre.com") ? await mlFetch(supabase as never, conta, link, {}, 2) : await fetch(link);
+        if (r2?.ok && !ehJson(r2.headers.get("content-type"))) {
+          return { bytes: new Uint8Array(await r2.arrayBuffer()), mime: r2.headers.get("content-type"), tentativas };
+        }
+      }
+      continue;
+    }
+    return { bytes: new Uint8Array(await res.arrayBuffer()), mime: ct, tentativas };
+  }
+  return { erro: "o Mercado Livre não entregou o arquivo", tentativas };
+}
+
+const nomeNoCofre = (seller: number, arquivo: string) =>
+  `ml/${seller}/${arquivo.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 180)}`;
+
+async function anexo(jwt: string, corpo: Obj, h: Record<string, string>) {
+  const tipo = String(corpo.tipo ?? "");
+  const ref = String(corpo.ref ?? "");
+  const seller = Number(corpo.seller_id);
+  const arquivo = String(corpo.arquivo ?? "");
+  if (!["reclamacao", "conversa"].includes(tipo) || !ref || !arquivo || !Number.isFinite(seller)) {
+    return json({ ok: false, erro: "pedido incompleto" }, h, 400);
+  }
+  const comoUsuario = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false },
+  });
+  const { data: conf, error: ec } = await comoUsuario.rpc("carbo_ml_anexo_conferir",
+    { p_tipo: tipo, p_ref: ref, p_seller: seller, p_arquivo: arquivo });
+  if (ec || !conf) return json({ ok: false, erro: ec?.message ?? "arquivo não encontrado" }, h, 403);
+  const cf = conf as Obj;
+
+  const caminho = nomeNoCofre(seller, arquivo);
+  const assinada = async () => {
+    const { data } = await supabase.storage.from(COFRE).createSignedUrl(caminho, 3600);
+    return data?.signedUrl ?? null;
+  };
+  // Já no cofre: nem fala com o ML.
+  const pronta = await assinada();
+  if (pronta) return json({ ok: true, url: pronta, mime: txt(cf.mime) }, h);
+
+  const conta = (await contasAtivas(supabase as never))
+    .find((c) => c.seller_id === seller && c.platform_key === cf.platform_key);
+  if (!conta) return json({ ok: false, erro: "a conta do Mercado Livre deste item não está ativa" }, h);
+  const b = await baixarAnexo(conta, tipo, ref, arquivo);
+  if (!("bytes" in b) || !b.bytes) {
+    console.warn("[ml-posvenda] anexo", JSON.stringify(b.tentativas));
+    return json({ ok: false, erro: b.erro ?? "não foi possível baixar", tentativas: b.tentativas }, h);
+  }
+  const mime = txt(cf.mime) ?? b.mime ?? "application/octet-stream";
+  const { error: eu } = await supabase.storage.from(COFRE).upload(caminho, b.bytes, { contentType: mime, upsert: true });
+  if (eu) return json({ ok: false, erro: `guardar o arquivo: ${eu.message}` }, h);
+  return json({ ok: true, url: await assinada(), mime }, h);
+}
+
+/** Sonda (X-Cron-Secret): em cada conta, o anexo mais recente de reclamação e
+ *  de conversa, e qual caminho do ML devolve o arquivo. Não guarda nada. */
+async function sondaAnexos() {
+  const out: Obj[] = [];
+  for (const conta of await contasAtivas(supabase as never)) {
+    const { data: cm } = await supabase.from("ml_posvenda_claim_msgs")
+      .select("claim_id, anexos, ml_posvenda_claims!inner(seller_id)")
+      .eq("ml_posvenda_claims.seller_id", conta.seller_id)
+      .not("anexos", "is", null).order("enviada_em", { ascending: false }).limit(20);
+    const { data: pm } = await supabase.from("ml_posvenda_pack_msgs")
+      .select("pack_id, anexos").eq("seller_id", conta.seller_id)
+      .not("anexos", "is", null).order("enviada_em", { ascending: false }).limit(20);
+    const primeiro = (linhas: Obj[] | null) => {
+      for (const l of linhas ?? []) {
+        const a = Array.isArray(l.anexos) ? (l.anexos as unknown[]) : [];
+        if (!a.length) continue;
+        const x = a[0];
+        const arquivo = typeof x === "string" ? x : txt((x as Obj).filename ?? (x as Obj).id ?? (x as Obj).attachment_id);
+        if (arquivo) return { l, arquivo, chaves: typeof x === "object" && x ? Object.keys(x as Obj) : ["(texto)"] };
+      }
+      return null;
+    };
+    const r: Obj = { conta: conta.platform_key };
+    const c = primeiro(cm as Obj[] | null);
+    if (c) {
+      const b = await baixarAnexo(conta, "reclamacao", String(c.l.claim_id), c.arquivo);
+      r.reclamacao = { campos_do_anexo: c.chaves, tentativas: b.tentativas, baixou: "bytes" in b ? (b.bytes as Uint8Array).length : 0 };
+    } else r.reclamacao = "nenhuma mensagem de reclamação com anexo no espelho";
+    const p = primeiro(pm as Obj[] | null);
+    if (p) {
+      const b = await baixarAnexo(conta, "conversa", String(p.l.pack_id), p.arquivo);
+      r.conversa = { campos_do_anexo: p.chaves, tentativas: b.tentativas, baixou: "bytes" in b ? (b.bytes as Uint8Array).length : 0 };
+    } else r.conversa = "nenhuma mensagem de conversa com anexo no espelho";
+    out.push(r);
+  }
+  return out;
+}
+
+/** Sonda do CÓDIGO DIÁRIO de devolução (X-Cron-Secret): passa por rotas do ML
+ *  ligadas a devolução e envio e aponta os campos cujo NOME parece um código.
+ *  Não guarda nada. Valor longo sai mascarado. */
+async function sondaCodigo() {
+  const PARECE = /(code|codigo|código|pin|otp|verif|secret|senha|password|token|clave)/i;
+  const achar = (j: unknown, base = "", out: Obj[] = [], prof = 0): Obj[] => {
+    if (prof > 6 || out.length > 40 || j == null) return out;
+    if (Array.isArray(j)) { j.slice(0, 3).forEach((x, i) => achar(x, `${base}[${i}]`, out, prof + 1)); return out; }
+    if (typeof j === "object") {
+      for (const [k, v] of Object.entries(j as Obj)) {
+        const p = base ? `${base}.${k}` : k;
+        if (PARECE.test(k) && (v == null || typeof v !== "object")) {
+          const s = v == null ? null : String(v);
+          out.push({ campo: p, valor: s == null ? null : s.length <= 16 ? s : `${s.slice(0, 4)}…(${s.length})` });
+        }
+        achar(v, p, out, prof + 1);
+      }
+    }
+    return out;
+  };
+  const resultado: Obj[] = [];
+  for (const conta of await contasAtivas(supabase as never)) {
+    const sid = conta.seller_id;
+    const rotas: string[] = [
+      `/users/${sid}`,
+      `/users/${sid}/shipping_preferences`,
+      `/users/${sid}/addresses`,
+      `/users/${sid}/shipping_modes`,
+      `/post-purchase/v1/returns/search?seller_id=${sid}&limit=3`,
+      `/post-purchase/v2/returns/search?seller_id=${sid}&limit=3`,
+    ];
+    // Uma reclamação recente com devolução: a devolução e o envio dela.
+    const { data: cl } = await supabase.from("ml_posvenda_claims").select("claim_id, raw")
+      .eq("seller_id", sid).order("last_updated", { ascending: false, nullsFirst: false }).limit(30);
+    const comDev = (cl ?? []).find((c) => JSON.stringify((c as Obj).raw ?? {}).includes("return"))
+      ?? (cl ?? [])[0];
+    if (comDev) rotas.push(`/post-purchase/v2/claims/${(comDev as Obj).claim_id}/returns`,
+      `/post-purchase/v1/claims/${(comDev as Obj).claim_id}/returns`);
+    const chamadas: Obj[] = [];
+    for (const rota of rotas) {
+      const x = await lerJson(conta, rota);
+      const item: Obj = { rota: rota.replace(String(sid), "{seller}"), status: x.status };
+      if (x.erro) item.erro = x.erro;
+      else item.parece_codigo = achar(x.j);
+      chamadas.push(item);
+      // O envio da devolução, se a rota acima trouxe um.
+      if (!x.erro && /claims\/\d+\/returns/.test(rota)) {
+        const env = JSON.stringify(x.j ?? {}).match(/"shipment_id"\s*:\s*"?(\d+)/);
+        if (env) {
+          const s = await lerJson(conta, `/shipments/${env[1]}`);
+          chamadas.push({ rota: "/shipments/{envio da devolução}", status: s.status,
+            ...(s.erro ? { erro: s.erro } : { parece_codigo: achar(s.j) }) });
+        }
+      }
+    }
+    resultado.push({ conta: conta.platform_key, chamadas });
+  }
+  return resultado;
+}
+
 async function responder(req: Request, h: Record<string, string>) {
   const auth = req.headers.get("Authorization") ?? "";
   const jwt = auth.replace(/^Bearer\s+/i, "");
@@ -519,6 +707,7 @@ async function responder(req: Request, h: Record<string, string>) {
 
   let corpo: Obj = {};
   try { corpo = await req.json(); } catch { /* sem corpo */ }
+  if (corpo.acao === "anexo") return await anexo(jwt, corpo, h);
   if (corpo.acao !== "responder") return json({ ok: false, erro: "ação desconhecida" }, h, 400);
   const tipo = String(corpo.tipo ?? "");
   const ref = String(corpo.ref ?? "");
@@ -622,6 +811,12 @@ Deno.serve(async (req: Request) => {
     const r = await sincronizar();
     return new Response(JSON.stringify({ ok: true, marca: "ml-posvenda-sync", em: new Date().toISOString(), ...r }),
       { headers: { "Content-Type": "application/json" } });
+  }
+  if (corpo.sonda_anexos || corpo.sonda_codigo) {
+    const r: Obj = { ok: true, marca: "ml-posvenda-sonda-2", em: new Date().toISOString() };
+    if (corpo.sonda_anexos) r.anexos = await sondaAnexos();
+    if (corpo.sonda_codigo) r.codigo = await sondaCodigo();
+    return new Response(JSON.stringify(r), { headers: { "Content-Type": "application/json" } });
   }
   if (!corpo.sonda) {
     return new Response(JSON.stringify({ ok: false, erro: 'Envie {"sincronizar": true} ou {"sonda": true}.' }),

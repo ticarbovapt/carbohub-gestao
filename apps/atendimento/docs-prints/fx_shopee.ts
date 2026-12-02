@@ -1,5 +1,6 @@
 // Fixtures da área "shopee" (ver areas.ts): a tela /shopee.
 // Compradores, pedidos e textos FICTÍCIOS; os horários andam com o relógio.
+import { EM_FOTO_SHOPEE } from "./fx_fotos";
 const ha = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 const daqui = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 const EU = "u-eu";
@@ -55,6 +56,7 @@ export const RPC_FX: Record<string, unknown> = {
       { id: "s0", de_vendedor: null, tipo: "notification", texto: "[aviso da Shopee]", em: ha(60 * 6.5) },
       { id: "s1", de_vendedor: false, tipo: "order", texto: "[pedido 261125XYZ001]", em: ha(60 * 6) },
       { id: "s2", de_vendedor: false, tipo: "text", texto: "Chegou com a tampa quebrada, o que faço?", em: ha(60 * 5) },
+      { id: "s2f", de_vendedor: false, tipo: "image", texto: "[imagem]", em: EM_FOTO_SHOPEE },
       { id: "s3", de_vendedor: true, tipo: "text", texto: "Que pena! Pode abrir a devolução pelo app da Shopee, com uma foto.", em: ha(60 * 4.5) },
       { id: "s4", de_vendedor: true, tipo: "text", texto: "Já abrimos a devolução, o reembolso sai em até 3 dias.", em: ha(60 * 4) },
     ],

@@ -21,6 +21,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
+import { Midias, type OrigemMl } from "@/components/marketplace/Midias";
+import { useMidiasMkt, porMensagem, type MidiaMkt } from "@/hooks/useMidiasMarketplace";
 import { ChatMarketplace, BlocoLateral, CaixaResposta, ResponsavelLateral, type MsgChat } from "@/components/marketplace/ChatMarketplace";
 import {
   useListaML, useReclamacaoML, useConversaML, useAssumirML, useResponderML, POR_PAGINA_ML,
@@ -397,17 +399,19 @@ function Pedido({ p, id }: { p: PedidoML | null; id: string | null }) {
   );
 }
 
-function Balao({ lado, autor, texto, em, anexos }: {
+function Balao({ lado, autor, texto, em, anexos, midias, origemMl }: {
   lado: "esq" | "dir" | "centro"; autor: string; texto: string | null; em: string | null; anexos: number;
+  midias?: MidiaMkt[]; origemMl?: OrigemMl;
 }) {
   const cor = lado === "dir" ? "bg-primary/10 ml-auto" : lado === "centro" ? "bg-amber-500/10 mx-auto" : "bg-muted";
   return (
     <div className={`max-w-[85%] rounded-lg px-3 py-2 ${cor}`}>
       <div className="mb-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
         <span className="font-medium">{autor}</span><span>{quando(em)}</span>
-        {anexos > 0 && <span className="inline-flex items-center gap-0.5"><Paperclip className="h-3 w-3" />{anexos}</span>}
+        {anexos > 0 && !midias?.length && <span className="inline-flex items-center gap-0.5"><Paperclip className="h-3 w-3" />{anexos}</span>}
       </div>
-      <p className="whitespace-pre-wrap text-sm break-words">{texto ?? ""}</p>
+      {(texto || !midias?.length) && <p className="whitespace-pre-wrap text-sm break-words">{texto ?? ""}</p>}
+      {!!midias?.length && <Midias midias={midias} origemMl={origemMl} />}
     </div>
   );
 }
@@ -417,6 +421,8 @@ function DetalheReclamacao({ id, fechar, abrirConversa, variasContas }: {
 }) {
   const q = useReclamacaoML(id);
   const r = q.data;
+  const midiasQ = useMidiasMkt("ml", "reclamacao", id == null ? null : String(id));
+  const midias = porMensagem(midiasQ.data);
   const aberta = r?.status === "opened";
   return (
     <Dialog open={id != null} onOpenChange={(o) => { if (!o) fechar(); }}>
@@ -468,7 +474,9 @@ function DetalheReclamacao({ id, fechar, abrirConversa, variasContas }: {
                   <p className="text-sm text-muted-foreground">Nenhuma mensagem.</p>
                 ) : r.mensagens.map((m, i) => (
                   <Balao key={i} lado={m.de === "respondent" ? "dir" : m.de === "mediator" ? "centro" : "esq"}
-                    autor={PAPEL[m.de ?? ""] ?? m.de ?? "—"} texto={m.texto} em={m.em} anexos={m.anexos} />
+                    autor={PAPEL[m.de ?? ""] ?? m.de ?? "—"} texto={m.texto} em={m.em} anexos={m.anexos}
+                    midias={m.em ? midias.get(m.em) : undefined}
+                    origemMl={{ tipo: "reclamacao", ref: String(r.claim_id), seller: r.seller_id }} />
                 ))}
               </div>
             )}
@@ -499,6 +507,8 @@ function DetalheConversa({ chave, fechar, abrirReclamacao, variasContas }: {
   const [pack, seller] = (chave ?? "").split(":");
   const q = useConversaML(pack || null, seller ? Number(seller) : null);
   const c = q.data;
+  const midiasQ = useMidiasMkt("ml", "conversa", pack || null, seller ? Number(seller) : null);
+  const midias = porMensagem(midiasQ.data);
   const bloqueada = c?.conversa_status?.status === "blocked";
   const assumir = useAssumirML();
   const responder = useResponderML();
@@ -523,8 +533,9 @@ function DetalheConversa({ chave, fechar, abrirReclamacao, variasContas }: {
         id: m.id,
         lado: m.de_vendedor ? "loja" : "comprador",
         autor: m.de_vendedor ? "Loja" : comprador,
-        texto: m.texto, em: m.em, anexos: m.anexos,
+        texto: m.texto, em: m.em, anexos: m.anexos, midias: midias.get(m.id),
       }))}
+      origemMl={c ? { tipo: "conversa", ref: c.pack_id, seller: c.seller_id } : undefined}
       lateral={c && (
         <>
           <EscalarParaGestor origem="ml_conversa" refItem={`${c.pack_id}:${c.seller_id}`} compacto />

@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Midias, type OrigemMl } from "@/components/marketplace/Midias";
+import type { MidiaMkt } from "@/hooks/useMidiasMarketplace";
 
 export interface MsgChat {
   id: string;
@@ -21,6 +23,8 @@ export interface MsgChat {
   /** mensagem que não é texto (pedido, produto, imagem…) */
   especial?: boolean;
   anexos?: number;
+  /** as fotos e arquivos desta mensagem (migração 20261248) */
+  midias?: MidiaMkt[];
 }
 
 const hora = (iso: string | null) => iso
@@ -33,7 +37,7 @@ const dia = (iso: string | null) => iso
 const iniciais = (nome: string | null) =>
   (nome ?? "?").replace(/[^A-Za-zÀ-ÿ0-9 ]/g, " ").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
 
-export function ChatMarketplace({ aberto, fechar, titulo, subtitulo, etiquetas, mensagens, carregando, erro, lateral, resposta }: {
+export function ChatMarketplace({ aberto, fechar, titulo, subtitulo, etiquetas, mensagens, carregando, erro, lateral, resposta, origemMl }: {
   aberto: boolean;
   fechar: () => void;
   titulo: string;
@@ -45,6 +49,8 @@ export function ChatMarketplace({ aberto, fechar, titulo, subtitulo, etiquetas, 
   lateral?: ReactNode;
   /** a caixa de resposta (ou nada, quando não dá para responder daqui) */
   resposta?: ReactNode;
+  /** no ML o arquivo é pedido à função com o item de onde ele veio */
+  origemMl?: OrigemMl;
 }) {
   const fim = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -100,9 +106,12 @@ export function ChatMarketplace({ aberto, fechar, titulo, subtitulo, etiquetas, 
                               {!mesmoAutor && (
                                 <div className={`mb-0.5 text-[11px] font-medium ${m.lado === "loja" ? "text-primary-foreground/80" : "text-muted-foreground"}`}>{m.autor}</div>
                               )}
-                              <p className={`whitespace-pre-wrap break-words text-sm ${m.especial ? "italic opacity-80" : ""}`}>{m.texto ?? ""}</p>
+                              {(!m.midias?.length || (m.texto && !m.especial)) && (
+                                <p className={`whitespace-pre-wrap break-words text-sm ${m.especial ? "italic opacity-80" : ""}`}>{m.texto ?? ""}</p>
+                              )}
+                              {!!m.midias?.length && <Midias midias={m.midias} origemMl={origemMl} />}
                               <div className={`mt-0.5 flex items-center justify-end gap-1.5 text-[10px] ${m.lado === "loja" ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                                {!!m.anexos && <span className="inline-flex items-center gap-0.5"><Paperclip className="h-3 w-3" />{m.anexos}</span>}
+                                {!!m.anexos && !m.midias?.length && <span className="inline-flex items-center gap-0.5"><Paperclip className="h-3 w-3" />{m.anexos}</span>}
                                 <span>{hora(m.em)}</span>
                               </div>
                             </div>

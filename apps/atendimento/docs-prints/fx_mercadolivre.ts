@@ -1,5 +1,6 @@
 // Fixtures da área "mercadolivre" (ver areas.ts): a tela /mercado-livre.
 // Compradores, pedidos e textos FICTÍCIOS; os horários andam com o relógio.
+import { EM_FOTO_ML } from "./fx_fotos";
 const ha = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
 const daqui = (min: number) => new Date(Date.now() + min * 60_000).toISOString();
 
@@ -84,7 +85,7 @@ export const RPC_FX: Record<string, unknown> = {
     descricao: "O comprador informou que o frasco chegou com a tampa quebrada e o produto vazou dentro da caixa.",
     resolucao: null, detalhe_em: ha(10), detalhe_erro: null,
     mensagens: [
-      { de: "complainant", para: "respondent", texto: "O frasco veio com a tampa quebrada e vazou tudo na caixa. Mandei as fotos.", em: ha(60 * 30), anexos: 2 },
+      { de: "complainant", para: "respondent", texto: "O frasco veio com a tampa quebrada e vazou tudo na caixa. Mandei as fotos.", em: EM_FOTO_ML, anexos: 2 },
       { de: "mediator", para: "respondent", texto: "Responda ao comprador até o prazo indicado para evitar a mediação.", em: ha(60 * 29), anexos: 0 },
     ],
     conversa: { pack_id: "2000011223344", seller_id: 3644714010, mensagens: 2 },
