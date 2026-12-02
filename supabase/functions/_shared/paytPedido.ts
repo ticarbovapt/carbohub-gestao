@@ -148,7 +148,16 @@ export function linhasDaPayt(body: unknown): { linhas: LinhaPayt[]; motivo: stri
     ? String(b.cart_id).trim()
     : transacao;   // sem carrinho, a transação ainda é melhor que nada
 
-  const dataDoPayload = dataDeBrasilia(b.started_at) ?? dataDeBrasilia(b.updated_at);
+  // ⚠️ A data da VENDA é a da TRANSAÇÃO (`transaction.created_at`, a "Data da
+  // venda" do relatório da PayT), não o `started_at` do checkout (02/12/2026).
+  // Medido no relatório de 02/12: 8 de 41 transações (6 compras, R$ 1.019,60)
+  // eram carrinhos abertos em 28–29/11 e pagos em 02/12 — o painel os punha no
+  // dia do abandono, e o dia da venda ficava menor que o relatório. E a janela
+  // de 12 h do sininho, que lê esta data, deixava a venda recuperada sem aviso.
+  // `started_at` e `updated_at` ficam de reserva.
+  const tx = (b.transaction ?? {}) as Record<string, unknown>;
+  const dataDoPayload = dataDeBrasilia(tx.created_at) ?? dataDeBrasilia(b.started_at)
+    ?? dataDeBrasilia(b.updated_at);
   // ⚠️ Inventar a data em SILÊNCIO é a doença que este repo persegue — o
   // `Math.round` que criava o fator `×1` em vez de admitir que não sabia. E
   // `ordered_at` não é enfeite: governa a janela de 12 h do sininho, o marco

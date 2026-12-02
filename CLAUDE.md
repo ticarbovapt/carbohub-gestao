@@ -1287,8 +1287,14 @@ Três pendências conhecidas, todas medidas:
    da transação. O aviso `PAYT_SEM_DATA` fica como guarda e não está disparando.
    ⚠️ Repetição não é prova de invenção — confira o payload cru em
    `payt_eventos` antes de concluir, que foi o passo que faltou.
-   ⚠️ Consequência real de usar `started_at`: carrinho recuperado dias depois
-   fica com a data do abandono, não a da venda. Não medido ainda.
+   ⚠️ **Medido em 02/12/2026 e corrigido para a FRENTE**: no relatório da
+   PayT do dia, 8 de 41 transações (6 compras, R$ 1.019,60) eram carrinhos
+   abertos em 28–29/11 e pagos em 02/12, e o painel os punha no dia do
+   abandono (e o sininho, com janela de 12 h, não avisava). Hoje
+   `ordered_at` = `transaction.created_at` (a "Data da venda" do relatório),
+   com `started_at` de reserva. O HISTÓRICO segue com a data antiga — o
+   BLOCO 4 de `supabase/consultas/payt_relatorio_x_sistema.sql` mede o que
+   mudaria; corrigir é decisão (mexe em mês fechado e no marco do estoque).
 3. **A PayT não está em `carbo_canal_estoque`** — venda dela não deduz nada.
    Decisão pendente, não esquecimento.
 

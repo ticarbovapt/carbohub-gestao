@@ -176,3 +176,38 @@ select count(distinct split_part(o.order_id, '-', 1))           as transacoes,
  where o.platform = 'payt'
    and (o.ordered_at at time zone 'America/Sao_Paulo')::date = date '2026-12-02'
    and public.ecommerce_status_e_venda(o.status);
+
+-- ╔═══════════════════════════════════════════════════════════════════╗
+-- ║ BLOCO 4 — o HISTÓRICO: quanto mudaria se a data fosse a da venda    ║
+-- ╚═══════════════════════════════════════════════════════════════════╝
+-- Desde o PR de 02/12 a venda NOVA da PayT é datada pela transação
+-- (`transaction.created_at`, a "Data da venda" do relatório), não pelo
+-- `started_at` do checkout. O que já está gravado continua com a data antiga.
+-- Este bloco só MEDE: por mês de antes → mês de depois, quantas transações
+-- e quanto (só venda) mudariam de dia. Corrigir o histórico é decisão: muda
+-- número de dia e, onde atravessa o mês, de mês já fechado.
+with tx as (
+  select distinct on (e.transaction_id)
+         e.transaction_id,
+         (e.corpo -> 'transaction' ->> 'created_at') as criada_txt
+    from public.payt_eventos e
+   where e.transaction_id is not null
+     and (e.corpo -> 'transaction' ->> 'created_at') ~ '^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}'
+   order by e.transaction_id, e.recebido_em desc
+), x as (
+  select o.order_id, o.total, o.status,
+         (o.ordered_at at time zone 'America/Sao_Paulo')::date as dia_hoje,
+         (replace(substr(t.criada_txt, 1, 19), 'T', ' ')::timestamp)::date as dia_venda
+    from public.ecommerce_orders o
+    join tx t on t.transaction_id = split_part(o.order_id, '-', 1)
+   where o.platform = 'payt'
+)
+select to_char(dia_hoje, 'YYYY-MM')  as mes_gravado,
+       to_char(dia_venda, 'YYYY-MM') as mes_da_venda,
+       count(*) filter (where dia_hoje <> dia_venda)                       as linhas_mudam_de_dia,
+       sum(total) filter (where dia_hoje <> dia_venda
+                            and public.ecommerce_status_e_venda(status))   as valor_que_muda_de_dia,
+       count(*)                                                            as linhas
+  from x
+ group by 1, 2
+ order by 1, 2;
