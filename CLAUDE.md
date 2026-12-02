@@ -192,8 +192,12 @@ customer_trade_name  NOME FANTASIA. Bling "Fantasia"; nas telas abaixo da razão
    fantasia vem numa leitura À PARTE, só dos ids da tela: `comFantasia()` nos
    oito `useCarbozeVendas` e `useFantasiaDosPedidos` no Faturamento. Falhou ⇒
    a lista sai sem o fantasia, nunca vazia.
-3. ⚠️ Mostrar só quando DIFERE da razão: `fantasiaDiferente()` (em
-   `lib/quotePdf.ts`, os oito) compara sem acento, caixa e pontuação.
+3. ⚠️ Nas LISTAS, só quando DIFERE da razão: `fantasiaDiferente()` (em
+   `lib/quotePdf.ts`, os oito) compara sem acento, caixa e pontuação. No
+   DETALHE do pedido (Vendas do Sales e Faturamento do Finanças, 02/12/2026)
+   a linha "Nome fantasia" aparece SEMPRE, com "não informado" quando vazio —
+   pedido do dono do processo: ausência tem de ser vista. O Faturamento também
+   mostra as NOTAS INTERNAS (âmbar), as mesmas do Sales e do Rastreio.
 4. ⚠️ Front antes do SQL: venda NOVA sem fantasia não manda o campo; edição
    que apaga o fantasia manda `""` (grava nulo).
 5. O aviso "seguir assim RENOMEIA o cadastro" do `bling-sync` passou a ignorar

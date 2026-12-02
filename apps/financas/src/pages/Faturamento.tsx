@@ -373,9 +373,11 @@ export default function Faturamento() {
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Cliente</p>
                         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-1 text-xs">
                           <div><span className="text-muted-foreground">Razão social:</span> <span className="font-medium">{o.customer_name}</span></div>
-                          {fantasiaDe(o) && (
-                            <div><span className="text-muted-foreground">Nome fantasia:</span> <span className="font-medium">{fantasiaDe(o)}</span></div>
-                          )}
+                          <div><span className="text-muted-foreground">Nome fantasia:</span>{" "}
+                            {fantasias?.[o.id]?.trim()
+                              ? <span className="font-medium">{fantasias[o.id]}</span>
+                              : <span className="text-muted-foreground/70 italic">não informado</span>}
+                          </div>
                           <div><span className="text-muted-foreground">CNPJ/CPF:</span> <span className="font-medium">{o.cnpj || "—"}</span></div>
                           <div><span className="text-muted-foreground">Inscr. Estadual:</span> <span className="font-medium">{o.customer_ie || "—"}</span></div>
                           <div><span className="text-muted-foreground">Contato:</span> <span className="font-medium">{[o.customer_email, o.customer_phone].filter(Boolean).join(" · ") || "—"}</span></div>
@@ -524,6 +526,18 @@ export default function Faturamento() {
                         <div className="grid sm:grid-cols-2 gap-x-6 gap-y-1 text-xs">
                           {o.vendedor_name && <div><span className="text-muted-foreground">Vendedor:</span> <span className="font-medium">{o.vendedor_name}</span></div>}
                           {o.po_number && <div><span className="text-muted-foreground">Nº pedido de compra (cliente):</span> <span className="font-medium">{o.po_number}</span></div>}
+                        </div>
+                      )}
+
+                      {/* Notas internas — as mesmas do detalhe da venda no Sales
+                          (`internal_notes`, notas + dados estratégicos). Âmbar:
+                          é o único bloco que não pode ir ao cliente nem à NF. */}
+                      {o.internal_notes && (
+                        <div className="space-y-1 rounded-lg border border-amber-500/25 bg-amber-500/5 p-2.5">
+                          <p className="text-xs font-semibold text-amber-600 dark:text-amber-500 uppercase tracking-wide flex items-center gap-1.5">
+                            <Lock className="h-3 w-3" /> Notas internas — não mostrar ao cliente
+                          </p>
+                          <p className="text-xs whitespace-pre-line">{o.internal_notes}</p>
                         </div>
                       )}
 

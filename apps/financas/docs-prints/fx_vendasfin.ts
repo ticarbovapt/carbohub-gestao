@@ -35,11 +35,12 @@ const base = {
 
 export const pedidosFat = [
   { ...base, id: "f1", order_number: "V2026100094", created_at: dia(MES, 24), sale_date: `${MES}-24`, fulfillment_stage: "gerar_nf",
-    customer_name: "Posto Horizonte Azul Ltda", cnpj: "41.234.567/0001-08", customer_ie: "20.123.456-7", customer_email: "compras@postohorizonte.com.br", customer_phone: "(84) 99812-7788",
+    customer_name: "Posto Horizonte Azul Ltda", customer_trade_name: "Posto Horizonte", cnpj: "41.234.567/0001-08", customer_ie: "20.123.456-7", customer_email: "compras@postohorizonte.com.br", customer_phone: "(84) 99812-7788",
     delivery_address: "Av. Prudente de Morais, 2150 - Lagoa Nova", delivery_city: "Natal", delivery_state: "RN", delivery_zip: "59064-630",
     items: [item("CarboZé 100ml - PDV", "CZ100-PDV", 120, 13)], subtotal: 1560, total: 1560, payment_terms: "Boleto 28 dias",
     shipment_volumes: 2, shipment_weight_kg: 14.4, shipment_carrier: "Jadlog", shipment_quote_value: 86.5, po_number: "PC-55821",
-    vendedor_id: U.colab.id, vendedor_name: U.colab.full_name, buyer_notes: "Entregar das 8h às 12h." },
+    vendedor_id: U.colab.id, vendedor_name: U.colab.full_name, buyer_notes: "Entregar das 8h às 12h.",
+    internal_notes: "Cliente já recebeu a mercadoria; falta só faturar. Conferir a IE antes de emitir." },
   { ...base, id: "f2", order_number: "V2026100091", created_at: dia(MES, 23), sale_date: `${MES}-23`, fulfillment_stage: "gerar_nf",
     customer_name: "Rede Litoral Combustíveis", cnpj: "23.456.789/0001-01", customer_email: "financeiro@redelitoral.com.br", customer_phone: "(84) 99654-1020",
     delivery_address: "Rua das Dunas, 55 - Ponta Negra", delivery_city: "Natal", delivery_state: "RN", delivery_zip: "59090-000",

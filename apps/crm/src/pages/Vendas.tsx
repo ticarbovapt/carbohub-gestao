@@ -901,9 +901,11 @@ export default function Vendas() {
                                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Cliente</p>
                                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-1 text-xs">
                                   <div><span className="text-muted-foreground">Razão social:</span> <span className="font-medium">{venda.customer_name}</span></div>
-                                  {fantasiaDiferente(venda) && (
-                                    <div><span className="text-muted-foreground">Nome fantasia:</span> <span className="font-medium">{fantasiaDiferente(venda)}</span></div>
-                                  )}
+                                  <div><span className="text-muted-foreground">Nome fantasia:</span>{" "}
+                                    {venda.customer_trade_name?.trim()
+                                      ? <span className="font-medium">{venda.customer_trade_name}</span>
+                                      : <span className="text-muted-foreground/70 italic">não informado</span>}
+                                  </div>
                                   <div><span className="text-muted-foreground">CNPJ/CPF:</span> <span className="font-medium">{venda.customer_doc || "—"}</span></div>
                                   <div><span className="text-muted-foreground">Inscr. Estadual:</span> <span className="font-medium">{venda.customer_ie || "—"}</span></div>
                                   <div><span className="text-muted-foreground">Contato:</span> <span className="font-medium">{[venda.customer_email, venda.customer_phone].filter(Boolean).join(" · ") || "—"}</span></div>

@@ -50,7 +50,7 @@ export const SECOES_VENDAS: Secao[] = [
         texto: "Clique em qualquer linha para abrir o detalhe; clique de novo para fechar. É o que se confere contra a nota.",
         print: { chave: "fat-detalhe", legenda: "O detalhe de um pedido aberto na fila." },
         itens: [
-          { n: 1, titulo: "Cliente", texto: "Nome, CNPJ/CPF, inscrição estadual e contato, como foram digitados na venda." },
+          { n: 1, titulo: "Cliente", texto: "Razão social, nome fantasia (“não informado” quando a venda não trouxe), CNPJ/CPF, inscrição estadual e contato, como foram digitados na venda." },
           { n: 2, titulo: "Endereços", texto: "Entrega e faturamento. “Mesmo da entrega” quando a venda não informou um endereço de faturamento separado." },
           { n: 3, titulo: "Produtos", texto: "Cada item com quantidade × preço, o desconto da linha e o total. Bonificação aparece marcada." },
           { n: 4, titulo: "Resumo", texto: "Subtotal, desconto do pedido e total." },
@@ -58,6 +58,7 @@ export const SECOES_VENDAS: Secao[] = [
           { n: 6, titulo: "Expedição", texto: "Volumes, peso bruto, transportadora e cotação do frete, preenchidos pela logística no Rastreio. São os números que vão no corpo da NF-e; “não informado” quer dizer que a logística ainda não preencheu." },
           { n: 7, titulo: "Vendedor e pedido de compra", texto: "O pedido de compra do cliente (quando houver) vai num campo próprio da nota." },
           { n: 8, titulo: "Observações", texto: "Observação da venda e do comprador." },
+          { n: 9, titulo: "Notas internas", texto: "O que o vendedor escreveu em “Notas internas” na venda, as mesmas que o Sales e o Rastreio mostram. Não vão ao cliente nem à NF." },
         ],
       },
       {
