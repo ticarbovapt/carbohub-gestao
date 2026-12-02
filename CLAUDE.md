@@ -3541,6 +3541,14 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ou tela do Atendimento mudou ⇒ o vídeo que a mostra fica velho: gere de novo
    e troque o MP4 na aula. Questões com âncora de apoio usam a MESMA `ancora()`
    do `Markdown.tsx` do Academy.
+   **Dimensionamento** (`20261247`, Admin → Atendimento → Dimensionamento):
+   `carbo_atend_dimensionamento(semanas)` (jsonb, gestão) = chegadas por dia ×
+   hora (rodadas que pedem resposta nos números da célula + ML/Shopee
+   respondidos pelo sistema) × minutos (PARÂMETRO, estimado) ÷ 60 ÷ ocupação,
+   para cima com folga de 0,25, contra a escala vigente hoje (fração da hora).
+   ⚠️ A régua de "chegada" é a do Painel da célula (`carbo_atendimento_rodadas`
+   com `pede`) e a do placar do marketplace (`carbo_atend_mkt_respostas`):
+   mudou lá, confira aqui. ⚠️ Sem escala = fora da conta (listado na tela).
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.
