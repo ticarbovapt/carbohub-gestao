@@ -4322,6 +4322,9 @@ supabase/consultas/seguranca_acesso_por_app.sql   o plano e QUEM PERDE (ler ante
    POR CIMA da casca (some a guarda); a aplicação seguinte reconhece, apaga o
    núcleo velho e protege a versão nova (testado). Tela NOVA que usa tabela/
    função de outro app: regere o mapa (`carbo_seg_uso`, `docs/seguranca/README.md`) e reaplique.
+   ✅ Regerado em 02/12/2026 (`20261249`, só dados, NÃO aplicou): a célula de
+   atendimento e o Academy entraram. O plano CONTINUA só ensaiado — aplicar é
+   decisão do dono do processo, depois do BLOCO 5 da consulta.
 4. ⚠️ A ENTRADA dos apps passa a seguir SÓ a flag (Ops/Finanças/Marketing
    deixavam head/CEO/TI sem flag; o Sales aceitava `portal_pdv`): dado e porta
    dizem a mesma coisa. O BLOCO 5 da consulta lista quem perde antes.
@@ -4597,8 +4600,9 @@ botão "Nova Requisição" em todas. Hoje cada área tem rota e item de menu:
    ⚠️ A tela de Suprimentos não monta mais Recebimento/NF: são links para
    `/compras/...` (o `?aba=` antigo redireciona). Hooks de compras mortos saíram do
    Finanças e do Marketing.
-   ⚠️ PENDENTE: o bucket `purchase-invoices` é PÚBLICO (URL da NF de fornecedor
-   abre sem login). Fechar exige trocar `getPublicUrl` por URL assinada na leitura.
+   ✅ O bucket `purchase-invoices` é PRIVADO desde 02/12/2026 (`20261250`; ler e
+   gravar = app Finanças). `file_url` continua guardando a URL pública antiga; o
+   `InvoicesList` tira dela o caminho e pede URL ASSINADA no clique.
    **(Fase 4)**: conta a pagar manual, campos do boleto, conta bancária de saída,
    valor pago. **(Fase 5)**: contas bancárias + importação de extrato/retorno e
    casamento por IDENTIDADE (nosso número, código de barras, txid).
@@ -5100,7 +5104,8 @@ switcher, são a mesma cor a um metro.
 
 ⚠️ **`ProtectedRoute` tem de barrar `profile == null`, não só a flag ausente.**
 O portal de lojas e o de licenciados usam a MESMA tabela `profiles`. O
-`apps/atendimento` cobre; os outros seis testam só a flag — pendente.
+`apps/atendimento` cobre; ✅ conferido em 02/12/2026: os oito `ProtectedRoute`
+testam `!profile` junto com a flag.
 
 ### Modelo de acesso dos sistemas novos (NÃO usar Role Matrix)
 - Sem matriz tela-a-tela. Nível decide: **gestor** (vê tudo + botões de gestão) vs **membro** (próprio escopo).
@@ -7531,9 +7536,8 @@ NFS-e, comissão, pedidos), compras (compras e suprimentos) e config
    alguém costuma errar (pedido do dono do processo).
 3. O `mockClient.ts` daqui responde `functions.invoke` por `FIXTURES["fn:<nome>"]`
    e aplica `.lt`/`.gt` — copie para os outros harnesses se precisar.
-4. Achados, NÃO corrigidos: o "Renovar" do Bling 1/2 (`bling-auth`/`bling2-auth`)
-   desativa a conexão ao falhar SEM a trava `.eq("refresh_token", …)` — clique
-   durante uma renovação automática derruba a conexão recém-renovada; conectar o
+4. Achados, NÃO corrigidos (o "Renovar" do Bling 1/2 já tem a trava
+   `.eq("refresh_token", …)` e relê o vencedor — conferido em 02/12/2026): conectar o
    Bling 1 não exige gestor; Suprimentos deixa qualquer um ajustar estoque (clique
    na barra do hub) e editar o mínimo; NF de compra abre com 1 parcela mesmo com
    prazo 30/60/90 da OC; Movimentações mostram o produto pelo id; NFS-e Nacional
