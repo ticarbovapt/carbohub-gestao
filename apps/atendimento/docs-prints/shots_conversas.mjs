@@ -68,11 +68,11 @@ export const SHOTS = [
     [5, sel('select[aria-label="Ordenar"]')],
   ] },
   // ── A conversa aberta ──
-  { chave: "conversa-aberta", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: ALTA, pad: 4,
+  { chave: "conversa-aberta", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: { width: 1440, height: 1500 }, pad: 4,
     clip: (p) => conversa(p), marcas: [
     [1, (p) => conversa(p).locator('button[title="Procurar nesta conversa"]')],
     [2, (p) => conversa(p).locator('button[title="Arquivos da conversa"]')],
-    [3, (p) => conversa(p).getByRole("button", { name: /^Resolver$/ })],
+    [3, (p) => conversa(p).getByRole("button", { name: /Marcar como (não )?lida/ })],
     [4, (p) => conversa(p).getByText(/de janela/).locator("xpath=ancestor::div[contains(@class,'w-[9.5rem]')][1]")],
     [5, (p) => conversa(p).getByText(/^Ontem$|^Hoje$/).first()],
     [6, balao("a caminho! Previsão")],
@@ -220,7 +220,7 @@ export const SHOTS = [
     clip: (p) => conversa(p), marcas: [
     [1, (p) => conversa(p).getByText(/de janela/).locator("xpath=ancestor::div[contains(@class,'w-[9.5rem]')][1]")],
     [2, naConversa("parece só um agradecimento")],
-    [3, (p) => conversa(p).getByRole("button", { name: /^Resolver$/ })],
+    [3, (p) => conversa(p).getByRole("button", { name: /Marcar como (não )?lida/ })],
   ] },
   // ── Reaberta + vínculo provável ──
   { chave: "conversa-reaberta", papel: "colaborador", url: `/conversas?de=${BEATRIZ}`, viewport: TELA, pad: 4,
@@ -229,7 +229,9 @@ export const SHOTS = [
     [2, (p) => conversa(p).getByRole("button", { name: /vínculo provável/ })],
   ] },
   // ── Janela fechada ──
-  { chave: "conversa-fechada", papel: "colaborador", url: `/conversas?de=${GUSTAVO}`, viewport: TELA, pad: 4,
+  { chave: "conversa-fechada", papel: "colaborador", url: `/conversas?de=${GUSTAVO}`,
+    // Abaixo do `xl` (sem o painel da direita): é onde o Reabrir fica no topo.
+    viewport: { width: 1200, height: 1000 }, pad: 4,
     clip: (p) => conversa(p), marcas: [
     [1, (p) => conversa(p).getByText("janela fechada", { exact: true })],
     [2, (p) => conversa(p).getByRole("button", { name: /Reabrir/ })],

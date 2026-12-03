@@ -251,6 +251,12 @@ export interface Conversa {
   tags: TagConversa[];
   /** A última mensagem DO CLIENTE. É ela que reabre `aguardando`/`resolvido`. */
   ultima_entrada_em: string | null;
+  /** A última resposta de GENTE (aviso automático não conta). É ela que faz a
+   *  conversa marcada "não lida" voltar a lida: quem respondeu leu. */
+  ultima_resposta_em?: string | null;
+  /** Não lida pelo TIME (`conversaNaoLida` + `carbo_wa_leitura`). Ausente =
+   *  leitura não carregada: a tela cai na regra antiga (sem resposta = negrito). */
+  nao_lida?: boolean;
   /** ⚠️ O cliente escreveu depois de alguém marcar aguardando/resolvido. A tela
    *  DIZ isso — reabertura silenciosa faz quem marcou achar que o sistema
    *  desfez o trabalho dele. */
@@ -501,6 +507,7 @@ export function agruparConversas(
       responsavel_nome: atendimentos[wa_id]?.responsavel_nome ?? null,
       tags: tagsPorConversa[wa_id] ?? [],
       ultima_entrada_em: ultimaEntradaEm,
+      ultima_resposta_em: ultimaNossa?.ocorrido_em ?? null,
     });
   }
 
@@ -906,6 +913,7 @@ export function conversaDoResumo(r: ResumoConversa): Conversa {
     responsavel_nome: at?.responsavel_nome ?? null,
     tags: r.tags ?? [],
     ultima_entrada_em: r.ultima_entrada_em,
+    ultima_resposta_em: r.ultima_resposta_em,
   };
 }
 
@@ -1075,4 +1083,38 @@ function chaveDaBusca(d: string): string | null {
   if (d.startsWith("55") && (d.length === 12 || d.length === 13)) return d.slice(2, 4) + d.slice(-8);
   if (d.length === 10 || d.length === 11) return d.slice(0, 2) + d.slice(-8);
   return d;
+}
+
+// ─── Lida / não lida (20261256, 03/12/2026) ─────────────────────────────────
+/**
+ * O que o banco guarda de cada conversa (para o TIME, não por pessoa).
+ * Sem linha = nunca ninguém abriu.
+ */
+export interface Leitura {
+  lido_ate: string | null;
+  nao_lida_em: string | null;
+}
+
+/**
+ * A conversa está NÃO LIDA?
+ *
+ * ⚠️ Lida é só o DESTAQUE (decisão do dono do processo): não tira da fila "Não
+ * respondidas" nem do tempo de resposta. Por isso a regra não mexe em
+ * `aguardando`/`status` — só diz se a linha vai em negrito.
+ *
+ *  • marcada "não lida" à mão depois da última leitura E da última resposta de
+ *    gente ⇒ não lida (quem respondeu leu);
+ *  • sem mensagem do cliente sem resposta ⇒ lida;
+ *  • senão, não lida se o cliente escreveu depois da última leitura. Sem
+ *    leitura nenhuma vale como antes: mensagem sem resposta = não lida.
+ */
+export function conversaNaoLida(
+  c: Pick<Conversa, "aguardando" | "ultima_entrada_em" | "ultima_resposta_em">,
+  l: Leitura | null | undefined,
+): boolean {
+  const ms = (s: string | null | undefined) => (s ? new Date(s).getTime() : 0);
+  const naoLidaEm = ms(l?.nao_lida_em);
+  if (naoLidaEm > 0 && naoLidaEm > ms(l?.lido_ate) && naoLidaEm > ms(c.ultima_resposta_em)) return true;
+  if (c.aguardando === 0) return false;
+  return ms(c.ultima_entrada_em) > ms(l?.lido_ate);
 }

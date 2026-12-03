@@ -68,7 +68,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 14, titulo: "Etiquetas", texto: "As duas primeiras etiquetas da conversa; “+1” quer dizer que há mais." },
           { n: 15, titulo: "Sem dono", texto: "Ninguém assumiu a conversa ainda." },
           { n: 16, titulo: "Responsável", texto: "O primeiro nome de quem está com a conversa." },
-          { n: 17, titulo: "Mensagens sem resposta", texto: "Quantas mensagens do cliente chegaram depois da nossa última resposta. Em laranja, a conversa está esperando resposta. Em violeta, ela está marcada Aguardando e o cliente mandou algo — continua Aguardando até alguém Retomar ou Resolver." },
+          { n: 17, titulo: "Mensagens sem resposta", texto: "Quantas mensagens do cliente chegaram depois da nossa última resposta. O nome em negrito quer dizer que ninguém do time leu ainda; uma bolinha verde, que alguém marcou como não lida. Em laranja, a conversa está esperando resposta. Em violeta, ela está marcada Aguardando e o cliente mandou algo — continua Aguardando até alguém Retomar ou Resolver." },
         ],
       },
       {
@@ -139,10 +139,12 @@ export const SECOES_CONVERSAS: Secao[] = [
         "Recado interno nunca vai para o cliente e funciona mesmo com a janela fechada.",
         "“Resolvido” volta a “Aberto” sozinho quando o cliente escreve de novo — e a tela avisa que a conversa foi reaberta.",
         "“Aguardando” só muda à mão: a mensagem nova do cliente aparece na conversa, mas a situação continua “Aguardando” até alguém clicar em “Retomar” ou “Resolver”.",
+        "Lida e não lida valem para o time: quando um atendente abre a conversa, ela fica lida para todos. Ler não responde: a conversa continua em “Não respondidas” e o tempo de resposta continua contando.",
         "“Parar de enviar ofertas” vale para a pessoa em todos os números, e só para oferta de recompra e lembrete de carrinho. Os avisos do pedido continuam.",
       ],
       gestor: [
         "A conversa é a mesma para o gestor: não há botão a mais.",
+        "Gestor que não é atendente da equipe não marca a conversa como lida só por abrir — ela continua em negrito para o time. Se ele responder ou clicar em “Marcar como lida”, aí sim.",
       ],
     },
     blocos: [
@@ -154,7 +156,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         itens: [
           { n: 1, titulo: "Procurar nesta conversa", texto: "Busca uma palavra na conversa inteira, desde o começo (a partir de 2 letras). Clique num resultado para ir até a mensagem." },
           { n: 2, titulo: "Arquivos da conversa", texto: "Lista as fotos, documentos e áudios trocados nesta conversa, do mais novo para o mais antigo." },
-          { n: 3, titulo: "Resolver", texto: "Tira a conversa da fila sem precisar responder — para quando o cliente só agradeceu. É o mesmo “Resolver” do painel da direita. Quando ela já está resolvida, o botão vira “Reabrir”." },
+          { n: 3, titulo: "Marcar como não lida", texto: "Abrir a conversa a deixa lida para o time todo. Vai sair sem resolver e quer lembrar de voltar? “Marcar como não lida”: ela volta em negrito na lista, para todos, até alguém abrir de novo ou responder. Ler não tira a conversa de “Não respondidas”. Em telas menores, sem o painel da direita, o “Resolver” também fica aqui." },
           { n: 4, titulo: "Janela de 24 h", texto: "Quanto tempo ainda dá para responder, com a barrinha. Verde com folga, laranja com menos de 6 h, vermelho com menos de 1 h (“fecha em menos de 1 h”)." },
           { n: 5, titulo: "Dia", texto: "Separador de dia: Hoje, Ontem ou a data." },
           { n: 6, titulo: "Aviso automático", texto: "Mensagem que o sistema mandou sozinho. Em cima diz de qual etapa é (por exemplo, “A caminho”). Não conta como atendimento." },
@@ -264,7 +266,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         print: { chave: "conversa-fechada", legenda: "Conversa resolvida, com a janela de 24 h fechada." },
         itens: [
           { n: 1, titulo: "Janela fechada", texto: "Passaram-se mais de 24 h desde a última mensagem do cliente." },
-          { n: 2, titulo: "Reabrir", texto: "Devolve a conversa resolvida para a fila." },
+          { n: 2, titulo: "Reabrir", texto: "Devolve a conversa resolvida para a fila. Em telas largas ele fica no painel da direita, no lugar do “Resolver”." },
           { n: 3, titulo: "Não dá para responder", texto: "Com a janela fechada o campo de resposta some: o WhatsApp só aceita mensagem modelo aprovada, e os avisos automáticos não servem para responder dúvida. A janela reabre quando o cliente escrever; até lá, use outro canal. O recado interno continua funcionando." },
         ],
       },

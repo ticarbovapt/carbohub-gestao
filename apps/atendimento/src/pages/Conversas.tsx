@@ -12,6 +12,7 @@ import {
   BellRing, BellOff, Check, CheckCheck, Inbox, Undo2, Sparkles, UserCheck, Tag as TagIcon, Plus,
   CalendarClock, Trash2, Square, Play, Pause, Download, StickyNote, EyeOff, Copy,
   Maximize2, SlidersHorizontal, ChevronDown, MessageSquarePlus, Link2, Reply, SmilePlus, CornerUpLeft,
+  Mail, MailOpen,
 } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -50,6 +51,7 @@ import {
   useNotas, useAnotar, useApagarNota, type Nota, type AnexoRecado, useUrlDoRecado,
   RECADO_MAX_ANEXOS, RECADO_LIMITE_BYTES, tipoAceitoNoRecado,
   useDefinirStatus, useDefinirResponsavel, useAtendentes,
+  useLeituras, useMarcarLeitura,
   useNaoContatar, useMarcarNaoContatar,
   useModelosAtendimento, useEnviarModelo,
   type StatusAtendimento, type TagConversa,
@@ -57,7 +59,7 @@ import {
 } from "@/hooks/useConversas";
 import {
   conversaAvulsa, reacoesDoCliente, resumoDaCitada, podeCitar, podeReagir, REACOES,
-  conversasParadas,
+  conversasParadas, conversaNaoLida,
   avisoParadasPodeVoltar, buscaCasaNumero,
 } from "@/lib/conversas";
 import { prepararImagem, ehImagem } from "@/lib/imagemParaEnvio";
@@ -1629,6 +1631,27 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
   onVerPedido: (blingId: number) => void;
 }) {
   const responder = useResponder();
+
+  /* ── Lida / não lida (20261256) ────────────────────────────────────────
+     Abrir marca LIDA para o time — o banco ignora gestor que não é atendente
+     ("fantasma"). Quem clica "Marcar como não lida" fica na conversa sem que
+     ela volte a lida sozinha; ao sair e entrar de novo, abrir marca de novo
+     (o componente é montado por conversa: `key`). */
+  const marcarLeitura = useMarcarLeitura();
+  const deixouNaoLida = useRef(false);
+  useEffect(() => {
+    if (!c.numero_id || !c.nao_lida || deixouNaoLida.current) return;
+    marcarLeitura.mutate({ numero_id: c.numero_id, wa_id: c.wa_id, lida: true, automatico: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.numero_id, c.wa_id, c.nao_lida, c.ultima_entrada_em]);
+  const alternarLeitura = () => {
+    if (!c.numero_id) return;
+    const lida = !!c.nao_lida;
+    deixouNaoLida.current = !lida;
+    marcarLeitura.mutate({ numero_id: c.numero_id, wa_id: c.wa_id, lida },
+      { onError: (e) => toast.error((e as Error).message) });
+  };
+
   const notas = useNotas(c.wa_id, c.numero_id);
   const anotar = useAnotar();
   const apagarNota = useApagarNota();
@@ -2129,13 +2152,25 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 <Paperclip className="h-3.5 w-3.5" />
               </Button>
 
-              {/* ⚠️ Resolver é o botão mais usado desta tela: a maioria das
-                  respostas é "Ok recebido", e sem ele a única forma de tirar a
-                  conversa da fila seria mandar um "de nada" ao cliente. Ele FICA
-                  em toda largura — abaixo do `xl` é o único que existe. */}
+              {/* Lida / não lida (20261256). Ler NÃO tira da fila "Não
+                  respondidas": é só o destaque, para o time. */}
+              {c.numero_id && c.nao_lida !== undefined && (
+                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[11px]"
+                        disabled={marcarLeitura.isPending}
+                        onClick={alternarLeitura}>
+                  {c.nao_lida
+                    ? <><MailOpen className="h-3.5 w-3.5" /> Marcar como lida</>
+                    : <><Mail className="h-3.5 w-3.5" /> Marcar como não lida</>}
+                </Button>
+              )}
+
+              {/* ⚠️ Resolver aqui só ABAIXO do `xl` (03/12/2026, dono do
+                  processo: "deixa o resolver só na barra lateral"): a partir
+                  do `xl` ele mora no painel do contato, e abaixo dele o painel
+                  não existe — sem este, o notebook ficaria sem Resolver. */}
               {c.estado === "precisa_resposta" ? (
                 <Button size="sm" variant="outline"
-                        className="h-8 gap-1.5 text-emerald-500"
+                        className="h-8 gap-1.5 text-emerald-500 xl:hidden"
                         disabled={resolver.isPending}
                         onClick={() => comMotivo.resolver(c, { toast: "Conversa marcada como resolvida" })}>
                   {resolver.isPending
@@ -2147,7 +2182,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 </Button>
               ) : c.estado === "resolvida" ? (
                 <Button size="sm" variant="ghost"
-                        className="h-8 gap-1.5 text-[11px] text-muted-foreground"
+                        className="h-8 gap-1.5 text-[11px] text-muted-foreground xl:hidden"
                         disabled={resolver.isPending}
                         /* ⚠️ Reabrir é voltar para "aberto", e não apagar a linha.
                            `aberto` não entra no ramo de decisão humana do
@@ -2993,7 +3028,10 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
      bolinha do menu também não a contam. O contador aparece, em violeta: chegou
      coisa do cliente, mas a decisão continua sendo de quem marcou. */
   const emAguardo = c.status === "aguardando";
-  const naoRespondida = c.aguardando > 0 && !emAguardo;
+  /* ⚠️ Desde 20261256 o negrito é NÃO LIDA (do time), não "sem resposta":
+     ler tira o negrito e a conversa continua na fila. Sem a leitura carregada
+     (`nao_lida` ausente), a regra antiga. */
+  const naoRespondida = c.nao_lida ?? (c.aguardando > 0 && !emAguardo);
   /* ⚠️ O segundo nome só aparece com BUSCA ativa: é ele que explica por que a
      linha casou (a busca olha os dois nomes). Fora da busca era uma terceira
      linha permanente para um dado que o cabeçalho da conversa já mostra. */
@@ -3159,6 +3197,11 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                 resolvida": círculo cheio já se lê sem legenda, e o chip de
                 estado ao lado já nomeia o resto. Três sinais para o mesmo fato
                 era o que deixava a linha ilegível. */}
+            {c.aguardando === 0 && c.nao_lida && (
+              /* Marcada não lida à mão, sem mensagem esperando resposta. */
+              <span title="Marcada como não lida"
+                    className="ml-auto h-2.5 w-2.5 rounded-full bg-carbo-green" />
+            )}
             {c.aguardando > 0 && (
               <span title={emAguardo ? "O cliente escreveu depois do Aguardando" : undefined}
                     className={`ml-auto flex h-[1.1rem] min-w-[1.1rem] items-center justify-center
@@ -3185,6 +3228,7 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
   && a.c.ultima_tipo === b.c.ultima_tipo
   && a.c.ultima_direcao === b.c.ultima_direcao
   && a.c.aguardando === b.c.aguardando
+  && a.c.nao_lida === b.c.nao_lida
   && a.c.janela_ate === b.c.janela_ate
   && a.c.status === b.c.status
   && a.c.responsavel_nome === b.c.responsavel_nome
@@ -3906,7 +3950,14 @@ export default function Conversas() {
     responsavel: pRespC, tag: pTagC, etapa: pEtapaC,
   });
 
-  const lista = caixa?.conversas ?? [];
+  const listaCrua = caixa?.conversas ?? [];
+  /* Lida/não lida é do TIME (20261256): o negrito da linha sai daqui. */
+  const idsDaLista = useMemo(() => listaCrua.map((c) => c.wa_id), [listaCrua]);
+  const { data: leituras } = useLeituras(numeroId, idsDaLista);
+  const lista = useMemo(
+    () => (leituras ? listaCrua.map((c) => ({ ...c, nao_lida: conversaNaoLida(c, leituras[c.wa_id]) })) : listaCrua),
+    [listaCrua, leituras],
+  );
   /* ⚠️ Sem `?de=` (desktop recém-aberto) a tela mostra a primeira da lista —
      mas FIXA nela (23/11/2026). Antes era `lista[0]` a cada render: chegava
      mensagem de outro cliente, a ordem mudava e a conversa trocava no meio da
