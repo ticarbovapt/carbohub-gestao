@@ -72,7 +72,7 @@ export const SHOTS = [
     clip: (p) => conversa(p), marcas: [
     [1, (p) => conversa(p).locator('button[title="Procurar nesta conversa"]')],
     [2, (p) => conversa(p).locator('button[title="Arquivos da conversa"]')],
-    [3, (p) => conversa(p).getByRole("button", { name: /Marcar resolvida/ })],
+    [3, (p) => conversa(p).getByRole("button", { name: /^Resolver$/ })],
     [4, (p) => conversa(p).getByText(/de janela/).locator("xpath=ancestor::div[contains(@class,'w-[9.5rem]')][1]")],
     [5, (p) => conversa(p).getByText(/^Ontem$|^Hoje$/).first()],
     [6, balao("a caminho! Previsão")],
@@ -91,7 +91,7 @@ export const SHOTS = [
     [19, sel('button[title^="Enviar —"]')],
   ] },
   // ── O painel do contato ──
-  { chave: "conversa-painel", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 4,
+  { chave: "conversa-painel", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 1700 }, pad: 4,
     clip: (p) => painel(p), marcas: [
     [1, (p) => painel(p).locator("p.text-\\[15px\\]").first()],
     [2, sel('button[aria-label="Copiar número"]')],
@@ -107,14 +107,16 @@ export const SHOTS = [
     [12, (p) => painel(p).getByText("Links de checkout").locator("..")],
     [13, (p) => painel(p).getByText("Pós-venda", { exact: true }).first()],
   ] },
-  // ── Etiquetas: a lista aberta (20261253) ──
+  // ── Etiquetas: a lista aberta, em grupos (20261253, 20261255) ──
   { chave: "conversa-etiquetas", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 4,
     clip: (p) => painel(p).locator("[data-etiquetas]"), marcas: [
     [1, (p) => painel(p).locator('button[title="Tirar esta etiqueta"]').first()],
     [2, (p) => painel(p).locator('input[placeholder="Procurar ou criar"]')],
-    [3, (p) => painel(p).getByText("Pós-venda", { exact: true }).first()],
-    [4, (p) => painel(p).getByText("Do time", { exact: true })],
-    [5, (p) => painel(p).getByText("Recolher", { exact: true })],
+    [3, (p) => painel(p).getByText("Problema", { exact: true })],
+    [4, (p) => painel(p).getByText("Em andamento", { exact: true })],
+    [5, (p) => painel(p).getByText("Resolução", { exact: true })],
+    [6, (p) => painel(p).getByText("Do time", { exact: true })],
+    [7, (p) => painel(p).getByText("Recolher", { exact: true })],
   ] },
   // ── Resolver com motivo e desfecho (20261244) ──
   { chave: "conversa-resolver-motivo", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 0,

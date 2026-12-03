@@ -68,7 +68,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 14, titulo: "Etiquetas", texto: "As duas primeiras etiquetas da conversa; “+1” quer dizer que há mais." },
           { n: 15, titulo: "Sem dono", texto: "Ninguém assumiu a conversa ainda." },
           { n: 16, titulo: "Responsável", texto: "O primeiro nome de quem está com a conversa." },
-          { n: 17, titulo: "Mensagens sem resposta", texto: "Quantas mensagens do cliente chegaram depois da nossa última resposta." },
+          { n: 17, titulo: "Mensagens sem resposta", texto: "Quantas mensagens do cliente chegaram depois da nossa última resposta. Em laranja, a conversa está esperando resposta. Em violeta, ela está marcada Aguardando e o cliente mandou algo — continua Aguardando até alguém Retomar ou Resolver." },
         ],
       },
       {
@@ -154,7 +154,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         itens: [
           { n: 1, titulo: "Procurar nesta conversa", texto: "Busca uma palavra na conversa inteira, desde o começo (a partir de 2 letras). Clique num resultado para ir até a mensagem." },
           { n: 2, titulo: "Arquivos da conversa", texto: "Lista as fotos, documentos e áudios trocados nesta conversa, do mais novo para o mais antigo." },
-          { n: 3, titulo: "Marcar resolvida", texto: "Tira a conversa da fila sem precisar responder — para quando o cliente só agradeceu. Quando ela já está resolvida, o botão vira “Reabrir”." },
+          { n: 3, titulo: "Resolver", texto: "Tira a conversa da fila sem precisar responder — para quando o cliente só agradeceu. É o mesmo “Resolver” do painel da direita. Quando ela já está resolvida, o botão vira “Reabrir”." },
           { n: 4, titulo: "Janela de 24 h", texto: "Quanto tempo ainda dá para responder, com a barrinha. Verde com folga, laranja com menos de 6 h, vermelho com menos de 1 h (“fecha em menos de 1 h”)." },
           { n: 5, titulo: "Dia", texto: "Separador de dia: Hoje, Ontem ou a data." },
           { n: 6, titulo: "Aviso automático", texto: "Mensagem que o sistema mandou sozinho. Em cima diz de qual etapa é (por exemplo, “A caminho”). Não conta como atendimento." },
@@ -290,14 +290,16 @@ export const SECOES_CONVERSAS: Secao[] = [
       },
       {
         titulo: "Etiquetas",
-        texto: "As etiquetas servem para achar e separar conversas pelo assunto (o filtro “Etiqueta” da lista). Uma conversa pode ter várias ao mesmo tempo — por exemplo, “Extravio” e “Novo envio”.",
+        texto: "As etiquetas servem para achar e separar conversas pelo assunto (o filtro “Etiqueta” da lista) e para dizer em que pé o caso está. Uma conversa pode ter várias ao mesmo tempo — por exemplo, “Extravio” e “Reenvio pendente” e, quando o novo pacote sai, “Reenvio feito”.",
         print: { chave: "conversa-etiquetas", legenda: "As etiquetas da conversa do Rodrigo." },
         itens: [
           { n: 1, titulo: "Etiquetas da conversa", texto: "As marcadas ficam sempre à vista, mesmo com a lista recolhida. Clique numa para tirá-la." },
           { n: 2, titulo: "Procurar ou criar", texto: "Digite parte do nome para filtrar. Enter marca a etiqueta quando só sobra uma." },
-          { n: 3, titulo: "Pós-venda", texto: "As etiquetas que já vêm no sistema: extravio, avaria, defeito, produto faltando ou errado, atraso, devolvido ao remetente, novo envio, troca, estorno, reembolso e as de espera (transportadora, financeiro)." },
-          { n: 4, titulo: "Do time", texto: "As criadas por quem atende. Valem para todo o time." },
-          { n: 5, titulo: "Recolher", texto: "A lista vem aberta. “Recolher” a fecha; recolhida, o título diz “Mostrar N” (quantas há para marcar) e abre de novo. O sistema lembra a sua escolha. No topo da conversa, em telas menores, ela vem recolhida." },
+          { n: 3, titulo: "Problema", texto: "O que aconteceu, em vermelho: extravio, avaria, defeito, produto faltando ou errado, atraso, devolvido ao remetente, arrependimento e reclamação." },
+          { n: 4, titulo: "Em andamento", texto: "O que falta fazer, em laranja: reenvio, troca, estorno e reembolso pendentes, e as esperas (transportadora, financeiro)." },
+          { n: 5, titulo: "Resolução", texto: "Como terminou, em verde: reenvio, troca, estorno e reembolso feitos, recusa justificada e problema resolvido. Marcar “Reembolso feito” tira “Reembolso pendente” da conversa sozinho (o mesmo vale para reenvio, troca e estorno)." },
+          { n: 6, titulo: "Do time", texto: "As criadas por quem atende. Valem para todo o time." },
+          { n: 7, titulo: "Recolher", texto: "A lista vem aberta. “Recolher” a fecha; recolhida, o título diz “Mostrar N” (quantas há para marcar) e abre de novo. O sistema lembra a sua escolha. No topo da conversa, em telas menores, ela vem recolhida." },
           { titulo: "Criar uma etiqueta", texto: "Digite um nome que ainda não existe, escolha a cor e clique em “Criar”. Ela já entra marcada nesta conversa e aparece para todo o time." },
         ],
       },
