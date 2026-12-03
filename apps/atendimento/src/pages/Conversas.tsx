@@ -4291,7 +4291,7 @@ export default function Conversas() {
                       </li>
                       <li className="flex gap-2">
                         <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-500" />
-                        <span><b className="font-medium text-foreground">Esperando o cliente</b> (foto, comprovante, endereço)? Marque <b className="font-medium text-foreground">Aguardando</b>. Sai da fila e volta quando ele responder.</span>
+                        <span><b className="font-medium text-foreground">Esperando o cliente</b> (foto, comprovante, endereço)? Marque <b className="font-medium text-foreground">Aguardando</b>. Fica assim até você Retomar ou Resolver.</span>
                       </li>
                       <li className="flex gap-2">
                         <ArrowDown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />

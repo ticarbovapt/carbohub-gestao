@@ -389,10 +389,12 @@ describe("statusEfetivo — a intenção do time, corrigida pela realidade", () 
     expect(statusEfetivo(a, "2026-08-24T09:00:00Z", 0, false)).toBe("resolvido");
   });
 
-  it("⚠️ aguardando também reabre — os dois significam 'não estou nisso'", () => {
+  it("⚠️ aguardando NÃO reabre: só muda à mão (03/12/2026, 20261254)", () => {
     const a = at("aguardando", "2026-08-24T10:00:00Z");
-    expect(statusEfetivo(a, "2026-08-24T10:00:01Z", 1, false)).toBe("aberto");
+    expect(statusEfetivo(a, "2026-08-24T10:00:01Z", 1, false)).toBe("aguardando");
+    expect(statusEfetivo(a, "2026-08-24T12:00:00Z", 3, true)).toBe("aguardando");
     expect(statusEfetivo(a, "2026-08-24T10:00:00Z", 0, false)).toBe("aguardando");
+    expect(foiReaberta(a, "2026-08-24T11:00:00Z")).toBe(false);
   });
 
   it("⚠️ pergunta pendente vence status guardado — sempre", () => {

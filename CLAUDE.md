@@ -3283,16 +3283,16 @@ webhook com log cru e reprocessamento.
      conta "fechada sem resposta" de ninguém e o Pós-venda não tira reclamação
      da fila ("resolvida na conversa" lê `marca`).
 
-13b. **"Aguardando" não sai quando o time responde, e etiquetas padrão**
-   (`20261253`, 03/12/2026, queixa da atendente: "quando eu respondo, o sistema
-   muda para Em atendimento e tira do Aguardando"). O cliente que escreve
-   continua REABRINDO a conversa marcada (ela precisa de resposta); a resposta
-   de gente pelo sistema (texto, mídia, retomada) a devolve ao Aguardando —
-   `carbo_wa_assumir_ao_responder` anda o `desde`, com `origem = 'automatico'`
-   e `marca = false` (o Painel não conta como decisão). ⚠️ Resolvida reaberta
-   NÃO volta a resolvida. ⚠️ O "Assumir" muda só o DONO
-   (`carbo_wa_definir_responsavel`), nunca o status. Nenhuma régua de contagem
-   mudou: elas leem `status`/`desde`.
+13b. **"Aguardando" só muda À MÃO, e etiquetas padrão** (`20261253` +
+   `20261254`, 03/12/2026, dono do processo: "se marcar aguardando só deve mudar
+   manualmente para resolvido ou para aberto"). A mensagem nova do cliente
+   aparece na conversa, mas a marca fica; sai só por Retomar (→ aberto) ou
+   Resolver. ⚠️ Resolvido CONTINUA reabrindo quando o cliente escreve depois.
+   ⚠️ A regra estava COPIADA no banco (`carbo_wa_status_agora`, contagem do
+   menu, carga/Minha fila/redistribuir, Ao vivo): a `20261254` trocou o padrão
+   no TEXTO VIVO de toda função que o tinha (log em `carbo_migracao_log`). O
+   espelho na tela é `statusEfetivo`/`foiReaberta`. ⚠️ O "Assumir" muda só o
+   DONO (`carbo_wa_definir_responsavel`), nunca o status.
    **Etiquetas**: `carbo_wa_tags.padrao` = do sistema (15 do pós-venda:
    extravio, avaria, defeito, produto faltando/errado, atraso, devolvido ao
    remetente, aguardando transportadora/financeiro, novo envio, troca, estorno,
