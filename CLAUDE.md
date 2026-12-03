@@ -4361,6 +4361,23 @@ portal — o BLOCO E da `20261074` lista quem perderia o app ao fechar.
 `bling-auth`/`bling2-auth` aceitam qualquer logado; `evolution-instancia` não
 confere quem chama. Senha de reset ainda é fixa (`Carbo@2026`).
 
+### ⚠️ Incidente 03/12/2026: o SIGNUP PÚBLICO estava ligado
+Um script (IP de nuvem) criou 4 contas pelo `auth/v1/signup` com a chave
+pública; uma confirmou o e-mail e logou. `handle_new_user` dá a toda conta
+uma linha em `profiles`, e ela apareceu em Usuários do TI sem sistema nenhum.
+Medido como anon e como a conta (simulando o papel no banco, `set local role`
++ claims): tabelas, tokens e views voltaram 0/negado — só o STORAGE vazava
+(`is_employee` = "tem linha em profiles"; `viagem-comprovantes` aberto a
+qualquer logado, inclusive para APAGAR). `20261258` trocou as 11 regras por
+`carbo_e_time_interno()`. Nenhuma chamada a `/storage/v1/` com o token dela.
+1. ⚠️ **"Allow new users to sign up" fica DESLIGADO** (Supabase → Auth). Nenhuma
+   tela usa o signup: todo usuário nasce pelo servidor (`create-team-member`,
+   `create-licensee-access`, portais), que não depende dele.
+2. ⚠️ **Regra nova de Storage nunca usa `is_employee` nem só `bucket_id = …`**:
+   `(select public.carbo_e_time_interno())` (ou a flag do app), como nas tabelas.
+3. Para medir "o que essa conta veria": `pg_temp` + `set local role` + claims,
+   dentro de `begin … rollback` (o bloco está no histórico do incidente).
+
 ### ⭐ Cada um só lê e grava o que o APP DELE usa (30/11/2026, `20261208000001`)
 Pedido do dono do processo ("não tem regras para quem é flegado no admin…
 corrija e faça uma varredura completa"). Fecha a pendência da rodada 2b acima.
