@@ -292,5 +292,12 @@ export const RPC_FX: Record<string, unknown> = {
     MSGS.filter((m) => m.numero_id === a.p_numero_id && m.wa_id === a.p_wa_id)
       .sort((x, y) => String(x.ocorrido_em).localeCompare(String(y.ocorrido_em))),
   carbo_wa_nomes_por_fone: [],
+  // Lida/não lida do time (20261256): a Luana já foi lida (continua na fila,
+  // sem negrito); a Débora foi marcada não lida à mão (bolinha verde).
+  carbo_wa_leituras: () => ({
+    [luana.wa_id]: { lido_ate: min(1), nao_lida_em: null },
+    [debora.wa_id]: { lido_ate: min(60), nao_lida_em: min(2) },
+  }),
+  carbo_wa_marcar_leitura: "lida",
 };
 void hrs;

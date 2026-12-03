@@ -7,7 +7,7 @@ import { lerTudo } from "@/lib/lerTudo";
 import {
   JANELA_MS, agruparConversas, conversaDoResumo, ordenarConversas, type ResumoConversa,
   type Conversa, type MensagemConversa, type Atendimento,
-  type TagConversa, type StatusAtendimento, type RespostaRapida,
+  type TagConversa, type StatusAtendimento, type RespostaRapida, type Leitura,
 } from "@/lib/conversas";
 
 /**
@@ -531,6 +531,10 @@ export function useConversasAoVivo(numeroId: string | null, waAberto: string | n
           { event: "*", schema: "public", table: "carbo_wa_atendimento" }, invalidar)
       .on("postgres_changes" as never,
           { event: "*", schema: "public", table: "carbo_wa_conversa_tag" }, invalidar)
+      // Lida/não lida é do TIME: a colega abriu, o negrito some aqui também.
+      .on("postgres_changes" as never,
+          { event: "*", schema: "public", table: "carbo_wa_leitura", filter: doNumero },
+          () => qc.invalidateQueries({ queryKey: ["wa-leituras", numeroId] }))
       .on("postgres_changes" as never,
           { event: "*", schema: "public", table: "carbo_wa_tags" },
           () => { qc.invalidateQueries({ queryKey: ["wa-tags"] }); lista(); })
@@ -1466,6 +1470,68 @@ export function useEnviarModelo() {
     },
     onSuccess: (_d, v) => {
       qc.invalidateQueries({ queryKey: ["wa-conversas", "mensagens", v.numero_id, v.wa_id] });
+    },
+  });
+}
+
+// ─── Lida / não lida (20261256) ──────────────────────────────────────────────
+/**
+ * As leituras das conversas da lista, do TIME. A regra ("está não lida?") é a
+ * `conversaNaoLida`; aqui só o IO.
+ * ⚠️ Front antes do SQL: sem a função, volta `{}` e a lista fica como antes
+ * (não lida = mensagem sem resposta) — nunca quebra a caixa.
+ */
+export function useLeituras(numeroId: string | null, waIds: string[]) {
+  const chave = useMemo(() => [...waIds].sort().join(","), [waIds]);
+  return useQuery({
+    queryKey: ["wa-leituras", numeroId, chave],
+    enabled: !!numeroId && waIds.length > 0,
+    queryFn: async (): Promise<Record<string, Leitura>> => {
+      const { data, error } = await (supabase as any).rpc("carbo_wa_leituras", {
+        p_numero_id: numeroId, p_wa_ids: waIds,
+      });
+      if (error) {
+        if (error.code === "PGRST202") return {};
+        throw error;
+      }
+      return (data ?? {}) as Record<string, Leitura>;
+    },
+    staleTime: 30_000,
+    placeholderData: (antes) => antes,
+  });
+}
+
+/**
+ * Marca lida ou não lida. `automatico` = foi o ABRIR da conversa: o banco
+ * ignora gestor que não é atendente ("fantasma") e devolve "fantasma".
+ * ⚠️ Só o clique é otimista: o abrir espera o banco dizer se marcou, senão o
+ * negrito sumiria na tela do gestor e voltaria logo depois.
+ */
+export function useMarcarLeitura() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ numero_id, wa_id, lida, automatico }:
+                       { numero_id: string; wa_id: string; lida: boolean; automatico?: boolean }) => {
+      const { data, error } = await (supabase as any).rpc("carbo_wa_marcar_leitura", {
+        p_numero_id: numero_id, p_wa_id: wa_id, p_lida: lida, p_automatico: !!automatico,
+      });
+      if (error) {
+        if (error.code === "PGRST202") return "sem_funcao" as const;
+        throw error;
+      }
+      return data as "lida" | "nao_lida" | "fantasma";
+    },
+    onMutate: async (v) => {
+      if (v.automatico) return;
+      const agora = new Date().toISOString();
+      qc.setQueriesData<Record<string, Leitura>>({ queryKey: ["wa-leituras", v.numero_id] }, (antes) => {
+        if (!antes) return antes;
+        const l = antes[v.wa_id] ?? { lido_ate: null, nao_lida_em: null };
+        return { ...antes, [v.wa_id]: v.lida ? { ...l, lido_ate: agora } : { ...l, nao_lida_em: agora } };
+      });
+    },
+    onSettled: (_d, _e, v) => {
+      qc.invalidateQueries({ queryKey: ["wa-leituras", v.numero_id] });
     },
   });
 }

@@ -3312,8 +3312,18 @@ webhook com log cru e reprocessamento.
    ⚠️ Conversa em Aguardando NÃO conta como "não respondida" em lugar nenhum
    da tela (aba, placar do cabeçalho, negrito da linha); o contador de
    mensagens novas aparece em VIOLETA. O placar "N esperando resposta" é a
-   MESMA conta da aba (`status === "aberto"`), e o botão do cabeçalho se chama
-   "Resolver", como o do painel.
+   MESMA conta da aba (`status === "aberto"`). O "Resolver"/"Reabrir" do
+   cabeçalho só existe ABAIXO do `xl` (lá não há painel); no `xl` mora no painel.
+13c. **Lida / não lida, do TIME** (`20261256`, 03/12/2026, dono do processo).
+   `carbo_wa_leitura` (lido_ate, nao_lida_em por número + cliente), escrita só
+   por `carbo_wa_marcar_leitura`, lida por `carbo_wa_leituras` (jsonb). ATENDENTE
+   abre ⇒ lida para todos; GESTOR que não é atendente da equipe é "fantasma"
+   (abrir não marca; `p_automatico` devolve `fantasma`); responder lê. "Marcar
+   como não lida"/"como lida" no cabeçalho. A regra é `conversaNaoLida`
+   (`lib/conversas.ts`, teste `lida.test.ts`) e vira o NEGRITO da lista (bolinha
+   verde = não lida à mão sem nada esperando).
+   ⚠️ Ler NÃO tira da fila "Não respondidas" nem do tempo de resposta
+   (decisão do dono do processo: a opção que tirava virava forma de burlar).
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão
    ao lado da barra do `Reprodutor` (`Conversas.tsx`), como no WhatsApp. A
    escolhida vale para os próximos áudios e fica no `localStorage` do navegador
