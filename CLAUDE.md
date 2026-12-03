@@ -3283,6 +3283,24 @@ webhook com log cru e reprocessamento.
      conta "fechada sem resposta" de ninguém e o Pós-venda não tira reclamação
      da fila ("resolvida na conversa" lê `marca`).
 
+13b. **"Aguardando" não sai quando o time responde, e etiquetas padrão**
+   (`20261253`, 03/12/2026, queixa da atendente: "quando eu respondo, o sistema
+   muda para Em atendimento e tira do Aguardando"). O cliente que escreve
+   continua REABRINDO a conversa marcada (ela precisa de resposta); a resposta
+   de gente pelo sistema (texto, mídia, retomada) a devolve ao Aguardando —
+   `carbo_wa_assumir_ao_responder` anda o `desde`, com `origem = 'automatico'`
+   e `marca = false` (o Painel não conta como decisão). ⚠️ Resolvida reaberta
+   NÃO volta a resolvida. ⚠️ O "Assumir" muda só o DONO
+   (`carbo_wa_definir_responsavel`), nunca o status. Nenhuma régua de contagem
+   mudou: elas leem `status`/`desde`.
+   **Etiquetas**: `carbo_wa_tags.padrao` = do sistema (15 do pós-venda:
+   extravio, avaria, defeito, produto faltando/errado, atraso, devolvido ao
+   remetente, aguardando transportadora/financeiro, novo envio, troca, estorno,
+   reembolso, arrependimento, reclamação); as criadas na tela valem para todo
+   o time, com cor da paleta. `components/conversas/Etiquetas.tsx` é o bloco
+   ÚNICO (painel e, abaixo do `xl`, o topo da conversa): aplicadas à vista,
+   lista recolhível com busca e grupos "Pós-venda" / "Do time", e a etiqueta
+   aparece no CLIQUE (volta se o banco recusar). A lista mostra até 2.
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão
    ao lado da barra do `Reprodutor` (`Conversas.tsx`), como no WhatsApp. A
    escolhida vale para os próximos áudios e fica no `localStorage` do navegador

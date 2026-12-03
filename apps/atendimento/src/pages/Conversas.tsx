@@ -25,6 +25,7 @@ import { useTemplatesMsg } from "@/hooks/useMensagensCliente";
 import { CHECKOUTS } from "@/lib/checkouts";
 import PosVendaDoCliente from "@/components/posvenda/PosVendaDoCliente";
 import { useResolverConversa, DialogoMotivo } from "@/components/conversas/ResolverComMotivo";
+import { EtiquetasDaConversa, COR_TAG } from "@/components/conversas/Etiquetas";
 import { useOpcoesTabulacao, useTabulacaoDaConversa } from "@/hooks/useMotivoAoResolver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +50,6 @@ import {
   useNotas, useAnotar, useApagarNota, type Nota, type AnexoRecado, useUrlDoRecado,
   RECADO_MAX_ANEXOS, RECADO_LIMITE_BYTES, tipoAceitoNoRecado,
   useDefinirStatus, useDefinirResponsavel, useAtendentes,
-  useTags, useCriarTag, useMarcarTag,
   useNaoContatar, useMarcarNaoContatar,
   useModelosAtendimento, useEnviarModelo,
   type StatusAtendimento, type TagConversa,
@@ -256,16 +256,6 @@ const STATUS: Record<StatusAtendimento, { rotulo: string; grupo: string; classe:
 const ORDEM_STATUS: (StatusAtendimento | null)[] =
   ["aberto", "em_atendimento", "aguardando", "resolvido", null];
 
-/** A cor da etiqueta sai de uma paleta fechada, não de hexadecimal livre: cor
- *  solta produz etiqueta ilegível no tema escuro e ninguém percebe. */
-const COR_TAG: Record<string, string> = {
-  cinza:    "border-muted-foreground/30 bg-muted/50 text-muted-foreground",
-  verde:    "border-emerald-500/40 bg-emerald-500/10 text-emerald-500",
-  azul:     "border-sky-500/40 bg-sky-500/10 text-sky-400",
-  ambar:    "border-amber-500/40 bg-amber-500/10 text-amber-500",
-  vermelho: "border-red-500/40 bg-red-500/10 text-red-500",
-  roxo:     "border-violet-500/40 bg-violet-500/10 text-violet-400",
-};
 
 // ─── A linha do tempo da conversa ────────────────────────────────────────────
 
@@ -2072,6 +2062,11 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 {/* O chip neutro do pedido: abre o card sem sair da conversa.
                     Fica no bloco `xl:hidden` porque, no `xl`, o painel tem o
                     card inteiro — número, etapa e o mesmo clique. */}
+                {/* Abaixo do `xl` o painel não existe: as etiquetas moram aqui. */}
+                <div className="mt-1.5">
+                  <EtiquetasDaConversa c={c} />
+                </div>
+
                 {pedidoId != null && !vinculoProvavel && (
                   <div className="mt-1.5">
                     <button type="button" onClick={() => onVerPedido(pedidoId)}
@@ -3116,7 +3111,7 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
               </span>
             )}
 
-            {c.tags.slice(0, 1).map((t) => (
+            {c.tags.slice(0, 2).map((t) => (
               /* ⚠️ A ETIQUETA é quem encolhe, não o dono: entre os dois, o dono
                  é o que diz se a linha precisa de alguém. */
               <span key={t.id}
@@ -3126,9 +3121,9 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                 {t.nome}
               </span>
             ))}
-            {c.tags.length > 1 && (
+            {c.tags.length > 2 && (
               <span className="shrink-0 text-[9px] text-muted-foreground/60">
-                +{c.tags.length - 1}
+                +{c.tags.length - 2}
               </span>
             )}
 
@@ -3455,12 +3450,7 @@ function PainelContato({ c, meuId, onVerPedido }: {
   const { data: tab } = useTabulacaoDaConversa(c.numero_id, c.wa_id, !!opTab?.ativo && resolvida);
   const [classificando, setClassificando] = useState(false);
   const definirResponsavel = useDefinirResponsavel();
-  const marcarTag = useMarcarTag();
-  const criarTag = useCriarTag();
   const { data: atendentes } = useAtendentes();
-  const { data: tags } = useTags();
-  const [novaTag, setNovaTag] = useState("");
-  const [verTags, setVerTags] = useState(false);
   /* ⚠️ O seletor de responsável é o caminho DE EXCEÇÃO e fica fechado. Ele e o
      botão "Assumir" eram dois controles de largura cheia, empilhados, para a
      MESMA decisão — e o dropdown dizia "— sem responsável —" ao lado de um botão
@@ -3472,9 +3462,7 @@ function PainelContato({ c, meuId, onVerPedido }: {
   const marcarNaoContatar = useMarcarNaoContatar();
   const [confirmarParar, setConfirmarParar] = useState(false);
 
-  const minhas = new Set(c.tags.map((t) => t.id));
   const souEu = !!meuId && c.responsavel === meuId;
-  const disponiveis = (tags ?? []).filter((t) => !minhas.has(t.id));
 
   /* ⚠️ Só quando ACRESCENTA. Imprimir o mesmo nome duas vezes gasta uma linha e
      faz o painel parecer com defeito. */
@@ -3490,16 +3478,6 @@ function PainelContato({ c, meuId, onVerPedido }: {
     ? c.responsavel_nome.trim().split(" ")[0]
     : null;
 
-  const criar = () => {
-    if (!novaTag.trim()) return;
-    criarTag.mutate({ nome: novaTag, cor: "cinza" }, {
-      onSuccess: (t) => {
-        setNovaTag("");
-        marcarTag.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, tag_id: t.id, marcar: true });
-      },
-      onError: (err) => toast.error((err as Error).message),
-    });
-  };
 
   /* Copiar COMPLEMENTA a seleção, não substitui: sem HTTPS ou sem permissão a
      API falha calada, e o `select-all` continua sendo o caminho. */
@@ -3666,7 +3644,7 @@ function PainelContato({ c, meuId, onVerPedido }: {
                         className="h-9 min-w-0 flex-1 gap-1.5 border-carbo-green/40
                                    text-[11px] text-carbo-green hover:bg-carbo-green/5
                                    hover:text-carbo-green"
-                        disabled={definirStatus.isPending}
+                        disabled={definirResponsavel.isPending}
                         title={donoPrimeiroNome
                           ? `Assumir esta conversa de ${c.responsavel_nome}`
                           : "Assumir esta conversa"}
@@ -3679,15 +3657,14 @@ function PainelContato({ c, meuId, onVerPedido }: {
                               titulo: `Assumir a conversa de ${c.responsavel_nome ?? "outra pessoa"}?`,
                               confirmar: "Assumir",
                             }))) return;
-                            const eu = (atendentes ?? []).find((a) => a.user_id === meuId)?.full_name ?? null;
-                            definirResponsavel.mutate(
-                              { wa_id: c.wa_id, numero_id: c.numero_id, user_id: meuId ?? null, nome: eu,
-                                esperado: c.responsavel },
-                              { onError: (e) => toast.error((e as Error).message) });
-                            return;
                           }
-                          definirStatus.mutate(
-                            { wa_id: c.wa_id, numero_id: c.numero_id, status: "em_atendimento", assumir: true },
+                          // ⚠️ Assumir muda só o DONO (03/12/2026): ele gravava
+                          // status `em_atendimento`, e isso apagava o Aguardando
+                          // (ou reabria a resolvida) que alguém tinha marcado.
+                          const eu = (atendentes ?? []).find((a) => a.user_id === meuId)?.full_name ?? null;
+                          definirResponsavel.mutate(
+                            { wa_id: c.wa_id, numero_id: c.numero_id, user_id: meuId ?? null, nome: eu,
+                              esperado: c.responsavel ?? null },
                             { onError: (e) => toast.error((e as Error).message) });
                         }}>
                   <UserCheck className="h-3.5 w-3.5 shrink-0" />
@@ -3804,84 +3781,9 @@ function PainelContato({ c, meuId, onVerPedido }: {
             </div>
           </div>
 
-          {/* ── Etiquetas: os CHIPS são o rótulo ────────────────────────────
-              O cabeçalho `ETIQUETAS` saiu: um chip colorido com um `X` no hover
-              e um botão tracejado "+ etiqueta" ao lado não precisam de legenda,
-              e o ícone de etiqueta mudou do título para dentro do próprio botão
-              — que é onde ele continua nomeando a coisa, inclusive quando a
-              conversa não tem etiqueta nenhuma.
-
-              Chips no repouso; formulário só sob demanda. O `X` aparece no hover
-              para a área ler como informação, e não como uma fileira de botões
-              de excluir. */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {c.tags.map((t) => (
-                <button key={t.id} type="button" title="Tirar esta etiqueta"
-                        onClick={() => marcarTag.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, tag_id: t.id, marcar: false })}
-                        className={`group inline-flex items-center gap-1 rounded-md border
-                                    px-2 py-1 text-[11px] font-medium transition-opacity
-                                    hover:opacity-80 ${COR_TAG[t.cor] ?? COR_TAG.cinza}`}>
-                  {t.nome}
-                  <X className="h-2.5 w-2.5 opacity-0 transition-opacity group-hover:opacity-100" />
-                </button>
-              ))}
-              <button type="button" onClick={() => setVerTags((v) => !v)}
-                      aria-expanded={verTags}
-                      className={`inline-flex items-center gap-1 rounded-md border border-dashed
-                                  border-border px-2 py-1 text-[11px] transition-colors ${
-                        verTags ? "bg-muted/60 text-foreground"
-                                : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"}`}>
-                <TagIcon className="h-2.5 w-2.5" /> + etiqueta
-              </button>
-            </div>
-
-            {verTags && (
-              <div className="space-y-2 rounded-md border border-border bg-background/60 p-2">
-                {disponiveis.length > 0 ? (
-                  <div className="space-y-0.5">
-                    {disponiveis.map((t) => (
-                      <button key={t.id} type="button"
-                              onClick={() => marcarTag.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, tag_id: t.id, marcar: true })}
-                              className="flex w-full items-center gap-2 rounded px-1.5 py-1
-                                         text-left text-[11px] transition-colors hover:bg-muted/60">
-                        <span className={`h-2.5 w-2.5 shrink-0 rounded-full border
-                                          ${COR_TAG[t.cor] ?? COR_TAG.cinza}`} />
-                        <span className="truncate">{t.nome}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  /* Dizer que acabou é melhor que mostrar só o campo de criar e
-                     deixar a pessoa achar que a lista não carregou. */
-                  <p className="px-1 py-0.5 text-[10px] text-muted-foreground">
-                    Todas as etiquetas já estão nesta conversa.
-                  </p>
-                )}
-
-                {/* ⚠️ Botão ao lado do campo. Só Enter é affordance invisível:
-                    quem não sabe, não cria — e aí ninguém cria etiqueta.
-                    ⚠️ E o nome é digitado, mas a COR sai de paleta fechada
-                    (`cinza`): `carbo_wa_tags` é tabela com cor de paleta, e
-                    hexadecimal livre produz etiqueta ilegível no tema escuro. */}
-                <div className="flex items-center gap-1 border-t border-border pt-2">
-                  <Input value={novaTag} onChange={(e) => setNovaTag(e.target.value)}
-                         placeholder="Nova etiqueta"
-                         className="h-8 flex-1 border-border text-[11px]"
-                         onKeyDown={(e) => {
-                           if (e.key !== "Enter") return;
-                           e.preventDefault();
-                           criar();
-                         }} />
-                  <Button size="sm" variant="outline" className="h-8 shrink-0 px-2 text-[11px]"
-                          disabled={!novaTag.trim() || criarTag.isPending}
-                          onClick={criar}>
-                    Criar
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
+          {/* ── Etiquetas: as aplicadas à vista, a lista atrás do "+ etiqueta"
+              (`components/conversas/Etiquetas.tsx`, a mesma do cabeçalho). */}
+          <EtiquetasDaConversa c={c} />
 
           {/* ── Pedido ──────────────────────────────────────────────────────
               Por último porque é o CONTEXTO, não a ação: quem abre a conversa
