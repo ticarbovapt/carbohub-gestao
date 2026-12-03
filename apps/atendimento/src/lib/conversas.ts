@@ -130,10 +130,9 @@ export interface TagConversa {
 /**
  * O status que VALE agora.
  *
- * ⚠️ `aguardando` e `resolvido` REABREM quando o cliente escreve depois da
- * decisão. Os dois significam "não estou mexendo nisso agora", e uma pergunta
- * nova não pode ficar escondida atrás de uma decisão de ontem. É a mesma regra
- * que fez `resolvido_ate` ser data e não booleano.
+ * ⚠️ `resolvido` REABRE quando o cliente escreve depois da decisão; uma
+ * pergunta nova não pode ficar escondida atrás de uma decisão de ontem.
+ * `aguardando` NÃO reabre: só sai à mão (Retomar ou Resolver).
  *
  * ⚠️ `em_atendimento` NÃO reabre: ele significa que alguém está cuidando, e
  * mensagem nova do cliente é justamente o que se espera durante um
@@ -151,19 +150,21 @@ export function statusEfetivo(
   aguardando: number,
   respondidaPorGente: boolean,
 ): StatusAtendimento | null {
-  // ── Primeiro a decisão humana, se ainda valer ────────────────────────────
+  // ── Primeiro a decisão humana ─────────────────────────────────────────────
   //
-  // ⚠️ `aguardando` e `resolvido` REABREM quando o cliente escreve depois delas.
-  // Os dois significam "não estou mexendo nisso agora", e uma pergunta nova não
-  // pode ficar escondida atrás de uma decisão de ontem. É a mesma regra que fez
+  // ⚠️ AGUARDANDO só muda À MÃO (03/12/2026, dono do processo: "se marcar
+  // aguardando só deve mudar manualmente para resolvido ou para aberto"). A
+  // mensagem nova do cliente aparece na conversa, mas a marca fica.
+  // ⚠️ RESOLVIDO reabre quando o cliente escreve depois: uma pergunta nova não
+  // pode ficar escondida numa conversa encerrada. É a mesma regra que fez
   // `resolvido_ate` ser data e não booleano.
-  // ⚠️ E o AGUARDANDO VOLTA depois da resposta (20261253): a resposta de gente
-  // pelo sistema faz o banco andar o `desde` da conversa marcada aguardando
-  // (`carbo_wa_assumir_ao_responder`), então ela não vira "em atendimento".
-  if (at && (at.status === "aguardando" || at.status === "resolvido")) {
+  // Espelho no banco: as funções trocadas pela 20261254 (`carbo_wa_status_agora`,
+  // contagem do menu, carga/Minha fila, Ao vivo). Mudou aqui, mude lá.
+  if (at?.status === "aguardando") return "aguardando";
+  if (at?.status === "resolvido") {
     const reabriu = !!ultimaEntradaEm &&
       new Date(ultimaEntradaEm).getTime() > new Date(at.desde).getTime();
-    if (!reabriu) return at.status;
+    if (!reabriu) return "resolvido";
   }
 
   // ── O resto sai da conversa, não de um clique ────────────────────────────
@@ -191,7 +192,7 @@ export function foiReaberta(
   at: Atendimento | null | undefined,
   ultimaEntradaEm: string | null,
 ): boolean {
-  if (!at || (at.status !== "aguardando" && at.status !== "resolvido")) return false;
+  if (!at || at.status !== "resolvido") return false;
   return !!ultimaEntradaEm &&
     new Date(ultimaEntradaEm).getTime() > new Date(at.desde).getTime();
 }

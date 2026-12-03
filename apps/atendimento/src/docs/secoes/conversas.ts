@@ -93,7 +93,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 1, titulo: "Sem resposta há mais de 24 h", texto: "O cliente escreveu e ninguém respondeu há mais de um dia. Clique no número para abrir a lista já filtrada, da mais antiga para a mais nova." },
           { n: 2, titulo: "Respondidas e abertas há mais de 2 dias", texto: "O time respondeu, o cliente não voltou e a conversa ficou como “Em atendimento”. Se o assunto acabou, marque como resolvida." },
           { n: 3, titulo: "Esperando há mais tempo", texto: "As três conversas sem resposta mais antigas, com há quanto tempo esperam. O tempo conta da primeira mensagem do cliente que ficou sem resposta; \"ok\", \"obrigado\" e 👍 não contam. Clique numa para abri-la direto." },
-          { n: 4, titulo: "Para manter a caixa limpa", texto: "Acabou o atendimento: Resolvida (se o cliente escrever de novo, ela volta sozinha). Esperando o cliente mandar algo: Aguardando (sai da fila e volta quando ele responder). E comece pela mais antiga." },
+          { n: 4, titulo: "Para manter a caixa limpa", texto: "Acabou o atendimento: Resolvida (se o cliente escrever de novo, ela volta sozinha). Esperando o cliente mandar algo: Aguardando (fica assim até você Retomar ou Resolver). E comece pela mais antiga." },
           { n: 5, titulo: "Agora não", texto: "Fecha o aviso; ele volta daqui a 1 hora se ainda houver conversa parada. Fechar pelo X conta igual." },
           { n: 6, titulo: "Ver as sem resposta", texto: "Abre a lista das sem resposta, da mais antiga para a mais nova." },
         ],
@@ -137,8 +137,8 @@ export const SECOES_CONVERSAS: Secao[] = [
       colaborador: [
         "Responder só funciona com a janela de 24 h aberta. Fechada, o campo some e aparece o aviso; ela reabre sozinha quando o cliente escrever de novo.",
         "Recado interno nunca vai para o cliente e funciona mesmo com a janela fechada.",
-        "“Aguardando” e “Resolvido” voltam a “Aberto” sozinhos quando o cliente escreve de novo — e a tela avisa que a conversa foi reaberta.",
-        "Na conversa marcada “Aguardando”, quando alguém do time responde o que o cliente escreveu, ela volta a “Aguardando” sozinha — não precisa marcar de novo a cada resposta.",
+        "“Resolvido” volta a “Aberto” sozinho quando o cliente escreve de novo — e a tela avisa que a conversa foi reaberta.",
+        "“Aguardando” só muda à mão: a mensagem nova do cliente aparece na conversa, mas a situação continua “Aguardando” até alguém clicar em “Retomar” ou “Resolver”.",
         "“Parar de enviar ofertas” vale para a pessoa em todos os números, e só para oferta de recompra e lembrete de carrinho. Os avisos do pedido continuam.",
       ],
       gestor: [
@@ -256,7 +256,7 @@ export const SECOES_CONVERSAS: Secao[] = [
       {
         print: { chave: "conversa-reaberta", legenda: "Conversa resolvida que o cliente reabriu, com o pedido deduzido." },
         itens: [
-          { n: 1, titulo: "Reaberta", texto: "Alguém tinha marcado a conversa como resolvida (ou aguardando) e o cliente escreveu depois. Ela voltou para a fila sozinha — a faixa diz o porquê e a hora." },
+          { n: 1, titulo: "Reaberta", texto: "Alguém tinha marcado a conversa como resolvida e o cliente escreveu depois. Ela voltou para a fila sozinha — a faixa diz o porquê e a hora." },
           { n: 2, titulo: "Vínculo provável", texto: "O número do pedido foi deduzido do último aviso enviado a este telefone, não da resposta do cliente. Confira o pedido (clique para abrir) antes de tratar como certo." },
         ],
       },
@@ -276,7 +276,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 1, titulo: "Cliente", texto: "O nome do pedido. Quando o nome do WhatsApp é outro, aparece embaixo (“no WhatsApp: …”)." },
           { n: 2, titulo: "Copiar número", texto: "Copia o telefone sem máscara, pronto para colar na busca do Bling ou da loja. Também dá para selecionar com o mouse." },
           { n: 3, titulo: "Situação", texto: "A situação atual do atendimento. “Sem pendência” quando não há nada a fazer." },
-          { n: 4, titulo: "Aguardando", texto: "Marca que você está esperando o cliente (um comprovante, uma foto) ou outro setor. Clicando de novo vira “Retomar”." },
+          { n: 4, titulo: "Aguardando", texto: "Marca que você está esperando o cliente (um comprovante, uma foto) ou outro setor. Fica assim mesmo que o cliente escreva; “Retomar” volta a conversa para Aberto." },
           { n: 5, titulo: "Resolver", texto: "Encerra a conversa até o cliente voltar a escrever. Na conversa resolvida o botão vira “Reabrir”." },
           { n: 6, titulo: "Responsável", texto: "“Você é o responsável” quando a conversa é sua. Se não for, o botão “Assumir” (ou “Assumir de Ana”, quando já há dono) pega a conversa para você. A situação não muda: Aguardando continua Aguardando." },
           { n: 7, titulo: "Passar para outra pessoa", texto: "Abre a lista do time para passar a conversa a alguém, ou “Sem responsável” para tirar o dono." },
