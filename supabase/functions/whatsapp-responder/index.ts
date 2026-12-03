@@ -96,10 +96,20 @@ Deno.serve(async (req: Request) => {
   const modelo = String((corpo as any)?.modelo ?? "").trim();
   if (modelo) {
     const { data: m, error: erroM } = await supabase.from("carbo_wa_modelos_atendimento")
-      .select("codigo, rotulo, meta_template_nome, meta_idioma, meta_variaveis, texto, comercial")
+      // `*`: a coluna `numeros` (20261257) pode ainda não existir quando a
+      // função sobe antes do SQL — lista explícita quebraria o botão.
+      .select("*")
       .eq("codigo", modelo).eq("ativo", true).maybeSingle();
     if (erroM) return json({ error: "Não consegui ler o modelo.", detalhe: erroM.message }, 500);
     if (!m) return json({ error: "modelo_inexistente", detalhe: `Modelo "${modelo}" não existe ou está desligado.` }, 400);
+
+    // ⚠️ Em que número o modelo vale (20261257): o "Aqui é do CarboZé" só no
+    // CarboZé; nos outros, o neutro. Nulo = todos. A tela filtra pela MESMA coluna.
+    const numerosDoModelo = Array.isArray(m.numeros) ? (m.numeros as string[]) : null;
+    if (numerosDoModelo && !numerosDoModelo.includes(numeroId)) {
+      return json({ error: "modelo_de_outro_numero",
+                    detalhe: `O modelo "${m.rotulo}" (${m.meta_template_nome}) não é deste número.` }, 409);
+    }
 
     // ⚠️ Modelo pertence à CONTA (WABA) do número (20261207): o "retomar" da
     // CarboZé não sai pelo Grupo Carbo, que é de outra conta. Recusar aqui diz

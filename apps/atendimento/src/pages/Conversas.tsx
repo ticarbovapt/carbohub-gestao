@@ -53,7 +53,7 @@ import {
   useDefinirStatus, useDefinirResponsavel, useAtendentes,
   useLeituras, useMarcarLeitura,
   useNaoContatar, useMarcarNaoContatar,
-  useModelosAtendimento, useEnviarModelo,
+  useModelosAtendimento, useEnviarModelo, modeloDoNumero, textoDoModelo,
   type StatusAtendimento, type TagConversa,
   type Conversa, type MensagemConversa, type EstadoConversa,
 } from "@/hooks/useConversas";
@@ -1763,6 +1763,11 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
      e que nem o `tsc` nem o build pegam. */
   const respostas = useRespostasRapidas();
   const modelos = useModelosAtendimento();
+  // ⚠️ O "Aqui é do CarboZé" só no CarboZé; nos outros números, o neutro
+  // (20261257). A MESMA regra que o `whatsapp-responder` confere.
+  const modelosDoNumero = useMemo(
+    () => (modelos.data ?? []).filter((m) => modeloDoNumero(m, c.numero_id)),
+    [modelos.data, c.numero_id]);
   const enviarModelo = useEnviarModelo();
   const termoBarra = termoDaBarra(texto);
   const sugestoes = useMemo(
@@ -2791,17 +2796,16 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 ao cliente. O modelo de retomada devolve a conversa: o cliente
                 toca "Podemos sim" e a janela abre. Uma vez por dia por
                 conversa (o servidor recusa a segunda). */}
-            {(modelos.data ?? []).length > 0 && (
+            {modelosDoNumero.length > 0 && (
               <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-amber-500/20 pt-2.5">
-                {(modelos.data ?? []).map((m) => (
+                {modelosDoNumero.map((m) => (
                   <Button key={m.codigo} size="sm" variant="outline" className="h-8 gap-1.5"
-                          title={m.texto.replace("{{primeiro_nome}}", primeiroNome(c.cliente ?? c.nome_whatsapp) || "tudo bem")}
+                          title={textoDoModelo(m, primeiroNome(c.cliente ?? c.nome_whatsapp))}
                           disabled={enviarModelo.isPending}
                           onClick={async () => {
                             if (!(await confirmar({
                               titulo: `${m.rotulo}?`,
-                              mensagem: m.texto.replace("{{primeiro_nome}}",
-                                primeiroNome(c.cliente ?? c.nome_whatsapp) || "tudo bem"),
+                              mensagem: textoDoModelo(m, primeiroNome(c.cliente ?? c.nome_whatsapp)),
                               confirmar: "Enviar",
                             }))) return;
                             enviarModelo.mutate(

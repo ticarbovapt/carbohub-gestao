@@ -267,7 +267,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         itens: [
           { n: 1, titulo: "Janela fechada", texto: "Passaram-se mais de 24 h desde a última mensagem do cliente." },
           { n: 2, titulo: "Reabrir", texto: "Devolve a conversa resolvida para a fila. Em telas largas ele fica no painel da direita, no lugar do “Resolver”." },
-          { n: 3, titulo: "Não dá para responder", texto: "Com a janela fechada o campo de resposta some: o WhatsApp só aceita mensagem modelo aprovada, e os avisos automáticos não servem para responder dúvida. A janela reabre quando o cliente escrever; até lá, use outro canal. O recado interno continua funcionando." },
+          { n: 3, titulo: "Não dá para responder", texto: "Com a janela fechada o campo de resposta some: o WhatsApp só aceita mensagem modelo aprovada, e os avisos automáticos não servem para responder dúvida. O botão “Retomar atendimento” manda a mensagem modelo que pergunta se podemos continuar (no CarboZé ela diz a marca; nos outros números é a versão neutra): quando o cliente toca “Podemos sim”, a janela reabre. Uma vez por dia por conversa. O recado interno continua funcionando." },
         ],
       },
       {
