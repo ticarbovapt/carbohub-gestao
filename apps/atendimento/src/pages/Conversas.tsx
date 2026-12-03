@@ -2141,7 +2141,9 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                   {resolver.isPending
                     ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     : <CheckCheck className="h-3.5 w-3.5" />}
-                  Marcar resolvida
+                  {/* O MESMO nome do botão do painel: dois nomes para a mesma
+                      ação fazem procurar a diferença que não existe. */}
+                  Resolver
                 </Button>
               ) : c.estado === "resolvida" ? (
                 <Button size="sm" variant="ghost"
@@ -2985,8 +2987,13 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
   const tomC = TOM_JANELA[nivelC];
   const abertoC = janelaAberta(c.janela_ate);
   /* "Não respondida" engrossa nome e prévia — a mesma gramática do WhatsApp.
-     Sai de `aguardando`, que já é a conta do banco. */
-  const naoRespondida = c.aguardando > 0;
+     Sai de `aguardando`, que já é a conta do banco.
+     ⚠️ Marcada Aguardando NÃO é "não respondida" (20261254: só muda à mão), nem
+     quando o cliente manda o que se esperava — a aba "Não respondidas" e a
+     bolinha do menu também não a contam. O contador aparece, em violeta: chegou
+     coisa do cliente, mas a decisão continua sendo de quem marcou. */
+  const emAguardo = c.status === "aguardando";
+  const naoRespondida = c.aguardando > 0 && !emAguardo;
   /* ⚠️ O segundo nome só aparece com BUSCA ativa: é ele que explica por que a
      linha casou (a busca olha os dois nomes). Fora da busca era uma terceira
      linha permanente para um dado que o cabeçalho da conversa já mostra. */
@@ -3152,10 +3159,12 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                 resolvida": círculo cheio já se lê sem legenda, e o chip de
                 estado ao lado já nomeia o resto. Três sinais para o mesmo fato
                 era o que deixava a linha ilegível. */}
-            {naoRespondida && (
-              <span className="ml-auto flex h-[1.1rem] min-w-[1.1rem] items-center justify-center
-                               rounded-full bg-amber-500 px-1 text-[10px] font-semibold
-                               leading-none tabular-nums text-background">
+            {c.aguardando > 0 && (
+              <span title={emAguardo ? "O cliente escreveu depois do Aguardando" : undefined}
+                    className={`ml-auto flex h-[1.1rem] min-w-[1.1rem] items-center justify-center
+                               rounded-full px-1 text-[10px] font-semibold
+                               leading-none tabular-nums text-background ${
+                                 emAguardo ? "bg-violet-500" : "bg-amber-500"}`}>
                 {c.aguardando}
               </span>
             )}
@@ -4133,9 +4142,12 @@ export default function Conversas() {
 
   /* O cabeçalho é o placar da caixa INTEIRA, não da lista filtrada: um filtro na
      coluna não pode fazer o número de urgências parecer menor. */
-  const esperando = lista.filter((c) => c.estado === "precisa_resposta").length;
+  /* ⚠️ A MESMA conta da aba "Não respondidas" (status aberto): com o Aguardando
+     que só muda à mão, "precisa_resposta" contava também a conversa em que o
+     cliente mandou o que se esperava — e o placar dizia um número, a aba outro. */
+  const esperando = lista.filter((c) => c.status === "aberto").length;
   const urgentes = lista.filter(
-    (c) => c.estado === "precisa_resposta" && janelaAberta(c.janela_ate)).length;
+    (c) => c.status === "aberto" && janelaAberta(c.janela_ate)).length;
 
   return (
     /* ⚠️ `h-full` + coluna flex, para o quadro das três colunas poder pedir "o

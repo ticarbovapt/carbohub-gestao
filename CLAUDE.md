@@ -3293,16 +3293,27 @@ webhook com log cru e reprocessamento.
    no TEXTO VIVO de toda função que o tinha (log em `carbo_migracao_log`). O
    espelho na tela é `statusEfetivo`/`foiReaberta`. ⚠️ O "Assumir" muda só o
    DONO (`carbo_wa_definir_responsavel`), nunca o status.
-   **Etiquetas**: `carbo_wa_tags.padrao` = do sistema (15 do pós-venda:
-   extravio, avaria, defeito, produto faltando/errado, atraso, devolvido ao
-   remetente, aguardando transportadora/financeiro, novo envio, troca, estorno,
-   reembolso, arrependimento, reclamação); as criadas na tela valem para todo
-   o time, com cor da paleta. `components/conversas/Etiquetas.tsx` é o bloco
+   **Etiquetas**: `carbo_wa_tags.padrao` = do sistema, em TRÊS grupos
+   (`grupo`, `20261255`, dono do processo: "etiqueta problema e não etiqueta
+   resolução"): PROBLEMA vermelho (extravio, avaria, defeito, faltando,
+   errado, atraso, devolvido, arrependimento, reclamação) · EM ANDAMENTO âmbar
+   (aguardando transportadora/financeiro, reenvio/troca/estorno/reembolso
+   PENDENTE) · RESOLUÇÃO verde (reenvio/troca/estorno/reembolso FEITO, recusa
+   justificada, problema resolvido). `encerra` liga o feito à pendente:
+   marcar "Reembolso feito" tira "Reembolso pendente" (na tela). As antigas
+   "Novo envio/Troca/Estorno/Reembolso" foram RENOMEADAS para "… pendente"
+   (mesmo id). As criadas na tela valem para todo o time, sem grupo ("Do
+   time"), com cor da paleta. `components/conversas/Etiquetas.tsx` é o bloco
    ÚNICO (painel e, abaixo do `xl`, o topo da conversa): aplicadas à vista,
    lista ABERTA por padrão (no painel; no topo nasce recolhida), recolhida
    pelo cabeçalho que diz "Recolher"/"Mostrar N" (a escolha fica no
-   `localStorage`), com busca e grupos "Pós-venda" / "Do time", e a etiqueta
-   aparece no CLIQUE (volta se o banco recusar). A lista mostra até 2.
+   `localStorage`), com busca e os grupos, e a etiqueta aparece no CLIQUE
+   (volta se o banco recusar). A lista mostra até 2.
+   ⚠️ Conversa em Aguardando NÃO conta como "não respondida" em lugar nenhum
+   da tela (aba, placar do cabeçalho, negrito da linha); o contador de
+   mensagens novas aparece em VIOLETA. O placar "N esperando resposta" é a
+   MESMA conta da aba (`status === "aberto"`), e o botão do cabeçalho se chama
+   "Resolver", como o do painel.
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão
    ao lado da barra do `Reprodutor` (`Conversas.tsx`), como no WhatsApp. A
    escolhida vale para os próximos áudios e fica no `localStorage` do navegador

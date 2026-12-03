@@ -1,9 +1,11 @@
 /**
  * Etiquetas da conversa — as aplicadas à vista, a lista atrás do "+ etiqueta".
  *
- * ⚠️ Duas origens, um lugar: as do SISTEMA (`padrao`, o pós-venda: extravio,
- * novo envio, estorno…, 20261253) e as criadas pelo time. As duas valem para
- * todo mundo; a lista só as separa para achar rápido.
+ * ⚠️ Duas origens, um lugar: as do SISTEMA (`padrao`, o pós-venda, 20261253)
+ * e as criadas pelo time. As duas valem para todo mundo; a lista só as separa
+ * para achar rápido. As do sistema vêm em TRÊS grupos (20261255): o PROBLEMA
+ * (vermelho), o que está EM ANDAMENTO (âmbar) e a RESOLUÇÃO (verde). As de ação
+ * são pares — marcar "Reembolso feito" tira "Reembolso pendente" (`encerra`).
  *
  * ⚠️ A etiqueta aparece NO CLIQUE: a conversa inteira só relê depois que o
  * banco grava, e esperar por isso fazia parecer que o clique não pegou. Errou
@@ -41,6 +43,17 @@ const lerAberta = (lugar: string, padrao: boolean) => {
   } catch { return padrao; }
 };
 
+/** A ordem dos grupos é a da história do caso: o que aconteceu, o que falta,
+ *  como terminou. As do time por último. */
+const GRUPOS: { id: TagConversa["grupo"] | "time"; titulo: string }[] = [
+  { id: "problema",  titulo: "Problema" },
+  { id: "andamento", titulo: "Em andamento" },
+  { id: "resolucao", titulo: "Resolução" },
+  { id: "time",      titulo: "Do time" },
+];
+const grupoDe = (t: TagConversa) => (t.padrao && t.grupo) ? t.grupo : "time";
+const ordemDoGrupo = (t: TagConversa) => GRUPOS.findIndex((g) => g.id === grupoDe(t));
+
 const chave = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
@@ -76,13 +89,15 @@ export function EtiquetasDaConversa({ c, lugar = "painel" }: { c: Conversa; luga
     });
   }, [c.tags]);
 
+  /* A etiqueta da conversa vem só com nome e cor: o grupo sai do catálogo. */
+  const catalogo = useMemo(() => new Map((tags ?? []).map((t) => [t.id, t])), [tags]);
   const aplicadas = useMemo(() => {
-    const lista = c.tags.filter((t) => pendente[t.id] !== null);
+    const lista = c.tags.filter((t) => pendente[t.id] !== null).map((t) => catalogo.get(t.id) ?? t);
     for (const v of Object.values(pendente)) if (v && !lista.some((t) => t.id === v.id)) lista.push(v);
-    return lista;
-  }, [c.tags, pendente]);
+    return lista.sort((a, b) => ordemDoGrupo(a) - ordemDoGrupo(b));
+  }, [c.tags, pendente, catalogo]);
 
-  const marcar = (t: TagConversa, sim: boolean) => {
+  const gravar = (t: TagConversa, sim: boolean) => {
     setPendente((p) => ({ ...p, [t.id]: sim ? t : null }));
     marcarTag.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, tag_id: t.id, marcar: sim }, {
       onError: (e) => {
@@ -91,14 +106,22 @@ export function EtiquetasDaConversa({ c, lugar = "painel" }: { c: Conversa; luga
       },
     });
   };
+  /* Marcar a resolução tira a pendente que ela fecha: "Reembolso pendente" e
+     "Reembolso feito" juntos diriam duas coisas opostas sobre o mesmo caso. */
+  const marcar = (t: TagConversa, sim: boolean) => {
+    gravar(t, sim);
+    if (sim && t.encerra) {
+      const aberta = aplicadas.find((a) => a.id === t.encerra);
+      if (aberta) gravar(aberta, false);
+    }
+  };
 
   const minhas = new Set(aplicadas.map((t) => t.id));
   const termo = chave(busca);
   const disponiveis = (tags ?? [])
     .filter((t) => !minhas.has(t.id))
     .filter((t) => !termo || chave(t.nome).includes(termo));
-  const doSistema = disponiveis.filter((t) => t.padrao);
-  const doTime = disponiveis.filter((t) => !t.padrao);
+  const porGrupo = GRUPOS.map((g) => ({ ...g, itens: disponiveis.filter((t) => grupoDe(t) === g.id) }));
   const jaExiste = !!termo && (tags ?? []).some((t) => chave(t.nome) === termo);
 
   const criar = () => {
@@ -180,8 +203,7 @@ export function EtiquetasDaConversa({ c, lugar = "painel" }: { c: Conversa; luga
                    }} />
           </div>
 
-          <Grupo titulo="Pós-venda" itens={doSistema} />
-          <Grupo titulo="Do time" itens={doTime} />
+          {porGrupo.map((g) => <Grupo key={g.id ?? "time"} titulo={g.titulo} itens={g.itens} />)}
 
           {disponiveis.length === 0 && !busca.trim() && (
             <p className="px-0.5 text-[10px] text-muted-foreground">

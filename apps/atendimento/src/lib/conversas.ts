@@ -125,6 +125,10 @@ export interface TagConversa {
   cor: string;
   /** Etiqueta do sistema (pós-venda). Ausente = criada pelo time. */
   padrao?: boolean;
+  /** problema · andamento · resolucao (20261255). Nulo = criada pelo time. */
+  grupo?: "problema" | "andamento" | "resolucao" | null;
+  /** Na de resolução: a pendente que ela fecha ("Reembolso feito" → "Reembolso pendente"). */
+  encerra?: string | null;
 }
 
 /**
@@ -988,8 +992,8 @@ export function podeReagir(m: Pick<MensagemConversa, "direcao" | "tipo" | "wamid
    ⚠️ São duas filas, e as duas pedem coisas diferentes:
      sem resposta     o cliente escreveu e ninguém respondeu  → responder
      sem encerrar     respondemos, o cliente sumiu            → marcar resolvida
-   ⚠️ "Aguardando" fica FORA: foi uma decisão de alguém, e ela reabre sozinha
-   quando o cliente escreve. */
+   ⚠️ "Aguardando" fica FORA: foi uma decisão de alguém, e só sai à mão
+   (Retomar ou Resolver). */
 export const PARADA_SEM_RESPOSTA_MS = 24 * 3_600_000;
 export const PARADA_SEM_ENCERRAR_MS = 48 * 3_600_000;
 

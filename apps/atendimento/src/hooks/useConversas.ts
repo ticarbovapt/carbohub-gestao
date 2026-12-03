@@ -760,10 +760,15 @@ export function useTags() {
   return useQuery({
     queryKey: ["wa-tags"],
     queryFn: async (): Promise<TagConversa[]> => {
-      // `padrao` = etiqueta do sistema (20261253). Front antes do SQL: sem a
-      // coluna, relê sem ela e todas aparecem como "do time".
+      // `padrao` = etiqueta do sistema (20261253); `grupo`/`encerra` = problema,
+      // andamento, resolução (20261255). Front antes do SQL: sem as colunas,
+      // relê sem elas (e, sem nenhuma, todas aparecem como "do time").
       let { data, error } = await (supabase as any)
-        .from("carbo_wa_tags").select("id, nome, cor, padrao").eq("ativo", true).order("nome");
+        .from("carbo_wa_tags").select("id, nome, cor, padrao, grupo, encerra").eq("ativo", true).order("nome");
+      if (error && /grupo|encerra/.test(error.message ?? "")) {
+        ({ data, error } = await (supabase as any)
+          .from("carbo_wa_tags").select("id, nome, cor, padrao").eq("ativo", true).order("nome"));
+      }
       if (error && /padrao/.test(error.message ?? "")) {
         ({ data, error } = await (supabase as any)
           .from("carbo_wa_tags").select("id, nome, cor").eq("ativo", true).order("nome"));

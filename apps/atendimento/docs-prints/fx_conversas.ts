@@ -94,6 +94,8 @@ const MSGS: Msg[] = [
   aviso(fernanda, 60 * 30, "etiqueta", "Fernanda, a etiqueta do seu pedido CZ2026100105 foi gerada. Ele segue pela Jadlog, código ME2600EXEMPLO1BR.", { botao_rastreio: "ME2600EXEMPLO1BR" }),
   dele(fernanda, 60 * 4, "Paguei a diferença do frete, vou te mandar o comprovante"),
   nossa(fernanda, 60 * 4 - 8, "Ana Souza", "Combinado, Fernanda! Assim que chegar eu libero o envio."),
+  // Aguardando só muda à mão (20261254): ela respondeu e a marca ficou.
+  dele(fernanda, 35, "Pronto, mandei o comprovante agora"),
   // Beatriz — resolvida e REABERTA, com vínculo provável.
   aviso(beatriz, 60 * 30, "em_transito", "Beatriz, seu pedido CZ2026100109 está a caminho! Previsão de entrega: sexta-feira. Acompanhe pelo botão abaixo.", { botao_rastreio: "AA000000002BR" }),
   dele(beatriz, 60 * 5, "Oi, o pedido vai pra casa da minha mãe né?"),
@@ -147,14 +149,19 @@ const ATENDIMENTO = [
 ];
 
 const TAGS = [
-  { id: "t-extravio", nome: "Extravio", cor: "vermelho", ativo: true, padrao: true },
-  { id: "t-avaria", nome: "Avaria", cor: "vermelho", ativo: true, padrao: true },
-  { id: "t-atraso", nome: "Atraso na entrega", cor: "ambar", ativo: true, padrao: true },
-  { id: "t-novoenvio", nome: "Novo envio", cor: "verde", ativo: true, padrao: true },
-  { id: "t-estorno", nome: "Estorno", cor: "roxo", ativo: true, padrao: true },
-  { id: "t-reembolso", nome: "Reembolso", cor: "roxo", ativo: true, padrao: true },
+  { id: "t-extravio", nome: "Extravio", cor: "vermelho", ativo: true, padrao: true, grupo: "problema" },
+  { id: "t-avaria", nome: "Avaria", cor: "vermelho", ativo: true, padrao: true, grupo: "problema" },
+  { id: "t-defeito", nome: "Defeito", cor: "vermelho", ativo: true, padrao: true, grupo: "problema" },
+  { id: "t-atraso", nome: "Atraso na entrega", cor: "vermelho", ativo: true, padrao: true, grupo: "problema" },
+  { id: "t-aguardafin", nome: "Aguardando financeiro", cor: "ambar", ativo: true, padrao: true, grupo: "andamento" },
+  { id: "t-reenviopend", nome: "Reenvio pendente", cor: "ambar", ativo: true, padrao: true, grupo: "andamento" },
+  { id: "t-trocapend", nome: "Troca pendente", cor: "ambar", ativo: true, padrao: true, grupo: "andamento" },
+  { id: "t-reembolsopend", nome: "Reembolso pendente", cor: "ambar", ativo: true, padrao: true, grupo: "andamento" },
+  { id: "t-reenviofeito", nome: "Reenvio feito", cor: "verde", ativo: true, padrao: true, grupo: "resolucao", encerra: "t-reenviopend" },
+  { id: "t-trocafeita", nome: "Troca feita", cor: "verde", ativo: true, padrao: true, grupo: "resolucao", encerra: "t-trocapend" },
+  { id: "t-reembolsofeito", nome: "Reembolso feito", cor: "verde", ativo: true, padrao: true, grupo: "resolucao", encerra: "t-reembolsopend" },
+  { id: "t-resolvido", nome: "Problema resolvido", cor: "verde", ativo: true, padrao: true, grupo: "resolucao" },
   { id: "t-prazo", nome: "Prazo de entrega", cor: "ambar", ativo: true },
-  { id: "t-troca", nome: "Troca", cor: "verde", ativo: true, padrao: true },
   { id: "t-comprovante", nome: "Comprovante", cor: "azul", ativo: true },
   { id: "t-recompra", nome: "Quer recomprar", cor: "verde", ativo: true },
   { id: "t-endereco", nome: "Mudança de endereço", cor: "roxo", ativo: true },
@@ -163,7 +170,7 @@ const TAGS = [
 const tag = (b: Msg, id: string) => ({ numero_id: b.numero_id, wa_id: b.wa_id, tag_id: id, carbo_wa_tags: TAGS.find((t) => t.id === id) });
 const CONVERSA_TAG = [
   tag(luana, "t-prazo"),
-  tag(rodrigo, "t-troca"), tag(rodrigo, "t-comprovante"),
+  tag(rodrigo, "t-trocapend"), tag(rodrigo, "t-comprovante"),
   tag(fernanda, "t-comprovante"),
   tag(beatriz, "t-endereco"),
   tag(gustavo, "t-elogio"),

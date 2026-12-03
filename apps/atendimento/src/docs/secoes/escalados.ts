@@ -17,7 +17,7 @@ export const SECOES_ESCALADOS: Secao[] = [
       "Quando um atendimento precisa de uma decisão que não é sua — reembolso, aceitar ou contestar uma devolução, ameaça de Procon, caso fora do roteiro —, escale para o gestor em vez de mandar mensagem no WhatsApp. O gestor é avisado, trata o atendimento pela tela normal e marca como resolvido.",
     regras: {
       colaborador: [
-        "O botão “Escalar para o gestor” fica no cabeçalho da conversa do WhatsApp (ao lado da lupa e do “Marcar resolvida”), na reclamação e na conversa do Mercado Livre e na devolução e no chat da Shopee.",
+        "O botão “Escalar para o gestor” fica no cabeçalho da conversa do WhatsApp (ao lado da lupa e do “Resolver”), na reclamação e na conversa do Mercado Livre e na devolução e no chat da Shopee.",
         "Escalar pede uma linha dizendo por quê. O atendimento continua no seu nome, ganha a etiqueta roxa “Escalado para o gestor” e sai da sua Minha fila e da sua carga.",
         "Enquanto está escalado, o atendimento NÃO conta nas suas métricas (tempo de resposta, sem resposta, dentro da meta).",
         "Para desfazer enquanto ninguém resolveu, use “Desfazer” na etiqueta roxa do próprio atendimento. Quando o gestor resolve, chega um aviso no sininho com o que foi decidido; clicar nele abre o atendimento.",
