@@ -1292,9 +1292,11 @@ Três pendências conhecidas, todas medidas:
    abertos em 28–29/11 e pagos em 02/12, e o painel os punha no dia do
    abandono (e o sininho, com janela de 12 h, não avisava). Hoje
    `ordered_at` = `transaction.created_at` (a "Data da venda" do relatório),
-   com `started_at` de reserva. O HISTÓRICO segue com a data antiga — o
-   BLOCO 4 de `supabase/consultas/payt_relatorio_x_sistema.sql` mede o que
-   mudaria; corrigir é decisão (mexe em mês fechado e no marco do estoque).
+   com `started_at` de reserva. ✅ O HISTÓRICO foi corrigido em 03/12/2026
+   (`20261252`, decisão do dono do processo: out −R$ 1.860, nov +R$ 287,30,
+   dez +R$ 1.572,70; o antes em `carbo_backup_payt_ordered_at`). ⚠️ O webhook
+   REGRAVA `ordered_at` a cada postback da mesma transação — regra de data
+   nova no parser muda o passado sozinha, aos poucos; corrija tudo de uma vez.
 3. **A PayT não está em `carbo_canal_estoque`** — venda dela não deduz nada.
    Decisão pendente, não esquecimento.
 
