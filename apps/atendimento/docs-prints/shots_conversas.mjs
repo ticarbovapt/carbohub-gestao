@@ -107,6 +107,19 @@ export const SHOTS = [
     [12, (p) => painel(p).getByText("Links de checkout").locator("..")],
     [13, (p) => painel(p).getByText("Pós-venda", { exact: true }).first()],
   ] },
+  // ── Etiquetas: a lista aberta (20261253) ──
+  { chave: "conversa-etiquetas", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 4,
+    antes: async (p) => {
+      await painel(p).getByRole("button", { name: /\+ etiqueta/ }).click();
+      await p.waitForTimeout(300);
+    },
+    clip: (p) => painel(p).locator("[data-etiquetas]"), marcas: [
+    [1, (p) => painel(p).locator('button[title="Tirar esta etiqueta"]').first()],
+    [2, (p) => painel(p).locator('input[placeholder="Procurar ou criar"]')],
+    [3, (p) => painel(p).getByText("Pós-venda", { exact: true }).first()],
+    [4, (p) => painel(p).getByText("Do time", { exact: true })],
+    [5, (p) => painel(p).getByRole("button", { name: /Fechar/ })],
+  ] },
   // ── Resolver com motivo e desfecho (20261244) ──
   { chave: "conversa-resolver-motivo", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 0,
     antes: async (p) => {

@@ -147,8 +147,14 @@ const ATENDIMENTO = [
 ];
 
 const TAGS = [
+  { id: "t-extravio", nome: "Extravio", cor: "vermelho", ativo: true, padrao: true },
+  { id: "t-avaria", nome: "Avaria", cor: "vermelho", ativo: true, padrao: true },
+  { id: "t-atraso", nome: "Atraso na entrega", cor: "ambar", ativo: true, padrao: true },
+  { id: "t-novoenvio", nome: "Novo envio", cor: "verde", ativo: true, padrao: true },
+  { id: "t-estorno", nome: "Estorno", cor: "roxo", ativo: true, padrao: true },
+  { id: "t-reembolso", nome: "Reembolso", cor: "roxo", ativo: true, padrao: true },
   { id: "t-prazo", nome: "Prazo de entrega", cor: "ambar", ativo: true },
-  { id: "t-troca", nome: "Troca", cor: "vermelho", ativo: true },
+  { id: "t-troca", nome: "Troca", cor: "verde", ativo: true, padrao: true },
   { id: "t-comprovante", nome: "Comprovante", cor: "azul", ativo: true },
   { id: "t-recompra", nome: "Quer recomprar", cor: "verde", ativo: true },
   { id: "t-endereco", nome: "Mudança de endereço", cor: "roxo", ativo: true },

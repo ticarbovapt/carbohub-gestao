@@ -123,6 +123,8 @@ export interface TagConversa {
   id: string;
   nome: string;
   cor: string;
+  /** Etiqueta do sistema (pós-venda). Ausente = criada pelo time. */
+  padrao?: boolean;
 }
 
 /**
@@ -155,6 +157,9 @@ export function statusEfetivo(
   // Os dois significam "não estou mexendo nisso agora", e uma pergunta nova não
   // pode ficar escondida atrás de uma decisão de ontem. É a mesma regra que fez
   // `resolvido_ate` ser data e não booleano.
+  // ⚠️ E o AGUARDANDO VOLTA depois da resposta (20261253): a resposta de gente
+  // pelo sistema faz o banco andar o `desde` da conversa marcada aguardando
+  // (`carbo_wa_assumir_ao_responder`), então ela não vira "em atendimento".
   if (at && (at.status === "aguardando" || at.status === "resolvido")) {
     const reabriu = !!ultimaEntradaEm &&
       new Date(ultimaEntradaEm).getTime() > new Date(at.desde).getTime();

@@ -760,8 +760,14 @@ export function useTags() {
   return useQuery({
     queryKey: ["wa-tags"],
     queryFn: async (): Promise<TagConversa[]> => {
-      const { data, error } = await (supabase as any)
-        .from("carbo_wa_tags").select("id, nome, cor").eq("ativo", true).order("nome");
+      // `padrao` = etiqueta do sistema (20261253). Front antes do SQL: sem a
+      // coluna, relê sem ela e todas aparecem como "do time".
+      let { data, error } = await (supabase as any)
+        .from("carbo_wa_tags").select("id, nome, cor, padrao").eq("ativo", true).order("nome");
+      if (error && /padrao/.test(error.message ?? "")) {
+        ({ data, error } = await (supabase as any)
+          .from("carbo_wa_tags").select("id, nome, cor").eq("ativo", true).order("nome"));
+      }
       if (error) throw error;
       return (data ?? []) as TagConversa[];
     },
