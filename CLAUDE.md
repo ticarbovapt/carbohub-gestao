@@ -3299,7 +3299,9 @@ webhook com log cru e reprocessamento.
    reembolso, arrependimento, reclamação); as criadas na tela valem para todo
    o time, com cor da paleta. `components/conversas/Etiquetas.tsx` é o bloco
    ÚNICO (painel e, abaixo do `xl`, o topo da conversa): aplicadas à vista,
-   lista recolhível com busca e grupos "Pós-venda" / "Do time", e a etiqueta
+   lista ABERTA por padrão (no painel; no topo nasce recolhida), recolhida
+   pelo cabeçalho que diz "Recolher"/"Mostrar N" (a escolha fica no
+   `localStorage`), com busca e grupos "Pós-venda" / "Do time", e a etiqueta
    aparece no CLIQUE (volta se o banco recusar). A lista mostra até 2.
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão
    ao lado da barra do `Reprodutor` (`Conversas.tsx`), como no WhatsApp. A

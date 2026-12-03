@@ -10,7 +10,7 @@
  * no banco ⇒ volta e avisa.
  */
 import { useEffect, useMemo, useState } from "react";
-import { Tag as TagIcon, X, Search } from "lucide-react";
+import { Tag as TagIcon, X, Search, ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,14 +30,29 @@ export const COR_TAG: Record<string, string> = {
 
 const CORES = ["cinza", "verde", "azul", "ambar", "vermelho", "roxo"] as const;
 
+/* Aberta ou recolhida é preferência de quem atende: vale para todas as
+   conversas e fica no navegador. No painel nasce ABERTA; no topo da conversa
+   (tela menor, abaixo do `xl`) nasce recolhida, senão empurra as mensagens. */
+const chaveAberta = (lugar: string) => `carbo:conversas:etiquetas-aberta:${lugar}`;
+const lerAberta = (lugar: string, padrao: boolean) => {
+  try {
+    const v = localStorage.getItem(chaveAberta(lugar));
+    return v === null ? padrao : v === "1";
+  } catch { return padrao; }
+};
+
 const chave = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-export function EtiquetasDaConversa({ c }: { c: Conversa }) {
+export function EtiquetasDaConversa({ c, lugar = "painel" }: { c: Conversa; lugar?: "painel" | "topo" }) {
   const marcarTag = useMarcarTag();
   const criarTag = useCriarTag();
   const { data: tags } = useTags();
-  const [aberta, setAberta] = useState(false);
+  const [aberta, setAbertaCru] = useState(() => lerAberta(lugar, lugar === "painel"));
+  const setAberta = (v: boolean) => {
+    setAbertaCru(v);
+    try { localStorage.setItem(chaveAberta(lugar), v ? "1" : "0"); } catch { /* só preferência */ }
+  };
   const [busca, setBusca] = useState("");
   const [cor, setCor] = useState<string>("cinza");
   /* id → etiqueta (pôs) ou null (tirou), até a conversa relida concordar. */
@@ -45,7 +60,7 @@ export function EtiquetasDaConversa({ c }: { c: Conversa }) {
 
   // Troca de conversa: nada pendente de uma vale para a outra.
   const chaveConversa = `${c.numero_id ?? ""}:${c.wa_id}`;
-  useEffect(() => { setPendente({}); setAberta(false); setBusca(""); }, [chaveConversa]);
+  useEffect(() => { setPendente({}); setBusca(""); }, [chaveConversa]);
 
   // A conversa relida já diz o mesmo que o clique: a marca local sai.
   useEffect(() => {
@@ -113,31 +128,45 @@ export function EtiquetasDaConversa({ c }: { c: Conversa }) {
       </div>
     );
 
+  const totalDisponiveis = (tags ?? []).filter((t) => !minhas.has(t.id)).length;
+
   return (
-    <div className="space-y-2" data-etiquetas>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {aplicadas.map((t) => (
-          <button key={t.id} type="button" title="Tirar esta etiqueta"
-                  onClick={() => marcar(t, false)}
-                  className={`group inline-flex items-center gap-1 rounded-md border
-                              px-2 py-1 text-[11px] font-medium transition-opacity
-                              hover:opacity-80 ${COR_TAG[t.cor] ?? COR_TAG.cinza}`}>
-            {t.nome}
-            <X className="h-2.5 w-2.5 opacity-60 transition-opacity group-hover:opacity-100" />
-          </button>
-        ))}
-        <button type="button" onClick={() => setAberta((v) => !v)}
-                aria-expanded={aberta}
-                className={`inline-flex items-center gap-1 rounded-md border border-dashed
-                            border-border px-2 py-1 text-[11px] transition-colors ${
-                  aberta ? "bg-muted/60 text-foreground"
-                         : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"}`}>
-          <TagIcon className="h-2.5 w-2.5" /> {aberta ? "Fechar" : "+ etiqueta"}
-        </button>
-      </div>
+    <div className="space-y-2 rounded-lg border border-border p-2.5" data-etiquetas>
+      {/* O cabeçalho É o botão: a seta diz que abre e fecha, e o rótulo da
+          direita diz o que o clique faz. */}
+      <button type="button" onClick={() => setAberta(!aberta)} aria-expanded={aberta}
+              className="flex w-full items-center gap-1.5 text-left">
+        <TagIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <span className="text-[12px] font-medium">Etiquetas</span>
+        {aplicadas.length > 0 && (
+          <span className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums text-muted-foreground">
+            {aplicadas.length}
+          </span>
+        )}
+        <span className="ml-auto flex items-center gap-0.5 text-[11px] text-muted-foreground
+                         hover:text-foreground">
+          {aberta ? "Recolher" : `Mostrar ${totalDisponiveis}`}
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${aberta ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+
+      {aplicadas.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {aplicadas.map((t) => (
+            <button key={t.id} type="button" title="Tirar esta etiqueta"
+                    onClick={() => marcar(t, false)}
+                    className={`group inline-flex items-center gap-1 rounded-md border
+                                px-2 py-1 text-[11px] font-medium transition-opacity
+                                hover:opacity-80 ${COR_TAG[t.cor] ?? COR_TAG.cinza}`}>
+              {t.nome}
+              <X className="h-2.5 w-2.5 opacity-60 transition-opacity group-hover:opacity-100" />
+            </button>
+          ))}
+        </div>
+      )}
 
       {aberta && (
-        <div className="space-y-2.5 rounded-md border border-border bg-background/60 p-2">
+        <div className="space-y-2.5 border-t border-border pt-2">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
             <Input value={busca} onChange={(e) => setBusca(e.target.value)}

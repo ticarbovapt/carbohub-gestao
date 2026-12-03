@@ -2064,7 +2064,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                     card inteiro — número, etapa e o mesmo clique. */}
                 {/* Abaixo do `xl` o painel não existe: as etiquetas moram aqui. */}
                 <div className="mt-1.5">
-                  <EtiquetasDaConversa c={c} />
+                  <EtiquetasDaConversa c={c} lugar="topo" />
                 </div>
 
                 {pedidoId != null && !vinculoProvavel && (
@@ -3781,8 +3781,8 @@ function PainelContato({ c, meuId, onVerPedido }: {
             </div>
           </div>
 
-          {/* ── Etiquetas: as aplicadas à vista, a lista atrás do "+ etiqueta"
-              (`components/conversas/Etiquetas.tsx`, a mesma do cabeçalho). */}
+          {/* ── Etiquetas: aberta por padrão, recolhe pelo cabeçalho
+              (`components/conversas/Etiquetas.tsx`, a mesma do topo). */}
           <EtiquetasDaConversa c={c} />
 
           {/* ── Pedido ──────────────────────────────────────────────────────
