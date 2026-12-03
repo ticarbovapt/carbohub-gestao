@@ -3202,7 +3202,11 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
               <span title="Marcada como não lida"
                     className="ml-auto h-2.5 w-2.5 rounded-full bg-carbo-green" />
             )}
-            {c.aguardando > 0 && (
+            {/* ⚠️ A bolinha é de NÃO LIDA (03/12/2026, dono do processo: "se
+                to marcando como lida… tirar a bolinha"). Lida, ela some — a
+                conversa continua na fila pelo chip de situação e pela aba.
+                Sem a leitura carregada (`nao_lida` ausente), a regra antiga. */}
+            {c.aguardando > 0 && (c.nao_lida ?? true) && (
               <span title={emAguardo ? "O cliente escreveu depois do Aguardando" : undefined}
                     className={`ml-auto flex h-[1.1rem] min-w-[1.1rem] items-center justify-center
                                rounded-full px-1 text-[10px] font-semibold

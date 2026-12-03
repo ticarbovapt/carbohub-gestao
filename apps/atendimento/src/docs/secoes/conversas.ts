@@ -68,7 +68,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 14, titulo: "Etiquetas", texto: "As duas primeiras etiquetas da conversa; “+1” quer dizer que há mais." },
           { n: 15, titulo: "Sem dono", texto: "Ninguém assumiu a conversa ainda." },
           { n: 16, titulo: "Responsável", texto: "O primeiro nome de quem está com a conversa." },
-          { n: 17, titulo: "Mensagens sem resposta", texto: "Quantas mensagens do cliente chegaram depois da nossa última resposta. O nome em negrito quer dizer que ninguém do time leu ainda; uma bolinha verde, que alguém marcou como não lida. Em laranja, a conversa está esperando resposta. Em violeta, ela está marcada Aguardando e o cliente mandou algo — continua Aguardando até alguém Retomar ou Resolver." },
+          { n: 17, titulo: "Mensagens não lidas", texto: "Quantas mensagens do cliente chegaram depois da nossa última resposta e ninguém do time leu ainda (o nome também fica em negrito). Lida, a bolinha some — e a conversa continua na fila até alguém responder, marcar Aguardando ou Resolver. Uma bolinha verde sem número quer dizer que alguém marcou como não lida. Em laranja, a conversa está esperando resposta. Em violeta, ela está marcada Aguardando e o cliente mandou algo — continua Aguardando até alguém Retomar ou Resolver." },
         ],
       },
       {
