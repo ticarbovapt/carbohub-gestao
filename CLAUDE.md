@@ -3136,6 +3136,11 @@ webhook com log cru e reprocessamento.
    (CADASTRO, 20261185 — não é `carbo_msg_templates`, que é da fila) +
    `whatsapp-responder` com `modelo`. ⚠️ Comercial respeita "Não contatar";
    uma vez por 24 h por conversa (o servidor recusa a segunda).
+   ⚠️ **Modelo POR NÚMERO** (`numeros`, 20261257; nulo = todos): o
+   `retomada_atendimento` ("Aqui é do CarboZé") só no CarboZé; CarboVAPT, SAC
+   e Grupo Carbo usam o `retomada_atendimento_neutro`, que existe nas DUAS
+   contas (CarboZé e Carboflix) com o mesmo nome. Tela (`modeloDoNumero`) e
+   servidor filtram pela mesma coluna; a conta continua com `carbo_wa_modelo_cabe`.
 6. ⚠️ O alarme do teto (`packages/shell/src/leitura.ts`, os 8 apps) só olha
    GET: a contagem `head: true` é HEAD e volta `Content-Range: 0-999/N` — era o
    "notifications CORTADO" falso no console.

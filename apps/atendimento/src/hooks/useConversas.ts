@@ -1432,17 +1432,35 @@ export interface ModeloAtendimento {
   codigo: string;
   rotulo: string;
   texto: string;
+  /** Em que números ele aparece (20261257). Nulo/ausente = todos. */
+  numeros?: string[] | null;
+  meta_variaveis?: { nome?: string; fallback?: string }[] | null;
+}
+
+/** O texto como o cliente vai ler: `{{variavel}}` com o nome ou a reserva do
+ *  próprio modelo (a mesma que o servidor manda à Meta). */
+export function textoDoModelo(m: ModeloAtendimento, primeiroNome: string | null): string {
+  const reserva = (nome: string) =>
+    (m.meta_variaveis ?? []).find((v) => v?.nome === nome)?.fallback ?? "";
+  return m.texto.replace(/\{\{\s*(\w+)\s*\}\}/g, (_x, k: string) =>
+    (k === "primeiro_nome" && primeiroNome) ? primeiroNome : reserva(k));
+}
+
+/** O modelo aparece neste número? A MESMA regra do `whatsapp-responder`. */
+export function modeloDoNumero(m: ModeloAtendimento, numeroId: string | null): boolean {
+  return !m.numeros || (!!numeroId && m.numeros.includes(numeroId));
 }
 
 /** Os modelos que quem atende pode mandar à mão (`carbo_wa_modelos_atendimento`,
- *  20261185). Sem a tabela (front antes do SQL), lista vazia: o botão não aparece. */
+ *  20261185). Sem a tabela (front antes do SQL), lista vazia: o botão não aparece.
+ *  ⚠️ `*`: sem a coluna `numeros` (front antes da 20261257) a lista continua vindo. */
 export function useModelosAtendimento() {
   return useQuery({
     queryKey: ["wa-modelos-atendimento"],
     staleTime: 5 * 60_000,
     queryFn: async (): Promise<ModeloAtendimento[]> => {
       const { data, error } = await (supabase as any)
-        .from("carbo_wa_modelos_atendimento").select("codigo, rotulo, texto")
+        .from("carbo_wa_modelos_atendimento").select("*")
         .eq("ativo", true).order("ordem");
       if (error) {
         if (error.code === "42P01" || error.code === "PGRST205") return [];
