@@ -3321,7 +3321,9 @@ webhook com log cru e reprocessamento.
    (abrir não marca; `p_automatico` devolve `fantasma`); responder lê. "Marcar
    como não lida"/"como lida" no cabeçalho. A regra é `conversaNaoLida`
    (`lib/conversas.ts`, teste `lida.test.ts`) e vira o NEGRITO da lista (bolinha
-   verde = não lida à mão sem nada esperando).
+   verde = não lida à mão sem nada esperando). ⚠️ A BOLINHA com número
+   também é de não lida: lida, ela some (o chip de situação e a aba seguem
+   dizendo que a conversa espera resposta).
    ⚠️ Ler NÃO tira da fila "Não respondidas" nem do tempo de resposta
    (decisão do dono do processo: a opção que tirava virava forma de burlar).
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão

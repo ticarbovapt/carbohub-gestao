@@ -55,7 +55,7 @@ export const SHOTS = [
     [14, (p) => linha("Luana Ribeiro")(p).getByText("Prazo de entrega", { exact: true })],
     [15, (p) => linha("Luana Ribeiro")(p).getByText("sem dono", { exact: true })],
     [16, (p) => linha("Rodrigo Alves")(p).getByText("Rafael", { exact: true })],
-    [17, (p) => linha("Luana Ribeiro")(p).locator("span.rounded-full.bg-amber-500")],
+    [17, (p) => linha("Renato Dias")(p).locator("span.rounded-full.bg-amber-500")],
   ] },
   // ── Filtros abertos ──
   { chave: "conversas-filtros", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: TELA, pad: 6,
