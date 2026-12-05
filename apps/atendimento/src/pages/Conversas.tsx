@@ -4437,7 +4437,7 @@ export default function Conversas() {
            ⚠️ E `100vh` estava errado no celular por um segundo motivo: no
            Safari e no Chrome de telefone ele INCLUI a barra de endereço, então
            o pé da lista ficava atrás dela, inalcançável. */
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[20rem_1fr] xl:grid-cols-[20rem_1fr_19rem]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[clamp(20rem,30vw,24rem)_minmax(0,1fr)] xl:grid-cols-[clamp(22rem,26vw,30rem)_minmax(0,1fr)_19rem]">
           {/* ⚠️ No CELULAR (abaixo do `lg`) é uma coisa OU a outra, como em
               qualquer app de mensagens: a lista, ou a conversa aberta em
               `?de=`. Lado a lado não cabe, e empilhado a conversa ficava abaixo
