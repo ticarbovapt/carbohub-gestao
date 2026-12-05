@@ -3179,6 +3179,13 @@ webhook com log cru e reprocessamento.
      `carbo_atendimento_painel` filtrado pelo número, com a linha de quem olha
      sempre presente. "Marcar como não lida" FECHA a conversa (só depois de
      gravar).
+   - **Histórico de antes dos 30 dias** (`20261261`,
+     `carbo_wa_caixa_antigas`, `useConversasAntigas`): a caixa continua de 30
+     dias (abre rápido); no fim da aba Todas, depois das quietas, "Carregar
+     conversas de antes dos últimos 30 dias" traz páginas de 300 por keyset
+     `(ultima_em, wa_id)`. ⚠️ Só na aba Todas e sem busca; as abas, o "Todas",
+     o placar, o aviso de paradas e o Resumo contam SÓ a janela
+     (`listaJanela`). A `carbo_wa_caixa_v2` NÃO foi tocada.
    - Status e dono pelo BANCO: `carbo_wa_definir_status` (relógio do servidor;
      recusa `mensagem_nova` quando o cliente escreveu depois do que a tela
      mostrava; recusa `ja_tem_dono` ao assumir) e

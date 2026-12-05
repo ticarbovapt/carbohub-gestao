@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase, FUNCTIONS_URL } from "@/integrations/supabase/client";
 import { lerSemTeto, lerPorIdsSemTeto } from "@carbo/shell";
 import { chaveDoFone } from "@/hooks/useEsteiraOnline";
@@ -225,6 +225,41 @@ export function useMensagensDaConversa(numeroId: string | null | undefined, waId
         .range(de, ate));
     },
     refetchInterval: 30_000,
+  });
+}
+
+/** Uma página do histórico de ANTES da janela (`carbo_wa_caixa_antigas`, 20261261). */
+interface PaginaAntigas { total: number; conversas: Conversa[]; fim: { em: string; wa: string } | null }
+
+/**
+ * As conversas de ANTES da janela de `dias`, em páginas de 300 — o "Carregar
+ * conversas anteriores" da aba Todas (05/12/2026). A caixa de 30 dias continua
+ * abrindo rápido; isto só corre quando alguém pede.
+ * ⚠️ Página pela ÚLTIMA linha da anterior (keyset), nunca por deslocamento:
+ * conversa que muda de lugar entre um clique e outro não duplica nem some.
+ */
+export function useConversasAntigas(dias: number, numeroId: string | null, op: OpcoesCaixa, ativo: boolean) {
+  return useInfiniteQuery({
+    queryKey: ["wa-conversas-antigas", dias, numeroId, op.responsavel ?? null, op.tag ?? null, op.etapa ?? null],
+    enabled: ativo && !!numeroId,
+    initialPageParam: null as { em: string; wa: string } | null,
+    queryFn: async ({ pageParam }): Promise<PaginaAntigas> => {
+      const { data, error } = await (supabase as any).rpc("carbo_wa_caixa_antigas", {
+        p_numero_id: numeroId, p_dias: dias,
+        p_antes: pageParam?.em ?? null, p_antes_wa: pageParam?.wa ?? null, p_limite: 300,
+        p_responsavel: op.responsavel ?? null, p_tag: op.tag ?? null, p_etapa: op.etapa ?? null,
+      });
+      if (error) throw error;
+      const itens = (data?.itens ?? []) as ResumoConversa[];
+      const ultimo = itens[itens.length - 1];
+      return {
+        total: Number(data?.total ?? 0),
+        conversas: await conversasDoResumo(itens),
+        fim: itens.length >= 300 && ultimo ? { em: String(ultimo.ultima_em), wa: ultimo.wa_id } : null,
+      };
+    },
+    getNextPageParam: (ultima) => ultima.fim,
+    staleTime: 60_000,
   });
 }
 
