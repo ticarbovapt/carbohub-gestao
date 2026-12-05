@@ -310,6 +310,14 @@ Deno.serve(async (req: Request) => {
     const tarefa = redirecionar(paraRedirecionar);
     if (rt?.waitUntil) rt.waitUntil(tarefa); else await tarefa;
   }
+  // ⚠️ (05/12/2026) A saudação do SAC: mesma lista, outra decisão
+  // (`carbo_wa_saudacao_decidir`: ligada, 1x/24 h, só o que pede resposta, não
+  // interrompe alguém do time). Só se envia aqui.
+  if (paraRedirecionar.length && TOKEN) {
+    const rt = (globalThis as any).EdgeRuntime;
+    const tarefa = saudar(paraRedirecionar);
+    if (rt?.waitUntil) rt.waitUntil(tarefa); else await tarefa;
+  }
   if (paraAgradecer.length && TOKEN) {
     const rt = (globalThis as any).EdgeRuntime;
     const tarefa = agradecer(paraAgradecer);
@@ -391,6 +399,52 @@ async function redirecionar(lista: { numeroId: string; waId: string; wamid: stri
       if (eC) console.error("[redireciona] concluir", eC.message);
     } catch (e) {
       console.error("[redireciona]", it.wamid, (e as Error)?.message ?? e);
+    }
+  }
+}
+
+/**
+ * A saudação de quem chega no SAC (20261259). ⚠️ Gravada como AVISO
+ * AUTOMÁTICO (`tipo: "template"`, sem autor): é a marca que as Conversas, o
+ * resumo e o Painel já leem como "não é gente". Como texto comum ela contaria
+ * como resposta e tiraria o cliente de "Não respondidas".
+ */
+async function saudar(lista: { numeroId: string; waId: string; wamid: string }[]) {
+  for (const it of lista) {
+    try {
+      const { data, error } = await supabase.rpc("carbo_wa_saudacao_decidir", {
+        p_numero_id: it.numeroId, p_wa_id: it.waId, p_wamid: it.wamid,
+      });
+      // Sem a função (código antes do SQL) não faz nada.
+      if (error) { if (error.code !== "PGRST202") console.error("[saudacao] decidir", error.message); continue; }
+      const texto = (data as { texto?: string } | null)?.texto;
+      if (!texto) continue;
+      const payload = {
+        messaging_product: "whatsapp", recipient_type: "individual",
+        to: it.waId, type: "text", text: { preview_url: false, body: texto },
+      };
+      const res = await fetch(`https://graph.facebook.com/${VERSAO}/${it.numeroId}/messages`, {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const corpo = await res.json().catch(() => ({}));
+      const wamid = res.ok ? (corpo?.messages?.[0]?.id ?? null) : null;
+      if (wamid) {
+        const { error: eG } = await supabase.from("carbo_wa_mensagens").upsert({
+          wamid, wa_id: it.waId, numero_id: it.numeroId, direcao: "saida", tipo: "template", texto,
+          ocorrido_em: new Date().toISOString(),
+          payload: { ...payload, automatico: "saudacao", gatilho: it.wamid },
+        }, { onConflict: "wamid" });
+        if (eG) console.error("[saudacao] enviou mas não gravou", wamid, eG.message);
+      }
+      const erro = wamid ? null : String(corpo?.error?.message ?? `HTTP ${res.status}`).slice(0, 500);
+      const { error: eC } = await supabase.rpc("carbo_wa_saudacao_concluir", {
+        p_wamid_gatilho: it.wamid, p_wamid_resposta: wamid, p_erro: erro,
+      });
+      if (eC) console.error("[saudacao] concluir", eC.message);
+    } catch (e) {
+      console.error("[saudacao]", it.wamid, (e as Error)?.message ?? e);
     }
   }
 }
