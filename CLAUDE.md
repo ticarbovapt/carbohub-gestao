@@ -1356,6 +1356,17 @@ calada: a função fora da lista `dep` (nunca foi ao ar), o secret
    criativos + cada dimensão são partes INDEPENDENTES.
    ⚠️ Segmento com investimento < 1% do maior mostra o ROAS sem cor e com
    nota: R$ 0,25 e uma compra davam 227x no topo da leitura.
+6. **Todos os canais do on-line** (`20261260`, 05/12/2026, pedido do dono do
+   processo: o anúncio também vende por fora). Seção RECOLHÍVEL abaixo da loja
+   própria (`TodosOsCanais` em `PainelMeta.tsx`, `?canais=1`, só lê ABERTA):
+   faturamento, pedidos, MER geral, investimento por pedido e quanto a Meta
+   assume sobre TODOS os canais, mais o detalhe por canal.
+   `carbo_meta_ads_todos_canais(de, ate)` (jsonb, invoker) devolve POR CANAL
+   com a régua da Vendas Online (status de venda, raiz do pedido, carrinho na
+   PayT, dia de Brasília); a tela soma só os canais ativos da Vendas Online
+   (`CANAIS` = os ativos de `PLATFORMS`). ⚠️ Mudou a régua lá (`isSale`/
+   `chavePedido`) ou entrou canal novo, mude aqui. Testado: 3.000 linhas
+   sintéticas, os seis canais iguais à regra da tela.
 
 ### E-commerce também no Marketing — CÓPIA, o Admin continua (20/10/2026)
 Pedido do dono do processo: *"tudo do ecommerce vai para o marketing como

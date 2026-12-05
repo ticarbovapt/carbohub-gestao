@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/utils";
 import { PeriodoFiltro, atalhosDoFiltro } from "@/components/ui/PeriodoFiltro";
 import { ContasDaMeta } from "@/components/ContasDaMeta";
-import { ChipVariacao, Destaques, Funil, LojaReal, variacao } from "@/components/meta/PainelMeta";
+import { ChipVariacao, Destaques, Funil, LojaReal, TodosOsCanais, variacao } from "@/components/meta/PainelMeta";
 import { CriativosProvider, Miniatura, Segmentos, StatusDoAnuncio } from "@/components/meta/SegmentosMeta";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -179,6 +179,8 @@ export default function EcommerceAtribuicao() {
     setAteUrl(nome ? null : p.to);
   };
   const [actId, setActId] = useParamUrl("conta", "todas");
+  // A seção "Todos os canais" (fechada por padrão) mora na URL: `?canais=1`.
+  const [canaisUrl, setCanaisUrl] = useParamUrl("canais", "", { replace: true });
   const [aberto, setAberto] = useState<Set<string>>(new Set());
   const [verContas, setVerContas] = useState(false);
 
@@ -321,6 +323,10 @@ export default function EcommerceAtribuicao() {
 
           {/* ── A loja de verdade, ao lado do que a Meta atribui ── */}
           {p && <LojaReal painel={p} moeda={moeda} filtrandoConta={actId !== "todas"} />}
+          {p && (
+            <TodosOsCanais painel={p} moeda={moeda} range={periodo} filtrandoConta={actId !== "todas"}
+              aberto={canaisUrl === "1"} onAlternar={() => setCanaisUrl(canaisUrl === "1" ? "" : "1")} />
+          )}
           {painel.error && (
             <p className="text-xs text-destructive">
               Não foi possível carregar o funil e a loja: {painel.error instanceof Error ? painel.error.message : String(painel.error)}

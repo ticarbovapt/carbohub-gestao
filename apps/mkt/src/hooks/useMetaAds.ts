@@ -306,6 +306,45 @@ export function useMetaAdsPainel({ from, to }: MetaRange, actId?: string) {
   });
 }
 
+/** O que UM canal do e-commerce vendeu no período e no anterior. */
+export interface MetaCanal {
+  platform: string;
+  faturamento: number;
+  pedidos: number;
+  faturamento_anterior: number;
+  pedidos_anterior: number;
+}
+
+/**
+ * Todos os canais do e-commerce no período (`carbo_meta_ads_todos_canais`,
+ * 20261260) — a régua da tela Vendas Online, agregada no banco, por canal.
+ *
+ * ⚠️ Só lê com `ativo` (a seção ABERTA): fechada, a tela não paga a consulta.
+ * ⚠️ `null` quando a função ainda não existe (front antes do SQL).
+ */
+export function useMetaTodosCanais({ from, to }: MetaRange, ativo: boolean) {
+  return useQuery({
+    queryKey: ["meta-ads", "todos-canais", from, to],
+    enabled: ativo,
+    staleTime: 2 * 60 * 1000,
+    queryFn: async (): Promise<MetaCanal[] | null> => {
+      const { data, error } = await supabase.rpc("carbo_meta_ads_todos_canais" as never,
+        { p_de: from, p_ate: to } as never);
+      if (error) {
+        if ((error as { code?: string }).code === "PGRST202") return null;
+        throw error;
+      }
+      const n = (v: unknown) => Number(v ?? 0) || 0;
+      const canais = ((data as { canais?: Array<Record<string, unknown>> } | null)?.canais ?? []);
+      return canais.map((c) => ({
+        platform: String(c.platform ?? ""),
+        faturamento: n(c.faturamento), pedidos: n(c.pedidos),
+        faturamento_anterior: n(c.faturamento_anterior), pedidos_anterior: n(c.pedidos_anterior),
+      }));
+    },
+  });
+}
+
 // ── Criativo e segmentos (20261115) ─────────────────────────────────────────
 
 export interface MetaCriativo {
