@@ -284,6 +284,16 @@ export const RPC_FX: Record<string, unknown> = {
     const itens = resumoDoNumero(a.p_numero_id).map((r) => ({ ...r, ativa: true }));
     return { total: itens.length, ativas: itens.length, quietas_total: 0, itens };
   },
+  // O histórico de antes dos 30 dias (20261261): duas conversas de outubro.
+  carbo_wa_caixa_antigas: (a: { p_numero_id?: string }) => {
+    const base = resumoDoNumero(a.p_numero_id).slice(0, 2);
+    const itens = base.map((r, i) => ({
+      ...r, wa_id: `55849900000${i}`, cliente_pedido: i ? "Joana Antiga" : "Paulo Outubro",
+      ultima_em: new Date(Date.now() - (40 + i) * 86_400_000).toISOString(),
+      pendentes_em: [], pendentes_pede_em: [], at_status: "resolvido", ativa: false, tags: [],
+    }));
+    return { total: itens.length, itens };
+  },
   carbo_wa_caixa: (a: { p_numero_id?: string }) => doNumero(a.p_numero_id),
   // A bolinha de "sem resposta" de cada número no menu (20261204).
   carbo_wa_pendentes_por_numero: () => ({ [NUM_SERVICO]: 12, [NUM_SAC]: 4 }),

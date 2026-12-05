@@ -35,7 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/AuthContext";
 import {
-  useConversas, useConversasAoVivo, useMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
+  useConversas, useConversasAntigas, useConversasAoVivo, useMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
   useNumeros, type NumeroWa, useBuscaOutrosNumeros,
   // ⚠️ Puras e na `lib`, não aqui: dá para conferir o recorte sem montar tela.
   aplicarFiltrosDaCaixa, quantosFiltrosAtivos, FILTROS_VAZIOS,
@@ -3950,9 +3950,29 @@ export default function Conversas() {
   /* Lida/não lida é do TIME (20261256): o negrito da linha sai daqui. */
   const idsDaLista = useMemo(() => listaCrua.map((c) => c.wa_id), [listaCrua]);
   const { data: leituras } = useLeituras(numeroId, idsDaLista);
-  const lista = useMemo(
+  const listaJanela = useMemo(
     () => (leituras ? listaCrua.map((c) => ({ ...c, nao_lida: conversaNaoLida(c, leituras[c.wa_id]) })) : listaCrua),
     [listaCrua, leituras],
+  );
+
+  /* As conversas de ANTES dos 30 dias (20261261), só quando alguém pede no
+     fim da aba Todas e sem busca (a busca já olha o histórico inteiro). A
+     caixa continua abrindo com os 30 dias; as abas e os números delas não
+     mudam com isso. */
+  const [pedirAntigas, setPedirAntigas] = useState(false);
+  useEffect(() => { setPedirAntigas(false); }, [numeroId, pRespC, pTagC, pEtapaC]);
+  const semBuscaServidor = buscaServidor.trim().length < 2;
+  const antigasQ = useConversasAntigas(30, numeroId,
+    { responsavel: pRespC, tag: pTagC, etapa: pEtapaC }, pedirAntigas && semBuscaServidor);
+  const antigas = useMemo(() => {
+    if (!pedirAntigas || !semBuscaServidor) return [];
+    const ja = new Set(listaJanela.map((c) => c.wa_id));
+    return (antigasQ.data?.pages ?? []).flatMap((pg) => pg.conversas).filter((c) => !ja.has(c.wa_id));
+  }, [pedirAntigas, semBuscaServidor, antigasQ.data, listaJanela]);
+  const antigasTotal = antigasQ.data?.pages[0]?.total ?? 0;
+  const lista = useMemo(
+    () => (antigas.length ? [...listaJanela, ...antigas] : listaJanela),
+    [listaJanela, antigas],
   );
   /* ⚠️ Sem `?de=` NÃO abre conversa nenhuma (05/12/2026, dono do processo): o
      lugar da conversa mostra o RESUMO do número (`ResumoConversas`). Antes
@@ -4041,12 +4061,12 @@ export default function Conversas() {
 
   const contagens = useMemo(() => ({
     // "Todas" conta no BANCO: as quietas não carregadas também são conversas.
-    todas: Math.max(caixa?.total ?? 0, lista.length),
-    pendentes: lista.filter((c) => c.status === "aberto").length,
-    minhas: lista.filter((c) => c.responsavel && c.responsavel === meuId).length,
-    sem_dono: lista.filter(semDonoDeVerdade).length,
-    aberta: lista.filter((c) => janelaAberta(c.janela_ate)).length,
-  }), [lista, meuId, caixa?.total]);
+    todas: Math.max(caixa?.total ?? 0, listaJanela.length),
+    pendentes: listaJanela.filter((c) => c.status === "aberto").length,
+    minhas: listaJanela.filter((c) => c.responsavel && c.responsavel === meuId).length,
+    sem_dono: listaJanela.filter(semDonoDeVerdade).length,
+    aberta: listaJanela.filter((c) => janelaAberta(c.janela_ate)).length,
+  }), [listaJanela, meuId, caixa?.total]);
 
   /* A bolinha do menu (`usePendentesPorNumero`) recebe a contagem que esta
      tela JÁ tem — marcou resolvida, o número do menu muda na hora, sem esperar
@@ -4073,7 +4093,7 @@ export default function Conversas() {
   useEffect(() => {
     if (!numeroId || isLoading || !caixa || avisado.current === numeroId) return;
     avisado.current = numeroId;
-    const p = conversasParadas(lista);
+    const p = conversasParadas(listaJanela);
     if (p.semResposta + p.semEncerrar === 0) return;
     let local: string | null = null;
     try { local = localStorage.getItem(chaveAviso(numeroId)); } catch { /* sem storage */ }
@@ -4117,7 +4137,7 @@ export default function Conversas() {
   const filtradas = useMemo(() => {
     const termo = busca.trim();
     const alvoTexto = normalizar(termo);
-    return lista.filter((c) => {
+    return (aba === "todas" ? lista : listaJanela).filter((c) => {
       if (aba === "pendentes" && c.status !== "aberto") return false;
       if (aba === "minhas" && c.responsavel !== meuId) return false;
       // ⚠️ Resolvida sem dono não é trabalho parado: ela sairia como "ninguém
@@ -4134,7 +4154,7 @@ export default function Conversas() {
       if (buscaCasaNumero(termo, c.wa_id)) return true;
       return false;
     });
-  }, [lista, busca, aba, meuId]);
+  }, [lista, listaJanela, busca, aba, meuId]);
 
   /* ⚠️ Os filtros entram DEPOIS da aba e da busca, e a ordem importa: a aba diz
      DE QUE FILA a pessoa está tratando, a busca é a pergunta pontual, o filtro
@@ -4185,8 +4205,8 @@ export default function Conversas() {
   /* ⚠️ A MESMA conta da aba "Não respondidas" (status aberto): com o Aguardando
      que só muda à mão, "precisa_resposta" contava também a conversa em que o
      cliente mandou o que se esperava — e o placar dizia um número, a aba outro. */
-  const esperando = lista.filter((c) => c.status === "aberto").length;
-  const urgentes = lista.filter(
+  const esperando = listaJanela.filter((c) => c.status === "aberto").length;
+  const urgentes = listaJanela.filter(
     (c) => c.status === "aberto" && janelaAberta(c.janela_ate)).length;
 
   return (
@@ -4685,6 +4705,37 @@ export default function Conversas() {
                     Carregar mais antigas · faltam {(caixa?.quietasTotal ?? 0) - (caixa?.quietasCarregadas ?? 0)}
                   </button>
                 )}
+                {/* ⚠️ Depois das quietas dos 30 dias, o histórico de ANTES
+                    (20261261) — só se alguém pedir, de 300 em 300. */}
+                {aba === "todas" && semBuscaServidor && caixa
+                  && (caixa.quietasTotal ?? 0) <= (caixa.quietasCarregadas ?? 0) && (
+                  antigasQ.error ? (
+                    <p className="flex items-start gap-1.5 px-3 py-2.5 text-[11px] text-red-500">
+                      <AlertTriangle className="mt-px h-3 w-3 shrink-0" />
+                      Não consegui carregar as anteriores: {(antigasQ.error as Error).message}
+                    </p>
+                  ) : antigasQ.isFetching ? (
+                    <p className="flex items-center justify-center gap-1.5 px-3 py-2.5 text-[11px] text-muted-foreground">
+                      <Loader2 className="h-3 w-3 animate-spin" /> Carregando…
+                    </p>
+                  ) : !pedirAntigas ? (
+                    <button type="button" onClick={() => setPedirAntigas(true)}
+                            className="w-full px-3 py-2.5 text-center text-[11px] font-medium
+                                       text-muted-foreground hover:bg-muted/40 hover:text-foreground">
+                      Carregar conversas de antes dos últimos 30 dias
+                    </button>
+                  ) : antigasQ.hasNextPage ? (
+                    <button type="button" onClick={() => { void antigasQ.fetchNextPage(); }}
+                            className="w-full px-3 py-2.5 text-center text-[11px] font-medium
+                                       text-muted-foreground hover:bg-muted/40 hover:text-foreground">
+                      Carregar mais antigas · faltam {Math.max(0, antigasTotal - (antigasQ.data?.pages ?? []).reduce((n, pg) => n + pg.conversas.length, 0))}
+                    </button>
+                  ) : (
+                    <p className="px-3 py-2.5 text-center text-[11px] text-muted-foreground/70">
+                      {antigasTotal > 0 ? `Todo o histórico carregado · ${antigasTotal} de antes dos 30 dias` : "Não há conversas de antes dos 30 dias"}
+                    </p>
+                  )
+                )}
               </div>
             </CarboCardContent>
           </CarboCard>
@@ -4697,7 +4748,7 @@ export default function Conversas() {
                                 tentar: () => { void historico.refetch(); },
                               }} />}
           {!atualCompleta && !aberta && (
-            <ResumoConversas lista={lista} numeroId={numeroId} numeroRotulo={numeroAtual?.rotulo ?? null}
+            <ResumoConversas lista={listaJanela} numeroId={numeroId} numeroRotulo={numeroAtual?.rotulo ?? null}
                              meuId={meuId} carregandoLista={isLoading}
                              className="hidden lg:flex xl:col-span-2"
                              onFiltrar={({ aba: a, status: st }) => {

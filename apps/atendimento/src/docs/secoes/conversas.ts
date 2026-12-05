@@ -49,7 +49,7 @@ export const SECOES_CONVERSAS: Secao[] = [
       {
         titulo: "A lista de conversas",
         texto:
-          "A lista abre em “Todas”; as outras abas são filtros. Os números das abas são da caixa inteira — a busca e os filtros não mexem neles.",
+          "A lista abre em “Todas”; as outras abas são filtros. Os números das abas são da caixa inteira — a busca e os filtros não mexem neles. A lista traz as conversas dos últimos 30 dias; no fim da aba Todas, “Carregar conversas de antes dos últimos 30 dias” traz o histórico mais antigo, de 300 em 300. A busca já procura em todas as datas.",
         print: { chave: "conversas-lista", legenda: "A lista na aba Todas." },
         itens: [
           { n: 1, titulo: "Buscar", texto: "Procura pelo nome do cliente (o do pedido ou o que ele usa no WhatsApp) ou pelo telefone, digitado de qualquer jeito — com ou sem o 9 e o 55. Procura em todas as datas deste número, não só nos últimos 30 dias. Sem acento e sem diferença de maiúscula. Abaixo do campo aparece quantas conversas casaram; se nada casou aqui e o contato existe em outro número, a tela mostra em qual, com o atalho para abrir." },
