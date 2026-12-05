@@ -3050,18 +3050,10 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                 : "hover:bg-muted/30"}`}>
       <div className="flex items-start gap-3">
 
-        {/* Avatar NEUTRO. A borda colorida por nível saiu: era a segunda cópia
-            do relógio, que muda de cor logo ao lado.
-
-            ⚠️ E continua sendo INICIAL, não foto. A Cloud API oficial não tem
-            endpoint para a foto de perfil do cliente — só para a do nosso
-            próprio número. */}
-        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center
-                         rounded-full border border-border bg-muted/60
-                         text-[13px] font-semibold uppercase text-muted-foreground">
-          {inicialDe(c.cliente, c.wa_id)}
-        </span>
-
+        {/* ⚠️ Sem avatar na LISTA (05/12/2026, dono do processo): a Cloud API
+            não dá a foto do cliente, e a bolinha com a inicial só gastava
+            ~50 px de uma coluna de 320 — o espaço foi para o nome e as
+            etiquetas. No cabeçalho e no painel do contato ela continua. */}
         {/* ⚠️ NÃO existe mais trilho direito. A hora morava numa coluna fixa à
             direita, e ela custava aquela largura em TODA linha — inclusive nas
             que não tinham nada para pôr ali. Com a hora aqui dentro, no topo,
@@ -4041,7 +4033,7 @@ export default function Conversas() {
     responsavel: pResp, tag: pTag, etapa: pEtapa,
     status: pStatus as TipoFiltros["status"],
     // Padrão (23/11/2026): quem espera há mais tempo primeiro.
-    ordem: pOrdem === "antigas" ? "antigas" : pOrdem === "recentes" ? "recentes" : "espera",
+    ordem: pOrdem === "antigas" ? "antigas" : pOrdem === "espera" ? "espera" : "recentes",
   }), [pResp, pTag, pEtapa, pStatus, pOrdem]);
   const setFiltros = (f: TipoFiltros | ((atual: TipoFiltros) => TipoFiltros)) => {
     const n = typeof f === "function" ? f(filtros) : f;
@@ -4050,7 +4042,7 @@ export default function Conversas() {
     const grava = (k: string, v: string | null) => (v ? p.set(k, v) : p.delete(k));
     grava("responsavel", n.responsavel); grava("etiqueta", n.tag);
     grava("etapa", n.etapa); grava("status", n.status);
-    grava("ordem", n.ordem === "espera" ? null : n.ordem);
+    grava("ordem", n.ordem === "recentes" ? null : n.ordem);
     setParams(p, { replace: true });
   };
   const [painelFiltros, setPainelFiltros] = useState(false);
@@ -4616,15 +4608,10 @@ export default function Conversas() {
                             onChange={(e) => setFiltros((f) => ({ ...f, ordem: e.target.value as TipoFiltros["ordem"] }))}
                             className="w-full rounded-md border border-border/60 bg-muted/40 px-2 py-1.5
                                        text-[11px] outline-none focus:border-carbo-green/40">
-                      <option value="espera">Esperando há mais tempo</option>
                       <option value="recentes">Mais recentes primeiro</option>
                       <option value="antigas">Mais antigas primeiro</option>
+                      <option value="espera">Esperando há mais tempo</option>
                     </select>
-                    {/* ⚠️ A ordem vale DENTRO de cada grupo, e a tela diz isso.
-                        Os grupos seguem a urgência ("Abertas" antes de
-                        "Resolvidas") e não mudam de lugar — sem esta linha,
-                        escolher "Mais antigas" e ver "Abertas" continuar no
-                        topo se lê como filtro que não funcionou. */}
                   </div>
                 )}
               </div>
@@ -4675,54 +4662,30 @@ export default function Conversas() {
                     )}
                   </div>
                 ) : (
-                  /* ⚠️ Agrupado por ESTADO, não uma lista corrida. Com 22
-                     conversas dá para varrer; com 200, a pendência se perde no
-                     meio dos avisos que ninguém respondeu. O cabeçalho de grupo
-                     é o que faz a lista ter tamanho legível para sempre. */
-                  ORDEM_STATUS.flatMap((estado) => {
-                    const doGrupo = visiveis.filter((c) => c.status === estado);
-                    if (!doGrupo.length) return [];
-                    return [
-                      <p key={`g-${estado ?? "sem"}`}
-                         /* Sticky continua: com 36 linhas, quem rola no meio precisa
-                            saber em que grupo está sem subir. */
-                         className="sticky top-0 z-10 flex items-baseline justify-between gap-2
-                                    border-b border-border/60 bg-background/95 px-3 pb-1.5 pt-3
-                                    backdrop-blur first:pt-2">
-                        {/* ⚠️ Sem negrito e mais apagado que a prévia: é placa de
-                            seção, não conteúdo. Competir com o nome do cliente
-                            inverteria a hierarquia da coluna inteira. E o
-                            espacejamento existe porque caixa alta em 10px sem ele
-                            fecha as letras e vira borrão. */}
-                        <span className="min-w-0 truncate text-[10px] font-medium uppercase
-                                         tracking-[0.08em] text-muted-foreground/60">
-                          {estado ? STATUS[estado].grupo : "Sem pendência"}
-                        </span>
-                        {/* A contagem à DIREITA, na mesma coluna do trilho das linhas:
-                            empilhadas, elas viram o placar da caixa sem nenhum
-                            elemento novo. Colada no rótulo, lia-se como título. */}
-                        <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground/40">
-                          {doGrupo.length}
-                        </span>
-                      </p>,
-                      ...doGrupo.slice(0, mostrarAte[String(estado)] ?? PASSO_LISTA).map((c) => (
-                        <LinhaDaConversa key={c.wa_id} c={c}
-                                         selecionada={atual?.wa_id === c.wa_id}
-                                         comBusca={!!busca.trim()} onAbrir={abrir} />
-                      )),
-                      ...(doGrupo.length > (mostrarAte[String(estado)] ?? PASSO_LISTA) ? [
-                        <button key={`mais-${estado ?? "sem"}`} type="button"
-                                onClick={() => setMostrarAte((m) => ({
-                                  ...m, [String(estado)]: (m[String(estado)] ?? PASSO_LISTA) + PASSO_LISTA * 3,
-                                }))}
-                                className="w-full border-b border-border/60 px-3 py-2.5 text-center text-[11px]
-                                           font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground">
-                          Mostrar mais {Math.min(PASSO_LISTA * 3, doGrupo.length - (mostrarAte[String(estado)] ?? PASSO_LISTA))}
-                          {" "}· faltam {doGrupo.length - (mostrarAte[String(estado)] ?? PASSO_LISTA)}
-                        </button>,
-                      ] : []),
-                    ];
-                  })
+                  /* ⚠️ Lista ÚNICA, pela ordem escolhida (05/12/2026, dono do
+                     processo, no molde do ChatGuru). Antes era agrupada por
+                     situação, e marcar Resolvida/Aguardando MUDAVA a conversa
+                     de grupo — ela sumia de onde a pessoa estava olhando. Hoje
+                     a situação é só o chip da linha; quem recorta por situação
+                     são as abas e o filtro "Status". Desenha 100 por vez. */
+                  <>
+                    {visiveis.slice(0, mostrarAte.lista ?? PASSO_LISTA).map((c) => (
+                      <LinhaDaConversa key={c.wa_id} c={c}
+                                       selecionada={atual?.wa_id === c.wa_id}
+                                       comBusca={!!busca.trim()} onAbrir={abrir} />
+                    ))}
+                    {visiveis.length > (mostrarAte.lista ?? PASSO_LISTA) && (
+                      <button type="button"
+                              onClick={() => setMostrarAte((m) => ({
+                                ...m, lista: (m.lista ?? PASSO_LISTA) + PASSO_LISTA * 3,
+                              }))}
+                              className="w-full border-b border-border/60 px-3 py-2.5 text-center text-[11px]
+                                         font-medium text-muted-foreground hover:bg-muted/40 hover:text-foreground">
+                        Mostrar mais {Math.min(PASSO_LISTA * 3, visiveis.length - (mostrarAte.lista ?? PASSO_LISTA))}
+                        {" "}· faltam {visiveis.length - (mostrarAte.lista ?? PASSO_LISTA)}
+                      </button>
+                    )}
+                  </>
                 )}
                 {/* ⚠️ (fase 3b) As quietas — resolvidas e as que só receberam
                     aviso — vêm em página. Elas só aparecem em "Todas". */}

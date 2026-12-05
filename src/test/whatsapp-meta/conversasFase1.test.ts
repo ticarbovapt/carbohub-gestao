@@ -102,13 +102,13 @@ describe("fase 2 — resposta automática do WhatsApp do cliente", () => {
             texto: "Fulano Advocacia agradece seu contato." }),
       msg({ wa_id: "2", wamid: "b", ocorrido_em: "2026-11-23T10:00:00Z", texto: "cadê meu pedido?" }),
     ], {});
-    const ordenada = aplicarFiltrosDaCaixa(lista, FILTROS_VAZIOS);
+    const ordenada = aplicarFiltrosDaCaixa(lista, { ...FILTROS_VAZIOS, ordem: "espera" });
     expect(ordenada.map((c) => c.wa_id)).toEqual(["2", "1"]);
     expect(ordenada[1].sugestao).toBe("automatica");
   });
 });
 
-describe("fase 2 — ordem padrão: esperando há mais tempo", () => {
+describe("ordem \"Esperando há mais tempo\" (a padrão até 05/12/2026)", () => {
   it("quem perguntou primeiro vem primeiro; sem espera vai para o fim", () => {
     const lista = agruparConversas([
       msg({ wa_id: "novo", wamid: "a", ocorrido_em: "2026-11-23T12:00:00Z", texto: "pergunta nova?" }),
@@ -118,7 +118,24 @@ describe("fase 2 — ordem padrão: esperando há mais tempo", () => {
       msg({ wa_id: "ok", wamid: "e", direcao: "saida", tipo: "text", texto: "resp", enviado_por_nome: "Ana",
             ocorrido_em: "2026-11-23T13:05:00Z" }),
     ], {});
+    expect(aplicarFiltrosDaCaixa(lista, { ...FILTROS_VAZIOS, ordem: "espera" }).map((c) => c.wa_id))
+      .toEqual(["velho", "novo", "ok"]);
+    expect(quantosFiltrosAtivos({ ...FILTROS_VAZIOS, ordem: "espera" })).toBe(1);
+  });
+});
+
+describe("ordem padrão: a mensagem mais recente primeiro (05/12/2026)", () => {
+  it("a lista é UMA só pela última mensagem; resolvida não muda de lugar", () => {
+    const lista = agruparConversas([
+      msg({ wa_id: "velho", wamid: "b", ocorrido_em: "2026-11-21T08:00:00Z", texto: "não recebi" }),
+      msg({ wa_id: "novo", wamid: "a", ocorrido_em: "2026-11-23T12:00:00Z", texto: "pergunta nova?" }),
+      msg({ wa_id: "ok", wamid: "d", ocorrido_em: "2026-11-23T13:00:00Z", texto: "pergunta" }),
+      msg({ wa_id: "ok", wamid: "e", direcao: "saida", tipo: "text", texto: "resp", enviado_por_nome: "Ana",
+            ocorrido_em: "2026-11-23T13:05:00Z" }),
+    ], {});
     expect(aplicarFiltrosDaCaixa(lista, FILTROS_VAZIOS).map((c) => c.wa_id))
+      .toEqual(["ok", "novo", "velho"]);
+    expect(aplicarFiltrosDaCaixa(lista, { ...FILTROS_VAZIOS, ordem: "antigas" }).map((c) => c.wa_id))
       .toEqual(["velho", "novo", "ok"]);
     expect(quantosFiltrosAtivos(FILTROS_VAZIOS)).toBe(0);
   });
