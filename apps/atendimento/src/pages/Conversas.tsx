@@ -31,6 +31,7 @@ import { useOpcoesTabulacao, useTabulacaoDaConversa } from "@/hooks/useMotivoAoR
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useConversas, useConversasAoVivo, useMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
@@ -3019,6 +3020,9 @@ function CardDoPedido({ blingId, onClose }: { blingId: number; onClose: () => vo
   );
 }
 
+/** Etiquetas visíveis na linha da lista; o resto vira "+N". */
+const MAX_TAGS_LINHA = 3;
+
 const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca, onAbrir }: {
   c: Conversa; selecionada: boolean; comBusca: boolean; onAbrir: (wa_id: string) => void;
 }) {
@@ -3068,7 +3072,13 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
               cadeado); `hora` é quando foi a última mensagem. Confundi-los faz
               alguém achar que tem seis horas para responder uma conversa de
               ontem. */}
-          <div className="flex items-baseline gap-1.5">
+          {/* ── Linha 1: nome · relógio da janela · ESTADO · contador ──────────
+              ⚠️ São DOIS tempos e eles não são a mesma coisa: `faltaDaJanela` é
+              quanto ainda dá para responder (some quando fecha, e vira
+              cadeado); `hora` é quando foi a última mensagem.
+              O estado mora à DIREITA do nome, como no ChatGuru (05/12/2026,
+              dono do processo): é a primeira coisa que o olho procura na fila. */}
+          <div className="flex items-center gap-1.5">
             <span className={`min-w-0 truncate text-[13px] leading-tight ${
               naoRespondida ? "font-semibold text-foreground"
                             : "font-medium text-foreground/90"}`}>
@@ -3078,8 +3088,7 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
             {abertoC ? (
               /* ⚠️ `folgada` fica CINZA, não verde: trinta relógios verdes
                  ensinam a ignorar a cor justamente antes de ela ficar
-                 vermelha. Os cortes continuam sendo os do `nivelDaJanela` —
-                 muda o destaque, não a regra. */
+                 vermelha. */
               <span title={`Janela de 24 h fecha em ${faltaDaJanela(c.janela_ate)}`}
                     className={`shrink-0 text-[10px] leading-none tabular-nums ${
                       nivelC === "folgada" ? "text-muted-foreground/70"
@@ -3087,86 +3096,98 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                 {faltaDaJanela(c.janela_ate)}
               </span>
             ) : (
-              /* Fechada: cadeado, não pastilha. Pastilha grande em dois terços
-                 das linhas destacava justamente onde não há ação possível. */
-              <Lock className="h-3 w-3 shrink-0 self-center text-muted-foreground/50"
+              <Lock className="h-3 w-3 shrink-0 text-muted-foreground/50"
                     aria-label="Janela de 24 h fechada" />
             )}
 
-            <span className="ml-auto shrink-0 text-[10px] leading-none tabular-nums
-                             text-muted-foreground/60">
+            <span className="ml-auto flex shrink-0 items-center gap-1">
+              {c.status && (
+                <span className={`whitespace-nowrap rounded border px-1.5 text-[9px]
+                                  font-semibold uppercase leading-[15px] tracking-wide
+                                  ${STATUS[c.status].classe}`}>
+                  {STATUS[c.status].rotulo}
+                </span>
+              )}
+              {/* ⚠️ A bolinha é de NÃO LIDA (03/12/2026, dono do processo): lida,
+                  ela some — a conversa continua na fila pelo estado e pela aba.
+                  Violeta = o cliente escreveu depois do Aguardando. */}
+              {c.aguardando > 0 && (c.nao_lida ?? true) && (
+                <span title={emAguardo ? "O cliente escreveu depois do Aguardando" : undefined}
+                      className={`flex h-[1.05rem] min-w-[1.05rem] items-center justify-center
+                                 rounded-full px-1 text-[10px] font-semibold
+                                 leading-none tabular-nums text-background ${
+                                   emAguardo ? "bg-violet-500" : "bg-amber-500"}`}>
+                  {c.aguardando}
+                </span>
+              )}
+              {c.aguardando === 0 && c.nao_lida && (
+                <span title="Marcada como não lida"
+                      className="h-2.5 w-2.5 rounded-full bg-carbo-green" />
+              )}
+            </span>
+          </div>
+
+          {/* ── Linha 2: prévia · hora ─────────────────────────────────────── */}
+          <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+            <p className={`flex min-w-0 flex-1 items-center gap-1 text-xs leading-snug ${
+              naoRespondida ? "text-foreground/75" : "text-muted-foreground"}`}>
+              {c.parece_encerrada && (
+                <Sparkles className="h-3 w-3 shrink-0 text-emerald-500"
+                          aria-label={c.sugestao === "automatica" ? "Parece resposta automática" : "Parece só um agradecimento"} />
+              )}
+              {c.ultima_direcao === "saida" && (
+                <span className="shrink-0 text-muted-foreground/60">você:</span>
+              )}
+              {/* ⚠️ A prévia diz o que É: `unsupported` não tem arquivo. */}
+              <span className="truncate">
+                {c.ultima_texto
+                  ?? (c.ultima_tipo === "unsupported"
+                        ? "(não entregue pelo WhatsApp)"
+                        : `(${(NOME_MIDIA[c.ultima_tipo] ?? "arquivo").toLowerCase()})`)}
+              </span>
+            </p>
+            <span className="shrink-0 text-[10px] leading-none tabular-nums text-muted-foreground/60">
               {hora(c.ultima_em)}
             </span>
           </div>
 
-          {/* Prévia. `truncate` mora no span interno: num flex ele não funciona
-              no contêiner. */}
-          <p className={`mt-0.5 flex min-w-0 items-center gap-1 text-xs leading-snug ${
-            naoRespondida ? "text-foreground/75" : "text-muted-foreground"}`}>
-            {c.parece_encerrada && (
-              <Sparkles className="h-3 w-3 shrink-0 text-emerald-500"
-                        aria-label={c.sugestao === "automatica" ? "Parece resposta automática" : "Parece só um agradecimento"} />
-            )}
-            {c.ultima_direcao === "saida" && (
-              <span className="shrink-0 text-muted-foreground/60">você:</span>
-            )}
-            {/* ⚠️ A prévia diz o que É, não "(arquivo)" para tudo que tem texto
-                nulo. `unsupported` não tem arquivo — a Meta não entregou nada —,
-                e prometer um anexo faz alguém abrir a conversa procurando o que
-                não existe. */}
-            <span className="truncate">
-              {c.ultima_texto
-                ?? (c.ultima_tipo === "unsupported"
-                      ? "(não entregue pelo WhatsApp)"
-                      : `(${(NOME_MIDIA[c.ultima_tipo] ?? "arquivo").toLowerCase()})`)}
-            </span>
-          </p>
+          {mostrarApelido && (
+            <p className="mt-0.5 truncate text-[10px] text-muted-foreground/60">
+              no WhatsApp: {c.nome_whatsapp}
+            </p>
+          )}
 
-          {/* ── Qualificadores: estado, etiqueta, dono e o contador ──────────
-              ⚠️ Esta faixa QUEBRA linha, nunca recorta. Já foi `overflow-hidden`
-              com tudo `shrink-0`, e o que não coubesse era cortado no MEIO —
-              sobrava um `;` ou um `(` solto no fim, dado pela metade parecendo
-              sujeira de render. Quem caía fora era sempre o último, e o último
-              era o DONO, que é justamente o que diz se a conversa precisa de
-              alguém. */}
-          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
-            {/* ⚠️ O ESTADO vem primeiro: ele diz se esta linha precisa de alguém
-                agora. Etiqueta e dono dizem quem é a pessoa.
-
-                E em caixa NORMAL. "EM ATENDIMENTO" com `tracking-wide` media
-                ~110px de uma coluna de 320 e sozinho empurrava o dono para uma
-                segunda linha; a caixa alta existia para o chip competir com o
-                nome quando ele morava à direita. Aqui embaixo ele não precisa
-                gritar. */}
-            {c.status && (
-              <span className={`shrink-0 whitespace-nowrap rounded-full border px-1.5
-                                text-[10px] font-medium leading-[15px]
-                                ${STATUS[c.status].classe}`}>
-                {STATUS[c.status].rotulo}
-              </span>
-            )}
-
-            {mostrarApelido && (
-              <span className="min-w-0 truncate text-[10px] text-muted-foreground/60">
-                no WhatsApp: {c.nome_whatsapp}
-              </span>
-            )}
-
-            {c.tags.slice(0, 2).map((t) => (
-              /* ⚠️ A ETIQUETA é quem encolhe, não o dono: entre os dois, o dono
-                 é o que diz se a linha precisa de alguém. */
-              <span key={t.id}
-                    className={`min-w-0 max-w-[6.5rem] truncate rounded-full border
-                                px-1.5 py-px text-[9px] leading-[14px] ${
-                      COR_TAG[t.cor] ?? COR_TAG.cinza}`}>
-                {t.nome}
-              </span>
-            ))}
-            {c.tags.length > 2 && (
-              <span className="shrink-0 text-[9px] text-muted-foreground/60">
-                +{c.tags.length - 2}
-              </span>
-            )}
+          {/* ── Linha 3: etiquetas · dono ─────────────────────────────────────
+              ⚠️ ALTURA FIXA e numa linha só, com ou sem etiqueta: a lista não
+              pula de tamanho de uma conversa para outra (05/12/2026, dono do
+              processo). Até TRÊS etiquetas; passou, "+N" e o resto aparece ao
+              passar o mouse. Quem encolhe é a etiqueta, nunca o dono. */}
+          <div className="mt-1 flex h-4 min-w-0 items-center gap-1 overflow-hidden">
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+              {c.tags.slice(0, MAX_TAGS_LINHA).map((t) => (
+                <span key={t.id} title={t.nome}
+                      className={`min-w-0 max-w-[6rem] shrink truncate rounded-full border
+                                  px-1.5 text-[9px] leading-[13px] ${
+                        COR_TAG[t.cor] ?? COR_TAG.cinza}`}>
+                  {t.nome}
+                </span>
+              ))}
+              {c.tags.length > MAX_TAGS_LINHA && (
+                <TooltipProvider delayDuration={150}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="shrink-0 rounded-full border border-border px-1 text-[9px]
+                                       leading-[13px] text-muted-foreground">
+                        +{c.tags.length - MAX_TAGS_LINHA}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="max-w-[16rem] text-xs">
+                      {c.tags.slice(MAX_TAGS_LINHA).map((t) => t.nome).join(" · ")}
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </div>
 
             {c.responsavel_nome ? (
               <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground/70">
@@ -3174,41 +3195,11 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                 {c.responsavel_nome.split(" ")[0]}
               </span>
             ) : (
-              /* ⚠️ "sem dono" é DITO, não deixado em branco. Campo vazio se lê
-                 como "não carregou"; o que ele significa aqui é que ninguém
-                 assumiu — trabalho parado, e o único estado desta linha sobre o
-                 qual dá para agir sem abrir a conversa. */
+              /* ⚠️ "sem dono" é DITO, não deixado em branco: vazio se lê como
+                 "não carregou". */
               <span className="shrink-0 rounded border border-dashed border-border px-1
-                               text-[9px] leading-[14px] text-muted-foreground/60">
+                               text-[9px] leading-[13px] text-muted-foreground/60">
                 sem dono
-              </span>
-            )}
-
-            {/* ⚠️ `ml-auto`: o contador vai para a ponta da faixa, não para o
-                fim dos chips. Ele é o único número da linha e precisa cair
-                sempre na mesma coluna — no meio do fluxo, obriga a reler linha
-                a linha para achá-lo.
-
-                E ele substitui o "N sem resposta" E o antigo badge "✓
-                resolvida": círculo cheio já se lê sem legenda, e o chip de
-                estado ao lado já nomeia o resto. Três sinais para o mesmo fato
-                era o que deixava a linha ilegível. */}
-            {c.aguardando === 0 && c.nao_lida && (
-              /* Marcada não lida à mão, sem mensagem esperando resposta. */
-              <span title="Marcada como não lida"
-                    className="ml-auto h-2.5 w-2.5 rounded-full bg-carbo-green" />
-            )}
-            {/* ⚠️ A bolinha é de NÃO LIDA (03/12/2026, dono do processo: "se
-                to marcando como lida… tirar a bolinha"). Lida, ela some — a
-                conversa continua na fila pelo chip de situação e pela aba.
-                Sem a leitura carregada (`nao_lida` ausente), a regra antiga. */}
-            {c.aguardando > 0 && (c.nao_lida ?? true) && (
-              <span title={emAguardo ? "O cliente escreveu depois do Aguardando" : undefined}
-                    className={`ml-auto flex h-[1.1rem] min-w-[1.1rem] items-center justify-center
-                               rounded-full px-1 text-[10px] font-semibold
-                               leading-none tabular-nums text-background ${
-                                 emAguardo ? "bg-violet-500" : "bg-amber-500"}`}>
-                {c.aguardando}
               </span>
             )}
           </div>
