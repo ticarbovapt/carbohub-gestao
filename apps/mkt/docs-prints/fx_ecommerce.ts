@@ -245,6 +245,22 @@ const entre = (de: string, ate: string, act?: string | null) => DIARIO.filter((r
 const lojaEntre = (de: string, ate: string) => PEDIDOS.filter((r) => (r.platform === "nuvemshop" || r.platform === "payt") && VENDA.has(r.status)
   && diaLocal(new Date(r.ordered_at)) >= de && diaLocal(new Date(r.ordered_at)) <= ate);
 
+// `carbo_meta_ads_todos_canais`: a mesma régua da loja, em todos os canais.
+const vendaEntre = (de: string, ate: string) => PEDIDOS.filter((r) => VENDA.has(r.status)
+  && diaLocal(new Date(r.ordered_at)) >= de && diaLocal(new Date(r.ordered_at)) <= ate);
+function todosCanais(args: { p_de: string; p_ate: string }) {
+  const n = Math.round((new Date(`${args.p_ate}T12:00:00`).getTime() - new Date(`${args.p_de}T12:00:00`).getTime()) / 864e5) + 1;
+  const antAte = somaDias(args.p_de, -1), antDe = somaDias(args.p_de, -n);
+  const atual = vendaEntre(args.p_de, args.p_ate), ant = vendaEntre(antDe, antAte);
+  const plats = [...new Set([...atual, ...ant].map((r) => r.platform))];
+  const canais = plats.map((platform) => {
+    const a = atual.filter((r) => r.platform === platform), b = ant.filter((r) => r.platform === platform);
+    return { platform, faturamento: r2(a.reduce((s, r) => s + r.total, 0)), pedidos: new Set(a.map(chave)).size,
+      faturamento_anterior: r2(b.reduce((s, r) => s + r.total, 0)), pedidos_anterior: new Set(b.map(chave)).size };
+  }).sort((x, y) => y.faturamento - x.faturamento);
+  return { periodo: { de: args.p_de, ate: args.p_ate, ant_de: antDe, ant_ate: antAte }, canais };
+}
+
 function painel(args: { p_de: string; p_ate: string; p_act?: string | null }) {
   const n = Math.round((new Date(`${args.p_ate}T12:00:00`).getTime() - new Date(`${args.p_de}T12:00:00`).getTime()) / 864e5) + 1;
   const antAte = somaDias(args.p_de, -1), antDe = somaDias(args.p_de, -n);
@@ -335,6 +351,7 @@ export const FX: Record<string, unknown> = {
 export const RPC_FX: Record<string, unknown> = {
   ecommerce_monthly_summary: (a: Record<string, unknown>) => resumoMensal(a as never),
   carbo_meta_ads_painel: (a: Record<string, unknown>) => painel(a as never),
+  carbo_meta_ads_todos_canais: (a: Record<string, unknown>) => todosCanais(a as never),
   carbo_meta_ads_segmentos: (a: Record<string, unknown>) => segmentos(a as never),
   notify_ecommerce_disconnected: null,
 };

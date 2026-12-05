@@ -1,9 +1,9 @@
-import { ArrowDownRight, ArrowUpRight, Store, Filter, Trophy, AlertTriangle } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Store, Filter, Trophy, AlertTriangle, ChevronDown, ChevronRight, Globe } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
-  derivar, fmtMoeda, fmtNum, fmtPct, fmtRoas,
-  type MetaPainel, type MetaAnuncio,
+  derivar, fmtMoeda, fmtNum, fmtPct, fmtRoas, useMetaTodosCanais,
+  type MetaPainel, type MetaAnuncio, type MetaRange,
 } from "@/hooks/useMetaAds";
 import { Miniatura, StatusDoAnuncio } from "@/components/meta/SegmentosMeta";
 
@@ -88,6 +88,130 @@ export function LojaReal({ painel, moeda, filtrandoConta }: { painel: MetaPainel
           </p>
         )}
       </CardContent>
+    </Card>
+  );
+}
+
+// ── Todos os canais do on-line (recolhível) ──────────────────────────────────
+
+// ⚠️ Os canais e os nomes da tela Vendas Online (`PLATFORMS` de
+// `EcommerceVendas.tsx`, os ativos). Canal novo lá entra aqui também — fora
+// desta lista ele não soma, como não soma lá.
+const CANAIS: Array<{ id: string; rotulo: string; propria: boolean }> = [
+  { id: "nuvemshop",         rotulo: "Nuvemshop",   propria: true },
+  { id: "payt",              rotulo: "PayT",        propria: true },
+  { id: "mercadolivre",      rotulo: "ML LogHouse", propria: false },
+  { id: "mercadolivre_full", rotulo: "ML Full",     propria: false },
+  { id: "amazon",            rotulo: "Amazon",      propria: false },
+  { id: "shopee",            rotulo: "Shopee",      propria: false },
+];
+
+/**
+ * O investimento da Meta contra o faturamento de TODOS os canais (20261260):
+ * o anúncio também vende por fora — quem vê no Instagram e compra no ML.
+ * Fechada por padrão (`?canais=1` abre) e só lê o banco quando aberta.
+ */
+export function TodosOsCanais({ painel, moeda, range, aberto, onAlternar, filtrandoConta }: {
+  painel: MetaPainel; moeda: string; range: MetaRange;
+  aberto: boolean; onAlternar: () => void; filtrandoConta: boolean;
+}) {
+  const q = useMetaTodosCanais(range, aberto);
+  const porId = new Map((q.data ?? []).map((c) => [c.platform, c]));
+  const linhas = CANAIS.map((c) => ({ ...c, d: porId.get(c.id) }))
+    .filter((c) => c.d && (c.d.faturamento > 0 || c.d.pedidos > 0))
+    .sort((a, b) => (b.d!.faturamento - a.d!.faturamento));
+  const soma = (k: "faturamento" | "pedidos" | "faturamento_anterior", so?: boolean) =>
+    linhas.filter((c) => so === undefined || c.propria === so).reduce((s, c) => s + c.d![k], 0);
+
+  const faturamento = soma("faturamento");
+  const pedidos = soma("pedidos");
+  const spend = painel.atual.spend;
+  const mer = spend > 0 ? faturamento / spend : null;
+  const ticket = pedidos > 0 ? faturamento / pedidos : null;
+  const custoPedido = pedidos > 0 ? spend / pedidos : null;
+  const fatia = faturamento > 0 ? (painel.atual.valor / faturamento) * 100 : null;
+  const fora = soma("faturamento", false);
+  const foraPedidos = soma("pedidos", false);
+
+  const itens = [
+    { titulo: "Faturamento de todos os canais", valor: fmtMoeda(faturamento, moeda),
+      apoio: <ChipVariacao pct={variacao(faturamento, soma("faturamento_anterior"))} bomQuandoSobe /> },
+    { titulo: "Pedidos em todos os canais", valor: fmtNum(pedidos), apoio: <>ticket médio {fmtMoeda(ticket, moeda)}</> },
+    { titulo: "MER geral", valor: fmtRoas(mer), apoio: null, destaque: true },
+    { titulo: "Investimento por pedido", valor: fmtMoeda(custoPedido, moeda), apoio: null },
+    { titulo: "Quanto a Meta assume", valor: fmtPct(fatia), apoio: null },
+  ];
+
+  return (
+    <Card>
+      <button type="button" onClick={onAlternar} aria-expanded={aberto}
+        className="flex w-full items-center gap-2 px-6 py-4 text-left">
+        {aberto ? <ChevronDown className="h-4 w-4 text-muted-foreground" /> : <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+        <Globe className="h-4 w-4 text-primary" />
+        <span className="text-base font-semibold">Todos os canais do on-line</span>
+        <span className="ml-auto hidden text-xs text-muted-foreground lg:inline">loja própria, Mercado Livre, Amazon e Shopee</span>
+      </button>
+      {aberto && (
+        <CardContent className="space-y-3 pt-0">
+          {filtrandoConta && (
+            <p className="text-xs text-muted-foreground">Faturamento de todos os canais (não se divide por conta).</p>
+          )}
+          {q.isLoading ? (
+            <p className="py-4 text-center text-sm text-muted-foreground">Carregando…</p>
+          ) : q.error ? (
+            <p className="text-xs text-destructive">
+              Não foi possível ler os canais: {q.error instanceof Error ? q.error.message : String(q.error)}
+            </p>
+          ) : q.data === null ? (
+            <p className="text-xs text-muted-foreground">Ainda indisponível.</p>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {itens.map((i) => (
+                  <div key={i.titulo} className={cn("rounded-lg border px-3 py-2.5", i.destaque && "border-primary/50 bg-primary/5")}>
+                    <p className="text-xs text-muted-foreground">{i.titulo}</p>
+                    <p className={cn("text-xl font-bold tabular-nums", i.destaque && "text-primary")}>{i.valor}</p>
+                    {i.apoio && <p className="text-[11px] text-muted-foreground">{i.apoio}</p>}
+                  </div>
+                ))}
+              </div>
+
+              {linhas.length > 0 && (
+                <div className="rounded-lg border">
+                  <div className="divide-y">
+                    {linhas.map((c) => {
+                      const pct = faturamento > 0 ? (c.d!.faturamento / faturamento) * 100 : 0;
+                      return (
+                        <div key={c.id} className="grid grid-cols-[minmax(0,8rem)_1fr] items-center gap-3 px-3 py-2 sm:grid-cols-[9rem_1fr_9rem_6rem]">
+                          <span className="text-sm">
+                            {c.rotulo}
+                            {c.propria && <span className="ml-1.5 text-[10px] text-muted-foreground">loja própria</span>}
+                          </span>
+                          <div className="h-2 overflow-hidden rounded-full bg-muted/60">
+                            <div className={cn("h-full rounded-full", c.propria ? "bg-primary/70" : "bg-sky-500/70")}
+                              style={{ width: `${Math.max(pct, 1)}%` }} />
+                          </div>
+                          <span className="col-span-2 text-xs tabular-nums sm:col-span-1 sm:text-right">
+                            <span className="font-semibold">{fmtMoeda(c.d!.faturamento, moeda)}</span>
+                            <span className="text-muted-foreground"> · {fmtPct(pct)}</span>
+                          </span>
+                          <span className="hidden text-right text-xs tabular-nums text-muted-foreground sm:block">
+                            {fmtNum(c.d!.pedidos)} pedido(s)
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+                    Fora da loja própria: <span className="font-medium text-foreground">{fmtMoeda(fora, moeda)}</span> em{" "}
+                    <span className="font-medium text-foreground">{fmtNum(foraPedidos)}</span> pedido(s)
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </CardContent>
+      )}
     </Card>
   );
 }
