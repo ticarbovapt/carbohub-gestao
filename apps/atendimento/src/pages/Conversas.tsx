@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
+import { ResumoConversas } from "@/components/conversas/ResumoConversas";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CHAVE_PENDENTES_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas } from "@/hooks/usePendentesPorNumero";
@@ -1649,8 +1650,12 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
     if (!c.numero_id) return;
     const lida = !!c.nao_lida;
     deixouNaoLida.current = !lida;
+    /* ⚠️ "Marcar como não lida" SAI da conversa (05/12/2026, dono do
+       processo): ficar nela seria continuar lendo o que acabou de marcar.
+       Só depois que o banco gravou — senão a linha voltaria lida. */
     marcarLeitura.mutate({ numero_id: c.numero_id, wa_id: c.wa_id, lida },
-      { onError: (e) => toast.error((e as Error).message) });
+      { onError: (e) => toast.error((e as Error).message),
+        onSuccess: () => { if (!lida) aoVoltar?.(); } });
   };
 
   const notas = useNotas(c.wa_id, c.numero_id);
@@ -2043,7 +2048,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
               <button type="button" onClick={aoVoltar} aria-label="Voltar para a lista"
                       className="-ml-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-md
                                  text-muted-foreground transition-colors hover:bg-muted/60
-                                 hover:text-foreground lg:hidden">
+                                 hover:text-foreground">
                 <ArrowLeft className="h-5 w-5" />
               </button>
             )}
@@ -3949,17 +3954,10 @@ export default function Conversas() {
     () => (leituras ? listaCrua.map((c) => ({ ...c, nao_lida: conversaNaoLida(c, leituras[c.wa_id]) })) : listaCrua),
     [listaCrua, leituras],
   );
-  /* ⚠️ Sem `?de=` (desktop recém-aberto) a tela mostra a primeira da lista —
-     mas FIXA nela (23/11/2026). Antes era `lista[0]` a cada render: chegava
-     mensagem de outro cliente, a ordem mudava e a conversa trocava no meio da
-     leitura, levando junto o que estava sendo digitado. */
-  const [fixa, setFixa] = useState<string | null>(null);
-  useEffect(() => {
-    if (aberta || lista.length === 0) return;
-    if (!fixa || !lista.some((c) => c.wa_id === fixa)) setFixa(lista[0].wa_id);
-  }, [aberta, lista, fixa]);
-  useEffect(() => { setFixa(null); }, [numeroId]);
-  const alvo = aberta ?? fixa;
+  /* ⚠️ Sem `?de=` NÃO abre conversa nenhuma (05/12/2026, dono do processo): o
+     lugar da conversa mostra o RESUMO do número (`ResumoConversas`). Antes
+     abria a primeira da lista, fixa nela. */
+  const alvo = aberta;
   const daLista = useMemo(
     () => (alvo ? lista.find((c) => c.wa_id === alvo) ?? null : null),
     [lista, alvo],
@@ -4698,6 +4696,17 @@ export default function Conversas() {
                                 erro: historico.error ? (historico.error as Error).message : null,
                                 tentar: () => { void historico.refetch(); },
                               }} />}
+          {!atualCompleta && !aberta && (
+            <ResumoConversas lista={lista} numeroId={numeroId} numeroRotulo={numeroAtual?.rotulo ?? null}
+                             meuId={meuId} carregandoLista={isLoading}
+                             className="hidden lg:flex xl:col-span-2"
+                             onFiltrar={({ aba: a, status: st }) => {
+                               const p = new URLSearchParams(window.location.search);
+                               if (a) p.set("aba", a.replace("_", "-")); else p.delete("aba");
+                               if (st) p.set("status", st); else p.delete("status");
+                               setParams(p, { replace: true });
+                             }} />
+          )}
           {!atualCompleta && aberta && (
             <CarboCard className="hidden h-full min-h-0 min-w-0 flex-col items-center justify-center p-6 lg:flex">
               {historico.isLoading

@@ -57,6 +57,14 @@ export const SHOTS = [
     [16, (p) => linha("Rodrigo Alves")(p).getByText("Rafael", { exact: true })],
     [17, (p) => linha("Renato Dias")(p).locator("span.rounded-full.bg-amber-500")],
   ] },
+  // ── Sem conversa aberta: o resumo ──
+  { chave: "conversas-resumo", papel: "colaborador", url: `/conversas`, viewport: { width: 1440, height: 1100 }, pad: 4,
+    clip: (p) => conversa(p), marcas: [
+    [1, (p) => conversa(p).getByText("Agora", { exact: true }).locator("xpath=following-sibling::div[1]")],
+    [2, (p) => conversa(p).getByRole("button", { name: "Esta semana" }).locator("..")],
+    [3, (p) => conversa(p).getByText("Pediram resposta").locator("xpath=ancestor::div[contains(@class,'grid')][1]")],
+    [4, (p) => conversa(p).getByText("Por atendente").locator("xpath=../following-sibling::div[1]")],
+  ] },
   // ── Filtros abertos ──
   { chave: "conversas-filtros", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: TELA, pad: 6,
     antes: async (p) => { await btn(/^Filtros/)(p).click(); },
