@@ -72,6 +72,18 @@ export const SECOES_CONVERSAS: Secao[] = [
         ],
       },
       {
+        titulo: "O resumo (sem conversa aberta)",
+        texto:
+          "Sem nenhuma conversa aberta, o lugar dela mostra o resumo do número: o que está acontecendo agora e os números do período, de todo o time. Para voltar a ele, use a seta no topo da conversa ou “Marcar como não lida”.",
+        print: { chave: "conversas-resumo", legenda: "O resumo do número, com o período em Hoje." },
+        itens: [
+          { n: 1, titulo: "Agora", texto: "Quantas conversas estão esperando resposta (e há quanto tempo espera a mais antiga), em atendimento, aguardando o cliente, sem dono e com você. Clique num quadro para filtrar a lista ao lado." },
+          { n: 2, titulo: "Período", texto: "Hoje, Ontem, Esta semana (de domingo até hoje) ou Este mês. Vale para os números abaixo." },
+          { n: 3, titulo: "No período", texto: "Quantas vezes clientes pediram resposta, quantas foram respondidas, o tempo de resposta (mediana, contando só o horário de atendimento), quantas conversas foram resolvidas e quantas ficaram sem resposta. As mesmas contas do Painel do atendimento, só deste número." },
+          { n: 4, titulo: "Por atendente", texto: "Respondidas, resolvidas e tempo de resposta de cada pessoa no período. A sua linha aparece em verde, mesmo sem nenhuma resposta ainda." },
+        ],
+      },
+      {
         titulo: "Filtros",
         texto:
           "Os filtros só aparecem com opções que existem nas conversas carregadas — etiqueta que ninguém usou não aparece para ser escolhida.",
@@ -156,7 +168,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         itens: [
           { n: 1, titulo: "Procurar nesta conversa", texto: "Busca uma palavra na conversa inteira, desde o começo (a partir de 2 letras). Clique num resultado para ir até a mensagem." },
           { n: 2, titulo: "Arquivos da conversa", texto: "Lista as fotos, documentos e áudios trocados nesta conversa, do mais novo para o mais antigo." },
-          { n: 3, titulo: "Marcar como não lida", texto: "Abrir a conversa a deixa lida para o time todo. Vai sair sem resolver e quer lembrar de voltar? “Marcar como não lida”: ela volta em negrito na lista, para todos, até alguém abrir de novo ou responder. Ler não tira a conversa de “Não respondidas”. Em telas menores, sem o painel da direita, o “Resolver” também fica aqui." },
+          { n: 3, titulo: "Marcar como não lida", texto: "Abrir a conversa a deixa lida para o time todo. Vai sair sem resolver e quer lembrar de voltar? “Marcar como não lida”: a conversa fecha e volta em negrito na lista (com a bolinha), para todos, até alguém abrir de novo ou responder. Ler não tira a conversa de “Não respondidas”. Em telas menores, sem o painel da direita, o “Resolver” também fica aqui." },
           { n: 4, titulo: "Janela de 24 h", texto: "Quanto tempo ainda dá para responder, com a barrinha. Verde com folga, laranja com menos de 6 h, vermelho com menos de 1 h (“fecha em menos de 1 h”)." },
           { n: 5, titulo: "Dia", texto: "Separador de dia: Hoje, Ontem ou a data." },
           { n: 6, titulo: "Aviso automático", texto: "Mensagem que o sistema mandou sozinho. Em cima diz de qual etapa é (por exemplo, “A caminho”). Não conta como atendimento." },

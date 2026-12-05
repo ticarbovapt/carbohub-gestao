@@ -3172,6 +3172,13 @@ webhook com log cru e reprocessamento.
      dividida em grupos por situação: marcar Resolvida/Aguardando só troca o
      chip, a conversa não muda de lugar. Abas e o filtro Status continuam
      recortando. A linha não tem mais a bolinha das iniciais (sem foto).
+   - ⚠️ **Sem `?de=` não abre conversa nenhuma**: o lugar dela mostra o
+     RESUMO do número (`components/conversas/ResumoConversas.tsx`, 05/12/2026):
+     "Agora" sai da PRÓPRIA lista (mesma régua das abas; clicar filtra) e "No
+     período" (Hoje/Ontem/Esta semana/Este mês, `?resumo=`) do
+     `carbo_atendimento_painel` filtrado pelo número, com a linha de quem olha
+     sempre presente. "Marcar como não lida" FECHA a conversa (só depois de
+     gravar).
    - Status e dono pelo BANCO: `carbo_wa_definir_status` (relógio do servidor;
      recusa `mensagem_nova` quando o cliente escreveu depois do que a tela
      mostrava; recusa `ja_tem_dono` ao assumir) e
