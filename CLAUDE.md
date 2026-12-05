@@ -3371,6 +3371,21 @@ uma mensagem padrão com o link do SAC (`carbo_wa_redirecionamento`, texto com
    `marca = false` (molde da limpeza): não conta no Painel como "fechada sem
    resposta" nem tira reclamação do Pós-venda. Escreveu de novo no dia ⇒ reabre.
 
+### Saudação de quem chega no SAC (05/12/2026, `20261259`)
+Pedido do Marketing: quem escreve no **CarboZé SAC** não fica sem resposta até
+uma pessoa pegar a conversa. `carbo_wa_saudacao` (texto por número, NASCE
+DESLIGADA; ligar em `supabase/consultas/sac_saudacao.sql`), decide
+`carbo_wa_saudacao_decidir` (1x a cada 24 h por pessoa, só mensagem que
+`carbo_wa_pede_resposta`, nunca se alguém do time falou nas últimas 24 h, só
+mensagem de até 30 min), envia o `whatsapp-meta-webhook` (`saudar`).
+1. ⚠️ **A saudação NÃO é resposta**: é gravada como AVISO AUTOMÁTICO
+   (`tipo = 'template'`, sem autor, `payload.automatico = 'saudacao'`) — a marca
+   que `ehRespostaDeGente`, o `carbo_wa_resumo`, a caixa e o Painel já leem
+   como "não é gente". Como texto comum ela tiraria o cliente de "Não
+   respondidas" e zeraria o tempo de resposta. Mensagem automática nova nas
+   Conversas que NÃO encerra a espera: grave assim.
+2. Não muda status nem dono da conversa.
+
 ### Célula de atendimento e pós-venda — PLANO VIVO em `docs/atendimento-celula/PLANO.md` (30/11/2026)
 O dono do processo virou líder da célula (1 atendente, mais vindo). Etapas 0–6
 (aviso do número dos disparos → SAC, equipe, distribuição, monitoria, painel,
