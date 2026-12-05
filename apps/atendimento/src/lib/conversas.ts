@@ -615,7 +615,7 @@ export interface FiltrosDaCaixa {
 }
 
 export const FILTROS_VAZIOS: FiltrosDaCaixa = {
-  responsavel: null, tag: null, etapa: null, status: null, ordem: "espera",
+  responsavel: null, tag: null, etapa: null, status: null, ordem: "recentes",
 };
 
 /** Quantos filtros estão de fato mudando o que se vê — é o número do selo.
@@ -623,7 +623,7 @@ export const FILTROS_VAZIOS: FiltrosDaCaixa = {
  *  selo nascer com 1 e perder o significado. */
 export function quantosFiltrosAtivos(f: FiltrosDaCaixa): number {
   return (f.responsavel ? 1 : 0) + (f.tag ? 1 : 0) + (f.etapa ? 1 : 0)
-    + (f.status ? 1 : 0) + (f.ordem !== "espera" ? 1 : 0);
+    + (f.status ? 1 : 0) + (f.ordem !== "recentes" ? 1 : 0);
 }
 
 /**

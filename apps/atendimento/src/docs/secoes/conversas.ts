@@ -41,7 +41,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 2, titulo: "Esperando resposta", texto: "Quantas conversas desta caixa precisam de resposta. A primeira conta é das que ainda estão dentro da janela (dá para responder); a segunda, quando aparece, é das que já estão com a janela fechada. Conta a caixa inteira, sem olhar busca ou filtro." },
           { n: 3, titulo: "Quem recebe aviso", texto: "Quantas pessoas são avisadas (sininho e notificação) quando um cliente escreve. Em laranja, “Ninguém recebe aviso”, quer dizer que ninguém está sendo avisado. Clique para escolher quem recebe — veja “Quem recebe o aviso”, abaixo." },
           { n: 4, titulo: "Voltar", texto: "Volta para a tela de onde você veio (por padrão, Mensagens ao cliente)." },
-          { n: 5, titulo: "A lista", texto: "As conversas dos últimos 30 dias desta caixa, agrupadas pela situação. Clique numa para abri-la." },
+          { n: 5, titulo: "A lista", texto: "As conversas dos últimos 30 dias desta caixa, da mensagem mais recente para a mais antiga. Clique numa para abri-la." },
           { n: 6, titulo: "A conversa", texto: "A conversa aberta: mensagens do cliente, respostas do time, avisos automáticos e recados internos, em ordem. Veja a seção “A conversa aberta”." },
           { n: 7, titulo: "O painel do contato", texto: "Quem é o cliente, a situação do atendimento, o responsável, as etiquetas, o pedido e os links de checkout." },
         ],
@@ -50,7 +50,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         titulo: "A lista de conversas",
         texto:
           "A lista abre em “Todas”; as outras abas são filtros. Os números das abas são da caixa inteira — a busca e os filtros não mexem neles.",
-        print: { chave: "conversas-lista", legenda: "A lista na aba Todas, com os cinco grupos." },
+        print: { chave: "conversas-lista", legenda: "A lista na aba Todas." },
         itens: [
           { n: 1, titulo: "Buscar", texto: "Procura pelo nome do cliente (o do pedido ou o que ele usa no WhatsApp) ou pelo telefone, digitado de qualquer jeito — com ou sem o 9 e o 55. Procura em todas as datas deste número, não só nos últimos 30 dias. Sem acento e sem diferença de maiúscula. Abaixo do campo aparece quantas conversas casaram; se nada casou aqui e o contato existe em outro número, a tela mostra em qual, com o atalho para abrir." },
           { n: 2, titulo: "Não respondidas", texto: "Conversas em que o cliente escreveu por último e ninguém respondeu. Fica laranja quando tem alguém dentro." },
@@ -59,7 +59,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 5, titulo: "Janela aberta", texto: "Conversas em que ainda dá para responder livremente — o cliente escreveu há menos de 24 h." },
           { n: 6, titulo: "Todas", texto: "Tudo, inclusive as resolvidas e as que só receberam aviso automático." },
           { n: 7, titulo: "Filtros", texto: "Abre filtros por responsável, etiqueta, etapa do aviso e situação, e a ordem da lista. O número no botão diz quantos filtros estão ligados; o X ao lado limpa todos." },
-          { n: 8, titulo: "Grupos", texto: "A lista é separada pela situação, na ordem da urgência: Abertas (ninguém respondeu), Em atendimento, Aguardando o cliente, Resolvidas e Sem pendência. O número à direita é quantas há no grupo. Com muitas conversas, cada grupo mostra 100 e um botão “Mostrar mais”." },
+          { n: 8, titulo: "Uma lista só", texto: "As conversas ficam numa lista só, pela última mensagem: quem escreveu agora sobe para o topo. Para ver das mais antigas, ou quem espera resposta há mais tempo, troque em Filtros → Ordem. Marcar Aguardando ou Resolvida só troca a situação na linha; a conversa não sai do lugar. Para ver só uma situação, use as abas ou o filtro Status. Com muitas conversas, a lista mostra 100 e um botão “Mostrar mais”." },
           { n: 9, titulo: "Tempo de janela", texto: "Quanto falta para a janela de 24 h fechar. Em cinza com folga; fica laranja com menos de 6 horas." },
           { n: 10, titulo: "Janela fechando", texto: "Em vermelho, falta menos de 1 hora: é a conversa para responder primeiro." },
           { n: 11, titulo: "Cadeado", texto: "A janela está fechada (ou o cliente nunca escreveu): não dá mais para responder por aqui até ele escrever de novo. Ao lado fica o dia e a hora da última mensagem." },
@@ -81,7 +81,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 2, titulo: "Etiqueta", texto: "Só as conversas com uma etiqueta." },
           { n: 3, titulo: "Etapa do aviso", texto: "Pelo assunto do último aviso automático: Compra identificada, Nota fiscal emitida, Aguardando coleta, A caminho, Saiu para entrega, Entregue, Hora de repor ou um dos lembretes de carrinho." },
           { n: 4, titulo: "Status", texto: "Pela situação: Aberto, Em atendimento, Aguardando ou Resolvido." },
-          { n: 5, titulo: "Ordem", texto: "Mais recentes ou mais antigas primeiro. A ordem vale dentro de cada grupo; os grupos continuam na ordem da urgência." },
+          { n: 5, titulo: "Ordem", texto: "Mais recentes primeiro (o padrão), mais antigas primeiro, ou esperando há mais tempo (quem perguntou primeiro e ainda não teve resposta vem no topo)." },
         ],
       },
       {

@@ -3166,8 +3166,12 @@ webhook com log cru e reprocessamento.
      SUGESTÃO (`sugestao: "automatica"`), como o agradecimento, e vai para o
      fim da fila. ⚠️ Só na tela — o `carbo_wa_pede_resposta` do Painel tem a
      regra dele (divergência assumida, como a do `pareceEncerramento`).
-   - Ordem padrão = "Esperando há mais tempo" (`ordem` ausente na URL);
-     `?ordem=recentes|antigas` continuam.
+   - ⚠️ **Desde 05/12/2026 a lista é UMA só, pela mensagem mais recente**
+     (`ordem` ausente na URL = recentes; `?ordem=antigas|espera` continuam;
+     pedido do dono do processo, no molde do ChatGuru). Ela não é mais
+     dividida em grupos por situação: marcar Resolvida/Aguardando só troca o
+     chip, a conversa não muda de lugar. Abas e o filtro Status continuam
+     recortando. A linha não tem mais a bolinha das iniciais (sem foto).
    - Status e dono pelo BANCO: `carbo_wa_definir_status` (relógio do servidor;
      recusa `mensagem_nova` quando o cliente escreveu depois do que a tela
      mostrava; recusa `ja_tem_dono` ao assumir) e

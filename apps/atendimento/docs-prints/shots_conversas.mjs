@@ -46,7 +46,7 @@ export const SHOTS = [
     [5, btn(/^Janela aberta/)],
     [6, btn(/^Todas/)],
     [7, btn(/^Filtros/)],
-    [8, (p) => lista(p).getByText("Abertas — ninguém respondeu", { exact: true })],
+    [8, (p) => lista(p).locator("div.overflow-y-auto > button").first()],
     [9, (p) => linha("Luana Ribeiro")(p).locator("span.tabular-nums").first()],
     [10, (p) => linha("Patrícia Lopes")(p).locator("span.tabular-nums").first()],
     [11, (p) => linha("Gustavo Pereira")(p).locator('[aria-label="Janela de 24 h fechada"]')],
