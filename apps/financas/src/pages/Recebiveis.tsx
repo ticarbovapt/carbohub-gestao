@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { HandCoins, CheckCircle2, Plus, RefreshCw, Search, AlertTriangle } from "lucide-react";
-import { useParamUrl, confirmar } from "@carbo/shell";
+import { useParamUrl, confirmar, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -194,7 +194,7 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
   const qc = useQueryClient();
   const { data: cfgBling } = useBaixaBlingConfig();
   const [estornando, setEstornando] = useState<string | null>(null);
-  const { data: openRows } = useReceivablesOpen(source);
+  const { data: openRows, error: erroAbertas, refetch: relerAbertas } = useReceivablesOpen(source);
   const { data: paged, isLoading, isError, error } = useReceivablesPaged({
     source, status, de: recorte.de, ate: recorte.ate, busca: buscaUrl, page, pageSize, ordem,
   });
@@ -342,13 +342,14 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
 
       {/* Aging — sempre sobre TODO o em aberto, independente dos filtros da lista. */}
       <KpiGrade>
-        <Kpi titulo="Em aberto" valor={sum(abertas)} qtd={abertas.length}
+        <Kpi titulo="Em aberto" valor={sum(abertas)} qtd={abertas.length} erro={!!erroAbertas}
           ativo={semRecorte && status === "aberto"} onClick={() => aplicarCartao("aberto")} />
-        <Kpi titulo="Vencido" tom="perigo" valor={sum(vencidas)} qtd={vencidas.length}
+        <Kpi titulo="Vencido" tom="perigo" valor={sum(vencidas)} qtd={vencidas.length} erro={!!erroAbertas}
           ativo={semRecorte && status === "atrasado"} onClick={() => aplicarCartao("atrasado")} />
-        <Kpi titulo="Vence hoje" tom="alerta" valor={sum(venceHoje)} qtd={venceHoje.length} />
-        <Kpi titulo="Próximos 7 dias" valor={sum(vence7)} qtd={vence7.length} />
+        <Kpi titulo="Vence hoje" tom="alerta" valor={sum(venceHoje)} qtd={venceHoje.length} erro={!!erroAbertas} />
+        <Kpi titulo="Próximos 7 dias" valor={sum(vence7)} qtd={vence7.length} erro={!!erroAbertas} />
       </KpiGrade>
+      {erroAbertas && <ErroDeLeitura compacto erro={erroAbertas} tentar={relerAbertas} o="os totais" />}
 
       <BarraFiltros>
         <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar cliente, pedido, NF ou CNPJ" />

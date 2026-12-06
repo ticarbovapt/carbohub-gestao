@@ -1,7 +1,7 @@
 import { FiltrosCelular, FAIXA_KPI_CELULAR } from "@/components/FiltrosCelular";
 import { useState, useMemo, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboKPI } from "@/components/ui/carbo-kpi";
 import { CarboButton } from "@/components/ui/carbo-button";
@@ -135,7 +135,7 @@ const FUNNEL_IDS = FUNNELS.map((f) => f.id as string);
 
 // Botão-aba de um funil, com contagem de leads (escopo já resolvido no query).
 function FunnelTab({ active, onClick, icon, label, count, color, loading }: {
-  active: boolean; onClick: () => void; icon?: string; label: string; count: number; color?: string; loading?: boolean;
+  active: boolean; onClick: () => void; icon?: string; label: string; count: number | string; color?: string; loading?: boolean;
 }) {
   const accent = color ?? "#22C55E";
   return (
@@ -280,9 +280,9 @@ export default function Pipelines() {
   const isAll = funil === "todos";
   const ft = (isAll ? FUNIL_PADRAO : funil) as FunnelType;
 
-  const { data: funnelLeads = [], isLoading: l1 } = useCRMLeads(ft);
-  const { data: allLeads = [], isLoading: l2 } = useAllCRMLeads();
-  const { data: stats } = useCRMStats(ft);
+  const { data: funnelLeads = [], isLoading: l1, error: e1, refetch: r1 } = useCRMLeads(ft);
+  const { data: allLeads = [], isLoading: l2, error: e2, refetch: r2 } = useAllCRMLeads();
+  const { data: stats, error: eStats } = useCRMStats(ft);
   useCRMLeadsRealtime(); // board ao vivo (ver os vendedores movimentando os cards)
   const advanceLead = useAdvanceLeadStage();
   const markLost = useMarkLeadLost();
@@ -291,6 +291,8 @@ export default function Pipelines() {
 
   const baseLeads = isAll ? allLeads : funnelLeads;
   const isLoading = isAll ? l2 : l1;
+  const leadsError = isAll ? e2 : e1;
+  const refetchLeads = isAll ? r2 : r1;
 
   // Dialog do negócio sempre lê o lead VIVO da lista (que já se atualiza via
   // invalidateQueries/realtime), em vez do snapshot tirado no clique — assim
@@ -556,20 +558,20 @@ export default function Pipelines() {
         {/* KPIs */}
         {isAll ? (
           <div className={`${FAIXA_KPI_CELULAR} md:grid md:grid-cols-4 md:gap-3`}>
-            <CarboKPI title="Total Leads" value={allKpis.total} icon={Users} iconColor="blue" loading={l2} />
-            <CarboKPI title="Quentes" value={allKpis.hot} icon={Flame} iconColor="warning" loading={l2} />
-            <CarboKPI title="Sem Atividade >3d" value={allKpis.stale} icon={AlertTriangle} iconColor="warning" loading={l2} />
+            <CarboKPI title="Total Leads" value={e2 ? "—" : allKpis.total} icon={Users} iconColor="blue" loading={l2} />
+            <CarboKPI title="Quentes" value={e2 ? "—" : allKpis.hot} icon={Flame} iconColor="warning" loading={l2} />
+            <CarboKPI title="Sem Atividade >3d" value={e2 ? "—" : allKpis.stale} icon={AlertTriangle} iconColor="warning" loading={l2} />
             <CarboKPI title="Funis" value={FUNNELS.length} icon={KanbanSquare} iconColor="green" />
           </div>
         ) : (
           // No notebook (xl, barra lateral aberta) o 4º cartão — Pipeline (R$) —
           // é mais largo: com os cinco iguais o valor em reais quebrava em duas linhas.
           <div className={`${FAIXA_KPI_CELULAR} md:grid md:gap-3 ${MOSTRA_QUENTES_E_TENTATIVAS ? "md:grid-cols-3 xl:grid-cols-[repeat(3,minmax(0,1fr))_minmax(0,1.4fr)_minmax(0,1fr)] min-[1800px]:grid-cols-5" : "md:grid-cols-3"}`}>
-            <CarboKPI title="Total Leads" value={stats?.total || 0} icon={Users} iconColor="blue" loading={!stats} />
-            {MOSTRA_QUENTES_E_TENTATIVAS && <CarboKPI title="Quentes" value={stats?.hot || 0} icon={Flame} iconColor="warning" loading={!stats} />}
-            <CarboKPI title="Sem Atividade >3d" value={stats?.stale || 0} icon={AlertTriangle} iconColor="warning" loading={!stats} />
-            <CarboKPI title="Pipeline (R$)" value={new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(stats?.totalRevenue || 0)} icon={TrendingUp} iconColor="green" loading={!stats} />
-            {MOSTRA_QUENTES_E_TENTATIVAS && <CarboKPI title="Média Tentativas" value={stats?.avgAttempts || 0} icon={Users} iconColor="blue" loading={!stats} />}
+            <CarboKPI title="Total Leads" value={eStats ? "—" : stats?.total || 0} icon={Users} iconColor="blue" loading={!stats && !eStats} />
+            {MOSTRA_QUENTES_E_TENTATIVAS && <CarboKPI title="Quentes" value={eStats ? "—" : stats?.hot || 0} icon={Flame} iconColor="warning" loading={!stats && !eStats} />}
+            <CarboKPI title="Sem Atividade >3d" value={eStats ? "—" : stats?.stale || 0} icon={AlertTriangle} iconColor="warning" loading={!stats && !eStats} />
+            <CarboKPI title="Pipeline (R$)" value={eStats ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(stats?.totalRevenue || 0)} icon={TrendingUp} iconColor="green" loading={!stats && !eStats} />
+            {MOSTRA_QUENTES_E_TENTATIVAS && <CarboKPI title="Média Tentativas" value={eStats ? "—" : stats?.avgAttempts || 0} icon={Users} iconColor="blue" loading={!stats && !eStats} />}
           </div>
         )}
 
@@ -577,11 +579,11 @@ export default function Pipelines() {
         <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&>*]:shrink-0">
           {/* "Todos" com uma pipeline só seria a mesma pipeline duas vezes. */}
           {FUNNELS.length > 1 && (
-            <FunnelTab active={isAll} onClick={() => setFunil("todos")} icon="🗂️" label="Todos" count={allLeads.length} loading={l2} />
+            <FunnelTab active={isAll} onClick={() => setFunil("todos")} icon="🗂️" label="Todos" count={e2 ? "—" : allLeads.length} loading={l2} />
           )}
           {FUNNELS.map((f) => (
             <FunnelTab key={f.id} active={funil === f.id} onClick={() => setFunil(f.id)}
-              icon={f.icon} label={f.shortName} count={countByFunnel[f.id] ?? 0} color={f.color} loading={l2} />
+              icon={f.icon} label={f.shortName} count={e2 ? "—" : countByFunnel[f.id] ?? 0} color={f.color} loading={l2} />
           ))}
         </div>
 
@@ -615,11 +617,13 @@ export default function Pipelines() {
               <Button aria-label="Visão em lista" variant={viewMode === "list" ? "default" : "ghost"} size="sm" className="h-7" onClick={() => setViewMode("list")}><List className="h-3 w-3" /></Button>
             </div>
           )}
-          <span className="ml-auto text-xs text-muted-foreground">{filteredLeads.length} leads</span>
+          <span className="ml-auto text-xs text-muted-foreground">{leadsError ? "—" : filteredLeads.length} leads</span>
         </div>
 
         {/* Conteúdo */}
-        {isLoading ? (
+        {leadsError ? (
+          <ErroDeLeitura erro={leadsError} tentar={refetchLeads} o="os leads" />
+        ) : isLoading ? (
           <div className="space-y-3">{[1, 2, 3].map((i) => <CarboSkeleton key={i} className="h-20 w-full" />)}</div>
         ) : isAll ? (
           <AllFunnelsBoard

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { format, startOfMonth, addMonths, subMonths, getDaysInMonth, getDate } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -237,7 +237,7 @@ export default function Metas() {
   // vendo o time. Duas perguntas diferentes, duas variáveis.
 
   // ── Dados reais ──
-  const { data: metas = [] } = useMetasVendedores(month, weekStart);
+  const { data: metas = [], isLoading, error, refetch } = useMetasVendedores(month, weekStart);
   const targetsData: MetaTarget[] = useMemo(() => metas.map((m) => ({
     id: m.vendedor_id,
     vendedor_id: m.vendedor_id,
@@ -361,6 +361,11 @@ export default function Metas() {
         </p>
       )}
 
+      {error ? (
+        <ErroDeLeitura erro={error} tentar={refetch} o="as metas" />
+      ) : isLoading ? (
+        <p className="py-16 text-center text-sm text-muted-foreground">Carregando…</p>
+      ) : (<>
       {/* SEMANAL */}
       {periodView === "semanal" && (
         <WeeklyPanel entries={weeklyData} elapsedDays={elapsedDays} canSeeValues={canSeeValues} />
@@ -485,6 +490,7 @@ export default function Metas() {
           )}
         </>
       )}
+      </>)}
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CarboTable, CarboTableHeader, CarboTableBody, CarboTableRow, CarboTableHead, CarboTableCell } from "@/components/ui/carbo-table";
 import { toast } from "sonner";
+import { ErroDeLeitura } from "@carbo/shell";
 import { useMyPurchaseRequests, useCreatePurchaseRequest, type ReqItem } from "@/hooks/usePurchaseRequests";
 import { CotacoesPanel } from "@/components/CotacoesPanel";
 import { persistDraftQuotes, type DraftQuote } from "@/hooks/useCotacoes";
@@ -41,7 +42,7 @@ const emptyItem = (): ReqItem => ({ descricao: "", quantidade: 1, unidade: "un",
 
 export default function RequisicaoCompra() {
   const create = useCreatePurchaseRequest();
-  const { data: minhas = [], isLoading } = useMyPurchaseRequests();
+  const { data: minhas = [], isLoading, error, refetch } = useMyPurchaseRequests();
 
   const [categoria, setCategoria] = useState("");
   const [referenceUrl, setReferenceUrl] = useState("");
@@ -176,7 +177,9 @@ export default function RequisicaoCompra() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Minhas Solicitações</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {isLoading ? (
+            {error ? (
+              <ErroDeLeitura erro={error} tentar={refetch} o="as solicitações" />
+            ) : isLoading ? (
               <p className="py-8 text-center text-sm text-muted-foreground">Carregando…</p>
             ) : minhas.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">Você ainda não fez solicitações.</p>

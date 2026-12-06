@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,7 +39,7 @@ const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", c
 const dt = (s: string | null) => (s ? new Date(s + "T00:00:00").toLocaleDateString("pt-BR") : "—");
 
 export default function Viagens() {
-  const { data: viagens = [], isLoading } = useViagens();
+  const { data: viagens = [], isLoading, error, refetch } = useViagens();
   const { data: userId } = useCurrentUserId();
   const { approve, reject } = useViagemMutations();
   const { isGestor } = useAuth();
@@ -85,12 +85,14 @@ export default function Viagens() {
 
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
-            <TabsTrigger value="minhas">Minhas ({minhas.length})</TabsTrigger>
-            <TabsTrigger value="pendentes">Pendentes ({pendentes.length})</TabsTrigger>
-            <TabsTrigger value="todas">Todas ({viagens.length})</TabsTrigger>
+            <TabsTrigger value="minhas">Minhas ({error ? "—" : minhas.length})</TabsTrigger>
+            <TabsTrigger value="pendentes">Pendentes ({error ? "—" : pendentes.length})</TabsTrigger>
+            <TabsTrigger value="todas">Todas ({error ? "—" : viagens.length})</TabsTrigger>
           </TabsList>
           <TabsContent value={tab} className="mt-4">
-            {isLoading ? (
+            {error ? (
+              <ErroDeLeitura erro={error} tentar={refetch} o="as viagens" />
+            ) : isLoading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Carregando…</div>
             ) : (
             <div className="rounded-lg border bg-card overflow-x-auto">

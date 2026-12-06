@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ShoppingBag, Loader2, Calendar, MapPin, Phone, Mail, Package, User, Users, FileText, CreditCard, Truck, Boxes, Weight, Lock } from "lucide-react";
-import { QuadroRolavel, useParamUrl } from "@carbo/shell";
+import { QuadroRolavel, useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -36,7 +36,7 @@ export default function PosVenda() {
   // Vendedor e pedido aberto moram na URL (`?vendedor=<id>&pedido=<id>`): o F5
   // e o link mandado ao colega abrem o MESMO recorte e o MESMO detalhe.
   const [vendedorFilter, setVendedorFilter] = useParamUrl("vendedor", "__all__");
-  const { data: orders = [], isLoading } = usePosVendaOrders({
+  const { data: orders = [], isLoading, error, refetch } = usePosVendaOrders({
     isGestor, userId: user?.id, vendedorFilter,
   });
   const { data: dir = [] } = useVendedoresDir();
@@ -95,7 +95,9 @@ export default function PosVenda() {
           </div>
         )}
 
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="os pedidos" />
+        ) : isLoading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" /> Carregando…
           </div>

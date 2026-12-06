@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { format, startOfMonth, addMonths, subMonths, getDaysInMonth, getDate } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -247,7 +247,7 @@ export default function DashboardsMetas() {
   const canSeeValues = canAdmin;
 
   // ── Dados reais (RPC crm_metas_board — mesma base do Carbo Sales) ──
-  const { data: metas = [], isLoading } = useMetasVendedores(month, weekStart);
+  const { data: metas = [], isLoading, error, refetch } = useMetasVendedores(month, weekStart);
   const targetsData: MetaTarget[] = useMemo(() => metas.map((m) => ({
     id: m.vendedor_id,
     vendedor_id: m.vendedor_id,
@@ -350,7 +350,9 @@ export default function DashboardsMetas() {
         </div>
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <ErroDeLeitura erro={error} tentar={refetch} o="as metas" />
+      ) : isLoading ? (
         <CarboCard>
           <CarboCardContent className="py-16 text-center text-muted-foreground">Carregando…</CarboCardContent>
         </CarboCard>

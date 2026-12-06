@@ -16,6 +16,7 @@ import {
   type EscopoMeta, type ItemDistribuivel,
 } from "@/hooks/useDistribuicaoMeta";
 import { cn } from "@/lib/utils";
+import { ErroDeLeitura } from "@carbo/shell";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // O bloco "meta geral + distribuição", usado pelas duas abas de Configurar
@@ -40,7 +41,7 @@ export function DistribuirMetaCard({
   itens: ItemDistribuivel[];
   carregando?: boolean;
 }) {
-  const { data: metaSalva = 0, isLoading: carregandoMeta } = useMetaGeral(escopo, mes);
+  const { data: metaSalva = 0, isLoading: carregandoMeta, error: erroMeta, refetch: refetchMeta } = useMetaGeral(escopo, mes);
   const distribuir = useDistribuirMeta();
 
   const [totalTexto, setTotalTexto] = useState("");
@@ -108,6 +109,9 @@ export function DistribuirMetaCard({
   const semHistorico = itens.every((i) => i.realizado <= 0);
   const pctBarra = total > 0 ? Math.min(100, (distribuido / total) * 100) : 0;
 
+  if (erroMeta) {
+    return <ErroDeLeitura compacto erro={erroMeta} tentar={refetchMeta} o="a meta geral do mês" />;
+  }
   if (carregando || carregandoMeta) {
     return <div className="h-20 rounded-xl bg-muted/40 animate-pulse" />;
   }

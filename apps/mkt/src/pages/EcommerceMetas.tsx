@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -216,7 +216,7 @@ const FILTER_OPTIONS: { value: ChartFilter; emoji: string; label: string }[] = [
 function DailyBarsChart({ month, activeTarget, hookPlatform }: {
   month: Date; activeTarget: number; hookPlatform: MetaPlatform;
 }) {
-  const { data: daily = [] } = useMetaDailyActuals(month, hookPlatform);
+  const { data: daily = [], error, refetch } = useMetaDailyActuals(month, hookPlatform);
   const daysInMonth = getDaysInMonth(month);
   const dailyTarget = activeTarget > 0 ? activeTarget / daysInMonth : 0;
   const totalRevenue = daily.reduce((s, d) => s + d.revenue, 0);
@@ -238,6 +238,8 @@ function DailyBarsChart({ month, activeTarget, hookPlatform }: {
       </text>
     );
   };
+
+  if (error) return <ErroDeLeitura erro={error} tentar={refetch} o="o faturamento por dia" />;
 
   return (
     <div className="w-full h-72">
@@ -270,7 +272,7 @@ function DailyBarsChart({ month, activeTarget, hookPlatform }: {
 function CumulativeLineChart({ month, activeTarget, hookPlatform }: {
   month: Date; activeTarget: number; hookPlatform: MetaPlatform;
 }) {
-  const { data: daily = [] } = useMetaDailyActuals(month, hookPlatform);
+  const { data: daily = [], error, refetch } = useMetaDailyActuals(month, hookPlatform);
   const daysInMonth = getDaysInMonth(month);
 
   let cumSum = 0;
@@ -295,6 +297,8 @@ function CumulativeLineChart({ month, activeTarget, hookPlatform }: {
   const targetHitPoint = activeTarget > 0
     ? data.find((d) => d.cumRevenue >= activeTarget)
     : null;
+
+  if (error) return <ErroDeLeitura erro={error} tentar={refetch} o="o faturamento por dia" />;
 
   return (
     <div className="w-full h-72">
@@ -358,8 +362,9 @@ function HistoryBarChart({ hookPlatform }: { hookPlatform: MetaPlatform }) {
   const [mesesUrl, setMesesUrl] = useParamUrl("meses", "12");
   const periodMonths = mesesUrl === "tudo" ? 999 : PERIOD_OPTIONS.some((o) => String(o.value) === mesesUrl) ? Number(mesesUrl) : 12;
   const setPeriodMonths = (v: number) => setMesesUrl(v === 999 ? "tudo" : String(v));
-  const { data: history = [], isLoading } = useMetaMonthlyHistory(hookPlatform);
+  const { data: history = [], isLoading, error, refetch } = useMetaMonthlyHistory(hookPlatform);
 
+  if (error) return <ErroDeLeitura erro={error} tentar={refetch} o="o histórico" />;
   if (isLoading) return (
     <div className="h-72 flex items-center justify-center text-muted-foreground text-sm">
       Carregando histórico…
@@ -552,7 +557,7 @@ export default function EcommerceMetas() {
   }, [mesUrl]);
   const setMonth = (d: Date) => setMesUrl(format(d, "yyyy-MM"));
 
-  const { totalStats, platformStats, isLoading } = useMetaStats(month);
+  const { totalStats, platformStats, isLoading, error, refetch } = useMetaStats(month);
 
   // ── Comparativo com o mês anterior: MESMO PERÍODO, nunca o mês inteiro ──
   // ⚠️ No mês corrente, compara 1→hoje (até o minuto) com 1→o mesmo dia e
@@ -633,6 +638,9 @@ export default function EcommerceMetas() {
           </div>
         </div>
 
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="as metas do e-commerce" />
+        ) : (<>
         {/* ── TOTAL HERO CARD ─────────────────────────────────────────────── */}
         <CarboCard className={`p-4 sm:p-6 border-2 ${
           totalStats.progressColor === "green" ? "border-green-500/40" :
@@ -819,6 +827,7 @@ export default function EcommerceMetas() {
           </CarboCard>
         )}
 
+        </>)}
       </div>
     </div>
   );

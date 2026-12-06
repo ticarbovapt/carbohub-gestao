@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { Users, Pencil, CheckCircle2, AlertCircle, UserPlus, Link2, Cake } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -178,7 +178,7 @@ export default function Funcionarios() {
   const rawTab = abaUrl || tabAntiga || "equipe";
   const activeTab = VALID_TABS.includes(rawTab) ? rawTab : "equipe";
   const setActiveTab = (v: string) => { setAbaUrl(v === "equipe" ? null : v); setTabAntiga(null); };
-  const { rows, unlinkedProfiles, isLoading } = useEmployeesFinance();
+  const { rows, unlinkedProfiles, isLoading, error, refetch } = useEmployeesFinance();
   const { data: labels } = useOrgLabels();
   const deptLabel = labels?.deptLabel ?? {};
   const [search, setSearch] = useParamUrl("busca", "", { replace: true });
@@ -261,7 +261,9 @@ export default function Funcionarios() {
             </div>
           </div>
 
-          {isLoading ? (
+          {error ? (
+            <ErroDeLeitura erro={error} tentar={refetch} o="os funcionários" />
+          ) : isLoading ? (
             <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <CarboSkeleton key={i} className="h-12 w-full" />)}</div>
           ) : list.length === 0 ? (
             <CarboEmptyState icon={Users} title="Nenhum funcionário" description={search ? "Nenhum encontrado." : undefined} />
@@ -324,7 +326,7 @@ export default function Funcionarios() {
         </TabsContent>
 
         <TabsContent value="aniversarios" className="mt-4">
-          <Aniversariantes rows={rows} />
+          {error ? <ErroDeLeitura erro={error} tentar={refetch} o="os funcionários" /> : <Aniversariantes rows={rows} />}
         </TabsContent>
       </Tabs>
 

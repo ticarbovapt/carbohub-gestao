@@ -3,11 +3,12 @@ import { Users as UsersIcon, Search, Mail, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { useTeamMembers, useOrgLabels, type TeamMember } from "@/hooks/useTeamMembers";
+import { ErroDeLeitura } from "@carbo/shell";
 
 // Tela só de visualização: a pessoa vê os colegas do(s) próprio(s) departamento(s),
 // já filtrada. Sem qualquer ação de edição (vale para todos, inclusive gestão).
 export default function MinhaEquipe() {
-  const { data: team = [], isLoading } = useTeamMembers();
+  const { data: team = [], isLoading, error, refetch } = useTeamMembers();
   const { data: labels } = useOrgLabels();
   const [search, setSearch] = useState("");
 
@@ -47,7 +48,9 @@ export default function MinhaEquipe() {
       </div>
 
       <section className="rounded-2xl border bg-card overflow-hidden">
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="os colegas" className="m-4" />
+        ) : isLoading ? (
           <div className="p-10 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : filtered.length === 0 ? (
           <div className="px-6 py-16 text-center">

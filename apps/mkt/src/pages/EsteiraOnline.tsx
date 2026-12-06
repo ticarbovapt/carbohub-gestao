@@ -7,7 +7,7 @@ import {
   PhoneOff, ClipboardCheck,
 } from "lucide-react";
 import { toast } from "sonner";
-import { QuadroRolavel, useParamUrl, intervaloDoAtalho, type AtalhoPeriodo } from "@carbo/shell";
+import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, type AtalhoPeriodo } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -1613,11 +1613,11 @@ export default function EsteiraOnline() {
   // Mandar o caminho ATUAL na URL faz o botão "voltar" da outra tela acertar
   // sozinho, sem o arquivo precisar saber em qual app está rodando.
   const { pathname } = useLocation();
-  const { data, isLoading, error } = useEsteiraOnline(de, ate);
-  const { data: aguardando } = useEcommerceAguardando();
-  const { data: parados = new Map<number, ParadoRow>() } = useEsteiraParados();
+  const { data, isLoading, error, refetch } = useEsteiraOnline(de, ate);
+  const { data: aguardando, error: erroAguardando, refetch: refetchAguardando } = useEcommerceAguardando();
+  const { data: parados = new Map<number, ParadoRow>(), error: erroParados, refetch: refetchParados } = useEsteiraParados();
   // Pedido travado ANTES do período escolhido. Ver useEsteiraTravadosAntigos.
-  const { data: travadosTodos = [] } = useEsteiraTravadosAntigos(de);
+  const { data: travadosTodos = [], error: erroTravados, refetch: refetchTravados } = useEsteiraTravadosAntigos(de);
   // Tratado na Pendências sai do quadro (ver useTratadosNaPendencia); `?tratados=1`
   // os mostra de volta.
   const { data: tratados } = useTratadosNaPendencia();
@@ -1629,7 +1629,7 @@ export default function EsteiraOnline() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [travadosTodos, tratados, mostrarTratados],
   );
-  const { data: recompra = [] } = useRecompraPipeline();
+  const { data: recompra = [], error: erroRecompra, refetch: refetchRecompra } = useRecompraPipeline();
   const { data: enviosRecompra } = useEnviosRecompra();
   // Recolhidas por padrão — elas existem para TIRAR ruído do quadro.
   const { data: enviosCarrinho } = useEnviosCarrinho();
@@ -1640,9 +1640,9 @@ export default function EsteiraOnline() {
     setAbertas((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
   const { data: cfgRecompra } = useRecompraConfig();
   const { data: fluxosRecompra = [] } = useRecompraFluxos();
-  const { data: carrinhos = [], error: erroCarrinhos } = useCarrinhoPipeline();
+  const { data: carrinhos = [], error: erroCarrinhos, refetch: refetchCarrinhos } = useCarrinhoPipeline();
   const { data: cfgCarrinho } = useCarrinhoConfig();
-  const { data: fontes } = useFontesSaude();
+  const { data: fontes, error: erroFontes, refetch: refetchFontes } = useFontesSaude();
   const paradas = (fontes ?? []).filter((f) => f.atrasada);
 
   // Avisos ao cliente. Os ids saem de `data` inteiro, não do filtrado: filtrar
@@ -2080,10 +2080,15 @@ export default function EsteiraOnline() {
         </div>
       )}
 
+      {erroFontes && <ErroDeLeitura compacto erro={erroFontes} tentar={refetchFontes} o="a saúde das fontes" />}
+      {pipeline === "entrega" && erroAguardando && <ErroDeLeitura compacto erro={erroAguardando} tentar={refetchAguardando} o="os pedidos pagos (coluna Pago)" />}
+      {pipeline === "entrega" && erroParados && <ErroDeLeitura compacto erro={erroParados} tentar={refetchParados} o="os pedidos parados" />}
+      {pipeline === "entrega" && erroTravados && <ErroDeLeitura compacto erro={erroTravados} tentar={refetchTravados} o="os travados de antes do período" />}
+
       {/* Link recebido apontando para fora da janela de tempo. Sem este aviso o
           link "não faz nada" — o pior resultado possível para quem colou um
           endereço que outra pessoa mandou. */}
-      {cardParam && !isLoading && !aberto && (
+      {cardParam && !isLoading && !error && !aberto && (
         <div className="flex shrink-0 items-start gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-600 dark:text-amber-500">
           <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
           <span>O pedido do link está fora do período selecionado.</span>
@@ -2094,11 +2099,9 @@ export default function EsteiraOnline() {
       {/* ── Quadro da recuperação de carrinho ───────────────────────────── */}
       {pipeline === "carrinho" ? (
         <>
-          {erroCarrinhos && (
-            <p className="mb-2 text-sm text-red-500">
-              Não consegui carregar os carrinhos: {(erroCarrinhos as Error).message}
-            </p>
-          )}
+          {erroCarrinhos ? (
+            <ErroDeLeitura erro={erroCarrinhos} tentar={refetchCarrinhos} o="os carrinhos" />
+          ) : (
           <QuadroRolavel className="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overscroll-x-contain pb-2 snap-x snap-mandatory sm:snap-none">
             {COLUNAS_CARRINHO.map((col) => {
               const cards = porColunaCarrinho.get(col.key) ?? [];
@@ -2142,9 +2145,13 @@ export default function EsteiraOnline() {
                               erro={col.key === "erro_envio" ? enviosCarrinho?.get(r.checkout_id) : undefined} />
               )} />
           </QuadroRolavel>
+          )}
 
         </>
       ) : pipeline === "recompra" ? (
+        erroRecompra ? (
+          <ErroDeLeitura erro={erroRecompra} tentar={refetchRecompra} o="a régua de recompra" />
+        ) : (
         <>
           <QuadroRolavel className="flex min-h-0 flex-1 items-start gap-3 overflow-x-auto overscroll-x-contain pb-2 snap-x snap-mandatory sm:snap-none">
             {COLUNAS_RECOMPRA.map((col) => {
@@ -2221,12 +2228,13 @@ export default function EsteiraOnline() {
           )}
 
         </>
+        )
+      ) : error ? (
+        <ErroDeLeitura erro={error} tentar={refetch} o="a esteira" />
       ) : isLoading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Carregando a esteira…
         </div>
-      ) : error ? (
-        <p className="text-sm text-red-500">Não consegui carregar: {(error as Error).message}</p>
       ) : (
         /* LARGURA que se adapta, e um quadro que NUNCA corta.
 

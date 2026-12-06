@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import {
   Database, AlertTriangle, Search, Download, ShoppingCart, DollarSign, Target, EyeOff,
   Users, Building2, ListOrdered, Globe, FileText, ArrowUp, ArrowDown, ChevronsUpDown, Layers, Loader2, CheckCircle2, UserPlus, Pencil, Wrench,
@@ -177,8 +177,9 @@ function FollowupCell({ row, pending, onCreate }: {
   row: RowVM; pending: boolean; onCreate: (r: RowVM) => void;
 }) {
   const cnpjDigits = cnpjDoRow(row);
-  const { data: status } = useFollowupLeadStatus(cnpjDigits);
+  const { data: status, error: erroStatus, refetch } = useFollowupLeadStatus(cnpjDigits);
 
+  if (erroStatus) return <ErroDeLeitura compacto erro={erroStatus} tentar={refetch} o="o follow-up" />;
   if (!cnpjDigits)
     return <Button size="sm" variant="outline" className="h-7 text-xs" disabled title="sem CNPJ">Criar follow-up</Button>;
   if (status?.exists)
@@ -784,7 +785,7 @@ export default function ComercialDados() {
         {/* Tabela */}
         <CarboCard className="p-2 sm:p-6">
           <CarboCardContent className="p-0 overflow-x-auto">
-            {(lista === "servicos" ? loadingServicos : isLoading) ? (
+            {(lista === "servicos" ? errServicos : error) ? null : (lista === "servicos" ? loadingServicos : isLoading) ? (
               <p className="text-sm text-muted-foreground py-10 text-center">Carregando…</p>
             ) : lista === "servicos" ? (
               servicoRows.length === 0 ? (

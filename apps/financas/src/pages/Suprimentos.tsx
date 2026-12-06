@@ -1,4 +1,4 @@
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { Package, ArrowDownToLine, ArrowUpFromLine, BarChart3, AlertTriangle, Layers, History, Lightbulb, Shield } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -25,7 +25,7 @@ export default function Suprimentos() {
   const [planejamentoUrl, setPlanejamentoUrl] = useParamUrl("planejamento", "");
   const planningMode = planejamentoUrl === "sim";
   const setPlanningMode = (v: boolean) => setPlanejamentoUrl(v ? "sim" : null);
-  const { data: kpis } = useSuprimentosKPIs();
+  const { data: kpis, error: erroKpis, refetch: relerKpis } = useSuprimentosKPIs();
   const { gestor } = useAuth();
 
   const canApprove = gestor;
@@ -61,6 +61,7 @@ export default function Suprimentos() {
         </div>
 
         {/* KPIs */}
+        {erroKpis && <ErroDeLeitura compacto erro={erroKpis} tentar={relerKpis} o="os indicadores" />}
         {kpis && (
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
             <CarboCard variant="kpi" padding="sm">

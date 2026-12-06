@@ -1,7 +1,7 @@
 import { useMemo, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { format, startOfMonth } from "date-fns";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import {
   BarChart3, Send, CheckCircle2, Percent, TrendingUp, Timer,
@@ -220,22 +220,20 @@ export default function Resultados() {
         className="md:flex-col md:items-stretch lg:flex-row lg:items-center" />
 
       {erro && (
-        <div className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
-          Não foi possível carregar os resultados: {erro.message}
-        </div>
+        <ErroDeLeitura erro={erro} tentar={() => { void repassesQ.refetch(); void leadsQ.refetch(); }} o="os resultados" />
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-flow-dense xl:grid-cols-3 min-[1800px]:grid-cols-5">
-        <CarboKPI title="Repassados" value={r.total} icon={Send} iconColor="blue" loading={carregando} />
-        <CarboKPI title="Fechados" value={r.fechados} icon={CheckCircle2} iconColor="success" loading={carregando} />
-        <CarboKPI title="Conversão" value={fmtPct(conversao)} icon={Percent} iconColor="green" loading={carregando} />
+        <CarboKPI title="Repassados" value={erro ? "—" : r.total} icon={Send} iconColor="blue" loading={carregando} />
+        <CarboKPI title="Fechados" value={erro ? "—" : r.fechados} icon={CheckCircle2} iconColor="success" loading={carregando} />
+        <CarboKPI title="Conversão" value={erro ? "—" : fmtPct(conversao)} icon={Percent} iconColor="green" loading={carregando} />
         <div className="sm:col-span-2 min-[1800px]:col-span-1">
-          <CarboKPI title="Receita gerada" value={brl(r.receita)} icon={TrendingUp} iconColor="green" loading={carregando} />
+          <CarboKPI title="Receita gerada" value={erro ? "—" : brl(r.receita)} icon={TrendingUp} iconColor="green" loading={carregando} />
         </div>
-        <CarboKPI title="Tempo até fechar" value={fmtDuracao(r.tempoMedio)} icon={Timer} iconColor="muted" loading={carregando} />
+        <CarboKPI title="Tempo até fechar" value={erro ? "—" : fmtDuracao(r.tempoMedio)} icon={Timer} iconColor="muted" loading={carregando} />
       </div>
 
-      {!carregando && r.total === 0 ? (
+      {erro ? null : !carregando && r.total === 0 ? (
         <div className="rounded-xl border border-dashed px-6 py-14 text-center text-sm text-muted-foreground">
           Nenhum lead repassado ({rotuloDoPeriodo(periodo)}).
         </div>

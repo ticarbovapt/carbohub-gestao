@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { ErroDeLeitura } from "@carbo/shell";
 import { Package, Search, Pencil, Save, X, Warehouse, TrendingUp, TrendingDown, Calendar, BarChart3, Shield, Activity, Download, ChevronDown } from "lucide-react";
 import * as XLSX from "xlsx";
 import { Input } from "@/components/ui/input";
@@ -59,7 +60,7 @@ export function StockOverview() {
   const qc = useQueryClient();
   const { user, gestor } = useAuth();
 
-  const { data: warehouses } = useQuery({
+  const { data: warehouses, error: erroArmazens, refetch: relerArmazens } = useQuery({
     queryKey: ["warehouses"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -72,7 +73,7 @@ export function StockOverview() {
     },
   });
 
-  const { data: products, isLoading } = useQuery({
+  const { data: products, isLoading, error: erroProdutos, refetch: relerProdutos } = useQuery({
     queryKey: ["mrp-products-stock"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -85,7 +86,7 @@ export function StockOverview() {
     },
   });
 
-  const { data: warehouseStock } = useQuery({
+  const { data: warehouseStock, error: erroSaldo, refetch: relerSaldo } = useQuery({
     queryKey: ["warehouse-stock"],
     queryFn: async () => {
       // Produtos × armazéns (caixas de vendedor e de licenciado incluídas)
@@ -309,7 +310,11 @@ export function StockOverview() {
       </div>
 
       {/* Cards */}
-      {isLoading ? (
+      {/* ⚠️ Sem o saldo por armazém a tela cairia no `current_stock_qty`, calada. */}
+      {erroProdutos || erroArmazens || erroSaldo ? (
+        <ErroDeLeitura erro={erroProdutos ?? erroArmazens ?? erroSaldo}
+          tentar={() => { void relerProdutos(); void relerArmazens(); void relerSaldo(); }} o="o estoque" />
+      ) : isLoading ? (
         <div className="text-center py-12 text-muted-foreground">Carregando...</div>
       ) : filtered.length === 0 ? (
         <CarboCard>

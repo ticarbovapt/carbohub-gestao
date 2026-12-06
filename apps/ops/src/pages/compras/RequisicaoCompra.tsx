@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CarboTable, CarboTableHeader, CarboTableBody, CarboTableRow, CarboTableHead, CarboTableCell } from "@/components/ui/carbo-table";
 import { toast } from "sonner";
+import { ErroDeLeitura } from "@carbo/shell";
 import { useMyPurchaseRequestsPaged, useCreatePurchaseRequest, type ReqItem } from "@/hooks/usePurchaseRequests";
 import { PaginationControls } from "@/components/ui/pagination-controls";
 import { CotacoesPanel } from "@/components/compras/CotacoesPanel";
@@ -72,7 +73,7 @@ export default function RequisicaoCompra() {
   const create = useCreatePurchaseRequest();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const { data: paged, isLoading } = useMyPurchaseRequestsPaged(page, pageSize);
+  const { data: paged, isLoading, error, refetch } = useMyPurchaseRequestsPaged(page, pageSize);
   const minhas = paged?.rows ?? [];
   const total = paged?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -409,7 +410,9 @@ export default function RequisicaoCompra() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Requisições que eu abri</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {isLoading ? (
+            {error ? (
+              <ErroDeLeitura erro={error} tentar={refetch} o="as requisições" />
+            ) : isLoading ? (
               <p className="py-8 text-center text-sm text-muted-foreground">Carregando…</p>
             ) : total === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">Nenhuma requisição</p>

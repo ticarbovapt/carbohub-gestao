@@ -2,6 +2,7 @@ import { useState } from "react";
 import { CheckCircle2, XCircle, Receipt, FileUp, Download } from "lucide-react";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
+import { ErroDeLeitura } from "@carbo/shell";
 import { usePurchaseInvoices, usePurchaseOrders } from "@/hooks/usePurchasing";
 import { LancarNFDialog } from "./OCActionsDialogs";
 import type { PurchaseOrder } from "@/types/purchasing";
@@ -50,8 +51,8 @@ const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", c
 // Fila: OCs já recebidas que ainda não têm NF lançada. A ação de lançar mora
 // AQUI (não na aba de Ordens de Compra).
 export function InvoicesList() {
-  const { data: invoices, isLoading } = usePurchaseInvoices();
-  const { data: orders } = usePurchaseOrders();
+  const { data: invoices, isLoading, error: erroNF, refetch: relerNF } = usePurchaseInvoices();
+  const { data: orders, error: erroOC, refetch: relerOC } = usePurchaseOrders();
   const [nfOC, setNfOC] = useState<PurchaseOrder | null>(null);
 
   const ocNumberById = new Map((orders ?? []).map((o: any) => [o.id, o.oc_number]));
@@ -82,7 +83,13 @@ export function InvoicesList() {
             </CarboTableRow>
           </CarboTableHeader>
           <CarboTableBody>
-            {!aguardando.length ? (
+            {erroOC || erroNF ? (
+              <CarboTableRow>
+                <CarboTableCell colSpan={4}>
+                  <ErroDeLeitura erro={erroOC ?? erroNF} tentar={() => { void relerOC(); void relerNF(); }} o="as ordens aguardando NF" />
+                </CarboTableCell>
+              </CarboTableRow>
+            ) : !aguardando.length ? (
               <CarboTableRow>
                 <CarboTableCell colSpan={4} className="text-center text-muted-foreground py-8">
                   <div className="flex flex-col items-center gap-2">
@@ -136,6 +143,10 @@ export function InvoicesList() {
             {isLoading ? (
               <CarboTableRow>
                 <CarboTableCell colSpan={10} className="text-center text-muted-foreground py-8">Carregando...</CarboTableCell>
+              </CarboTableRow>
+            ) : erroNF ? (
+              <CarboTableRow>
+                <CarboTableCell colSpan={10}><ErroDeLeitura erro={erroNF} tentar={relerNF} o="as notas fiscais" /></CarboTableCell>
               </CarboTableRow>
             ) : !invoices?.length ? (
               <CarboTableRow>

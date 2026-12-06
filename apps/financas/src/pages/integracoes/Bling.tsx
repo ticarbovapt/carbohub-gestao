@@ -17,7 +17,7 @@ import {
   Clock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 import { erroDaFuncao } from "@/lib/erroDaFuncao";
 
 interface SyncResult {
@@ -46,6 +46,10 @@ export default function BlingIntegration() {
   const [syncing, setSyncing] = useState<string | null>(null);
   const [syncLogs, setSyncLogs] = useState<SyncLog[]>([]);
   const [counts, setCounts] = useState({ products: 0, contacts: 0, orders: 0 });
+  // Leitura que falha APARECE: "não li" não pode virar "Desconectado" nem "0".
+  const [erroStatus, setErroStatus] = useState<unknown>(null);
+  const [erroCounts, setErroCounts] = useState<unknown>(null);
+  const [erroLogs, setErroLogs] = useState<unknown>(null);
 
   // Status vem DIRETO da tabela compartilhada bling_integration (mesma do
   // Controle). Assim a conexão que o Controle já fez aparece aqui sem depender
@@ -58,6 +62,7 @@ export default function BlingIntegration() {
         .eq("is_active", true)
         .maybeSingle();
       if (error) throw error;
+      setErroStatus(null);
       if (data) {
         setIsConnected(true);
         setIsExpired(data.expires_at ? new Date(data.expires_at) < new Date() : false);
@@ -66,6 +71,7 @@ export default function BlingIntegration() {
       }
     } catch (error) {
       console.error("Bling status check failed:", error);
+      setErroStatus(error);
       setIsConnected(false);
     } finally {
       setLoading(false);
@@ -78,11 +84,12 @@ export default function BlingIntegration() {
     // aparecem) e não há repetição (cada "Sincronizar Tudo"/cron gravava uma
     // linha por entidade + o NF-e roda de hora em hora, o que afogava a lista).
     // Buscamos um lote recente e reduzimos para a última execução de cada tipo.
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("bling_sync_log")
       .select("*")
       .order("started_at", { ascending: false })
       .limit(200);
+    setErroLogs(error ?? null);
     if (!data) return;
     const latestByType = new Map<string, SyncLog>();
     for (const row of data as SyncLog[]) {
@@ -98,6 +105,7 @@ export default function BlingIntegration() {
       supabase.from("bling_contacts").select("id", { count: "exact", head: true }),
       supabase.from("bling_orders").select("id", { count: "exact", head: true }),
     ]);
+    setErroCounts(products.error ?? contacts.error ?? orders.error ?? null);
     setCounts({
       products: products.count || 0,
       contacts: contacts.count || 0,
@@ -280,7 +288,9 @@ export default function BlingIntegration() {
               <CardTitle>Bling ERP</CardTitle>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {isConnected ? (
+              {erroStatus ? (
+                <ErroDeLeitura compacto erro={erroStatus} tentar={checkStatus} o="a conexão" />
+              ) : isConnected ? (
                 <>
                   <Badge variant={isExpired ? "destructive" : "default"} className={!isExpired ? "bg-green-500" : ""}>
                     {isExpired ? "Token Expirado" : "Conectado"}
@@ -315,7 +325,7 @@ export default function BlingIntegration() {
                     <Package className="h-8 w-8 text-blue-500" />
                     <div>
                       <p className="font-semibold">Produtos</p>
-                      <p className="text-2xl font-bold">{counts.products}</p>
+                      <p className="text-2xl font-bold">{erroCounts ? "—" : counts.products}</p>
                     </div>
                   </div>
                 </div>
@@ -341,7 +351,7 @@ export default function BlingIntegration() {
                     <Users className="h-8 w-8 text-purple-500" />
                     <div>
                       <p className="font-semibold">Contatos</p>
-                      <p className="text-2xl font-bold">{counts.contacts}</p>
+                      <p className="text-2xl font-bold">{erroCounts ? "—" : counts.contacts}</p>
                     </div>
                   </div>
                 </div>
@@ -367,7 +377,7 @@ export default function BlingIntegration() {
                     <ShoppingCart className="h-8 w-8 text-orange-500" />
                     <div>
                       <p className="font-semibold">Pedidos</p>
-                      <p className="text-2xl font-bold">{counts.orders}</p>
+                      <p className="text-2xl font-bold">{erroCounts ? "—" : counts.orders}</p>
                     </div>
                   </div>
                 </div>
@@ -418,7 +428,10 @@ export default function BlingIntegration() {
           </div>
 
 
+          {erroCounts && <ErroDeLeitura compacto erro={erroCounts} tentar={loadCounts} o="as contagens" />}
+
           {/* Sync History */}
+          {erroLogs && <ErroDeLeitura erro={erroLogs} tentar={loadSyncLogs} o="o histórico de sincronização" />}
           {syncLogs.length > 0 && (
             <Card>
               <CardHeader>

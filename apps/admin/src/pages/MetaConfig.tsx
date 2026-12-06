@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { format, startOfMonth, addMonths, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -111,13 +111,13 @@ export default function MetaConfigPage() {
   // ⚠️ `isLoading` renomeado: o `isLoading` da aba Vendedores já ocupa o nome,
   // e descartá-lo aqui era o que fazia a tela escrever "Não definida" para meta
   // que existe, enquanto os alvos ainda estavam em voo.
-  const { totalStats, platformStats, isLoading: ecoLoading } = useMetaStats(month);
+  const { totalStats, platformStats, isLoading: ecoLoading, error: ecoError, refetch: ecoRefetch } = useMetaStats(month);
   const today      = new Date();
   const isCurrentMonth =
     month.getFullYear() === today.getFullYear() &&
     month.getMonth() === today.getMonth();
 
-  const { data: targets = [], isLoading } = useSalesTargetsWithProgress(monthStr);
+  const { data: targets = [], isLoading, error: targetsError, refetch: refetchTargets } = useSalesTargetsWithProgress(monthStr);
   const { data: teamMembers = [] }        = useTeamMembers();
   const upsert         = useUpsertSalesTarget();
   const upsertDefault  = useUpsertSalesTargetDefault();
@@ -269,12 +269,14 @@ export default function MetaConfigPage() {
 
         {tab === "vendedores" && (
           <>
+            {!targetsError && (
             <DistribuirMetaCard
               escopo="vendedores"
               mes={month}
               itens={itensVendedores}
               carregando={isLoading}
             />
+            )}
 
             <p className="px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Metas individuais
@@ -287,7 +289,9 @@ export default function MetaConfigPage() {
               </Button>
             </div>
 
-            {isLoading ? (
+            {targetsError ? (
+              <ErroDeLeitura erro={targetsError} tentar={refetchTargets} o="as metas dos vendedores" />
+            ) : isLoading ? (
               <div className="space-y-2">
                 {[1, 2, 3].map(i => <div key={i} className="h-14 rounded-xl bg-muted/40 animate-pulse" />)}
               </div>
@@ -356,19 +360,23 @@ export default function MetaConfigPage() {
         {/* ── Tab: E-commerce ─────────────────────────────────────────────── */}
         {tab === "ecommerce" && (
           <div className="space-y-3">
+            {!ecoError && (
             <DistribuirMetaCard
               escopo="ecommerce"
               mes={month}
               itens={itensEcommerce}
               carregando={ecoLoading}
             />
+            )}
 
             {/* ⚠️ Enquanto carrega, NÃO diga "Não definida".
                 Antes o `isLoading` do hook era descartado: com os alvos ainda em
                 voo, `getTarget` devolvia 0 e a tela escrevia "Meta: Não definida"
                 para metas que existem — numa tela de configuração, isso convida
                 a redigitar por cima do que já estava certo. */}
-            {ecoLoading ? (
+            {ecoError ? (
+              <ErroDeLeitura erro={ecoError} tentar={ecoRefetch} o="as metas do e-commerce" />
+            ) : ecoLoading ? (
               <div className="space-y-2">
                 {[0, 1, 2, 3].map(i => (
                   <div key={i} className="h-14 rounded-xl bg-muted/40 animate-pulse" />

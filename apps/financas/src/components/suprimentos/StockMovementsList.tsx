@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { ArrowDownToLine, ArrowUpFromLine, Plus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -27,7 +27,7 @@ export function StockMovementsList() {
   const [origem, setOrigem] = useState<"PC" | "OP" | "ajuste">("ajuste");
   const [obs, setObs] = useState("");
 
-  const { data: movements, isLoading } = useStockMovements(
+  const { data: movements, isLoading, error, refetch } = useStockMovements(
     tipoFilter !== "all" ? { tipo: tipoFilter } : undefined
   );
   const createMovement = useCreateStockMovement();
@@ -77,7 +77,9 @@ export function StockMovementsList() {
         )}
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <ErroDeLeitura erro={error} tentar={refetch} o="os movimentos" />
+      ) : isLoading ? (
         <div className="text-center py-12 text-muted-foreground">Carregando...</div>
       ) : (movements || []).length === 0 ? (
         <CarboCard>

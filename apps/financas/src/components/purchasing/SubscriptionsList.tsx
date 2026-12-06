@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl, confirmar } from "@carbo/shell";
+import { useParamUrl, confirmar, ErroDeLeitura } from "@carbo/shell";
 import { Plus, Edit2, Trash2, Pause, Play, RefreshCw, CreditCard, CalendarClock, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,7 +41,7 @@ export function SubscriptionsList() {
   const [editSub, setEditSub] = useState<Subscription | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const { data: subs = [], isLoading } = useSubscriptions();
+  const { data: subs = [], isLoading, error, refetch } = useSubscriptions();
   const { data: methods = [] } = usePaymentMethods();
   const pmById = new Map(methods.map((m) => [m.id, m]));
   const create = useCreateSubscription();
@@ -141,7 +141,7 @@ export function SubscriptionsList() {
         <CarboCard variant="kpi" padding="sm">
           <CarboCardContent>
             <div className="flex items-center gap-2 mb-1"><RefreshCw className="h-4 w-4 text-carbo-green" /><span className="text-xs text-muted-foreground">Assinaturas ativas</span></div>
-            <p className="text-2xl font-bold kpi-number">{kpis.qtd}</p>
+            <p className="text-2xl font-bold kpi-number">{error ? "—" : kpis.qtd}</p>
           </CarboCardContent>
         </CarboCard>
         {Object.entries(kpis.byCur).map(([cur, val]) => (
@@ -155,13 +155,13 @@ export function SubscriptionsList() {
         <CarboCard variant="kpi" padding="sm">
           <CarboCardContent>
             <div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-destructive" /><span className="text-xs text-muted-foreground">Manual vencida</span></div>
-            <p className={`text-2xl font-bold kpi-number ${kpis.manuaisVencidas > 0 ? "text-destructive" : ""}`}>{kpis.manuaisVencidas}</p>
+            <p className={`text-2xl font-bold kpi-number ${kpis.manuaisVencidas > 0 ? "text-destructive" : ""}`}>{error ? "—" : kpis.manuaisVencidas}</p>
           </CarboCardContent>
         </CarboCard>
         <CarboCard variant="kpi" padding="sm">
           <CarboCardContent>
             <div className="flex items-center gap-2 mb-1"><CalendarClock className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">Manual a vencer (7 dias)</span></div>
-            <p className="text-2xl font-bold kpi-number">{kpis.manuaisProximas}</p>
+            <p className="text-2xl font-bold kpi-number">{error ? "—" : kpis.manuaisProximas}</p>
           </CarboCardContent>
         </CarboCard>
       </div>
@@ -210,6 +210,8 @@ export function SubscriptionsList() {
           <TableBody>
             {isLoading ? (
               <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+            ) : error ? (
+              <TableRow><TableCell colSpan={7}><ErroDeLeitura erro={error} tentar={refetch} o="as assinaturas" /></TableCell></TableRow>
             ) : visible.length === 0 ? (
               <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
                 {view === "ativa" ? "Nenhuma assinatura ativa" : view === "pausada" ? "Nenhuma assinatura pausada" : "Nenhuma assinatura cancelada"}

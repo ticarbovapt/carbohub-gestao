@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ShoppingCart, Ban, Search } from "lucide-react";
-import { useParamUrl, confirmar, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, confirmar, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { RegistrarCompraDialog } from "./OCActionsDialogs";
 import { usePaymentMethods, labelPaymentMethod } from "@/hooks/usePaymentMethods";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -30,7 +30,7 @@ const statusVariantMap: Record<PurchaseOrderStatus, any> = {
 export function PurchaseOrdersList() {
   const [statusFilter, setStatusFilter] = useParamUrl("status", "all");
   const [busca, setBusca] = useParamUrl("busca", "", { replace: true });
-  const { data: allOrders, isLoading } = usePurchaseOrders(
+  const { data: allOrders, isLoading, error, refetch } = usePurchaseOrders(
     statusFilter !== "all" ? { status: statusFilter } : undefined
   );
   const termo = semAcento(busca.trim());
@@ -94,6 +94,10 @@ export function PurchaseOrdersList() {
           {isLoading ? (
             <CarboTableRow>
               <CarboTableCell colSpan={7} className="text-center text-muted-foreground py-8">Carregando...</CarboTableCell>
+            </CarboTableRow>
+          ) : error ? (
+            <CarboTableRow>
+              <CarboTableCell colSpan={7}><ErroDeLeitura erro={error} tentar={refetch} o="as ordens de compra" /></CarboTableCell>
             </CarboTableRow>
           ) : !orders.length ? (
             <CarboTableRow>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -79,7 +79,7 @@ export function PendingSuggestions({ canApprove }: { canApprove: boolean }) {
     },
   });
 
-  const { data: transfers = [] } = useQuery({
+  const { data: transfers = [], error: erroTransf, refetch: relerTransf } = useQuery({
     queryKey: ["pending-transfers"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -92,7 +92,7 @@ export function PendingSuggestions({ canApprove }: { canApprove: boolean }) {
     },
   });
 
-  const { data: opSuggestions = [] } = useQuery({
+  const { data: opSuggestions = [], error: erroOps, refetch: relerOps } = useQuery({
     queryKey: ["pending-op-suggestions"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -306,6 +306,10 @@ export function PendingSuggestions({ canApprove }: { canApprove: boolean }) {
       setSelectedOps(new Set(suggestedOps.map(o => o.id)));
     }
   };
+
+  if (erroTransf || erroOps) {
+    return <ErroDeLeitura erro={erroTransf ?? erroOps} tentar={() => { void relerTransf(); void relerOps(); }} o="as sugestões" />;
+  }
 
   if (totalPending === 0 && approvedTransfers.length === 0 && approvedOps.length === 0) {
     return (

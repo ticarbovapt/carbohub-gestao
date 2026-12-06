@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList,
 } from "recharts";
@@ -349,7 +349,7 @@ export default function DashboardComercial() {
   // 24/09: zero pedidos com item de serviço contando no Bling — ou seja, somar
   // as duas NÃO duplica nada. A conferência veio primeiro porque um total
   // inflado é plausível e ninguém desconfia de número que só cresce.
-  const { data: servicosBrutos } = useServicosNfse({ from: filters.from, to: filters.to });
+  const { data: servicosBrutos, error: erroServicos, refetch: refetchServicos } = useServicosNfse({ from: filters.from, to: filters.to });
   // ⚠️ A NFS-e não tem vendedor nem canal. Com Vendedor ou Canal escolhido no
   // topo, somar o CarboVAPT da empresa inteira ao recorte inflava o total, o
   // ticket e a "maior venda" de quem foi filtrado. Fora do filtro, o serviço
@@ -357,9 +357,9 @@ export default function DashboardComercial() {
   const servicoForaDoFiltro = vendedorId ? "vendedor" : filters.segmento !== "all" ? "canal" : null;
   const servicos = servicoForaDoFiltro ? undefined : servicosBrutos;
   const anoRef = filters.to ? Number(filters.to.slice(0, 4)) : new Date().getFullYear();
-  const { data: canais } = useComercialCanais({ vendedorId, from: filters.from, to: filters.to, segmento: filters.segmento, ano: anoRef });
+  const { data: canais, error: erroCanais, refetch: refetchCanais } = useComercialCanais({ vendedorId, from: filters.from, to: filters.to, segmento: filters.segmento, ano: anoRef });
   const year = canais?.year ?? anoRef;
-  const { data: canalMetas } = useCanalMetas(year);
+  const { data: canalMetas, error: erroMetas, refetch: refetchMetas } = useCanalMetas(year);
   // Unidades vendidas por produto — o mesmo recorte de período do resto da tela.
   const { data: unidades, error: erroUnidades } = useUnidadesVendidas({ from: filters.from, to: filters.to });
   // ⚠️ SEM filtro, de propósito — e a tela escreve isso. A pergunta do
@@ -662,6 +662,9 @@ export default function DashboardComercial() {
             </div>
           </div>
         )}
+        {erroServicos && <ErroDeLeitura compacto erro={erroServicos} tentar={refetchServicos} o="as notas de serviço (CarboVAPT)" />}
+        {erroCanais && <ErroDeLeitura compacto erro={erroCanais} tentar={refetchCanais} o="os canais" />}
+        {erroMetas && <ErroDeLeitura compacto erro={erroMetas} tentar={refetchMetas} o="as metas por canal" />}
 
         {/* 1. Header + filtros */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -697,7 +700,7 @@ export default function DashboardComercial() {
                    quebra={<QuebraVendaFrete venda={data?.vendaNaoOnline ?? 0} frete={data?.freteNaoOnline ?? 0} barra="bg-green-500" />}
                    sub={`${data?.qtdNaoOnline ?? 0} pedidos`}
                    Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
-          <KpiCard title="CarboVAPT" value={servicoForaDoFiltro ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
+          <KpiCard title="CarboVAPT" value={servicoForaDoFiltro || erroServicos ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
                    sub={servicoForaDoFiltro === "vendedor" ? "A NFS-e não tem vendedor"
                      : servicoForaDoFiltro === "canal" ? "Fora do canal escolhido"
                      : `${servicos?.notasDescarbonizacao ?? 0} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`}
@@ -788,13 +791,13 @@ export default function DashboardComercial() {
         )}
         {setor === "carbovapt" && (
           <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-5 items-stretch">
-            <KpiCard title="CarboVAPT" value={servicoForaDoFiltro ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
+            <KpiCard title="CarboVAPT" value={servicoForaDoFiltro || erroServicos ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
                      sub={servicoForaDoFiltro === "vendedor" ? "A NFS-e não tem vendedor"
                        : `${servicos?.notasDescarbonizacao ?? 0} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`}
                      Icon={Wrench} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
-            <KpiCard title="Notas de serviço" value={servicoForaDoFiltro ? "—" : String(servicos?.notasDescarbonizacao ?? 0)}
+            <KpiCard title="Notas de serviço" value={servicoForaDoFiltro || erroServicos ? "—" : String(servicos?.notasDescarbonizacao ?? 0)}
                      Icon={ShoppingCart} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
-            <KpiCard title="Ticket Médio" value={servicoForaDoFiltro ? "—" : fmtK(ticketDescarb)}
+            <KpiCard title="Ticket Médio" value={servicoForaDoFiltro || erroServicos ? "—" : fmtK(ticketDescarb)}
                      Icon={TrendingUp} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
             {momDoSetor}
           </div>

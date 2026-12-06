@@ -33,10 +33,12 @@ export function KpiGrade({ children, colunas = 4 }: { children: ReactNode; colun
 }
 
 export function Kpi({
-  titulo, valor, qtd, tom = "neutro", ativo, onClick, nota,
+  titulo, valor, qtd, tom = "neutro", ativo, onClick, nota, erro,
 }: {
   titulo: string; valor: number; qtd: number; tom?: TomKpi;
   ativo?: boolean; onClick?: () => void; nota?: string;
+  /** Leitura falhou: o cartão mostra "—", nunca R$ 0. */
+  erro?: boolean;
 }) {
   const cor = tom === "perigo" ? "text-destructive" : tom === "alerta" ? "text-amber-600 dark:text-warning" : "text-foreground";
   const ponto = tom === "perigo" ? "bg-destructive" : tom === "alerta" ? "bg-warning" : "bg-muted-foreground/40";
@@ -46,9 +48,9 @@ export function Kpi({
         <span className={cn("h-1.5 w-1.5 rounded-full", ponto)} />
         {titulo}
       </span>
-      <span className={cn("mt-1.5 block text-xl font-semibold tabular-nums tracking-tight", cor)}>{brl(valor)}</span>
+      <span className={cn("mt-1.5 block text-xl font-semibold tabular-nums tracking-tight", erro ? "text-muted-foreground" : cor)}>{erro ? "—" : brl(valor)}</span>
       <span className="mt-0.5 block text-xs text-muted-foreground">
-        {qtd} {qtd === 1 ? "título" : "títulos"}{nota ? ` · ${nota}` : ""}
+        {erro ? "—" : <>{qtd} {qtd === 1 ? "título" : "títulos"}{nota ? ` · ${nota}` : ""}</>}
       </span>
     </>
   );

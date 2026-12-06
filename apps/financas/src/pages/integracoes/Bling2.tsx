@@ -8,7 +8,7 @@ import {
   Link2, Unlink, RefreshCw, Loader2, CheckCircle, XCircle, Clock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 import { erroDaFuncao } from "@/lib/erroDaFuncao";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -55,6 +55,10 @@ export default function Bling2Integracao() {
   const [sincronizando, setSincronizando] = useState<string | null>(null);
   const [logs, setLogs] = useState<SyncLog[]>([]);
   const [contagens, setContagens] = useState<Record<string, number>>({});
+  // Leitura que falha APARECE: "não li" não pode virar "Desconectado" nem "0".
+  const [erroStatus, setErroStatus] = useState<unknown>(null);
+  const [erroContagens, setErroContagens] = useState<unknown>(null);
+  const [erroLogs, setErroLogs] = useState<unknown>(null);
 
   const verificarStatus = useCallback(async () => {
     try {
@@ -68,11 +72,13 @@ export default function Bling2Integracao() {
         .limit(1)
         .maybeSingle();
       if (error) throw error;
+      setErroStatus(null);
       setConectado(!!data);
       setApelido(data?.apelido ?? null);
       setExpirado(data?.expires_at ? new Date(data.expires_at) < new Date() : false);
     } catch (e) {
       console.error("[bling2] status falhou:", e);
+      setErroStatus(e);
       setConectado(false);
     } finally {
       setCarregando(false);
@@ -82,11 +88,12 @@ export default function Bling2Integracao() {
   const carregarLogs = useCallback(async () => {
     // Uma linha por entidade — a mais recente. Log cru afoga a tela: cada
     // "Sincronizar tudo" grava 11 linhas e o cron roda de hora em hora.
-    const { data } = await (supabase as any)
+    const { data, error } = await (supabase as any)
       .from("bling2_sync_log")
       .select("*")
       .order("started_at", { ascending: false })
       .limit(200);
+    setErroLogs(error ?? null);
     if (!data) return;
     const ultimoPorTipo = new Map<string, SyncLog>();
     for (const row of data as SyncLog[]) {
@@ -101,6 +108,7 @@ export default function Bling2Integracao() {
         (supabase as any).from(e.tabela).select("id", { count: "exact", head: true })
       )
     );
+    setErroContagens(resultados.find((r) => r?.error)?.error ?? null);
     const mapa: Record<string, number> = {};
     ENTIDADES.forEach((e, i) => { mapa[e.key] = resultados[i]?.count || 0; });
     setContagens(mapa);
@@ -230,7 +238,9 @@ export default function Bling2Integracao() {
               <CardTitle>{apelido || "Bling — segunda conta"}</CardTitle>
             </div>
             <div className="flex items-center gap-2">
-              {conectado ? (
+              {erroStatus ? (
+                <ErroDeLeitura compacto erro={erroStatus} tentar={verificarStatus} o="a conexão" />
+              ) : conectado ? (
                 <>
                   <Badge variant={expirado ? "destructive" : "default"} className={!expirado ? "bg-green-500" : ""}>
                     {expirado ? "Token expirado" : "Conectado"}
@@ -262,7 +272,7 @@ export default function Bling2Integracao() {
                 <CardContent className="pt-6">
                   <div className="mb-4">
                     <p className="font-semibold text-sm">{e.label}</p>
-                    <p className="text-2xl font-bold">{contagens[e.key] ?? 0}</p>
+                    <p className="text-2xl font-bold">{erroContagens ? "—" : contagens[e.key] ?? 0}</p>
                   </div>
                   <Button
                     className="w-full"
@@ -309,6 +319,8 @@ export default function Bling2Integracao() {
             </Button>
           </div>
 
+          {erroContagens && <ErroDeLeitura compacto erro={erroContagens} tentar={carregarContagens} o="as contagens" />}
+          {erroLogs && <ErroDeLeitura erro={erroLogs} tentar={carregarLogs} o="o histórico de sincronização" />}
           {logs.length > 0 && (
             <Card>
               <CardHeader>

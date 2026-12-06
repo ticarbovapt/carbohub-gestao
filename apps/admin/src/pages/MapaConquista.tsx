@@ -427,12 +427,12 @@ export default function MapaConquista() {
 
       {/* Placar */}
       <div className={`grid shrink-0 grid-cols-2 gap-3 md:grid-cols-5 ${telaCheia || verVendas ? "hidden" : ""}`}>
-        <Placar titulo="Cidades" valor={placar.cidades.toLocaleString("pt-BR")}
+        <Placar titulo="Cidades" valor={cidades.isError ? "—" : placar.cidades.toLocaleString("pt-BR")}
           rodape={placar.municipiosBR ? `de ${placar.municipiosBR.toLocaleString("pt-BR")} no Brasil` : "—"} />
-        <Placar titulo="Estados" valor={`${placar.estados}`} rodape="de 27" />
-        <Placar titulo={`Novas · ${rotuloPeriodo}`} valor={`+${placar.novas}`} rodape="primeira compra no período" destaque />
-        <Placar titulo="Pedidos" valor={placar.pedidos.toLocaleString("pt-BR")} rodape={escopo} />
-        <Placar titulo="Faturamento" valor={fmtBRLCompacto(placar.valor)} rodape={escopo} />
+        <Placar titulo="Estados" valor={cidades.isError ? "—" : `${placar.estados}`} rodape="de 27" />
+        <Placar titulo={`Novas · ${rotuloPeriodo}`} valor={cidades.isError ? "—" : `+${placar.novas}`} rodape="primeira compra no período" destaque />
+        <Placar titulo="Pedidos" valor={cidades.isError ? "—" : placar.pedidos.toLocaleString("pt-BR")} rodape={escopo} />
+        <Placar titulo="Faturamento" valor={cidades.isError ? "—" : fmtBRLCompacto(placar.valor)} rodape={escopo} />
       </div>
 
       {/* Filtro de presença + período + granularidade do Brasil */}

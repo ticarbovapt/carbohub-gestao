@@ -78,19 +78,21 @@ export function useSalesTargetsWithProgress(month: string) {
       if (targetsError) throw targetsError;
 
       // Metas padrão (recorrentes) por vendedor
-      const { data: defaults } = await supabase
+      const { data: defaults, error: defaultsError } = await supabase
         .from("sales_target_defaults")
         .select("vendedor_id, target_amount, target_qty");
+      if (defaultsError) throw defaultsError;
       const defaultMap: Record<string, { amount: number; qty: number }> = {};
       for (const d of defaults || []) {
         defaultMap[d.vendedor_id] = { amount: Number(d.target_amount || 0), qty: Number(d.target_qty || 0) };
       }
 
       // Todos os vendedores ativos — aparecem no dashboard mesmo zerados
-      const { data: vendedores } = await supabase
+      const { data: vendedores, error: vendedoresError } = await supabase
         .from("profiles")
         .select("id, full_name, avatar_url, department, secondary_department")
         .eq("is_vendedor", true);
+      if (vendedoresError) throw vendedoresError;
 
       // Fetch orders for the month.
       // Uses sale_date when set (head/command correction) with fallback to created_at.
@@ -110,8 +112,7 @@ export function useSalesTargetsWithProgress(month: string) {
         .gte("created_at", expandedStart)
         .lte("created_at", expandedEnd)
         .order("created_at")
-        .order("id"))
-        .catch(() => null);
+        .order("id"));
 
       const orders = (ordersRaw || []).filter(o => {
         if (o.status === "cancelled") return false;
