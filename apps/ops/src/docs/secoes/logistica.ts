@@ -331,11 +331,10 @@ export const SECOES_LOGISTICA: Secao[] = [
       "Pedido, aprovação e prestação de contas (PC) das viagens a trabalho: quem vai viajar solicita, a viagem é aprovada ou reprovada, e depois da viagem se informa o quanto foi gasto.",
     regras: {
       colaborador: [
-        "Solicita viagem e vê as viagens de todos.",
-        "Os botões de aprovar, reprovar e prestar contas aparecem para todos os usuários do Ops: combine no time quem aprova.",
+        "Solicita viagem, vê as viagens de todos e presta contas.",
       ],
       gestor: [
-        "Vê e faz o mesmo que o colaborador: esta tela não muda para o gestor.",
+        "Aprova ou reprova as viagens pendentes, menos as que ele mesmo pediu.",
       ],
     },
     blocos: [
@@ -348,8 +347,8 @@ export const SECOES_LOGISTICA: Secao[] = [
           { n: 4, titulo: "Status", texto: "Pendente, Aprovado, Reprovado, Em Andamento, Concluído ou Cancelado." },
           { n: 5, titulo: "PC", texto: "Como está a prestação de contas: Em Preenchimento, Aguardando Aprovação, Aprovada, Reprovada ou Encerrada." },
           { n: 6, titulo: "Detalhes", texto: "Abre a viagem: período, centro de custo, objetivo, valor estimado e a prestação de contas. Na reprovada, mostra o motivo." },
-          { n: 7, titulo: "Aprovar", texto: "Só na viagem pendente. Pede confirmação." },
-          { n: 8, titulo: "Reprovar", texto: "Só na viagem pendente. Pede o motivo, que fica visível nos detalhes." },
+          { n: 7, papel: "gestor", titulo: "Aprovar", texto: "Só na viagem pendente, para o gestor e nunca na própria viagem. Pede confirmação." },
+          { n: 8, papel: "gestor", titulo: "Reprovar", texto: "Como o Aprovar. Pede o motivo, que fica visível nos detalhes." },
           { n: 9, titulo: "Prestar contas", texto: "Aparece na viagem aprovada, em andamento ou concluída." },
         ],
       },

@@ -842,7 +842,7 @@ export default function Atendimento() {
                            placeholder="Nova etiqueta" maxLength={24}
                            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); criarTag(); } }}
                            className="h-8 flex-1 border-border text-[11px]" />
-                    <Button size="sm" variant="outline" className="h-8 shrink-0 px-2 text-[11px]"
+                    <Button aria-label="Criar etiqueta" size="sm" variant="outline" className="h-8 shrink-0 px-2 text-[11px]"
                             disabled={!novaTag.trim()} onClick={criarTag}>
                       <Plus className="h-3.5 w-3.5" />
                     </Button>

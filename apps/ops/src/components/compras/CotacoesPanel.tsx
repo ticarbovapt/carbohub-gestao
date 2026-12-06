@@ -109,7 +109,7 @@ export function CotacoesPanel({
                         <span className="font-medium truncate">{q.supplier_name}</span>
                         {q.unit_price === min && qs.length > 1 && <CarboBadge variant="success" className="text-[10px]">menor preço</CarboBadge>}
                         {q.selected && <CarboBadge variant="default" className="text-[10px] gap-1"><Award className="h-3 w-3" /> escolhida</CarboBadge>}
-                        {q.link && <a href={q.link} target="_blank" rel="noopener" className="text-carbo-green"><ExternalLink className="h-3.5 w-3.5" /></a>}
+                        {q.link && <a aria-label="Abrir link" href={q.link} target="_blank" rel="noopener" className="text-carbo-green"><ExternalLink className="h-3.5 w-3.5" /></a>}
                       </div>
                       {q.notes && <p className="text-[11px] text-muted-foreground truncate">{q.notes}</p>}
                     </div>
@@ -122,7 +122,7 @@ export function CotacoesPanel({
                         <CarboButton size="sm" variant={q.selected ? "default" : "outline"} className="h-7 gap-1" onClick={() => doSelect(q)}>
                           <Check className="h-3.5 w-3.5" /> {q.selected ? "Escolhida" : "Escolher"}
                         </CarboButton>
-                        <CarboButton size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => doDelete(q)}>
+                        <CarboButton aria-label="Excluir cotação" size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => doDelete(q)}>
                           <Trash2 className="h-3.5 w-3.5" />
                         </CarboButton>
                       </div>

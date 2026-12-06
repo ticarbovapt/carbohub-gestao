@@ -142,7 +142,7 @@ export function NovaRequisicaoDialog({ open, onOpenChange }: { open: boolean; on
                   </div>
                   <div className="col-span-1 flex justify-center">
                     {items.length > 1 && (
-                      <Button variant="ghost" size="icon" onClick={() => removeItem(item.id)} className="h-8 w-8 text-destructive">
+                      <Button aria-label="Remover item" variant="ghost" size="icon" onClick={() => removeItem(item.id)} className="h-8 w-8 text-destructive">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
                     )}

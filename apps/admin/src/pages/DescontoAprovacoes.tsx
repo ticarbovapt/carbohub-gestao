@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, pedirTexto } from "@carbo/shell";
 import {
   BadgePercent, AlertTriangle, CheckCircle2, XCircle, Clock, Plus, Trash2, Save, Factory, CalendarClock,
 } from "lucide-react";
@@ -64,7 +64,7 @@ function useFiltroStatusUrl(): [FiltroStatus, (f: FiltroStatus) => void] {
 // ── Fila de aprovações ────────────────────────────────────────────────────────
 function Fila() {
   const [filter, setFilter] = useFiltroStatusUrl();
-  const { data: rows = [], isLoading } = useDiscountApprovals(filter);
+  const { data: rows = [], isLoading, error } = useDiscountApprovals(filter);
   const decide = useDecideDiscount();
   const [detail, setDetail] = useState<DiscountApproval | null>(null);
   const [notes, setNotes] = useState("");
@@ -87,6 +87,8 @@ function Fila() {
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground py-8 text-center">Carregando…</p>
+      ) : error ? (
+        <p className="text-sm text-destructive py-8 text-center">Não foi possível ler a fila: {(error as Error).message}</p>
       ) : rows.length === 0 ? (
         <CarboEmptyState icon={CheckCircle2} title="Nada na fila" />
       ) : (
@@ -129,11 +131,17 @@ function Fila() {
                       {r.discount_approval_status === "pending" ? (
                         <div className="flex gap-1 justify-end">
                           <Button size="sm" variant="outline" className="h-7 text-emerald-600 hover:text-emerald-600"
+                            aria-label="Aprovar" title="Aprovar"
                             disabled={decide.isPending} onClick={() => decide.mutate({ orderId: r.id, decision: "approved" })}>
                             <CheckCircle2 className="h-3.5 w-3.5" />
                           </Button>
                           <Button size="sm" variant="outline" className="h-7 text-destructive hover:text-destructive"
-                            disabled={decide.isPending} onClick={() => decide.mutate({ orderId: r.id, decision: "rejected" })}>
+                            aria-label="Recusar" title="Recusar"
+                            disabled={decide.isPending} onClick={async () => {
+                              // ⚠️ Recusar pede o motivo: ele volta ao vendedor junto com a recusa.
+                              const motivo = await pedirTexto({ titulo: `Recusar ${r.order_number || "o pedido"}?`, rotulo: "Motivo", obrigatorio: true, confirmar: "Recusar" });
+                              if (motivo) decide.mutate({ orderId: r.id, decision: "rejected", notes: motivo });
+                            }}>
                             <XCircle className="h-3.5 w-3.5" />
                           </Button>
                         </div>
@@ -264,7 +272,7 @@ function Config() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button size="icon" variant="ghost" className="text-destructive" onClick={() => removeTier(i)}>
+                <Button aria-label="Remover faixa" size="icon" variant="ghost" className="text-destructive" onClick={() => removeTier(i)}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
@@ -286,7 +294,7 @@ function Config() {
 // ── Fila de aprovações de FABRICAÇÃO ──────────────────────────────────────────
 function FilaFabricacao() {
   const [filter, setFilter] = useFiltroStatusUrl();
-  const { data: rows = [], isLoading } = useProductionApprovals(filter);
+  const { data: rows = [], isLoading, error } = useProductionApprovals(filter);
   const decide = useDecideProduction();
   const [detail, setDetail] = useState<ProductionApproval | null>(null);
   const [notes, setNotes] = useState("");
@@ -309,6 +317,8 @@ function FilaFabricacao() {
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground py-8 text-center">Carregando…</p>
+      ) : error ? (
+        <p className="text-sm text-destructive py-8 text-center">Não foi possível ler a fila: {(error as Error).message}</p>
       ) : rows.length === 0 ? (
         <CarboEmptyState icon={CheckCircle2} title="Nada na fila" />
       ) : (
@@ -349,11 +359,17 @@ function FilaFabricacao() {
                       {r.production_approval_status === "pending" ? (
                         <div className="flex gap-1 justify-end">
                           <Button size="sm" variant="outline" className="h-7 text-emerald-600 hover:text-emerald-600"
+                            aria-label="Aprovar" title="Aprovar"
                             disabled={decide.isPending} onClick={() => decide.mutate({ orderId: r.id, decision: "approved" })}>
                             <CheckCircle2 className="h-3.5 w-3.5" />
                           </Button>
                           <Button size="sm" variant="outline" className="h-7 text-destructive hover:text-destructive"
-                            disabled={decide.isPending} onClick={() => decide.mutate({ orderId: r.id, decision: "rejected" })}>
+                            aria-label="Recusar" title="Recusar"
+                            disabled={decide.isPending} onClick={async () => {
+                              // ⚠️ Recusar pede o motivo: ele volta ao vendedor junto com a recusa.
+                              const motivo = await pedirTexto({ titulo: `Recusar ${r.order_number || "o pedido"}?`, rotulo: "Motivo", obrigatorio: true, confirmar: "Recusar" });
+                              if (motivo) decide.mutate({ orderId: r.id, decision: "rejected", notes: motivo });
+                            }}>
                             <XCircle className="h-3.5 w-3.5" />
                           </Button>
                         </div>

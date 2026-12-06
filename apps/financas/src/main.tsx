@@ -7,6 +7,7 @@ import { Toaster as ToasterShadcn } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "./contexts/AuthContext";
 import { BloqueioAoVivo } from "./components/BloqueioAoVivo";
+import { Dicas } from "@carbo/shell";
 import App from "./App";
 import "./index.css";
 
@@ -20,6 +21,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <TooltipProvider delayDuration={200}>
             <App />
             <BloqueioAoVivo />
+            <Dicas />
           </TooltipProvider>
           <Toaster richColors position="top-right" offset={72} />
           {/* ⚠️ Os hooks de compras, contas e cadastros avisam por `@/hooks/use-toast`

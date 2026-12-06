@@ -177,7 +177,7 @@ export default function Faturamento() {
     const t = setTimeout(() => setBuscaConsulta(search), 300);
     return () => clearTimeout(t);
   }, [search]);
-  const { data: orders, isLoading } = useFaturamento({ month, search: buscaConsulta, showAll });
+  const { data: orders, isLoading, error: erroLeitura } = useFaturamento({ month, search: buscaConsulta, showAll });
   // Pedido em confirmação: abre o diálogo que mostra o que vai pro Bling (inclui
   // o pré-cadastro do cliente, se for novo) para o financeiro conferir e confirmar.
   const [toBling, setToBling] = useState<FaturamentoOrder | null>(null);
@@ -227,6 +227,10 @@ export default function Faturamento() {
   function Tabela({ rows, showAction }: { rows: FaturamentoOrder[]; showAction: boolean }) {
     if (isLoading) {
       return <div className="space-y-2">{Array.from({ length: 5 }).map((_, i) => <CarboSkeleton key={i} className="h-12 w-full" />)}</div>;
+    }
+    // ⚠️ Leitura que falha NÃO é "todos já têm NF": aparece como erro.
+    if (erroLeitura) {
+      return <p className="py-8 text-center text-sm text-destructive">Não foi possível ler os pedidos: {(erroLeitura as Error).message}</p>;
     }
     if (rows.length === 0) {
       return (

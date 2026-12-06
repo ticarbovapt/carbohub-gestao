@@ -230,6 +230,32 @@ function CalcularTab() {
   const { data: descarb = [], isLoading: loadingDescarb } = useComissaoDescarb(from, to);
   const { data: regras = [] } = useCommissionRules();
   const create = useCreateStatement();
+  // ⚠️ Gerar de novo um período já fechado paga a comissão em dobro: a linha
+  // mostra o fechamento existente e o clique sempre confirma.
+  const { data: fechamentos = [] } = useCommissionStatements();
+  const jaGerada = (vid: string) =>
+    fechamentos.find((f) => f.vendedor_id === vid && f.period_start <= to && f.period_end >= from);
+  const gerar = async (r: { vendedor_id: string; vendedor_name: string | null; prod: number; descarb: number },
+                       qtd: number, pct: number, pctD: number, comissao: number) => {
+    const existe = jaGerada(r.vendedor_id);
+    const ok = await confirmar({
+      titulo: existe
+        ? `${r.vendedor_name || "Este vendedor"} já tem comissão neste período`
+        : `Gerar a comissão de ${r.vendedor_name || "vendedor"}?`,
+      mensagem: existe
+        ? `Já existe o fechamento de ${rotuloPeriodo(existe.period_start, existe.period_end)} (${brl(existe.amount_due)}). Gerar de novo cria um segundo fechamento de ${brl(comissao)}.`
+        : `${rotuloPeriodo(from, to)} · ${brl(comissao)}.`,
+      confirmar: existe ? "Gerar mesmo assim" : "Gerar",
+      perigo: !!existe,
+    });
+    if (!ok) return;
+    create.mutate({
+      vendedor_id: r.vendedor_id, vendedor_name: r.vendedor_name,
+      period_start: from, period_end: to,
+      base_produto: r.prod, base_descarb: r.descarb,
+      sales_count: qtd, rate_pct: pct, rate_descarb_pct: pctD,
+    });
+  };
 
   // Resolve o % de cada vendedor: regra específica > regra padrão > 0.
   const defaultRate = regras.find((r) => r.vendedor_id === null)?.rate_pct ?? 0;
@@ -379,16 +405,15 @@ function CalcularTab() {
                       <CarboTableCell className="text-right">
                         <CarboButton
                           size="sm"
+                          variant={jaGerada(r.vendedor_id) ? "outline" : undefined}
                           disabled={comissao <= 0 || create.isPending}
-                          onClick={() => create.mutate({
-                            vendedor_id: r.vendedor_id, vendedor_name: r.vendedor_name,
-                            period_start: from, period_end: to,
-                            base_produto: r.prod, base_descarb: r.descarb,
-                            sales_count: qtd, rate_pct: pct, rate_descarb_pct: pctD,
-                          })}
+                          onClick={() => gerar(r, qtd, pct, pctD, comissao)}
                         >
                           Gerar comissão
                         </CarboButton>
+                        {jaGerada(r.vendedor_id) && (
+                          <span className="block text-[11px] text-warning mt-1">Já gerada neste período</span>
+                        )}
                       </CarboTableCell>
                     </CarboTableRow>
                   );

@@ -365,7 +365,7 @@ function BoardColumn({
           resolve e a coluna crescia com os cartões em vez de rolar. */}
       <div className="mkt-column flex flex-col min-h-0" style={fundo ? { background: fundo, borderColor: "transparent" } : undefined}>
         <div className="mkt-column-header">
-          <button className="p-1 -ml-1 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground" {...attributes} {...listeners}>
+          <button aria-label="Arrastar lista" className="p-1 -ml-1 cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground" {...attributes} {...listeners}>
             <GripVertical className="h-4 w-4" />
           </button>
           <button onClick={() => onToggleCollapse(list.id)} className="p-1 text-muted-foreground hover:text-foreground" title="Recolher lista"><ChevronLeft className="h-4 w-4" /></button>
@@ -440,7 +440,7 @@ function BoardColumn({
             <div className="absolute bottom-full left-2 right-2 z-20 mb-1 rounded-[var(--radius)] border border-border bg-popover shadow-[var(--shadow-elevated)] p-1.5">
               <div className="flex items-center justify-between px-1.5 pb-1">
                 <p className="mkt-meta-label">Criar a partir de um modelo</p>
-                <button onClick={() => setModelosAbertos(false)} className="p-0.5 text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
+                <button aria-label="Fechar" onClick={() => setModelosAbertos(false)} className="p-0.5 text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
               </div>
               {modelos.length === 0 ? (
                 <p className="px-1.5 py-1.5 text-xs text-muted-foreground">Nenhum modelo neste quadro.</p>
@@ -468,7 +468,7 @@ function BoardColumn({
                 className="w-full text-sm rounded-[var(--input-radius)] border border-border bg-card p-2 resize-none focus:outline-none focus:ring-2 focus:ring-primary/40" />
               <div className="flex items-center gap-2">
                 <Button size="sm" onClick={submit}>Adicionar</Button>
-                <button onClick={() => setAdding(false)} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+                <button aria-label="Cancelar" onClick={() => setAdding(false)} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
                 <button onClick={() => setModelosAbertos((v) => !v)} title="Usar um modelo" className="ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground hover:bg-muted"><LayoutTemplate className="h-3.5 w-3.5" /> Modelo</button>
               </div>
             </div>
@@ -768,7 +768,7 @@ export default function Board() {
                   {saved.data.map((s) => (
                     <div key={s.id} className="flex items-center gap-1 group">
                       <button onClick={() => setCriteria(s.criteria)} className="flex-1 text-left text-sm px-2 py-1 rounded-md hover:bg-muted truncate">{s.name}</button>
-                      <button onClick={() => savedMut.remove.mutate({ id: s.id })} className="p-1 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
+                      <button aria-label="Excluir busca salva" onClick={() => savedMut.remove.mutate({ id: s.id })} className="p-1 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><Trash2 className="h-3.5 w-3.5" /></button>
                     </div>
                   ))}
                 </div>
@@ -822,7 +822,7 @@ export default function Board() {
                     placeholder="Título da lista…" className="h-9 text-sm" />
                   <div className="flex items-center gap-2">
                     <Button type="submit" size="sm">Adicionar lista</Button>
-                    <button type="button" onClick={() => setAddingList(false)} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+                    <button aria-label="Cancelar" type="button" onClick={() => setAddingList(false)} className="p-1.5 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
                   </div>
                 </form>
               ) : (

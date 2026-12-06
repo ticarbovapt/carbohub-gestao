@@ -135,7 +135,7 @@ export function LeadDrawer({ lead, funnelType, onClose }: LeadDrawerProps) {
                 <Archive className="h-4 w-4" />
               </button>
             )}
-            <button onClick={onClose} className="text-muted-foreground hover:text-foreground p-1">
+            <button aria-label="Fechar" onClick={onClose} className="text-muted-foreground hover:text-foreground p-1">
               <X className="h-4 w-4" />
             </button>
           </div>

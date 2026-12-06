@@ -600,6 +600,7 @@ export default function Orders() {
                             setIsEditDialogOpen(true);
                           }}
                           className="p-2 hover:bg-muted rounded-md transition-colors"
+                          aria-label="Editar pedido"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>

@@ -85,7 +85,7 @@ function NotificationItem({
         </div>
       </div>
       <Button
-        variant="ghost" size="icon"
+        variant="ghost" size="icon" aria-label="Apagar notificação"
         className="h-7 w-7 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive/10 hover:text-destructive mt-0.5"
         onClick={(e) => { e.stopPropagation(); onDelete(notification.id); }}
       >

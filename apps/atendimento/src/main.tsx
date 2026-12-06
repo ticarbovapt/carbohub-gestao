@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AuthProvider } from "./contexts/AuthContext";
 import { BloqueioAoVivo } from "./components/BloqueioAoVivo";
+import { Dicas } from "@carbo/shell";
 import App from "./App";
 import "./index.css";
 
@@ -17,6 +18,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <App />
           <BloqueioAoVivo />
+          <Dicas />
           <Toaster richColors position="top-right" offset={72} />
         </AuthProvider>
       </BrowserRouter>

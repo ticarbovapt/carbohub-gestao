@@ -608,8 +608,8 @@ export default function Pipelines() {
           )}
           {!isAll && (
             <div className="flex gap-1 border rounded-lg p-0.5">
-              <Button variant={viewMode === "kanban" ? "default" : "ghost"} size="sm" className="h-7" onClick={() => setViewMode("kanban")}><LayoutGrid className="h-3 w-3" /></Button>
-              <Button variant={viewMode === "list" ? "default" : "ghost"} size="sm" className="h-7" onClick={() => setViewMode("list")}><List className="h-3 w-3" /></Button>
+              <Button aria-label="Visão em quadro" variant={viewMode === "kanban" ? "default" : "ghost"} size="sm" className="h-7" onClick={() => setViewMode("kanban")}><LayoutGrid className="h-3 w-3" /></Button>
+              <Button aria-label="Visão em lista" variant={viewMode === "list" ? "default" : "ghost"} size="sm" className="h-7" onClick={() => setViewMode("list")}><List className="h-3 w-3" /></Button>
             </div>
           )}
           <span className="ml-auto text-xs text-muted-foreground">{filteredLeads.length} leads</span>

@@ -119,7 +119,7 @@ export function CotacoesPanel({
                         <span className="font-medium truncate">{q.supplier_name}</span>
                         {q.unit_price === min && qs.length > 1 && <CarboBadge variant="success" className="text-[10px]">menor preço</CarboBadge>}
                         {q.selected && <CarboBadge variant="default" className="text-[10px] gap-1"><Award className="h-3 w-3" /> escolhida</CarboBadge>}
-                        {q.link && <a href={q.link} target="_blank" rel="noopener" className="text-carbo-green"><ExternalLink className="h-3.5 w-3.5" /></a>}
+                        {q.link && <a href={q.link} target="_blank" rel="noopener" className="text-carbo-green" aria-label="Abrir link"><ExternalLink className="h-3.5 w-3.5" /></a>}
                       </div>
                       {q.notes && <p className="text-[11px] text-muted-foreground truncate">{q.notes}</p>}
                     </div>

@@ -113,7 +113,7 @@ export default function Profile() {
             <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-border">
               <img src={data?.avatar_url || (data?.id ? diceBearUrl(data.id) : "")} alt="avatar" className="w-full h-full object-cover" />
             </div>
-            <button onClick={() => inputRef.current?.click()} disabled={uploading}
+            <button aria-label="Alterar foto" onClick={() => inputRef.current?.click()} disabled={uploading}
               className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-carbo-green text-white flex items-center justify-center shadow-md hover:bg-carbo-green/90 transition-colors disabled:opacity-60">
               {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
             </button>

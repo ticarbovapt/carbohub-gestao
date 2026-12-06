@@ -106,7 +106,7 @@ function DepartmentsPanel({
               <div className="flex gap-2">
                 <Button size="sm" className="flex-1 carbo-gradient text-white" disabled={updateDept.isPending}
                   onClick={() => saveEdit(d.id)}><Check className="h-4 w-4" /> Salvar</Button>
-                <Button size="sm" variant="outline" onClick={() => setEditingId(null)}><X className="h-4 w-4" /></Button>
+                <Button size="sm" variant="outline" aria-label="Cancelar" onClick={() => setEditingId(null)}><X className="h-4 w-4" /></Button>
               </div>
             </div>
           ) : (
@@ -120,11 +120,11 @@ function DepartmentsPanel({
                 <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{d.sigla}</span>
               </div>
               <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                <button className="p-1.5 rounded hover:bg-muted"
+                <button className="p-1.5 rounded hover:bg-muted" aria-label="Editar"
                   onClick={() => { setEditingId(d.id); setELabel(d.label); setESigla(d.sigla); setEColor(d.color); }}>
                   <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                 </button>
-                <button className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                <button className="p-1.5 rounded hover:bg-destructive/10 text-destructive" aria-label="Excluir"
                   onClick={() => remove(d.id, d.label)}>
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -219,7 +219,7 @@ function FunctionsPanel({ department }: { department: string }) {
                   <div className="flex gap-2">
                     <Button size="sm" className="flex-1 carbo-gradient text-white" disabled={updateFn.isPending}
                       onClick={() => f.id && saveEdit(f.id)}><Check className="h-4 w-4" /> Salvar</Button>
-                    <Button size="sm" variant="outline" onClick={() => setEditingId(null)}><X className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="outline" aria-label="Cancelar" onClick={() => setEditingId(null)}><X className="h-4 w-4" /></Button>
                   </div>
                 </div>
               ) : (
@@ -229,11 +229,11 @@ function FunctionsPanel({ department }: { department: string }) {
                     <NivelBadge level={f.access_level} />
                   </div>
                   <div className="flex items-center gap-1">
-                    <button className="p-1.5 rounded hover:bg-muted"
+                    <button className="p-1.5 rounded hover:bg-muted" aria-label="Editar"
                       onClick={() => { setEditingId(f.id ?? null); setELabel(f.label); setELevel(f.access_level); }}>
                       <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                     </button>
-                    <button className="p-1.5 rounded hover:bg-destructive/10 text-destructive"
+                    <button className="p-1.5 rounded hover:bg-destructive/10 text-destructive" aria-label="Excluir"
                       onClick={() => f.id && remove(f.id, f.label)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

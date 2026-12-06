@@ -125,8 +125,8 @@ export default function Lotes() {
                       {canManage && (
                         <TableCell className="text-right">
                           <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditLot(lot)}><Pencil className="h-4 w-4" /></Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => setDeleteLot(lot)}><Trash2 className="h-4 w-4" /></Button>
+                            <Button aria-label="Editar lote" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditLot(lot)}><Pencil className="h-4 w-4" /></Button>
+                            <Button aria-label="Excluir lote" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => setDeleteLot(lot)}><Trash2 className="h-4 w-4" /></Button>
                           </div>
                         </TableCell>
                       )}

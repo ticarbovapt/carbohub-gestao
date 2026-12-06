@@ -261,10 +261,11 @@ export function SkuMapeamento() {
                               className={`h-2 w-2 rounded-full ${m.is_active ? "bg-carbo-green" : "bg-muted-foreground"}`}
                             />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => abrirEdicao(m)}>
+                          <Button aria-label="Editar" size="icon" variant="ghost" className="h-7 w-7" onClick={() => abrirEdicao(m)}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
                           <Button
+                            aria-label="Apagar mapa"
                             size="icon"
                             variant="ghost"
                             className="h-7 w-7 text-destructive hover:text-destructive"

@@ -469,7 +469,7 @@ export function BugButton() {
                       {files.map((f) => (
                         <div key={f.id} className="group relative h-16 w-24 overflow-hidden rounded-md border">
                           <img src={f.preview} alt="" className="h-full w-full object-cover" />
-                          <button type="button" onClick={() => removeFile(f.id)}
+                          <button type="button" onClick={() => removeFile(f.id)} aria-label="Remover anexo"
                             className="absolute right-0.5 top-0.5 rounded-full bg-background/90 p-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                             <X className="h-3 w-3" />
                           </button>

@@ -53,7 +53,7 @@ export default function Leads() {
             <span className="font-bold">Carbo CRM</span>
           </div>
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/")}>
+            <Button aria-label="Voltar" variant="ghost" size="sm" onClick={() => navigate("/")}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             {canFilter && (
@@ -64,7 +64,7 @@ export default function Leads() {
             <Button size="sm" onClick={() => setShowForm(true)}>
               <Plus className="h-4 w-4 mr-1" /> Novo lead
             </Button>
-            <Button variant="ghost" size="sm" onClick={signOut}>
+            <Button aria-label="Sair" variant="ghost" size="sm" onClick={signOut}>
               <LogOut className="h-4 w-4" />
             </Button>
           </div>

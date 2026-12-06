@@ -63,7 +63,7 @@ export default function FornecedoresMrp() {
                     <CarboTableCell>{s.trade_name || "—"}</CarboTableCell>
                     <CarboTableCell>{s.category || "—"}</CarboTableCell>
                     <CarboTableCell><CarboBadge variant={s.status === "active" ? "success" : "secondary"}>{s.status === "active" ? "Ativo" : "Inativo"}</CarboBadge></CarboTableCell>
-                    {canEdit && <CarboTableCell><button onClick={() => setEditSupplier(s)} className="p-2 hover:bg-muted rounded-md"><Pencil className="h-4 w-4" /></button></CarboTableCell>}
+                    {canEdit && <CarboTableCell><button aria-label="Editar fornecedor" onClick={() => setEditSupplier(s)} className="p-2 hover:bg-muted rounded-md"><Pencil className="h-4 w-4" /></button></CarboTableCell>}
                   </CarboTableRow>
                 ))}
               </CarboTableBody>

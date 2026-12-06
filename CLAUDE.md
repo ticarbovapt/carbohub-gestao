@@ -1784,6 +1784,21 @@ compila em todo PR de `mobile/`, envia ao TestFlight só à mão).
    em que o site pede (câmera/fotos do RTM, localização do check-in, microfone
    da chamada). Recurso novo do navegador no site ⇒ confira o `Info.plist`.
 
+### Dicas (tooltip) nos botões — `aria-label` e o `Dicas` do shell (06/12/2026)
+Revisão de UX: ~230 botões só de ícone nos oito apps não diziam o que faziam, e
+o `Tooltip` do shadcn era usado em 3 telas. `packages/shell/src/Dicas.tsx` é
+montado UMA vez no `main.tsx` de cada app e mostra a dica de quem está sob o
+ponteiro (ou recebeu foco pelo teclado): `data-dica`, `title` (que ele tira do
+elemento, senão a dica nativa sairia por cima) ou `aria-label` em botão/link SEM
+texto visível.
+1. ⚠️ **Botão só de ícone nasce com `aria-label`** — 1 a 3 palavras do que ele
+   FAZ ("Editar", "Mais ações"). É a dica E o nome para leitor de tela. Nada de
+   frase: tooltip longo é texto explicativo.
+2. Não embrulhe botão em `<Tooltip>` por causa disso; o `Dicas` já cobre.
+3. Localizador de print (`docs-prints`) que use `title=` deve aceitar também
+   `data-dica=` (depois de um hover o `title` vira `data-dica`).
+4. Para achar botão sem nome: dentro de `apps/`, `node ../scripts/achar-botoes-sem-nome.mjs [app…]` (tem falsos positivos: texto vindo de variável).
+
 ### Comportamento de app "natural" — mora no `packages/shell` (08/10/2026)
 Pedido do dono do processo: polimento básico nos oito apps. Tudo o que vale
 para todos mora num lugar só:
