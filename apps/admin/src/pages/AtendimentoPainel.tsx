@@ -13,7 +13,7 @@
 //    a semana escolhida ou todas as do período, com o filtro de número.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { BarChart3, ChevronLeft, ChevronRight, Loader2, ArrowDown, ArrowUp, Settings2, Target, Download, Newspaper } from "lucide-react";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
@@ -191,6 +191,8 @@ export default function AtendimentoPainel() {
           </div>
         }
       />
+
+      {qm.error && <ErroDeLeitura compacto erro={qm.error} tentar={qm.refetch} o="as metas" />}
 
       {q.error ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">

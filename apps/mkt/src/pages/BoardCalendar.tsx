@@ -1,3 +1,4 @@
+import { ErroDeLeitura } from "@carbo/shell";
 import { useCartaoDaUrl } from "@/lib/cartaoNaUrl";
 import { useCalendarioUrl } from "@/lib/estadoNaUrl";
 import { useEffect, useMemo, useState } from "react";
@@ -13,7 +14,7 @@ import { ViewSwitcher } from "@/components/board/ViewSwitcher";
 export default function BoardCalendar() {
   const { boardId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data, isLoading } = useBoard(boardId ?? null);
+  const { data, isLoading, error, refetch } = useBoard(boardId ?? null);
   useBoardLive(boardId ?? null);
   const m = useBoardMutations(boardId);
 
@@ -42,6 +43,8 @@ export default function BoardCalendar() {
   const cardById = useMemo(() => new Map((data?.cards ?? []).map((c) => [c.id, c])), [data?.cards]);
 
   if (!boardId) return null;
+  if (error) return <div className="p-6"><ErroDeLeitura erro={error} tentar={refetch} o="o quadro" /></div>;
+  if (!isLoading && data === null) return <div className="p-6 text-sm text-muted-foreground">Quadro não encontrado.</div>;
   if (isLoading || !data) return <div className="p-6 text-sm text-muted-foreground">Carregando calendário…</div>;
   const { board } = data;
 

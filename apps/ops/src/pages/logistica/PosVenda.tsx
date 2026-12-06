@@ -17,7 +17,7 @@ import {
   useEstoqueDoPedido, useOpsBySource, fetchNfFiles, type NfFiles,
   POSVENDA_STAGES, colunaDaEtapa, type FulfillmentStage, type PosVendaOrder,
 } from "@/hooks/usePosVenda";
-import { QuadroRolavel, useParamUrl, intervaloDoAtalho, type Periodo } from "@carbo/shell";
+import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, type Periodo } from "@carbo/shell";
 import { PeriodoFiltro } from "@/components/ui/PeriodoFiltro";
 import { gerarEtiquetaPDF, type EtiquetaData } from "@/lib/etiquetaPdf";
 
@@ -535,7 +535,7 @@ export default function PosVenda() {
     if (p.from === padrao.from && p.to === padrao.to) return setFinalizadosUrl(null);
     setFinalizadosUrl(!p.from && !p.to ? "tudo" : `${p.from},${p.to}`);
   };
-  const { data, isLoading } = usePosVendaOrders(finalizados);
+  const { data, isLoading, error, refetch } = usePosVendaOrders(finalizados);
   usePosVendaRealtime(); // move card → reflete na tela de todos ao vivo
   const orders = data?.orders ?? [];
   const updateStage = useUpdateFulfillmentStage();
@@ -716,7 +716,7 @@ export default function PosVenda() {
     () => (Array.isArray(pending?.order.items) ? pending!.order.items : []),
     [pending],
   );
-  const { data: linhasEstoque = [], isLoading: stockLoading } = useEstoqueDoPedido(pendingItems, !!pending);
+  const { data: linhasEstoque = [], isLoading: stockLoading, error: stockError, refetch: refetchStock } = useEstoqueDoPedido(pendingItems, !!pending);
   // Uma linha por produto FÍSICO (a linha PDV e a bonificação caem no pai), mais
   // os itens sem produto vinculado, que não dá para conferir.
   const stockLines = [
@@ -854,7 +854,9 @@ export default function PosVenda() {
           <PeriodoFiltro value={finalizados} onChange={setFinalizados} comTodo longos disableFuture />
         </div>
 
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="os pedidos" />
+        ) : isLoading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" /> Carregando…
           </div>
@@ -967,7 +969,9 @@ export default function PosVenda() {
           <div className="space-y-3 text-sm">
             {/* Itens: quantidade pedida × disponível no HUB-RN */}
             <div className="rounded-lg border border-border divide-y">
-              {stockLoading ? (
+              {stockError ? (
+                <ErroDeLeitura compacto erro={stockError} tentar={refetchStock} o="o estoque do HUB-RN" className="px-3 py-3" />
+              ) : stockLoading ? (
                 <div className="flex items-center gap-2 px-3 py-3 text-xs text-muted-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> Conferindo estoque no HUB-RN…
                 </div>

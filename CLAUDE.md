@@ -1799,6 +1799,17 @@ texto visível.
    `data-dica=` (depois de um hover o `title` vira `data-dica`).
 4. Para achar botão sem nome: dentro de `apps/`, `node ../scripts/achar-botoes-sem-nome.mjs [app…]` (tem falsos positivos: texto vindo de variável).
 
+### Erro de leitura APARECE — `ErroDeLeitura` do shell (06/12/2026)
+Revisão de UX: em quase todo app a consulta que falhava virava "Nada na fila",
+"R$ 0", "Todos já têm NF", KPIs zerados ou esqueleto eterno — lido como "tudo em
+dia". `packages/shell/src/ErroDeLeitura.tsx` (mensagem do banco + "Tentar de
+novo"; `compacto` para cartão) é o padrão das oito telas.
+1. ⚠️ `error` é testado ANTES do vazio e ANTES de `isLoading || !data`.
+2. ⚠️ Hook não engole erro (`catch { return [] }`): lança, e a tela decide.
+   Exceção: reserva DOCUMENTADA (PGRST202 → consulta antiga; leitura auxiliar
+   que, falhando, não pode esvaziar a lista).
+3. KPI de consulta própria com erro = "—" ou o compacto, nunca 0.
+
 ### Comportamento de app "natural" — mora no `packages/shell` (08/10/2026)
 Pedido do dono do processo: polimento básico nos oito apps. Tudo o que vale
 para todos mora num lugar só:

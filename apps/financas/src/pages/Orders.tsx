@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Pager, useUrlPage, paginate } from "@/components/faturamento/Pager";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import * as XLSX from "xlsx";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboButton } from "@/components/ui/carbo-button";
@@ -97,9 +97,9 @@ export default function Orders() {
   const [selectedOrder, setSelectedOrder] = useState<CarbozeOrder | null>(null);
 
   const queryClient = useQueryClient();
-  const { data: orders = [], isLoading, isRefetching } = useOrders(statusFilter);
-  const { data: allOrders = [] } = useOrders("all");
-  const { data: stats, isLoading: statsLoading } = useOrderStats();
+  const { data: orders = [], isLoading, isRefetching, error: erroPedidos, refetch: relerPedidos } = useOrders(statusFilter);
+  const { data: allOrders = [], error: erroTodos, refetch: relerTodos } = useOrders("all");
+  const { data: stats, isLoading: statsLoading, error: erroStats } = useOrderStats();
 
   const handleRefreshAll = () => {
     queryClient.invalidateQueries({ queryKey: ["carboze-orders"] });
@@ -277,7 +277,9 @@ export default function Orders() {
           </TabsList>
 
           <TabsContent value="analytics" className="mt-6">
-            <OrdersAnalytics orders={allOrders} isLoading={isLoading} />
+            {erroTodos
+              ? <ErroDeLeitura erro={erroTodos} tentar={relerTodos} o="os pedidos" />
+              : <OrdersAnalytics orders={allOrders} isLoading={isLoading} />}
           </TabsContent>
 
           <TabsContent value="list" className="mt-6 space-y-6">
@@ -285,7 +287,7 @@ export default function Orders() {
             <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
               <CarboKPI
                 title="Total Pedidos"
-                value={stats?.total || 0}
+                value={erroStats ? "—" : stats?.total || 0}
                 icon={ShoppingBag}
                 iconColor="blue"
                 loading={statsLoading}
@@ -293,7 +295,7 @@ export default function Orders() {
               />
               <CarboKPI
                 title="Pendentes"
-                value={stats?.pending || 0}
+                value={erroStats ? "—" : stats?.pending || 0}
                 icon={Clock}
                 iconColor="warning"
                 loading={statsLoading}
@@ -301,7 +303,7 @@ export default function Orders() {
               />
               <CarboKPI
                 title="Enviados"
-                value={stats?.shipped || 0}
+                value={erroStats ? "—" : stats?.shipped || 0}
                 icon={Truck}
                 iconColor="blue"
                 loading={statsLoading}
@@ -309,7 +311,7 @@ export default function Orders() {
               />
               <CarboKPI
                 title="Entregues"
-                value={stats?.delivered || 0}
+                value={erroStats ? "—" : stats?.delivered || 0}
                 icon={CheckCircle}
                 iconColor="success"
                 loading={statsLoading}
@@ -317,7 +319,7 @@ export default function Orders() {
               />
               <CarboKPI
                 title="Faturamento"
-                value={formatCurrency(stats?.totalRevenue || 0)}
+                value={erroStats ? "—" : formatCurrency(stats?.totalRevenue || 0)}
                 icon={DollarSign}
                 iconColor="green"
                 loading={statsLoading}
@@ -344,7 +346,7 @@ export default function Orders() {
                   status === "cancelled" ? "text-destructive" :
                   "text-muted-foreground"
                 }`} />
-                <p className="text-lg font-bold kpi-number">{count}</p>
+                <p className="text-lg font-bold kpi-number">{erroPedidos ? "—" : count}</p>
                 <p className="text-xs text-muted-foreground">{ORDER_STATUS_LABELS[status]}</p>
               </div>
             );
@@ -470,7 +472,9 @@ export default function Orders() {
         </div>
 
         {/* Table */}
-        {isLoading ? (
+        {erroPedidos ? (
+          <ErroDeLeitura erro={erroPedidos} tentar={relerPedidos} o="os pedidos" />
+        ) : isLoading ? (
           <CarboCard padding="none">
             <div className="p-6 space-y-4">
               {[1, 2, 3, 4, 5].map((i) => (

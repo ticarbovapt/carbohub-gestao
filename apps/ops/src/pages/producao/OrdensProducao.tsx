@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { QuadroRolavel, useParamUrl } from "@carbo/shell";
+import { QuadroRolavel, useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import {
   DndContext, PointerSensor, useSensor, useSensors, useDraggable, useDroppable, closestCorners, pointerWithin, type CollisionDetection,
   DragOverlay, type DragStartEvent, type DragEndEvent,
@@ -136,7 +136,7 @@ const EARLY_STAGES = new Set(["rascunho", "planejada", "aguardando_separacao"]);
 
 export default function OrdensProducao() {
   const canManage = true; // acesso (gestor vs membro) entra na fase de permissões
-  const { data: orders = [], isLoading } = useProductionOrders();
+  const { data: orders = [], isLoading, error, refetch } = useProductionOrders();
   const { remove, setStatus, conclude } = useProductionOrderMutations();
   useProductionRealtime(); // move card → reflete na tela de todos ao vivo
   const { data: lastMoves = {} } = useLastOpMoves(orders.map((o) => o.id), orders.length > 0);
@@ -180,14 +180,14 @@ export default function OrdensProducao() {
   const [priorityFilter, setPriorityFilter] = useParamUrl("prioridade", "all");
 
   const [createOpen, setCreateOpen] = useState(false);
-  const { data: parcelas = [] } = useParcelasAgendadas();
+  const { data: parcelas = [], error: erroParcelas, refetch: refetchParcelas } = useParcelasAgendadas();
   const [createInitial, setCreateInitial] = useState<{ product_id: string; planned_quantity?: number; demand_source?: string } | null>(null);
   const [criticosUrl, setCriticosUrl] = useParamUrl("criticos");
   const onlyCritical = criticosUrl === "1";
   const setOnlyCritical = (v: boolean | ((cur: boolean) => boolean)) =>
     setCriticosUrl((typeof v === "function" ? v(onlyCritical) : v) ? "1" : null);
   const [lossOpen, setLossOpen] = useState(false);
-  const { data: materialLosses = [] } = useMaterialLosses();
+  const { data: materialLosses = [], error: erroPerdas, refetch: refetchPerdas } = useMaterialLosses();
   // Reposição começa FECHADA (não ocupa a tela no load) e lembra a escolha.
   const [repoCollapsed, setRepoCollapsed] = useState(() => { try { return localStorage.getItem("ops:repo-collapsed") !== "false"; } catch { return true; } });
   useEffect(() => { try { localStorage.setItem("ops:repo-collapsed", String(repoCollapsed)); } catch { /* ignora */ } }, [repoCollapsed]);
@@ -302,12 +302,12 @@ export default function OrdensProducao() {
 
         {/* KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-          <KpiCard icon={Factory} label="OPs Abertas" value={String(abertas.length)} color="text-orange-500" />
-          <KpiCard icon={CheckCircle2} label="Prontas p/ Separar" value={String(prontas)} color="text-emerald-500" />
-          <KpiCard icon={CalendarClock} label="Atrasadas" value={String(atrasadas)} color={atrasadas > 0 ? "text-red-500" : "text-muted-foreground"} />
-          <KpiCard icon={Target} label="A Produzir" value={`${aProduzir} un`} color="text-blue-500" />
-          <KpiCard icon={TrendingUp} label="Rendimento Médio" value={rendimento != null ? `${rendimento}%` : "—"} color="text-green-500" />
-          <KpiCard icon={XCircle} label="Perdas Totais" value={String(perdasTotais)} color="text-red-500" onClick={() => setLossOpen(true)} />
+          <KpiCard icon={Factory} label="OPs Abertas" value={error ? "—" : String(abertas.length)} color="text-orange-500" />
+          <KpiCard icon={CheckCircle2} label="Prontas p/ Separar" value={error ? "—" : String(prontas)} color="text-emerald-500" />
+          <KpiCard icon={CalendarClock} label="Atrasadas" value={error ? "—" : String(atrasadas)} color={atrasadas > 0 ? "text-red-500" : "text-muted-foreground"} />
+          <KpiCard icon={Target} label="A Produzir" value={error ? "—" : `${aProduzir} un`} color="text-blue-500" />
+          <KpiCard icon={TrendingUp} label="Rendimento Médio" value={!error && rendimento != null ? `${rendimento}%` : "—"} color="text-green-500" />
+          <KpiCard icon={XCircle} label="Perdas Totais" value={error ? "—" : String(perdasTotais)} color="text-red-500" onClick={() => setLossOpen(true)} />
         </div>
 
         {/* Filtros */}
@@ -467,7 +467,9 @@ export default function OrdensProducao() {
         </div>
 
         {/* Kanban ou Lista */}
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="as ordens de produção" />
+        ) : isLoading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Carregando…</div>
         ) : viewMode === "kanban" ? (
           <DndContext sensors={sensors} collisionDetection={colunaSobOPonteiro} autoScroll={{ threshold: { x: 0.08, y: 0.15 }, acceleration: 12 }} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
@@ -478,7 +480,7 @@ export default function OrdensProducao() {
             <div className="w-[85vw] sm:w-[260px] shrink-0 snap-start flex flex-col rounded-xl border border-dashed bg-muted/20">
               <div className="px-3 py-2.5 border-b border-dashed flex items-center gap-2">
                 <span className="text-xs font-semibold" style={{ color: "#8b5cf6" }}>Pedidos de Recorrência</span>
-                <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">{parcelas.length}</span>
+                <span className="ml-auto text-[11px] text-muted-foreground tabular-nums">{erroParcelas ? "—" : parcelas.length}</span>
               </div>
               <div className="flex-1 overflow-y-auto p-2 space-y-2">
                 {parcelas.map((p) => {
@@ -509,7 +511,9 @@ export default function OrdensProducao() {
                     </div>
                   );
                 })}
-                {parcelas.length === 0 && (
+                {erroParcelas ? (
+                  <ErroDeLeitura compacto erro={erroParcelas} tentar={refetchParcelas} o="as recorrências" className="py-4" />
+                ) : parcelas.length === 0 && (
                   <p className="text-[11px] text-muted-foreground/50 text-center py-4">Nenhuma recorrência agendada</p>
                 )}
               </div>
@@ -760,7 +764,9 @@ export default function OrdensProducao() {
               Refugo de produto: <strong className="text-red-500">{perdasTotais} un</strong>
             </DialogDescription>
           </DialogHeader>
-          {materialLosses.length === 0 ? (
+          {erroPerdas ? (
+            <ErroDeLeitura erro={erroPerdas} tentar={refetchPerdas} o="as perdas de insumo" />
+          ) : materialLosses.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">Nenhuma perda de insumo registrada</div>
           ) : (
             <div className="rounded-lg border border-border overflow-hidden">

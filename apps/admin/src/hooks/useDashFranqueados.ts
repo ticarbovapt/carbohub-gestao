@@ -159,7 +159,8 @@ export function useFranqueadosRecentServices(limit = 10) {
     queryKey: ["dash-franqueados-recent", limit],
     queryFn: async (): Promise<RecentServiceRow[]> => {
       const { data, error } = await licenciadosDb.rpc("get_global_recent_services", { p_limit: limit });
-      if (error) return []; // RPC ainda não aplicado → degrada sem quebrar a tela
+      // RPC ainda não aplicado (PGRST202) → degrada sem quebrar a tela; outra falha aparece.
+      if (error) { if ((error as { code?: string }).code === "PGRST202") return []; throw new Error(error.message); }
       return ((data ?? []) as any[]).map((r) => ({
         service_id: r.service_id, loja_name: r.loja_name, city: r.city, state: r.state,
         porte: r.porte, fuel_type: r.fuel_type, total_value: Number(r.total_value || 0), performed_at: r.performed_at,

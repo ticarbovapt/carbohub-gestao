@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboSearchInput } from "@/components/ui/carbo-input";
@@ -38,10 +38,15 @@ function useWarehouses() {
 }
 
 export function SkuStockPolicy() {
-  const { data: skus = [] } = useSkus();
-  const { data: warehouses = [] } = useWarehouses();
-  const { data: policies = [] } = useSkuWarehousePolicies();
-  const { data: deficits = [] } = useInsumoRequirements();
+  const skusQ = useSkus();
+  const warehousesQ = useWarehouses();
+  const policiesQ = useSkuWarehousePolicies();
+  const deficitsQ = useInsumoRequirements();
+  const skus = skusQ.data ?? [];
+  const warehouses = warehousesQ.data ?? [];
+  const policies = policiesQ.data ?? [];
+  const deficits = deficitsQ.data ?? [];
+  const erroLeitura = skusQ.error ?? warehousesQ.error ?? policiesQ.error ?? deficitsQ.error;
   const upsertPolicy = useUpsertSkuWarehousePolicy();
   // Busca na URL (`?busca=`), como na aba Estoque: F5 não apaga o que foi digitado.
   const [search, setSearch] = useParamUrl("busca", "", { replace: true });
@@ -82,6 +87,14 @@ export function SkuStockPolicy() {
     });
     setEditDialog(null);
   };
+
+  if (erroLeitura) {
+    return (
+      <ErroDeLeitura erro={erroLeitura} o="a política de estoque" tentar={() => {
+        void skusQ.refetch(); void warehousesQ.refetch(); void policiesQ.refetch(); void deficitsQ.refetch();
+      }} />
+    );
+  }
 
   return (
     <div className="space-y-6">

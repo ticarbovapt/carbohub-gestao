@@ -24,6 +24,7 @@ import {
   Phone, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ErroDeLeitura } from "@carbo/shell";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePdvs } from "@/hooks/usePdvs";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
@@ -153,7 +154,7 @@ export default function RtmAgenda() {
   const gradeAte = chaveDia(gradeDias[gradeDias.length - 1]);
 
   const { data: agenda, isLoading, isError, refetch } = useRtmAgenda(listaDe, listaAte, vend);
-  const { data: porDia } = useRtmAgendaDia(gradeDe, gradeAte, vend, visao === "mes");
+  const { data: porDia, error: erroDia, refetch: refetchDia } = useRtmAgendaDia(gradeDe, gradeAte, vend, visao === "mes");
   const { data: equipe } = useTeamMembers();
 
   const janela = agenda ?? [];
@@ -172,7 +173,7 @@ export default function RtmAgenda() {
   // ramo "Sua agenda está vazia", que é uma afirmação que a tela não podia
   // fazer: a janela tinha carga, só não no dia âncora.
   const vazioRoteiro = !isLoading && !isError && janela.length === 0;
-  const vazioMes = !isLoading && !isError && (porDia?.size ?? 0) === 0;
+  const vazioMes = !isLoading && !isError && !erroDia && (porDia?.size ?? 0) === 0;
 
   const visiveis = filtroFalha
     ? linhas.filter((l) => l.situacao === "nao_cumprida")
@@ -375,6 +376,8 @@ export default function RtmAgenda() {
            modo mês, então o calendário que aparecia ao lado da lista vinha SEM
            DADO — 42 células em branco com visitas no banco. Não era só feio,
            era falso. */
+        ) : visao === "mes" && erroDia ? (
+          <ErroDeLeitura erro={erroDia} tentar={refetchDia} o="a agenda do mês" />
         ) : visao === "mes" ? (
           <div className="space-y-3">
             {/* No Mês os quatro números SÃO o assunto — aqui eles ganham
@@ -926,7 +929,7 @@ function DialogAgendar({
   open, onOpenChange, dia,
 }: { open: boolean; onOpenChange: (v: boolean) => void; dia: string }) {
   const { user, isGestor } = useAuth();
-  const { data: pdvs } = usePdvs();
+  const { data: pdvs, error: erroPdvs, refetch: refetchPdvs } = usePdvs();
   const { data: equipe } = useTeamMembers();
   const planejar = usePlanejarVisita();
 
@@ -1007,7 +1010,9 @@ function DialogAgendar({
             <Input placeholder="Buscar PDV…" value={busca}
               onChange={(e) => setBusca(e.target.value)} className="h-9 mb-1.5" />
             <div className="max-h-52 overflow-y-auto rounded-md border divide-y">
-              {lista.length === 0 && (
+              {erroPdvs ? (
+                <ErroDeLeitura compacto erro={erroPdvs} tentar={refetchPdvs} o="os PDVs" className="p-3" />
+              ) : lista.length === 0 && (
                 <p className="text-xs text-muted-foreground p-3 text-center">Nenhum PDV encontrado.</p>
               )}
               {lista.map((p) => (

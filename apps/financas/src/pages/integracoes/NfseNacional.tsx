@@ -6,6 +6,7 @@ import {
   ChevronLeft, ChevronRight, ChevronUp, ChevronDown, ChevronsUpDown,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboKPI } from "@/components/ui/carbo-kpi";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -284,8 +285,8 @@ export default function NfseNacional() {
     );
   };
 
-  const { data: notas, isLoading, error } = useNfse();
-  const { data: saude } = useNfseSaude();
+  const { data: notas, isLoading, error, refetch } = useNfse();
+  const { data: saude, error: erroSaude, refetch: relerSaude } = useNfseSaude();
 
   const anos = useMemo(() => {
     const s = new Set<string>();
@@ -377,6 +378,7 @@ export default function NfseNacional() {
         iconColor="blue"
       />
 
+      {erroSaude && <ErroDeLeitura compacto erro={erroSaude} tentar={relerSaude} o="a situação da leitura" />}
       {saude && (
         <CarboCard>
           <CarboCardContent className="py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
@@ -412,17 +414,17 @@ export default function NfseNacional() {
           "Todas" o quarto é o SALDO — explícito, com sinal —, em vez de um
           "valor líquido" que somaria as duas pontas. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <CarboKPI title="Notas no filtro" value={resumo.total}
+        <CarboKPI title="Notas no filtro" value={error ? "—" : resumo.total}
                   icon={FileSpreadsheet} iconColor="blue" animated />
-        <CarboKPI title="Receita (emitidas válidas)" value={fmtBRL(resumo.receita)}
+        <CarboKPI title="Receita (emitidas válidas)" value={error ? "—" : fmtBRL(resumo.receita)}
                   icon={ArrowUpRight} iconColor="green" />
-        <CarboKPI title="Despesa (recebidas válidas)" value={fmtBRL(resumo.despesa)}
+        <CarboKPI title="Despesa (recebidas válidas)" value={error ? "—" : fmtBRL(resumo.despesa)}
                   icon={ArrowDownLeft} iconColor="warning" />
         {papel === "todas" ? (
-          <CarboKPI title="Saldo (receita − despesa)" value={fmtBRL(resumo.saldo)}
+          <CarboKPI title="Saldo (receita − despesa)" value={error ? "—" : fmtBRL(resumo.saldo)}
                     icon={Scale} iconColor={resumo.saldo >= 0 ? "green" : "destructive"} />
         ) : (
-          <CarboKPI title="Canceladas" value={resumo.canceladas}
+          <CarboKPI title="Canceladas" value={error ? "—" : resumo.canceladas}
                     icon={Ban} iconColor={resumo.canceladas ? "destructive" : "muted"} animated />
         )}
       </div>
@@ -498,17 +500,11 @@ export default function NfseNacional() {
         </CarboCard>
       )}
 
-      {error && (
-        <CarboCard>
-          <CarboCardContent className="py-3 text-sm text-destructive">
-            Não consegui ler as notas: {(error as Error).message}
-          </CarboCardContent>
-        </CarboCard>
-      )}
-
       <CarboCard>
         <CarboCardContent className="p-0">
-          {isLoading ? (
+          {error ? (
+            <ErroDeLeitura erro={error} tentar={refetch} o="as notas" className="m-4" />
+          ) : isLoading ? (
             <div className="p-4 space-y-2">
               {Array.from({ length: 8 }).map((_, i) => <CarboSkeleton key={i} className="h-10" />)}
             </div>

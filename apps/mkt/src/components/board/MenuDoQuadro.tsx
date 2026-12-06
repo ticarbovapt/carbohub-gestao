@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 import { diceBearUrl } from "@/components/ui/profile-avatar";
 import { LABEL_COLORS, LABEL_COLOR_KEYS, LIST_DOT } from "@/lib/mktTheme";
 import { TextoRico } from "@/lib/textoRico";
@@ -290,19 +290,21 @@ const ROTULO: Record<string, string> = {
 // Atividade do quadro: o log (`mkt_activity`) + os COMENTÁRIOS, que são a maior
 // parte do que acontece — o log sozinho mostraria quase só anexos.
 function AtividadeDoQuadro({ boardId }: { boardId: string }) {
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["mkt", "atividade-quadro", boardId],
     queryFn: async () => {
       const [a, cards] = await Promise.all([
         db.from("mkt_activity").select("id, card_id, user_id, type, created_at").eq("board_id", boardId).neq("type", "comment.add").order("created_at", { ascending: false }).limit(60),
         todas<{ id: string; title: string }>(() => db.from("mkt_cards").select("id, title").eq("board_id", boardId).order("id")),
       ]);
+      if (a.error) throw a.error;
       const titulo = new Map(cards.map((c) => [c.id, c.title]));
       const ids = cards.map((c) => c.id);
       const comentarios: any[] = [];
       // Os 60 mais recentes de cada lote bastam: a tela mostra os 60 mais recentes no total.
       for (let i = 0; i < ids.length; i += 150) {
         const r = await db.from("mkt_comments").select("id, card_id, user_id, body, created_at").in("card_id", ids.slice(i, i + 150)).order("created_at", { ascending: false }).limit(60);
+        if (r.error) throw r.error;
         comentarios.push(...(r.data ?? []));
       }
       const eventos = [
@@ -315,6 +317,7 @@ function AtividadeDoQuadro({ boardId }: { boardId: string }) {
       return eventos.map((e) => ({ ...e, pessoa: pessoa.get(e.user_id), cartao: e.card_id ? titulo.get(e.card_id) ?? null : null }));
     },
   });
+  if (error) return <ErroDeLeitura erro={error} tentar={refetch} o="a atividade" />;
   if (isLoading) return <p className="text-sm text-muted-foreground p-2">Carregando…</p>;
   if (!data?.length) return <p className="text-sm text-muted-foreground p-2">Nada registrado ainda.</p>;
   return (

@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import {
   UserPlus, Loader2, Copy, CheckCircle2, KeyRound, Users as UsersIcon, Pencil, Search, Crown,
   Lock,
@@ -82,8 +82,10 @@ function PilulaSistema({ ativa, onClick, dot, rotulo, n }: {
 }
 
 export default function Users() {
-  const { data: profiles = [], isLoading: loadingList } = useProfiles();
-  const { data: bloqueados = new Set<string>() } = useUsuariosBloqueados();
+  const { data: profiles = [], isLoading: loadingList, error: erroLista, refetch: relerLista } = useProfiles();
+  const { data: bloqueados = new Set<string>(), error: erroBloq, refetch: relerBloq } = useUsuariosBloqueados();
+  // Sem a lista de bloqueados, quem está bloqueado apareceria entre os ativos.
+  const erroUsuarios = erroLista ?? erroBloq;
   const { data: departments = [] } = useDepartments();
   const createUser = useCreateUser();
 
@@ -292,7 +294,9 @@ export default function Users() {
             ))}
           </div>
 
-          {loadingList ? (
+          {erroUsuarios ? (
+            <ErroDeLeitura erro={erroUsuarios} tentar={() => { void relerLista(); void relerBloq(); }} o="os usuários" className="m-4" />
+          ) : loadingList ? (
             <div className="divide-y">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="flex items-center gap-3 px-4 sm:px-5 py-3.5">

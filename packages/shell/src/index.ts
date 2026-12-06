@@ -48,3 +48,4 @@ export {
 export type { Periodo, AtalhoPeriodo } from "./periodo";
 export { useTabelaAdaptavel, CaixaTabela } from "./tabelaAdaptavel";
 export { Dicas } from "./Dicas";
+export { ErroDeLeitura, mensagemDoErro } from "./ErroDeLeitura";

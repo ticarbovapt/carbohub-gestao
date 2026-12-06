@@ -21,6 +21,7 @@ export function useStockMovementStats(warehouseCode: string, fromISO: string, to
     enabled: !!warehouseCode,
     queryFn: async (): Promise<StockMovementStats> => {
       const wh = await db.from("warehouses").select("id").eq("code", warehouseCode).maybeSingle();
+      if (wh.error) throw wh.error;
       const whId = wh.data?.id;
       if (!whId) return { entradas: 0, saidas: 0, movimentacoes: 0 };
 
@@ -33,6 +34,7 @@ export function useStockMovementStats(warehouseCode: string, fromISO: string, to
           .lte("created_at", toISO);
         if (tipo) q = q.eq("tipo", tipo);
         const r = await q;
+        if (r.error) throw r.error;
         return Number(r.count) || 0;
       };
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import {
   Store, Search, Plus, Pencil, PauseCircle, PlayCircle, XCircle,
   ShoppingCart, AlertTriangle, FileText, Package, ArrowUp, ArrowDown, ChevronsUpDown,
@@ -174,7 +174,7 @@ export default function Pdvs() {
   const auth = useAuth() as { isGestor?: boolean; canAdmin?: boolean };
   const isGestor = Boolean(auth.isGestor ?? auth.canAdmin);
 
-  const { data: pdvs = [], isLoading, error } = usePdvs();
+  const { data: pdvs = [], isLoading, error, refetch } = usePdvs();
   const criar = useCreatePdv();
   const atualizar = useUpdatePdv();
   const mudarStatus = useSetPdvStatus();
@@ -353,17 +353,7 @@ export default function Pdvs() {
         </div>
 
         {/* Erro visível — falha de consulta não pode virar lista vazia. */}
-        {error && (
-          <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/[0.06] px-3 py-2.5 text-sm">
-            <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-destructive" />
-            <div>
-              <p className="font-semibold text-destructive">Não foi possível carregar os PDVs</p>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {(error as { message?: string })?.message ?? "Erro desconhecido"}
-              </p>
-            </div>
-          </div>
-        )}
+        {error && <ErroDeLeitura erro={error} tentar={refetch} o="os PDVs" />}
 
         {/* KPIs — clicar filtra */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -378,7 +368,7 @@ export default function Pdvs() {
               className={`rounded-xl border bg-card px-4 py-3 text-left transition-colors hover:bg-muted/40 ${
                 fStatus === k ? "border-carbo-green/50 bg-carbo-green/[0.05]" : "border-border"}`}>
               <p className="text-xs text-muted-foreground">{label}</p>
-              <p className={`text-2xl font-bold tabular-nums ${cor}`}>{valor}</p>
+              <p className={`text-2xl font-bold tabular-nums ${cor}`}>{error ? "—" : valor}</p>
             </button>
           ))}
         </div>
@@ -405,7 +395,7 @@ export default function Pdvs() {
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground ml-auto self-center">
-            {lista.length} de {pdvs.length} · {kpi.compraram} já compraram
+            {error ? "—" : <>{lista.length} de {pdvs.length} · {kpi.compraram} já compraram</>}
             {kpi.semDoc > 0 && ` · ${kpi.semDoc} sem documento`}
             {kpi.semDono > 0 && ` · ${kpi.semDono} sem dono`}
           </p>
@@ -418,6 +408,8 @@ export default function Pdvs() {
               <div className="space-y-2 p-4">
                 {[1, 2, 3, 4].map((i) => <div key={i} className="h-12 rounded-lg bg-muted/40 animate-pulse" />)}
               </div>
+            ) : error ? (
+              <p className="py-10 text-center text-sm text-muted-foreground">—</p>
             ) : lista.length === 0 ? (
               <div className="py-10">
                 <CarboEmptyState icon={Store} title="Nenhum PDV encontrado" />
@@ -716,7 +708,7 @@ export default function Pdvs() {
 
 // ── Detalhe: dados + histórico de pedidos ───────────────────────────────────
 function PdvDetalhe({ pdv, onClose }: { pdv: PdvRow | null; onClose: () => void }) {
-  const { data: pedidos = [], isLoading } = usePdvPedidos(pdv?.cnpj_digits ?? null);
+  const { data: pedidos = [], isLoading, error, refetch } = usePdvPedidos(pdv?.cnpj_digits ?? null);
   if (!pdv) return null;
 
   return (
@@ -833,7 +825,9 @@ function PdvDetalhe({ pdv, onClose }: { pdv: PdvRow | null; onClose: () => void 
           <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <ShoppingCart className="inline h-3.5 w-3.5 mr-1" /> Pedidos
           </p>
-          {isLoading ? (
+          {error ? (
+            <ErroDeLeitura erro={error} tentar={refetch} o="os pedidos" />
+          ) : isLoading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">Carregando…</p>
           ) : pedidos.length === 0 ? (
             <p className="py-6 text-center text-sm text-muted-foreground">

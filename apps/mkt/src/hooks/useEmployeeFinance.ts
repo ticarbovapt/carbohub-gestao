@@ -134,6 +134,9 @@ export function useEmployeesFinance() {
     // perfis do sistema ainda NÃO vinculados a nenhum funcionário (pra "vincular usuário")
     unlinkedProfiles: profiles.filter((p) => !finByUser.has(p.id)),
     isLoading: profilesQ.isLoading || financeQ.isLoading,
+    // Uma das duas leituras falhando, a lista sairia incompleta com cara de inteira.
+    error: profilesQ.error ?? financeQ.error,
+    refetch: () => { void profilesQ.refetch(); void financeQ.refetch(); },
   };
 }
 

@@ -4,7 +4,7 @@ import {
   Clock, ShieldCheck, Send, Eye,
 } from "lucide-react";
 import { toast } from "sonner";
-import { HUB_APPS, ADMIN_APP, type StatusSeveridade } from "@carbo/shell";
+import { HUB_APPS, ADMIN_APP, ErroDeLeitura, type StatusSeveridade } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -106,7 +106,7 @@ function Bloco({
 }
 
 export default function StatusAvisos() {
-  const { data: avisos, isLoading, error } = useStatusAvisos();
+  const { data: avisos, isLoading, error, refetch } = useStatusAvisos();
   const criar = useCriarAviso();
   const alternar = useAlternarAviso();
 
@@ -182,22 +182,15 @@ export default function StatusAvisos() {
           icon={Megaphone}
         />
 
-        {error && (
-          <CarboCard>
-            <CarboCardContent className="p-4 flex items-start gap-2.5 text-sm text-destructive">
-              <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
-              <span>Não deu para ler os avisos: {(error as Error).message}</span>
-            </CarboCardContent>
-          </CarboCard>
-        )}
-
         {/* ── o que está no ar ─────────────────────────────────────────── */}
         <Bloco
-          icon={ativos.length ? Activity : ShieldCheck}
-          title={ativos.length ? `No ar agora (${ativos.length})` : "Nada no ar"}
+          icon={ativos.length || error ? Activity : ShieldCheck}
+          title={error ? "No ar agora" : ativos.length ? `No ar agora (${ativos.length})` : "Nada no ar"}
           className={ativos.length ? "p-4" : "p-4"}
         >
-          {isLoading ? (
+          {error ? (
+            <ErroDeLeitura erro={error} tentar={refetch} o="os avisos" />
+          ) : isLoading ? (
             <div className="h-16 rounded-xl bg-muted/40 animate-pulse" />
           ) : ativos.length === 0 ? null : (
             <div className="space-y-2">
@@ -374,7 +367,9 @@ export default function StatusAvisos() {
           icon={RotateCcw}
           title="Histórico"
         >
-          {isLoading ? (
+          {error ? (
+            <ErroDeLeitura erro={error} tentar={refetch} o="os avisos" />
+          ) : isLoading ? (
             <div className="space-y-2">
               {[1, 2].map((i) => <div key={i} className="h-16 rounded-xl bg-muted/40 animate-pulse" />)}
             </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ErroDeLeitura } from "@carbo/shell";
 import {
   Smartphone, QrCode, LogOut, RefreshCw, Loader2, CheckCircle2, XCircle, AlertTriangle,
 } from "lucide-react";
@@ -129,6 +130,8 @@ export function ConexaoWhatsApp() {
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> verificando…
               </span>
+            ) : status.error ? (
+              <ErroDeLeitura compacto erro={status.error} tentar={status.refetch} o="o estado do WhatsApp" />
             ) : ap ? (
               <span className={`flex items-center gap-1.5 text-xs font-medium ${ap.cor}`}>
                 {ap.icone} {ap.texto}

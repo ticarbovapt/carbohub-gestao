@@ -4,7 +4,7 @@ import {
   AlertTriangle, BarChart3, Check, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, Loader2, MessageCircle, MessageSquareWarning,
   MoreHorizontal, PackageSearch, Search, SlidersHorizontal, Workflow,
 } from "lucide-react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { cn } from "@/lib/utils";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Button } from "@/components/ui/button";
@@ -332,6 +332,7 @@ function LateralDoPedido({ p }: { p: Pendencia }) {
         </dl>
       </Bloco>
 
+      {hist.error && <ErroDeLeitura compacto erro={hist.error} tentar={hist.refetch} o="as anotações anteriores" />}
       {notasAntigas.length > 0 && (
         <Bloco titulo="Anotações anteriores">
           <ul className="space-y-3">
@@ -358,6 +359,7 @@ function LateralDoPedido({ p }: { p: Pendencia }) {
 function UltimasMensagens({ numeroId, waId }: { numeroId: string; waId: string }) {
   const q = useMensagensDaConversa(numeroId, waId);
   const ultimas = (q.data ?? []).filter((m) => m.texto?.trim()).slice(-4);
+  if (q.error) return <ErroDeLeitura compacto erro={q.error} tentar={q.refetch} o="as mensagens" />;
   if (!ultimas.length) return null;
   return (
     <ul className="space-y-1.5">

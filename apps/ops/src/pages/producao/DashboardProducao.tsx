@@ -6,12 +6,12 @@ import {
   AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
 import { useProductionDashboard } from "@/hooks/useProductionDashboard";
-import { CaixaTabela } from "@carbo/shell";
+import { CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 
 const TOOLTIP = { backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" } as const;
 
 export default function DashboardProducao() {
-  const { data, isLoading } = useProductionDashboard();
+  const { data, isLoading, error, refetch } = useProductionDashboard();
 
   const taxaConclusao = data && data.checklistsTotal > 0
     ? Math.round((data.checklistsCompletos / data.checklistsTotal) * 100) : 0;
@@ -21,7 +21,9 @@ export default function DashboardProducao() {
       <div className="space-y-8 max-w-[1500px] mx-auto">
         <CarboPageHeader title="Painel de Produção" icon={Factory} />
 
-        {isLoading || !data ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="o painel de produção" />
+        ) : isLoading || !data ? (
           <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Carregando…</div>
         ) : (
         <>

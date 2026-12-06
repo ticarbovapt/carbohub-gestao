@@ -2,7 +2,7 @@ import { useState, useMemo, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -305,7 +305,7 @@ export default function Vendas() {
   // início de palavra e não por "contém".
   const buscaAtiva = search.trim().length >= 1;
 
-  const { data: rows = [], isLoading } = usePreVendasVendas({
+  const { data: rows = [], isLoading, error, refetch } = usePreVendasVendas({
     month, customFrom, customTo, vendedorFilter, isGestor, userId: user?.id, search,
   });
   const { data: dir = [] } = useVendedoresDir();
@@ -663,56 +663,56 @@ export default function Vendas() {
           <CarboCard padding="none" onClick={() => toggleKpi("vendido")}
             className={`cursor-pointer transition ${kpiFilter === "vendido" ? "ring-2 ring-violet-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg lg:text-xl font-bold text-violet-400 tabular-nums break-words">{fmtBRL(totalVendido)}</p>
+              <p className="text-lg lg:text-xl font-bold text-violet-400 tabular-nums break-words">{error ? "—" : fmtBRL(totalVendido)}</p>
               <p className="text-xs text-muted-foreground">Total vendido</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{vendidas.length} venda(s) no período</p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{error ? "—" : vendidas.length} venda(s) no período</p>
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("faturado")}
             className={`cursor-pointer transition ${kpiFilter === "faturado" ? "ring-2 ring-carbo-green/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg lg:text-xl font-bold text-carbo-green tabular-nums break-words">{fmtBRL(totalFaturado)}</p>
+              <p className="text-lg lg:text-xl font-bold text-carbo-green tabular-nums break-words">{error ? "—" : fmtBRL(totalFaturado)}</p>
               <p className="text-xs text-muted-foreground">Total faturado</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{faturadas.length} venda(s) faturada(s)</p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{error ? "—" : faturadas.length} venda(s) faturada(s)</p>
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("aguardando")}
             className={`cursor-pointer transition ${kpiFilter === "aguardando" ? "ring-2 ring-amber-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg lg:text-xl font-bold text-amber-400 tabular-nums break-words">{fmtBRL(totalAguardando)}</p>
+              <p className="text-lg lg:text-xl font-bold text-amber-400 tabular-nums break-words">{error ? "—" : fmtBRL(totalAguardando)}</p>
               <p className="text-xs text-muted-foreground">Aguardando faturamento</p>
               {/* É esta linha que responde "quanto transborda": o card sozinho
                   dá o valor, mas é a fração do vendido que diz se o mês fechou
                   o próprio caixa ou empurrou metade para o seguinte. */}
               <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                {aguardando.length} venda(s) a faturar
-                {totalVendido > 0 && ` · ${pctBacklog.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
+                {error ? "—" : aguardando.length} venda(s) a faturar
+                {!error && totalVendido > 0 && ` · ${pctBacklog.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
               </p>
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("entrou")}
             className={`cursor-pointer transition ${kpiFilter === "entrou" ? "ring-2 ring-cyan-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg lg:text-xl font-bold text-cyan-400 tabular-nums break-words">{fmtBRL(totalVeioAntes)}</p>
+              <p className="text-lg lg:text-xl font-bold text-cyan-400 tabular-nums break-words">{error ? "—" : fmtBRL(totalVeioAntes)}</p>
               <p className="text-xs text-muted-foreground">Veio de meses anteriores</p>
               <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                {veioAntes.length} venda(s) transbordada(s)
-                {totalVendido > 0 && ` · ${pctVeioAntes.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
+                {error ? "—" : veioAntes.length} venda(s) transbordada(s)
+                {!error && totalVendido > 0 && ` · ${pctVeioAntes.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
               </p>
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("orcamento")}
             className={`cursor-pointer transition ${kpiFilter === "orcamento" ? "ring-2 ring-sky-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg lg:text-xl font-bold text-sky-400 tabular-nums break-words">{fmtBRL(totalOrcamento)}</p>
+              <p className="text-lg lg:text-xl font-bold text-sky-400 tabular-nums break-words">{error ? "—" : fmtBRL(totalOrcamento)}</p>
               <p className="text-xs text-muted-foreground">Em orçamento</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{quotes.length} orçamento(s)</p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{error ? "—" : quotes.length} orçamento(s)</p>
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("cancelado")}
             className={`cursor-pointer transition ${kpiFilter === "cancelado" ? "ring-2 ring-red-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-2xl font-bold text-red-400 tabular-nums">{cancelled}</p>
+              <p className="text-2xl font-bold text-red-400 tabular-nums">{error ? "—" : cancelled}</p>
               <p className="text-xs text-muted-foreground">Canceladas</p>
             </CarboCardContent>
           </CarboCard>
@@ -778,7 +778,9 @@ export default function Vendas() {
         )}
 
         {/* Tabela */}
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="as vendas" />
+        ) : isLoading ? (
           <CarboCard><CarboCardContent className="py-16 text-center text-muted-foreground">Carregando…</CarboCardContent></CarboCard>
         ) : tableRows.length === 0 ? (
           <CarboCard><CarboCardContent className="py-16 text-center space-y-3"><TrendingUp className="h-12 w-12 mx-auto text-muted-foreground/30" /><p className="text-muted-foreground">{buscaAtiva ? "Nada encontrado no histórico para essa busca." : "Nenhum registro encontrado neste período."}</p></CarboCardContent></CarboCard>

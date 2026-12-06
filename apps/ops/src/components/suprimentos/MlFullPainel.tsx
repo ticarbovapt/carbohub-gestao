@@ -13,7 +13,7 @@ import {
   useMlFullEstoque, useMlFullRemessas, useRegistrarRemessa,
   useReceberRemessa, useCancelarRemessa, type LinhaMlFull,
 } from "@/hooks/useMlFull";
-import { pedirTexto, CaixaTabela } from "@carbo/shell";
+import { pedirTexto, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ML Full — o galpão do Mercado Livre, visto daqui.
@@ -47,8 +47,8 @@ function idade(iso: string | null): { texto: string; velho: boolean } {
 }
 
 export function MlFullPainel() {
-  const { data: linhas = [], isLoading, refetch, isFetching } = useMlFullEstoque();
-  const { data: remessas = [] } = useMlFullRemessas();
+  const { data: linhas = [], isLoading, refetch, isFetching, error } = useMlFullEstoque();
+  const { data: remessas = [], error: erroRemessas, refetch: refetchRemessas } = useMlFullRemessas();
   const registrar = useRegistrarRemessa();
   const receber = useReceberRemessa();
   const cancelar = useCancelarRemessa();
@@ -108,7 +108,9 @@ export function MlFullPainel() {
           anunciam sozinhas na própria linha — botão desabilitado e "—". Um
           cartão de alerta para isso é ruído, e ruído nesta tela ensina a
           ignorá-la, que é justamente o que ela não pode virar. */}
-      {isLoading ? (
+      {error ? (
+        <ErroDeLeitura erro={error} tentar={refetch} o="o estoque do Full" />
+      ) : isLoading ? (
         <CarboEmptyState title="Carregando…" />
       ) : linhas.length === 0 ? (
         <CarboEmptyState title="Nenhum anúncio no Fulfillment" />
@@ -201,11 +203,13 @@ export function MlFullPainel() {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <Truck className="h-4 w-4" /> Em trânsito para o Full
-            {emTransito.length > 0 && <Badge variant="secondary">{emTransito.length}</Badge>}
+            {!erroRemessas && emTransito.length > 0 && <Badge variant="secondary">{emTransito.length}</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {emTransito.length === 0 ? (
+          {erroRemessas ? (
+            <ErroDeLeitura compacto erro={erroRemessas} tentar={refetchRemessas} o="as remessas" />
+          ) : emTransito.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nada a caminho.</p>
           ) : (
             <div className="space-y-2">

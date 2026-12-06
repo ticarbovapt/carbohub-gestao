@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Percent, DollarSign, Wallet, Receipt, CheckCircle2, FileText, Download, Loader2, Trash2 } from "lucide-react";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 import { MenuAcoes } from "@/components/financeiro/ContasUI";
 import { useNfeLinks } from "@/hooks/useNfeLinks";
 import { toast } from "sonner";
@@ -226,13 +226,17 @@ function CalcularTab() {
   const [pctsDesc, setPctsDesc] = useState<Record<string, number>>({}); // descarbonização
   const [showRegras, setShowRegras] = useState(false);
 
-  const { data: agg = [], isLoading } = useComissaoAgregado(from, to);
-  const { data: descarb = [], isLoading: loadingDescarb } = useComissaoDescarb(from, to);
-  const { data: regras = [] } = useCommissionRules();
+  const { data: agg = [], isLoading, error: erroAgg, refetch: relerAgg } = useComissaoAgregado(from, to);
+  const { data: descarb = [], isLoading: loadingDescarb, error: erroDescarb, refetch: relerDescarb } = useComissaoDescarb(from, to);
+  const { data: regras = [], error: erroRegras, refetch: relerRegras } = useCommissionRules();
   const create = useCreateStatement();
   // ⚠️ Gerar de novo um período já fechado paga a comissão em dobro: a linha
   // mostra o fechamento existente e o clique sempre confirma.
-  const { data: fechamentos = [] } = useCommissionStatements();
+  const { data: fechamentos = [], error: erroFech, refetch: relerFech } = useCommissionStatements();
+  // Base, % e "já gerada" saem de quatro leituras: qualquer uma falhando, a
+  // tela mostraria comissão errada (ou a 0%) com cara de certa.
+  const erroCalc = erroAgg ?? erroDescarb ?? erroRegras ?? erroFech;
+  const relerCalc = () => { void relerAgg(); void relerDescarb(); void relerRegras(); void relerFech(); };
   const jaGerada = (vid: string) =>
     fechamentos.find((f) => f.vendedor_id === vid && f.period_start <= to && f.period_end >= from);
   const gerar = async (r: { vendedor_id: string; vendedor_name: string | null; prod: number; descarb: number },
@@ -328,7 +332,7 @@ function CalcularTab() {
           </div>
           <div className="lg:ml-auto flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground">
-              Base total: <strong className="text-foreground">{brl(totalBase)}</strong>
+              Base total: <strong className="text-foreground">{erroAgg || erroDescarb ? "—" : brl(totalBase)}</strong>
               {totalDescarb > 0 && <span className="text-muted-foreground"> · descarb. {brl(totalDescarb)}</span>}
             </span>
             <CarboButton size="sm" variant="outline" onClick={() => setShowRegras(true)}>Regras de %</CarboButton>
@@ -341,7 +345,9 @@ function CalcularTab() {
 
       <CarboCard>
         <CarboCardContent className="pt-6">
-          {isLoading || loadingDescarb ? (
+          {erroCalc ? (
+            <ErroDeLeitura erro={erroCalc} tentar={relerCalc} o="as vendas do período" />
+          ) : isLoading || loadingDescarb ? (
             <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <CarboSkeleton key={i} className="h-12 w-full" />)}</div>
           ) : rows.length === 0 ? (
             <CarboEmptyState icon={DollarSign} title="Sem vendas no período" />
@@ -533,7 +539,7 @@ function PayDialog({ st, onClose }: { st: CommissionStatement | null; onClose: (
 
 // ── Aba: pagamentos das comissões geradas ────────────────────────────────────
 function PagamentosTab() {
-  const { data: statements = [], isLoading } = useCommissionStatements();
+  const { data: statements = [], isLoading, error, refetch } = useCommissionStatements();
   const [sp, setSp] = useSearchParams();
 
   /**
@@ -630,9 +636,9 @@ function PagamentosTab() {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        <CarboKPI title={filtrado ? "Comissões (filtrado)" : "Comissões geradas"} value={visiveis.length} icon={Receipt} iconColor="blue" />
-        <CarboKPI title={filtrado ? "Devido (filtrado)" : "Total devido"} value={brl(totalDevido)} icon={DollarSign} iconColor="warning" />
-        <CarboKPI title={filtrado ? "Pago (filtrado)" : "Total pago"} value={brl(totalPago)} icon={CheckCircle2} iconColor="green" />
+        <CarboKPI title={filtrado ? "Comissões (filtrado)" : "Comissões geradas"} value={error ? "—" : visiveis.length} icon={Receipt} iconColor="blue" />
+        <CarboKPI title={filtrado ? "Devido (filtrado)" : "Total devido"} value={error ? "—" : brl(totalDevido)} icon={DollarSign} iconColor="warning" />
+        <CarboKPI title={filtrado ? "Pago (filtrado)" : "Total pago"} value={error ? "—" : brl(totalPago)} icon={CheckCircle2} iconColor="green" />
       </div>
 
       <CarboCard>
@@ -671,7 +677,9 @@ function PagamentosTab() {
 
       <CarboCard>
         <CarboCardContent className="pt-6">
-          {isLoading ? (
+          {error ? (
+            <ErroDeLeitura erro={error} tentar={refetch} o="as comissões geradas" />
+          ) : isLoading ? (
             <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <CarboSkeleton key={i} className="h-12 w-full" />)}</div>
           ) : statements.length === 0 ? (
             <CarboEmptyState icon={Wallet} title="Nenhuma comissão gerada" description="Gere comissões na aba Calcular." />
@@ -917,10 +925,10 @@ function LinhaNf({ nf }: { nf: NfDaBase }) {
 
 // ── Dialog: memória de cálculo (NFs que compõem o fechamento) ─────────────────
 function MemoriaDialog({ st, onClose }: { st: CommissionStatement | null; onClose: () => void }) {
-  const { data: items = [], isLoading } = useStatementItems(st?.id ?? null);
+  const { data: items = [], isLoading, error: erroItens, refetch: relerItens } = useStatementItems(st?.id ?? null);
   // Pagamentos já lançados. A data e a forma eram gravadas e não apareciam em
   // lugar nenhum — dado que ninguém vê não serve para conferir nada.
-  const { data: pagamentos = [] } = useStatementPayments(st?.id ?? null);
+  const { data: pagamentos = [], error: erroPag, refetch: relerPag } = useStatementPayments(st?.id ?? null);
   const { data: nfsMem } = useNfsDosFechamentos(st ? [st.id] : []);
   const delPag = useDeletePayment();
   if (!st) return null;
@@ -956,6 +964,7 @@ function MemoriaDialog({ st, onClose }: { st: CommissionStatement | null; onClos
             </div>
           )}
         </div>
+        {erroPag && <ErroDeLeitura compacto erro={erroPag} tentar={relerPag} o="os pagamentos" />}
         {pagamentos.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -992,7 +1001,8 @@ function MemoriaDialog({ st, onClose }: { st: CommissionStatement | null; onClos
           </div>
         )}
 
-        {isLoading ? <p className="text-sm text-muted-foreground py-4">Carregando…</p>
+        {erroItens ? <ErroDeLeitura compacto erro={erroItens} tentar={relerItens} o="os itens" />
+          : isLoading ? <p className="text-sm text-muted-foreground py-4">Carregando…</p>
           : items.length === 0 ? <p className="text-sm text-muted-foreground py-4">Sem itens registrados.</p>
           : (
             <div className="space-y-1.5 py-1">

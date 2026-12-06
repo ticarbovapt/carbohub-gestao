@@ -1,5 +1,5 @@
 import { useCartaoDaUrl } from "@/lib/cartaoNaUrl";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -77,7 +77,7 @@ function Bar({ card, rangeStart, dayWidth, color, preview, onOpen }: {
 
 export default function BoardTimeline() {
   const { boardId } = useParams();
-  const { data, isLoading } = useBoard(boardId ?? null);
+  const { data, isLoading, error, refetch } = useBoard(boardId ?? null);
   useBoardLive(boardId ?? null);
   const m = useBoardMutations(boardId);
   const { data: timeDept = [] } = useTeamMembers();
@@ -123,6 +123,8 @@ export default function BoardTimeline() {
   }, [data?.cards]);
 
   if (!boardId) return null;
+  if (error) return <div className="p-6"><ErroDeLeitura erro={error} tentar={refetch} o="o quadro" /></div>;
+  if (!isLoading && data === null) return <div className="p-6 text-sm text-muted-foreground">Quadro não encontrado.</div>;
   if (isLoading || !data) return (
     <div className="fixed inset-0 top-14 mkt-canvas p-4 md:p-6 space-y-3">
       {Array.from({ length: 6 }).map((_, i) => (

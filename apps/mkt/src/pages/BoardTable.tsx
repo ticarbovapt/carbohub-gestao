@@ -1,6 +1,6 @@
 import { useCartaoDaUrl } from "@/lib/cartaoNaUrl";
 import { useOrdemTabelaUrl } from "@/lib/estadoNaUrl";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Table2, ArrowUp, ArrowDown, Maximize2, SearchX } from "lucide-react";
@@ -22,7 +22,7 @@ type SortDir = "asc" | "desc";
 
 export default function BoardTable() {
   const { boardId } = useParams();
-  const { data, isLoading } = useBoard(boardId ?? null);
+  const { data, isLoading, error, refetch } = useBoard(boardId ?? null);
   useBoardLive(boardId ?? null);
   const { data: fields = [] } = useCustomFields(boardId ?? null);
   const { data: fieldValues } = useBoardFieldValues(boardId ?? null);
@@ -79,6 +79,8 @@ export default function BoardTable() {
   }, [data?.cards, text, labelId, memberId, sort, fieldValues, fields]);
 
   if (!boardId) return null;
+  if (error) return <div className="p-6"><ErroDeLeitura erro={error} tentar={refetch} o="o quadro" /></div>;
+  if (!isLoading && data === null) return <div className="p-6 text-sm text-muted-foreground">Quadro não encontrado.</div>;
   if (isLoading || !data) {
     return (
       <div className="fixed inset-0 top-14 flex flex-col bg-background">

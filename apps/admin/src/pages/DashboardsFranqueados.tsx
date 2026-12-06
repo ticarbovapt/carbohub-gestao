@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtBRL, fmtBRLc, delta } from "@/lib/dash-format";
 import { PeriodoFiltro } from "@/components/ui/PeriodoFiltro";
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { usePeriodoUrl } from "@/hooks/usePeriodoUrl";
 import {
   useFranqueadosKpis, useFranqueadosKpisPrev,
@@ -209,7 +209,7 @@ export default function DashboardsFranqueados() {
             <CarboKPI title="Serviços no período" value={kpis?.total_services ?? 0} icon={Wrench}
               iconColor="green" loading={carregando}
               trend={dServices ? { ...dServices, label: "vs período anterior" } : undefined} />
-            <CarboKPI title="Ticket médio" value={fmtBRLc(ticketQ.data ?? 0)} icon={Receipt}
+            <CarboKPI title="Ticket médio" value={ticketQ.error ? "—" : fmtBRLc(ticketQ.data ?? 0)} icon={Receipt}
               iconColor="green" loading={carregando || ticketQ.isLoading} />
             <CarboKPI title="Lojas ativas" value={`${kpis?.active_lojas ?? 0} / ${kpis?.total_lojas ?? 0}`} icon={Store}
               iconColor="blue" loading={carregando} />
@@ -320,7 +320,9 @@ export default function DashboardsFranqueados() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-2 pb-4 h-[280px]">
-                {porteQ.isLoading ? (
+                {porteQ.error ? (
+                  <ErroDeLeitura erro={porteQ.error} tentar={porteQ.refetch} o="os serviços por categoria" />
+                ) : porteQ.isLoading ? (
                   <div className="h-full animate-pulse rounded-xl bg-muted/30" />
                 ) : porte.length === 0 ? (
                   <p className="py-24 text-center text-sm text-muted-foreground">Sem serviços no período.</p>
@@ -337,7 +339,7 @@ export default function DashboardsFranqueados() {
                     </PieChart>
                   </ResponsiveContainer>
                 )}
-                {!porteQ.isLoading && servicosSemPorte > 0 && (
+                {!porteQ.isLoading && !porteQ.error && servicosSemPorte > 0 && (
                   <p className="px-3 -mt-2 text-[11px] text-muted-foreground text-center">
                     {servicosSemPorte} serviço{servicosSemPorte !== 1 ? "s" : ""} sem categoria
                   </p>
@@ -353,7 +355,9 @@ export default function DashboardsFranqueados() {
               <h2 className="text-sm font-semibold text-foreground">Últimos serviços</h2>
             </div>
             <div className="divide-y divide-border">
-              {recentesQ.isLoading ? (
+              {recentesQ.error ? (
+                <div className="px-5 py-4"><ErroDeLeitura erro={recentesQ.error} tentar={recentesQ.refetch} o="os últimos serviços" /></div>
+              ) : recentesQ.isLoading ? (
                 <div className="px-5 py-8"><div className="h-10 animate-pulse rounded-lg bg-muted/30" /></div>
               ) : recentes.length === 0 ? (
                 <p className="px-5 py-8 text-center text-sm text-muted-foreground">Nenhum serviço registrado recentemente.</p>

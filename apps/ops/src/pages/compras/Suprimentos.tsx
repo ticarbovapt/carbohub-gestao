@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MlFullPainel } from "@/components/suprimentos/MlFullPainel";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
-import { intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo } from "@carbo/shell";
+import { intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo, ErroDeLeitura } from "@carbo/shell";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -265,8 +265,8 @@ export default function Suprimentos() {
   const stockHub = HUBS.find((h) => h.id === hub) ?? HUBS[0];
 
   useStockLive(); // atualiza ao vivo quando outro usuário mexe no estoque (produção ou manual)
-  const { data: products = [] } = useStock();
-  const { data: transfers = [] } = useStockTransfers();
+  const { data: products = [], error: erroProdutos, refetch: refetchProdutos } = useStock();
+  const { data: transfers = [], error: erroTransfers, refetch: refetchTransfers } = useStockTransfers();
 
   // Transferências por direção, RELATIVAS ao estoque aberto.
   //
@@ -312,12 +312,12 @@ export default function Suprimentos() {
   // depois; bastava um hub movimentar muito para os outros ficarem com a aba
   // vazia. Com as saídas por venda entrando na tabela, isso deixaria de ser
   // hipótese.
-  const { data: movsPeriodo = [], isLoading: movLoading } = useStockMovements(
+  const { data: movsPeriodo = [], isLoading: movLoading, error: erroMovs, refetch: refetchMovs } = useStockMovements(
     HUB_CODE[hub], range.from.toISOString(), range.to.toISOString(),
     300, movBusca, movTipo,
   );
   // KPIs de movimentação contados DIRETO no banco (sem o cap de 300 da lista — C10).
-  const { data: movStats } = useStockMovementStats(HUB_CODE[hub], range.from.toISOString(), range.to.toISOString());
+  const { data: movStats, error: erroMovStats } = useStockMovementStats(HUB_CODE[hub], range.from.toISOString(), range.to.toISOString());
   const kpis = {
     total: products.length,
     emBaixa: lowStock.length,
@@ -424,7 +424,7 @@ export default function Suprimentos() {
         </div>
 
         {/* Alerta reposição — SP */}
-        {isSP && lowStock.length > 0 && (
+        {isSP && !erroProdutos && lowStock.length > 0 && (
           <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-destructive/10 border border-destructive/30">
             <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
@@ -455,11 +455,11 @@ export default function Suprimentos() {
               <PeriodoFiltro value={periodo} onChange={trocarPeriodo} disableFuture className="justify-end" />
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><Layers className="h-4 w-4 text-carbo-blue" /><span className="text-xs text-muted-foreground">Total Produtos</span></div><p className="text-2xl font-bold">{kpis.total}</p></CarboCardContent></CarboCard>
-              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-destructive" /><span className="text-xs text-muted-foreground">Em Baixa</span></div><p className="text-2xl font-bold text-destructive">{kpis.emBaixa}</p></CarboCardContent></CarboCard>
-              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><ArrowDownToLine className="h-4 w-4 text-carbo-green" /><span className="text-xs text-muted-foreground">Entradas ({periodLabel})</span></div><p className="text-2xl font-bold">{kpis.entradas}</p></CarboCardContent></CarboCard>
-              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><ArrowUpFromLine className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">Saídas ({periodLabel})</span></div><p className="text-2xl font-bold">{kpis.saidas}</p></CarboCardContent></CarboCard>
-              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><Activity className="h-4 w-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">Movimentações ({periodLabel})</span></div><p className="text-2xl font-bold">{kpis.movimentacoes}</p></CarboCardContent></CarboCard>
+              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><Layers className="h-4 w-4 text-carbo-blue" /><span className="text-xs text-muted-foreground">Total Produtos</span></div><p className="text-2xl font-bold">{erroProdutos ? "—" : kpis.total}</p></CarboCardContent></CarboCard>
+              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><AlertTriangle className="h-4 w-4 text-destructive" /><span className="text-xs text-muted-foreground">Em Baixa</span></div><p className="text-2xl font-bold text-destructive">{erroProdutos ? "—" : kpis.emBaixa}</p></CarboCardContent></CarboCard>
+              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><ArrowDownToLine className="h-4 w-4 text-carbo-green" /><span className="text-xs text-muted-foreground">Entradas ({periodLabel})</span></div><p className="text-2xl font-bold">{erroMovs || erroMovStats ? "—" : kpis.entradas}</p></CarboCardContent></CarboCard>
+              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><ArrowUpFromLine className="h-4 w-4 text-warning" /><span className="text-xs text-muted-foreground">Saídas ({periodLabel})</span></div><p className="text-2xl font-bold">{erroMovs || erroMovStats ? "—" : kpis.saidas}</p></CarboCardContent></CarboCard>
+              <CarboCard variant="kpi" padding="sm"><CarboCardContent><div className="flex items-center gap-2 mb-1"><Activity className="h-4 w-4 text-muted-foreground" /><span className="text-xs text-muted-foreground">Movimentações ({periodLabel})</span></div><p className="text-2xl font-bold">{erroMovs || erroMovStats ? "—" : kpis.movimentacoes}</p></CarboCardContent></CarboCard>
             </div>
           </div>
         )}
@@ -517,7 +517,7 @@ export default function Suprimentos() {
                 </Button>
               )}
               <p className="text-xs text-muted-foreground ml-auto">
-                {movsPeriodo.length} movimentaç{movsPeriodo.length === 1 ? "ão" : "ões"} · {periodLabel}
+                {erroMovs ? "—" : <>{movsPeriodo.length} movimentaç{movsPeriodo.length === 1 ? "ão" : "ões"}</>} · {periodLabel}
               </p>
             </div>
 
@@ -535,7 +535,9 @@ export default function Suprimentos() {
               </div>
             )}
 
-            {movLoading ? (
+            {erroMovs ? (
+              <ErroDeLeitura erro={erroMovs} tentar={refetchMovs} o="as movimentações" />
+            ) : movLoading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Carregando…</div>
             ) : movsPeriodo.length === 0 ? (
               <CarboEmptyState
@@ -646,7 +648,7 @@ export default function Suprimentos() {
 
           {/* Em Trânsito (SP) — confirmar chegada / estornar */}
           <TabsContent value="transito" className="mt-4 space-y-4">
-            {transitoSP.length === 0 ? <CarboEmptyState title="Nenhum envio em trânsito" /> : (
+            {erroTransfers ? <ErroDeLeitura erro={erroTransfers} tentar={refetchTransfers} o="as transferências" /> : transitoSP.length === 0 ? <CarboEmptyState title="Nenhum envio em trânsito" /> : (
               transitoSP.map((t) => <TransferCard key={t.id} t={t} withActions />)
             )}
           </TabsContent>
@@ -658,7 +660,7 @@ export default function Suprimentos() {
 
           {/* Remessas — CD SP Vendas */}
           <TabsContent value="remessas" className="mt-4 space-y-4">
-            {remessasVendas.length === 0 ? (
+            {erroTransfers ? <ErroDeLeitura erro={erroTransfers} tentar={refetchTransfers} o="as transferências" /> : remessasVendas.length === 0 ? (
               <CarboCard><CarboCardContent className="py-12 text-center"><Users className="h-12 w-12 mx-auto mb-3 text-muted-foreground/30" /><p className="text-muted-foreground font-medium">Nenhuma remessa registrada</p></CarboCardContent></CarboCard>
             ) : (
               <>
@@ -677,7 +679,7 @@ export default function Suprimentos() {
               numa prateleira que ninguém conferiu. O estorno continua sendo de
               quem enviou, porque é ele que descobre que a carga não saiu. */}
           <TabsContent value="envios" className="mt-4 space-y-4">
-            {enviosDaqui.length === 0 ? <CarboEmptyState title="Nenhum envio registrado" /> : (
+            {erroTransfers ? <ErroDeLeitura erro={erroTransfers} tentar={refetchTransfers} o="as transferências" /> : enviosDaqui.length === 0 ? <CarboEmptyState title="Nenhum envio registrado" /> : (
             <>
             <div className="flex items-center gap-5 px-1 flex-wrap text-sm">
               <span className="flex items-center gap-1.5 text-blue-400 font-medium"><Truck className="h-4 w-4" /> {enviosDaqui.filter((e) => e.status === "em_transito").length} em trânsito</span>
@@ -695,7 +697,7 @@ export default function Suprimentos() {
               um envio para o Escritório ou para a caixa de um vendedor não
               tinha onde ser aceito e ficaria em trânsito para sempre. */}
           <TabsContent value="recebimento" className="mt-4 space-y-4">
-            {chegandoAqui.length === 0 ? (
+            {erroTransfers ? <ErroDeLeitura erro={erroTransfers} tentar={refetchTransfers} o="as transferências" /> : chegandoAqui.length === 0 ? (
               <CarboEmptyState title="Nada chegando" />
             ) : (
               <>
@@ -723,7 +725,7 @@ export default function Suprimentos() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Buscar produto por nome ou código..." value={politicaSearch} onChange={(e) => setPoliticaSearch(e.target.value)} className="pl-9" />
             </div>
-            {politicaProducts.length === 0 ? <CarboEmptyState icon={Package} title="Nenhum produto" /> : (
+            {erroProdutos ? <ErroDeLeitura erro={erroProdutos} tentar={refetchProdutos} o="os produtos" /> : politicaProducts.length === 0 ? <CarboEmptyState icon={Package} title="Nenhum produto" /> : (
               <div className="space-y-3">
                 {politicaProducts.map((p) => {
                   const min = p.mins[currentHubId] ?? 0;

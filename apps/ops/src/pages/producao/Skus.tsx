@@ -56,9 +56,9 @@ export default function Skus() {
         />
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <CarboKPI title="Total SKUs" value={stats.total} icon={Package} iconColor="blue" />
-          <CarboKPI title="Ativos" value={stats.active} icon={PackageCheck} iconColor="green" />
-          <CarboKPI title="Inativos" value={stats.inactive} icon={PackageX} iconColor="muted" />
+          <CarboKPI title="Total SKUs" value={error ? "—" : stats.total} icon={Package} iconColor="blue" />
+          <CarboKPI title="Ativos" value={error ? "—" : stats.active} icon={PackageCheck} iconColor="green" />
+          <CarboKPI title="Inativos" value={error ? "—" : stats.inactive} icon={PackageX} iconColor="muted" />
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">

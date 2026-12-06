@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Truck, Calculator, BarChart3, Plus, Loader2, Clock, AlertCircle, MapPin, Package } from "lucide-react";
 import { toast } from "sonner";
+import { ErroDeLeitura } from "@carbo/shell";
 import { LogisticsKpis, ShipmentsKanban, type Shipment } from "@/components/logistica/shipments";
 import { ShipmentDetailsDialog } from "@/components/logistica/ShipmentDetailsDialog";
 import { NovaRemessaDialog } from "@/components/logistica/NovaRemessaDialog";
@@ -49,7 +50,7 @@ const ABAS = [
 const ABA_PADRAO = ABAS[0].id;
 
 export default function Logistica() {
-  const { data: shipments = [], isLoading: shipmentsLoading } = useShipments();
+  const { data: shipments = [], isLoading: shipmentsLoading, error: shipmentsError, refetch: refetchShipments } = useShipments();
   const [shipment, setShipment] = useState<Shipment | null>(null);
   const calc = useCalculateFreight();
   const jamef = useJamefQuote();
@@ -242,12 +243,16 @@ export default function Logistica() {
           </TabsList>
 
           <TabsContent value="gestao" className="space-y-4 mt-4">
+            {shipmentsError ? (
+              <ErroDeLeitura erro={shipmentsError} tentar={refetchShipments} o="as remessas" />
+            ) : <>
             <LogisticsKpis shipments={shipments} />
             {shipmentsLoading ? (
               <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Carregando remessas…</div>
             ) : (
               <ShipmentsKanban shipments={shipments} onView={setShipment} />
             )}
+            </>}
           </TabsContent>
 
           <TabsContent value="frete" className="space-y-6 mt-4">

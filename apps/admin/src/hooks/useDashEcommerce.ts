@@ -630,11 +630,12 @@ async function statusDaConexao(
   //
   // A pergunta essencial ("tem token?") fica isolada e nunca depende da coluna
   // nova; a métrica de atraso é um extra que degrada para `null`.
-  const { data: base } = await supabase
+  const { data: base, error: erroBase } = await supabase
     .from("platform_connection_status" as never)
     .select("is_connected")
     .eq("platform", platform)
-    .maybeSingle() as { data: { is_connected: boolean } | null };
+    .maybeSingle() as { data: { is_connected: boolean } | null; error: { message: string } | null };
+  if (erroBase) throw new Error(erroBase.message);
 
   let minutos: number | null = null;
   const { data: extra, error: erroExtra } = await supabase
@@ -869,7 +870,7 @@ async function fetchOrders(
     .then(linhas => ({ data: linhas, error: null as { message: string } | null }),
           (e: Error) => ({ data: null, error: { message: e.message } }));
 
-  const [{ data, error }, connected, { data: rateData }] = await Promise.all([
+  const [{ data, error }, connected, { data: rateData, error: rateError }] = await Promise.all([
     lerLinhas,
     statusDaConexao(platform),
     supabase
@@ -879,7 +880,8 @@ async function fetchOrders(
       .order("valid_from", { ascending: false }),
   ]);
 
-  if (error) { console.error("[useDashEcommerce]", error.message); return emptyMetrics(platform); }
+  if (error) throw new Error(error.message);
+  if (rateError) throw new Error(rateError.message);
 
   const rows        = (data ?? []) as DBOrder[];
   const rateHistory = (rateData ?? []) as CommissionRate[];
@@ -912,9 +914,11 @@ export function useDashEcommerce(
   platform: EcommercePlatform,
   period: EcommercePeriod,
   custom?: EcommerceCustom,
-): { data: EcommerceMetrics; isLoading: boolean } {
+): { data: EcommerceMetrics; isLoading: boolean; error: Error | null; refetch: () => void } {
   const [data, setData]         = useState<EcommerceMetrics>(emptyMetrics(platform));
   const [isLoading, setLoading] = useState(true);
+  const [error, setError]       = useState<Error | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   const channelRef    = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const prevConnected = useRef<boolean | null>(null);
   const pollRef       = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -951,6 +955,11 @@ export function useDashEcommerce(
         prevConnected.current = m.isConnected;
         localStorage.setItem(storageKey, String(m.isConnected));
         setData(m);
+        setError(null);
+        setLoading(false);
+      }).catch((e: Error) => {
+        if (cancelled) return;
+        setError(e);
         setLoading(false);
       });
 
@@ -967,7 +976,8 @@ export function useDashEcommerce(
       .on(
         "postgres_changes" as never,
         { event: "*", schema: "public", table: "ecommerce_orders", filter: `platform=eq.${platform}` },
-        () => fetchOrders(platform, period, custom).then(m => { if (!cancelled) { setData(m); } })
+        () => fetchOrders(platform, period, custom).then(m => { if (!cancelled) { setData(m); setError(null); } },
+                                                         (e: Error) => { if (!cancelled) setError(e); })
       )
       .on(
         "postgres_changes" as never,
@@ -981,9 +991,9 @@ export function useDashEcommerce(
       if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
       if (channelRef.current) { supabase.removeChannel(channelRef.current); channelRef.current = null; }
     };
-  }, [platform, period, custom?.from, custom?.to]);
+  }, [platform, period, custom?.from, custom?.to, tentativa]);
 
-  return { data, isLoading };
+  return { data, isLoading, error, refetch: () => setTentativa(t => t + 1) };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -993,13 +1003,16 @@ export function useDashEcommerce(
 export function useCommissionRates(platform: EcommercePlatform) {
   const [history, setHistory] = useState<CommissionRate[]>([]);
   const [saving, setSaving]   = useState(false);
+  const [erro, setErro]       = useState<Error | null>(null);
 
   const load = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("platform_commission_rates" as never)
       .select("id,platform,rate,valid_from,created_at")
       .eq("platform", platform)
-      .order("valid_from", { ascending: false }) as { data: CommissionRate[] | null };
+      .order("valid_from", { ascending: false }) as { data: CommissionRate[] | null; error: { message: string } | null };
+    if (error) { setErro(new Error(error.message)); return; }
+    setErro(null);
     setHistory(data ?? []);
   };
 
@@ -1021,7 +1034,7 @@ export function useCommissionRates(platform: EcommercePlatform) {
    *  precisa DIZER isso; imprimir 0% faria a ausência parecer medição. */
   const currentRate: number | null = history[0]?.rate ?? PLATFORM_FEE_DEFAULT[platform];
 
-  return { history, currentRate, saveRate, saving };
+  return { history, currentRate, saveRate, saving, erro, recarregar: load };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1032,10 +1045,12 @@ export function useEcommerceComparativo(
   platforms: EcommercePlatform[],
   period: EcommercePeriod,
   custom?: EcommerceCustom,
-): { data: ComparativoMetrics[]; porProduto: ProdutoVendido[]; isLoading: boolean } {
+): { data: ComparativoMetrics[]; porProduto: ProdutoVendido[]; isLoading: boolean; error: Error | null; refetch: () => void } {
   const [data, setData]             = useState<ComparativoMetrics[]>([]);
   const [porProduto, setPorProduto] = useState<ProdutoVendido[]>([]);
   const [isLoading, setLoading]     = useState(true);
+  const [error, setError]           = useState<Error | null>(null);
+  const [tentativa, setTentativa]   = useState(0);
   const platformsKey = platforms.join(",");
 
   useEffect(() => {
@@ -1080,7 +1095,6 @@ export function useEcommerceComparativo(
         .order("ordered_at", { ascending: true })
         .order("id", { ascending: true })
         .range(de, ate) as never)
-      .catch((e: Error) => { console.error("[useComparativo]", e.message); return [] as DBOrder[]; })
       .then(async (rows) => {
         if (cancelled) return;
         const allRows = rows;
@@ -1104,12 +1118,18 @@ export function useEcommerceComparativo(
           };
         });
         setData(result);
+        setError(null);
+        setLoading(false);
+      })
+      .catch((e: Error) => {
+        if (cancelled) return;
+        setError(e);
         setLoading(false);
       });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [platformsKey, period, custom?.from, custom?.to]);
+  }, [platformsKey, period, custom?.from, custom?.to, tentativa]);
 
-  return { data, porProduto, isLoading };
+  return { data, porProduto, isLoading, error, refetch: () => setTentativa(t => t + 1) };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1159,6 +1179,8 @@ export function useEcommerceHistoricoMensal(
 ) {
   const [data, setData]         = useState<MonthlyMetrics[]>([]);
   const [isLoading, setLoading] = useState(true);
+  const [error, setError]       = useState<Error | null>(null);
+  const [tentativa, setTentativa] = useState(0);
   const key = `${platforms.join(",")}|${fromMonth}|${toMonth}`;
 
   useEffect(() => {
@@ -1174,7 +1196,7 @@ export function useEcommerceHistoricoMensal(
       })
       .then(({ data: rows, error }) => {
         if (cancelled) return;
-        if (error) { console.error("ecommerce_monthly_summary:", error); setLoading(false); return; }
+        if (error) { console.error("ecommerce_monthly_summary:", error); setError(new Error(error.message)); setLoading(false); return; }
 
         const MN = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
         const result: MonthlyMetrics[] = ((rows ?? []) as MonthlyRPCRow[]).map(r => {
@@ -1205,12 +1227,13 @@ export function useEcommerceHistoricoMensal(
         }).sort((a, b) => a.month.localeCompare(b.month));
 
         setData(result);
+        setError(null);
         setLoading(false);
       });
 
     return () => { cancelled = true; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, tentativa]);
 
-  return { data, isLoading };
+  return { data, isLoading, error, refetch: () => setTentativa(t => t + 1) };
 }

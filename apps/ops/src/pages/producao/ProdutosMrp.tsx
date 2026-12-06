@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboCard } from "@/components/ui/carbo-card";
@@ -74,7 +74,7 @@ export default function ProdutosMrp() {
   const [bomProduct, setBomProduct] = useState<MrpProduct | null>(null);
   const [deleteProduct, setDeleteProduct] = useState<MrpProduct | null>(null);
 
-  const { data: products = [], isLoading, error } = useMrpProducts();
+  const { data: products = [], isLoading, error, refetch } = useMrpProducts();
   const { remove, deactivate } = useMrpProductMutations();
 
   const filtered = products.filter((p) => {
@@ -109,7 +109,9 @@ export default function ProdutosMrp() {
           <CarboCard>
             <div className="space-y-4">
               <div className="divide-y divide-border">
-                {produtosFinais.length === 0 && (
+                {error ? (
+                  <ErroDeLeitura erro={error} tentar={refetch} o="os produtos" />
+                ) : produtosFinais.length === 0 && (
                   <p className="py-8 text-center text-sm text-muted-foreground">Nenhum produto final</p>
                 )}
                 {produtosFinais.map((p) => (

@@ -14,6 +14,7 @@ import { CarboKPI } from "@/components/ui/carbo-kpi";
 import { CarboEmptyState } from "@/components/ui/carbo-empty-state";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { ErroDeLeitura } from "@carbo/shell";
 import { useAllBugReports, type BugReport } from "@/hooks/useBugReports";
 import { RankingTI } from "@/components/demandas/RankingTI";
 import { STAGES, PRIOS, prioOf, stageLabel, isAberta, isFilaTI, stageDays, agingOf, dFmt, kindUi } from "@/lib/demandas";
@@ -74,7 +75,7 @@ function Bloco({ title, icon: Icon, hint, children, action }: {
 export default function Home() {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const { data: all = [], isLoading } = useAllBugReports();
+  const { data: all = [], isLoading, error, refetch } = useAllBugReports();
 
   const abertas = useMemo(() => all.filter((d) => isAberta(d.status)), [all]);
 
@@ -150,6 +151,15 @@ export default function Home() {
   // A linha de uma demanda abre ELA no quadro (`?demanda=<id>`), não o quadro inteiro.
   const abrirDemanda = (id: string) => navigate(`/demandas?demanda=${encodeURIComponent(id)}`);
   const primeiroNome = (profile?.full_name ?? "").split(" ")[0];
+
+  // ⚠️ Tudo nesta tela sai desta leitura: falhou, ela diz — nunca "0 na fila".
+  if (error) {
+    return (
+      <div className="p-4 md:p-6 max-w-[1400px] mx-auto">
+        <ErroDeLeitura erro={error} tentar={refetch} o="as demandas" />
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

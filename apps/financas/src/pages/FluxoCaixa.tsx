@@ -3,7 +3,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ComposedChart, Line, Cell,
 } from "recharts";
 import { Landmark, AlertTriangle } from "lucide-react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -52,9 +52,9 @@ export default function FluxoCaixa() {
   const semanasTxt = SEMANAS.includes(semanasUrl) ? semanasUrl : "8";
   const semanas = Number(semanasTxt);
 
-  const { data: cashflow = [], isLoading: cashLoading, isError: cashError } = useFinCashflow(source, semanas);
-  const { data: payAging = [] } = useFinAging(source);
-  const { data: recAging = [], isLoading: recLoading, isError: recError } = useFinReceivablesAging(source);
+  const { data: cashflow = [], isLoading: cashLoading, isError: cashError, error: cashErro, refetch: relerCash } = useFinCashflow(source, semanas);
+  const { data: payAging = [], error: payErro, refetch: relerPay } = useFinAging(source);
+  const { data: recAging = [], isLoading: recLoading, isError: recError, error: recErro, refetch: relerRec } = useFinReceivablesAging(source);
   const { data: onTime } = useFinReceivablesOnTime(source);
 
   // Fluxo semanal: entrada, saída e saldo ACUMULADO ao longo das semanas.
@@ -88,18 +88,18 @@ export default function FluxoCaixa() {
           Mostrar R$ 0,00 nos dois casos se lê como "não houve movimento". */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
-          { label: `Entradas previstas (${semanas} sem.)`, valor: totalEntrada, cor: "text-success", loading: cashLoading, error: cashError },
-          { label: `Saídas previstas (${semanas} sem.)`, valor: totalSaida, cor: "text-destructive", loading: cashLoading, error: cashError },
+          { label: `Entradas previstas (${semanas} sem.)`, valor: totalEntrada, cor: "text-success", loading: cashLoading, error: cashError, erro: cashErro, tentar: relerCash },
+          { label: `Saídas previstas (${semanas} sem.)`, valor: totalSaida, cor: "text-destructive", loading: cashLoading, error: cashError, erro: cashErro, tentar: relerCash },
           {
             label: `Saldo previsto (${semanas} sem.)`, valor: saldoPrevisto, cor: saldoPrevisto < 0 ? "text-destructive" : "text-success",
-            loading: cashLoading, error: cashError, sub: "sem saldo em banco",
+            loading: cashLoading, error: cashError, erro: cashErro, tentar: relerCash, sub: "sem saldo em banco",
           },
-          { label: "Inadimplência (vencido a receber)", valor: inadimplencia, cor: "text-destructive", loading: recLoading, error: recError },
+          { label: "Inadimplência (vencido a receber)", valor: inadimplencia, cor: "text-destructive", loading: recLoading, error: recError, erro: recErro, tentar: relerRec },
         ].map((k) => (
           <CarboCard key={k.label} variant="kpi" padding="sm"><CarboCardContent>
             <p className="text-xs text-muted-foreground mb-1">{k.label}</p>
             {k.loading ? <Skeleton className="h-7 w-28" />
-              : k.error ? <p className="text-sm text-destructive">Erro ao carregar</p>
+              : k.error ? <ErroDeLeitura compacto erro={k.erro} tentar={k.tentar} o="o valor" />
               : <p className={`text-lg font-bold kpi-number break-words ${k.cor}`}>{brl(k.valor)}</p>}
             {k.sub && <p className="text-[11px] text-muted-foreground mt-0.5">{k.sub}</p>}
           </CarboCardContent></CarboCard>
@@ -115,7 +115,7 @@ export default function FluxoCaixa() {
             <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
             A 1ª semana inclui todo o vencido em aberto.
           </p>
-          {cashData.length === 0 ? empty : (
+          {cashErro ? <ErroDeLeitura erro={cashErro} tentar={relerCash} o="a projeção" /> : cashData.length === 0 ? empty : (
             <ResponsiveContainer width="100%" height={340}>
               <ComposedChart data={cashData} margin={{ left: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -141,7 +141,7 @@ export default function FluxoCaixa() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Aging de clientes (a receber)</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {agingChart(recAging).every((d) => d.valor === 0) ? empty : (
+            {recErro ? <ErroDeLeitura erro={recErro} tentar={relerRec} o="o aging de clientes" /> : agingChart(recAging).every((d) => d.valor === 0) ? empty : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={agingChart(recAging)} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -158,7 +158,7 @@ export default function FluxoCaixa() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Aging de fornecedores (a pagar)</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {agingChart(payAging).every((d) => d.valor === 0) ? empty : (
+            {payErro ? <ErroDeLeitura erro={payErro} tentar={relerPay} o="o aging de fornecedores" /> : agingChart(payAging).every((d) => d.valor === 0) ? empty : (
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={agingChart(payAging)} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />

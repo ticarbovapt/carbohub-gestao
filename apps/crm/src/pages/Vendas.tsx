@@ -3,7 +3,7 @@ import { useState, useMemo, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -82,13 +82,13 @@ const estaCancelada = (v: CarbozeVendaRow) =>
 /** Uma linha DENTRO do cartão (Vendas do mês · Transbordo): clicável, filtra
  *  a tabela como o cartão — sem disparar o clique do cartão. */
 function LinhaDoCartao({ rotulo, valor, qtd, ativa, onClick }: {
-  rotulo: string; valor: number; qtd: number; ativa: boolean; onClick: () => void;
+  rotulo: string; valor: number | null; qtd: number | null; ativa: boolean; onClick: () => void;
 }) {
   return (
     <button type="button" onClick={(e) => { e.stopPropagation(); onClick(); }}
             className={`flex w-full items-baseline justify-between gap-2 rounded px-1.5 py-0.5 text-left transition ${ativa ? "bg-muted/60" : "hover:bg-muted/40"}`}>
-      <span className="text-[11px] text-muted-foreground">{rotulo} <span className="text-muted-foreground/60">· {qtd}</span></span>
-      <span className="text-xs font-semibold tabular-nums text-foreground">{fmtBRL(valor)}</span>
+      <span className="text-[11px] text-muted-foreground">{rotulo} <span className="text-muted-foreground/60">· {qtd ?? "—"}</span></span>
+      <span className="text-xs font-semibold tabular-nums text-foreground">{valor == null ? "—" : fmtBRL(valor)}</span>
     </button>
   );
 }
@@ -370,12 +370,12 @@ export default function Vendas() {
   // início de palavra e não por "contém".
   const buscaAtiva = search.trim().length >= 1;
 
-  const { data: rows = [], isLoading } = useCarbozeVendas({
+  const { data: rows = [], isLoading, error, refetch } = useCarbozeVendas({
     month, customFrom, customTo, vendedorFilter, isGestor, userId: user?.id, search,
   });
   // As vendas CRIADAS no período — o "do mês" do cartão Total vendido continua
   // mostrando a venda depois que ela é faturada no mês seguinte.
-  const { data: vendidasCriadas = [] } = useVendidasNoPeriodo({
+  const { data: vendidasCriadas = [], error: erroCriadas, refetch: refetchCriadas } = useVendidasNoPeriodo({
     from: periodo.from, to: periodo.to, vendedorFilter, isGestor, userId: user?.id, enabled: !buscaAtiva,
   });
   const { data: dir = [] } = useVendedoresDir();
@@ -1258,12 +1258,12 @@ export default function Vendas() {
           <CarboCard padding="none" onClick={() => toggleKpi("vendido")}
             className={`cursor-pointer transition ${kpiFilter === "vendido" ? "ring-2 ring-violet-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg 2xl:text-xl font-bold text-violet-400 tabular-nums">{fmtBRL(totalVendido)}</p>
+              <p className="text-lg 2xl:text-xl font-bold text-violet-400 tabular-nums">{error ? "—" : fmtBRL(totalVendido)}</p>
               <p className="text-xs text-muted-foreground">Total vendido</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{vendidas.length} venda(s) no período</p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{error ? "—" : vendidas.length} venda(s) no período</p>
               {temRecorte && (
                 <div className="mt-2 border-t border-border/60 pt-1.5">
-                  <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={totalVendidoDoMes} qtd={vendidasDoMes.length}
+                  <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={error || erroCriadas ? null : totalVendidoDoMes} qtd={error || erroCriadas ? null : vendidasDoMes.length}
                                  ativa={kpiFilter === "vendido_mes"} onClick={() => toggleKpi("vendido_mes")} />
                 </div>
               )}
@@ -1272,14 +1272,14 @@ export default function Vendas() {
           <CarboCard padding="none" onClick={() => toggleKpi("faturado")}
             className={`cursor-pointer transition ${kpiFilter === "faturado" ? "ring-2 ring-carbo-green/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg 2xl:text-xl font-bold text-carbo-green tabular-nums">{fmtBRL(totalFaturado)}</p>
+              <p className="text-lg 2xl:text-xl font-bold text-carbo-green tabular-nums">{error ? "—" : fmtBRL(totalFaturado)}</p>
               <p className="text-xs text-muted-foreground">Total faturado</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{faturadas.length} venda(s) faturada(s)</p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{error ? "—" : faturadas.length} venda(s) faturada(s)</p>
               {temRecorte && (
                 <div className="mt-2 border-t border-border/60 pt-1.5 space-y-0.5">
-                  <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={totalFaturadoDoMes} qtd={faturadasDoMes.length}
+                  <LinhaDoCartao rotulo={`Vendas ${rotuloDoMes}`} valor={error ? null : totalFaturadoDoMes} qtd={error ? null : faturadasDoMes.length}
                                  ativa={kpiFilter === "faturado_mes"} onClick={() => toggleKpi("faturado_mes")} />
-                  <LinhaDoCartao rotulo="Transbordo" valor={totalTransbordo} qtd={transbordo.length}
+                  <LinhaDoCartao rotulo="Transbordo" valor={error ? null : totalTransbordo} qtd={error ? null : transbordo.length}
                                  ativa={kpiFilter === "transbordo"} onClick={() => toggleKpi("transbordo")} />
                 </div>
               )}
@@ -1288,29 +1288,29 @@ export default function Vendas() {
           <CarboCard padding="none" onClick={() => toggleKpi("aguardando")}
             className={`cursor-pointer transition ${kpiFilter === "aguardando" ? "ring-2 ring-amber-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg 2xl:text-xl font-bold text-amber-400 tabular-nums">{fmtBRL(totalAguardando)}</p>
+              <p className="text-lg 2xl:text-xl font-bold text-amber-400 tabular-nums">{error ? "—" : fmtBRL(totalAguardando)}</p>
               <p className="text-xs text-muted-foreground">Aguardando faturamento</p>
               {/* É esta linha que responde "quanto transborda": o card sozinho
                   dá o valor, mas é a fração do vendido que diz se o mês fechou
                   o próprio caixa ou empurrou metade para o seguinte. */}
               <p className="text-[10px] text-muted-foreground/70 mt-0.5">
-                {aguardando.length} venda(s) a faturar
-                {totalVendido > 0 && ` · ${pctBacklog.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
+                {error ? "—" : aguardando.length} venda(s) a faturar
+                {!error && totalVendido > 0 && ` · ${pctBacklog.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}% do vendido`}
               </p>
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("orcamento")}
             className={`cursor-pointer transition ${kpiFilter === "orcamento" ? "ring-2 ring-sky-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-lg 2xl:text-xl font-bold text-sky-400 tabular-nums">{fmtBRL(totalOrcamento)}</p>
+              <p className="text-lg 2xl:text-xl font-bold text-sky-400 tabular-nums">{error ? "—" : fmtBRL(totalOrcamento)}</p>
               <p className="text-xs text-muted-foreground">Em orçamento</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{quotes.length} orçamento(s)</p>
+              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{error ? "—" : quotes.length} orçamento(s)</p>
             </CarboCardContent>
           </CarboCard>
           <CarboCard padding="none" onClick={() => toggleKpi("cancelado")}
             className={`cursor-pointer transition ${kpiFilter === "cancelado" ? "ring-2 ring-red-400/60" : "hover:bg-muted/20"}`}>
             <CarboCardContent className="p-3 text-center">
-              <p className="text-2xl font-bold text-red-400 tabular-nums">{cancelled}</p>
+              <p className="text-2xl font-bold text-red-400 tabular-nums">{error ? "—" : cancelled}</p>
               <p className="text-xs text-muted-foreground">Canceladas</p>
             </CarboCardContent>
           </CarboCard>
@@ -1376,7 +1376,9 @@ export default function Vendas() {
         )}
 
         {/* Tabela */}
-        {isLoading ? (
+        {error || (kpiFilter === "vendido_mes" && erroCriadas) ? (
+          <ErroDeLeitura erro={error ?? erroCriadas} tentar={error ? refetch : refetchCriadas} o="as vendas" />
+        ) : isLoading ? (
           <CarboCard><CarboCardContent className="py-16 text-center text-muted-foreground">Carregando…</CarboCardContent></CarboCard>
         ) : tableRows.length === 0 ? (
           <CarboCard><CarboCardContent className="py-16 text-center space-y-3"><TrendingUp className="h-12 w-12 mx-auto text-muted-foreground/30" /><p className="text-muted-foreground">{buscaAtiva ? "Nada encontrado no histórico para essa busca." : "Nenhum registro encontrado neste período."}</p></CarboCardContent></CarboCard>

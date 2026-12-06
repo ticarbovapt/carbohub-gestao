@@ -287,9 +287,11 @@ export function useMetaStats(month: Date): {
   totalStats: PlatformMetaStats;
   platformStats: PlatformMetaStats[];
   isLoading: boolean;
+  error: unknown;
+  refetch: () => void;
 } {
-  const { data: targets, isLoading: loadingTargets } = useMetaTargets(month);
-  const { data: actuals, isLoading: loadingActuals } = useMetaActuals(month);
+  const { data: targets, isLoading: loadingTargets, error: errTargets, refetch: refetchTargets } = useMetaTargets(month);
+  const { data: actuals, isLoading: loadingActuals, error: errActuals, refetch: refetchActuals } = useMetaActuals(month);
 
   const today     = new Date();
   const isCurrentMonth =
@@ -387,6 +389,8 @@ export function useMetaStats(month: Date): {
     totalStats,
     platformStats,
     isLoading: loadingTargets || loadingActuals,
+    error: errTargets ?? errActuals,
+    refetch: () => { void refetchTargets(); void refetchActuals(); },
   };
 }
 
@@ -446,7 +450,8 @@ export function useMetaMonthlyHistory(platform: MetaPlatform = null) {
         .from("meta_ecommerce")
         .select("month, platform, target_amount");
       if (platform !== null) targetsQuery = targetsQuery.eq("platform", platform);
-      const { data: targets } = await targetsQuery;
+      const { data: targets, error: targetsError } = await targetsQuery;
+      if (targetsError) throw targetsError;
 
       const targetMap: Record<string, number> = {};
       if (platform !== null) {

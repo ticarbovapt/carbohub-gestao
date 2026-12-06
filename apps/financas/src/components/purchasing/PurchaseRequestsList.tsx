@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { CheckCircle2, XCircle, Send, PackagePlus, Ban, Search, MessageSquare } from "lucide-react";
-import { useParamUrl, confirmar, pedirTexto, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, confirmar, pedirTexto, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { toast } from "sonner";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -100,7 +100,7 @@ export function PurchaseRequestsList({ showNewForm, onCloseForm }: PurchaseReque
   const [ver, setVer] = useParamUrl("ver", "acao");
   const [busca, setBusca] = useParamUrl("busca", "", { replace: true });
 
-  const { data: allRequests, isLoading } = usePurchaseRequests(
+  const { data: allRequests, isLoading, error, refetch } = usePurchaseRequests(
     statusFilter !== "all" ? { status: statusFilter } : undefined
   );
   const approveRC = useApprovePurchaseRequest();
@@ -347,6 +347,12 @@ export function PurchaseRequestsList({ showNewForm, onCloseForm }: PurchaseReque
             <CarboTableRow>
               <CarboTableCell colSpan={9} className="text-center text-muted-foreground py-8">
                 Carregando...
+              </CarboTableCell>
+            </CarboTableRow>
+          ) : error ? (
+            <CarboTableRow>
+              <CarboTableCell colSpan={9}>
+                <ErroDeLeitura erro={error} tentar={refetch} o="as requisições" />
               </CarboTableCell>
             </CarboTableRow>
           ) : !requests.length ? (

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Badge } from "@/components/ui/badge";
@@ -349,7 +349,7 @@ function FunilStatus({ m, cor }: { m: EcommerceMetrics; cor: string }) {
 function CommissionCard({ platform, commissionTotal, netRevenue }: {
   platform: EcommercePlatform; commissionTotal: number; netRevenue: number;
 }) {
-  const { history, currentRate, saveRate, saving } = useCommissionRates(platform);
+  const { history, currentRate, saveRate, saving, erro: erroTaxa, recarregar: recarregarTaxa } = useCommissionRates(platform);
   const [open, setOpen]     = useState(false);
   const [newRate, setNewRate] = useState("");
   const [newDate, setNewDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -381,12 +381,18 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
             <Receipt className="h-4 w-4 text-slate-400" />
           </div>
         </div>
-        <p className="text-xl font-bold leading-none">{semTaxa ? "—" : fmtBRL(commissionTotal)}</p>
+        <p className="text-xl font-bold leading-none">{semTaxa || erroTaxa ? "—" : fmtBRL(commissionTotal)}</p>
+        {erroTaxa ? (
+          <span onClick={(e) => e.stopPropagation()}>
+            <ErroDeLeitura compacto erro={erroTaxa} tentar={recarregarTaxa} o="a taxa" />
+          </span>
+        ) : (
         <p className="text-xs text-muted-foreground">
           {semTaxa
             ? "taxa não cadastrada"
             : `taxa: ${(currentRate * 100).toFixed(2)}%`}
         </p>
+        )}
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -590,7 +596,9 @@ function ReconciliacaoPanel({
 
 function PlatformView({ platform, period, custom }: { platform: EcommercePlatform; period: EcommercePeriod; custom?: EcommerceCustom }) {
   const cfg = PMAP[platform];
-  const { data: m } = useDashEcommerce(platform, period, custom);
+  const { data: m, error, refetch } = useDashEcommerce(platform, period, custom);
+
+  if (error) return <ErroDeLeitura erro={error} tentar={refetch} o={`os pedidos de ${cfg.label}`} />;
 
   return (
     <div className="space-y-5">
@@ -894,7 +902,7 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
   // seleção por `["mercadolivre","amazon"]` por baixo do pano — mostrava dados
   // de plataformas que a pessoa tinha DESMARCADO, sem dizer nada. Como o toggle
   // impede desmarcar a última, `selected` nunca fica vazio.
-  const { data, porProduto } = useEcommerceComparativo(selected, period, custom);
+  const { data, porProduto, error, refetch } = useEcommerceComparativo(selected, period, custom);
 
   // ⚠️ Sem teto. O antigo era `prev.length >= 4`, e com cinco plataformas a
   // quinta simplesmente não entrava — o clique não fazia nada e nada explicava
@@ -987,6 +995,9 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
         </CardContent>
       </Card>
 
+      {error ? (
+        <ErroDeLeitura erro={error} tentar={refetch} o="os pedidos" />
+      ) : (<>
       {/* Not connected notice */}
       {!anyConnected && (
         <div className="rounded-xl border border-dashed border-muted-foreground/30 bg-muted/20 p-6 flex flex-col items-center gap-2 text-center">
@@ -1273,6 +1284,7 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
           </Card>
         </div>
       )}
+      </>)}
     </div>
   );
 }
@@ -1335,7 +1347,7 @@ function HistoricoMensalView() {
   const fromMonth = MES.test(inicioUrl) ? inicioUrl : def3ago;
   const toMonth   = MES.test(fimUrl) ? fimUrl : curMonthStr;
 
-  const { data, isLoading } = useEcommerceHistoricoMensal(selected, fromMonth, toMonth);
+  const { data, isLoading, error, refetch } = useEcommerceHistoricoMensal(selected, fromMonth, toMonth);
 
   const toggle = (p: EcommercePlatform) =>
     setSelected(prev => prev.includes(p) ? (prev.length <= 1 ? prev : prev.filter(x => x !== p)) : [...prev, p]);
@@ -1456,21 +1468,23 @@ function HistoricoMensalView() {
         </CardContent>
       </Card>
 
-      {isLoading && (
+      {error && <ErroDeLeitura erro={error} tentar={refetch} o="o histórico mensal" />}
+
+      {!error && isLoading && (
         <div className="flex items-center gap-2 px-1 text-sm text-muted-foreground animate-pulse">
           <div className="h-4 w-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
           Carregando histórico...
         </div>
       )}
 
-      {!isLoading && !hasData && (
+      {!error && !isLoading && !hasData && (
         <div className="rounded-xl border border-dashed border-muted-foreground/30 bg-muted/20 p-10 flex flex-col items-center gap-2 text-center">
           <AlertCircle className="h-8 w-8 text-muted-foreground/40" />
           <p className="text-sm font-medium text-muted-foreground">Nenhum dado no período selecionado</p>
         </div>
       )}
 
-      {!isLoading && hasData && (
+      {!error && !isLoading && hasData && (
         <>
           {/* ── KPI Summary row ── */}
           <div>

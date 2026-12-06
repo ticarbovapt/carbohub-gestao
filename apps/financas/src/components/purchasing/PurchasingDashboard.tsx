@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { hojeISO, diaBrasilia, diasAte, dataBR } from "@/lib/datas";
 import { usePurchaseRequests } from "@/hooks/usePurchasing";
 import { useSubscriptions } from "@/hooks/useSubscriptions";
@@ -54,12 +54,19 @@ const STATUS_META: Record<string, { label: string; color: string }> = {
   cancelado: { label: "Cancelado", color: "hsl(220, 9%, 60%)" },
 };
 
-function Kpi({ label, value, tone = "" }: { label: string; value: string; tone?: string }) {
+function Kpi({ label, value, tone = "", erro, tentar }: { label: string; value: string; tone?: string; erro?: unknown; tentar?: () => unknown }) {
   return (
     <CarboCard variant="kpi" padding="sm">
       <CarboCardContent>
         <p className="text-xs text-muted-foreground mb-1">{label}</p>
-        <p className={`text-xl font-bold kpi-number ${tone}`}>{value}</p>
+        {erro ? (
+          <>
+            <p className="text-xl font-bold kpi-number">—</p>
+            <ErroDeLeitura compacto erro={erro} tentar={tentar} o="o valor" />
+          </>
+        ) : (
+          <p className={`text-xl font-bold kpi-number ${tone}`}>{value}</p>
+        )}
       </CarboCardContent>
     </CarboCard>
   );
@@ -79,17 +86,29 @@ export function PurchasingDashboard() {
     meses > 0 ? { from: subtrairMeses(hoje, meses), to: hoje } : { from: undefined, to: undefined }
   ), [meses, hoje]);
 
-  const { data: aging = [] } = useFinAging(source);
-  const { data: forecast = [] } = useFinForecast(source, 8);
-  const { data: statusSum = [] } = useFinStatusSummary(source, periodo.from, periodo.to);
-  const { data: monthly = [] } = useFinMonthly(source, periodo.from, periodo.to);
-  const { data: suppliers = [] } = useFinTopSuppliers(source, periodo.from, periodo.to, 8);
-  const { data: onTime } = useFinOnTime(source, periodo.from, periodo.to);
-  const { data: cycle = [] } = useFinCycleTimes();
-  const { data: threeWay } = useFin3Way();
+  const agingQ = useFinAging(source);
+  const forecastQ = useFinForecast(source, 8);
+  const statusQ = useFinStatusSummary(source, periodo.from, periodo.to);
+  const monthlyQ = useFinMonthly(source, periodo.from, periodo.to);
+  const suppliersQ = useFinTopSuppliers(source, periodo.from, periodo.to, 8);
+  const onTimeQ = useFinOnTime(source, periodo.from, periodo.to);
+  const cycleQ = useFinCycleTimes();
+  const threeWayQ = useFin3Way();
   const { data: savings } = useFinSavings();
-  const { data: pendentes = [] } = usePurchaseRequests({ status: "aguardando_aprovacao" });
-  const { data: subs = [] } = useSubscriptions();
+  const pendentesQ = usePurchaseRequests({ status: "aguardando_aprovacao" });
+  const subsQ = useSubscriptions();
+  const aging = agingQ.data ?? [];
+  const forecast = forecastQ.data ?? [];
+  const statusSum = statusQ.data ?? [];
+  const monthly = monthlyQ.data ?? [];
+  const suppliers = suppliersQ.data ?? [];
+  const onTime = onTimeQ.data;
+  const cycle = cycleQ.data ?? [];
+  const threeWay = threeWayQ.data;
+  const pendentes = pendentesQ.data ?? [];
+  const subs = subsQ.data ?? [];
+  // Curva ABC soma as duas leituras: qualquer uma falhando, o gráfico mente.
+  const abcErro = suppliersQ.error ?? statusQ.error;
 
   // ── Derivados ──────────────────────────────────────────────────────────────
   const agingData = useMemo(() => {
@@ -170,10 +189,10 @@ export function PurchasingDashboard() {
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Kpi label="Vencido (em aberto)" value={brl(totalVencido)} tone={totalVencido > 0 ? "text-destructive" : ""} />
-        <Kpi label="A vencer (30 dias)" value={brl(aVencer30)} />
-        <Kpi label="Pago no prazo" value={onTime?.pct_no_prazo != null ? `${onTime.pct_no_prazo}%` : "—"} tone={(onTime?.pct_no_prazo ?? 100) < 80 ? "text-warning" : "text-success"} />
-        <Kpi label="3-way OK" value={threeWay?.pct_ok != null ? `${threeWay.pct_ok}%` : "—"} />
+        <Kpi label="Vencido (em aberto)" value={brl(totalVencido)} tone={totalVencido > 0 ? "text-destructive" : ""} erro={agingQ.error} tentar={agingQ.refetch} />
+        <Kpi label="A vencer (30 dias)" value={brl(aVencer30)} erro={agingQ.error} tentar={agingQ.refetch} />
+        <Kpi label="Pago no prazo" value={onTime?.pct_no_prazo != null ? `${onTime.pct_no_prazo}%` : "—"} tone={(onTime?.pct_no_prazo ?? 100) < 80 ? "text-warning" : "text-success"} erro={onTimeQ.error} tentar={onTimeQ.refetch} />
+        <Kpi label="3-way OK" value={threeWay?.pct_ok != null ? `${threeWay.pct_ok}%` : "—"} erro={threeWayQ.error} tentar={threeWayQ.refetch} />
       </div>
 
       {/* Seção Caixa */}
@@ -181,7 +200,7 @@ export function PurchasingDashboard() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Aging — contas a pagar em aberto</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {agingData.every((d) => d.valor === 0) ? empty : (
+            {agingQ.error ? <ErroDeLeitura erro={agingQ.error} tentar={agingQ.refetch} o="o aging" /> : agingData.every((d) => d.valor === 0) ? empty : (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={agingData} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -200,7 +219,7 @@ export function PurchasingDashboard() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Previsão de desembolso — próximas 8 semanas</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {forecastData.length === 0 ? empty : (
+            {forecastQ.error ? <ErroDeLeitura erro={forecastQ.error} tentar={forecastQ.refetch} o="a previsão" /> : forecastData.length === 0 ? empty : (
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={forecastData} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -220,7 +239,7 @@ export function PurchasingDashboard() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Contas a pagar por status</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {statusData.length === 0 ? empty : (
+            {statusQ.error ? <ErroDeLeitura erro={statusQ.error} tentar={statusQ.refetch} o="o resumo por status" /> : statusData.length === 0 ? empty : (
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
                   <Pie data={statusData} dataKey="value" nameKey="name" cx="50%" cy="50%" outerRadius={100} label={({ name, value }) => `${name}: ${brlC(value)}`}>
@@ -240,7 +259,7 @@ export function PurchasingDashboard() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Evolução mensal do desembolso</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {monthlyData.length === 0 ? empty : (
+            {monthlyQ.error ? <ErroDeLeitura erro={monthlyQ.error} tentar={monthlyQ.refetch} o="a evolução mensal" /> : monthlyData.length === 0 ? empty : (
               <ResponsiveContainer width="100%" height={300}>
                 <AreaChart data={monthlyData} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -261,7 +280,7 @@ export function PurchasingDashboard() {
       <CarboCard>
         <CarboCardHeader><CarboCardTitle>Concentração por fornecedor (curva ABC)</CarboCardTitle></CarboCardHeader>
         <CarboCardContent>
-          {abcData.length === 0 ? empty : (
+          {abcErro ? <ErroDeLeitura erro={abcErro} tentar={() => { void suppliersQ.refetch(); void statusQ.refetch(); }} o="a concentração por fornecedor" /> : abcData.length === 0 ? empty : (
             <ResponsiveContainer width="100%" height={320}>
               <ComposedChart data={abcData} margin={{ left: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -282,7 +301,7 @@ export function PurchasingDashboard() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Tempo de ciclo por etapa (dias, mediana)</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {cycleData.length === 0 ? (
+            {cycleQ.error ? <ErroDeLeitura erro={cycleQ.error} tentar={cycleQ.refetch} o="o tempo de ciclo" /> : cycleData.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-12">Sem histórico do fluxo interno ainda</p>
             ) : (
               <ResponsiveContainer width="100%" height={280}>
@@ -311,7 +330,7 @@ export function PurchasingDashboard() {
             </CarboCardTitle>
           </CarboCardHeader>
           <CarboCardContent>
-            {pendentes.length === 0 ? (
+            {pendentesQ.error ? <ErroDeLeitura erro={pendentesQ.error} tentar={pendentesQ.refetch} o="as RCs" /> : pendentes.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-12">Nenhuma RC aguardando aprovação</p>
             ) : (
               <div className="space-y-2 max-h-[260px] overflow-y-auto">
@@ -343,7 +362,7 @@ export function PurchasingDashboard() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Assinaturas ativas — custo mensal por setor</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {subsData.length === 0 ? (
+            {subsQ.error ? <ErroDeLeitura erro={subsQ.error} tentar={subsQ.refetch} o="as assinaturas" /> : subsData.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-12">Nenhuma assinatura ativa</p>
             ) : (
               <ResponsiveContainer width="100%" height={Math.max(220, subsData.length * 46)}>
@@ -364,7 +383,7 @@ export function PurchasingDashboard() {
         <CarboCard>
           <CarboCardHeader><CarboCardTitle>Próximas renovações (60 dias)</CarboCardTitle></CarboCardHeader>
           <CarboCardContent>
-            {renovacoes.length === 0 ? (
+            {subsQ.error ? <ErroDeLeitura erro={subsQ.error} tentar={subsQ.refetch} o="as assinaturas" /> : renovacoes.length === 0 ? (
               <p className="text-muted-foreground text-sm text-center py-12">Nada renovando nos próximos 60 dias</p>
             ) : (
               <div className="space-y-2 max-h-[300px] overflow-y-auto">

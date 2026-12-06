@@ -11,6 +11,7 @@ import { usePeriodoUrl } from "@/hooks/usePeriodoUrl";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtBRL, fmtBRLc, delta } from "@/lib/dash-format";
 import { useLojasKpis, useLojasKpisPrev, useLojasTimeseries } from "@/hooks/useDashLojas";
+import { ErroDeLeitura } from "@carbo/shell";
 
 // Rótulo curto de dia (dd/MM) para o eixo dos gráficos diários.
 const dayLabel = (iso: string) =>
@@ -61,9 +62,9 @@ export default function DashboardsLojas() {
   // Período na URL (`?periodo=` ou `?de=&ate=`): F5 e link mantêm o recorte.
   const [range, setRange] = usePeriodoUrl();
 
-  const { data: kpis, isLoading: kLoad } = useLojasKpis(range);
+  const { data: kpis, isLoading: kLoad, error: kErr, refetch: kRefetch } = useLojasKpis(range);
   const { data: kpisPrev } = useLojasKpisPrev(range);
-  const { data: series = [] } = useLojasTimeseries(range);
+  const { data: series = [], error: sErr, refetch: sRefetch } = useLojasTimeseries(range);
 
   // Agrega a série por dia: faturamento (R$) e unidades vendidas.
   const chartData = useMemo(() => {
@@ -105,26 +106,27 @@ export default function DashboardsLojas() {
         actions={<PeriodoFiltro value={range} onChange={setRange} disableFuture />}
       />
 
-      {!kLoad && !hasData && <AccessNotice />}
+      {kErr ? <ErroDeLeitura erro={kErr} tentar={kRefetch} o="os indicadores das lojas" />
+        : !kLoad && !hasData && <AccessNotice />}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <CarboKPI title="Receita" value={fmtBRL(kpis?.total_revenue ?? 0)} icon={DollarSign}
-          iconColor="green" loading={kLoad} trend={{ ...dRevenue, label: "vs período anterior" }} />
-        <CarboKPI title="Vendas" value={kpis?.total_sales ?? 0} icon={ShoppingCart}
-          iconColor="blue" loading={kLoad} trend={{ ...dSales, label: "vs anterior" }} />
-        <CarboKPI title="Unidades vendidas" value={kpis?.total_units ?? 0} icon={Boxes}
+        <CarboKPI title="Receita" value={kErr ? "—" : fmtBRL(kpis?.total_revenue ?? 0)} icon={DollarSign}
+          iconColor="green" loading={kLoad} trend={kErr ? undefined : { ...dRevenue, label: "vs período anterior" }} />
+        <CarboKPI title="Vendas" value={kErr ? "—" : kpis?.total_sales ?? 0} icon={ShoppingCart}
+          iconColor="blue" loading={kLoad} trend={kErr ? undefined : { ...dSales, label: "vs anterior" }} />
+        <CarboKPI title="Unidades vendidas" value={kErr ? "—" : kpis?.total_units ?? 0} icon={Boxes}
           iconColor="green" loading={kLoad} />
-        <CarboKPI title="Lojas ativas" value={kpis?.active_postos ?? 0} icon={Store}
+        <CarboKPI title="Lojas ativas" value={kErr ? "—" : kpis?.active_postos ?? 0} icon={Store}
           iconColor="blue" loading={kLoad} />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <CarboKPI title="Total de lojas" value={kpis?.total_postos ?? 0} icon={Store}
+        <CarboKPI title="Total de lojas" value={kErr ? "—" : kpis?.total_postos ?? 0} icon={Store}
           iconColor="muted" loading={kLoad} />
-        <CarboKPI title="Estoque" value={kpis?.low_stock_products ? "Atenção" : "Em dia"} icon={AlertTriangle}
+        <CarboKPI title="Estoque" value={kErr ? "—" : kpis?.low_stock_products ? "Atenção" : "Em dia"} icon={AlertTriangle}
           iconColor={kpis?.low_stock_products ? "warning" : "muted"} loading={kLoad} />
         <CarboKPI title="Ticket médio"
-          value={fmtBRLc(kpis && kpis.total_sales > 0 ? kpis.total_revenue / kpis.total_sales : 0)}
+          value={kErr ? "—" : fmtBRLc(kpis && kpis.total_sales > 0 ? kpis.total_revenue / kpis.total_sales : 0)}
           icon={TrendingUp} iconColor="green" loading={kLoad} />
       </div>
 
@@ -138,10 +140,12 @@ export default function DashboardsLojas() {
                 <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                   Total Faturado no Período
                 </CardTitle>
+                {sErr ? <ErroDeLeitura compacto erro={sErr} tentar={sRefetch} o="as vendas por dia" /> : (
                 <p className="text-xl font-bold text-green-500 leading-none tabular-nums mt-0.5">
                   {fmtK(totalFaturado)}
                   <span className="text-xs font-normal text-muted-foreground ml-1">acumulado</span>
                 </p>
+                )}
               </div>
               <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-green-500/10 text-green-500">R$</span>
             </div>
@@ -176,10 +180,12 @@ export default function DashboardsLojas() {
                 <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                   Unidades Vendidas no Período
                 </CardTitle>
+                {sErr ? <ErroDeLeitura compacto erro={sErr} tentar={sRefetch} o="as vendas por dia" /> : (
                 <p className="text-xl font-bold text-[#3b6ea5] leading-none tabular-nums mt-0.5">
                   {totalUnidades.toLocaleString("pt-BR")}
                   <span className="text-xs font-normal text-muted-foreground ml-1">unidades</span>
                 </p>
+                )}
               </div>
               <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-blue-500/10 text-blue-400">Qtd</span>
             </div>

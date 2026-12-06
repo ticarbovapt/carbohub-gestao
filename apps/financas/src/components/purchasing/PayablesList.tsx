@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useParamUrl, confirmar } from "@carbo/shell";
+import { useParamUrl, confirmar, ErroDeLeitura } from "@carbo/shell";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { CreditCard, Plus, RefreshCw } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -190,7 +190,7 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
   const qc = useQueryClient();
   const { data: cfgBling } = useBaixaBlingConfig();
   const [estornando, setEstornando] = useState<string | null>(null);
-  const { data: openRows } = usePurchasePayablesOpen(source);
+  const { data: openRows, error: erroAbertas, refetch: relerAbertas } = usePurchasePayablesOpen(source);
   const { data: paged, isLoading, isError, error } = usePurchasePayablesPaged({
     source, status, from: periodo.de, to: periodo.ate, page, pageSize, busca, ordem,
   });
@@ -348,9 +348,11 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
             tom={c.filtro === "vencido" ? "perigo" : c.filtro === "hoje" ? "alerta" : "neutro"}
             nota={c.r.outraMoeda > 0 ? `${c.r.outraMoeda} em outra moeda` : undefined}
             ativo={semRecorte && status === c.filtro} onClick={() => aplicarCartao(c.filtro)}
+            erro={!!erroAbertas}
           />
         ))}
       </KpiGrade>
+      {erroAbertas && <ErroDeLeitura compacto erro={erroAbertas} tentar={relerAbertas} o="os totais" />}
 
       <BarraFiltros>
         <CampoBusca valor={buscaTxt} onChange={setBuscaTxt} placeholder="Buscar fornecedor ou nº" />

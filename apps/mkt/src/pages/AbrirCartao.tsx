@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { ErroDeLeitura } from "@carbo/shell";
 
 // /cartao/:cardId — o endereço que o SININHO usa. A notificação conhece o
 // cartão, não o quadro; aqui se descobre o quadro e se abre o cartão nele.
@@ -14,15 +15,20 @@ export default function AbrirCartao() {
   const comentario = params.get("comentario");
   const [destino, setDestino] = useState<string | null>(null);
   const [erro, setErro] = useState(false);
+  const [falha, setFalha] = useState<unknown>(null);
+  const [tentativa, setTentativa] = useState(0);
   useEffect(() => {
     if (!cardId) return;
+    setFalha(null);
     (supabase as any).from("mkt_cards").select("board_id").eq("id", cardId).maybeSingle()
-      .then((r: { data: { board_id: string } | null }) => {
-        if (r.data?.board_id) setDestino(`/quadros/${r.data.board_id}?cartao=${cardId}${comentario ? `&comentario=${encodeURIComponent(comentario)}` : ""}`);
+      .then((r: { data: { board_id: string } | null; error: unknown }) => {
+        if (r.error) setFalha(r.error);
+        else if (r.data?.board_id) setDestino(`/quadros/${r.data.board_id}?cartao=${cardId}${comentario ? `&comentario=${encodeURIComponent(comentario)}` : ""}`);
         else setErro(true);
       });
-  }, [cardId]);
+  }, [cardId, tentativa]);
   if (destino) return <Navigate to={destino} replace />;
+  if (falha) return <div className="p-6"><ErroDeLeitura erro={falha} tentar={() => setTentativa((t) => t + 1)} o="o cartão" /></div>;
   if (erro) return (
     <div className="p-10 text-center text-sm text-muted-foreground">Cartão não encontrado.</div>
   );

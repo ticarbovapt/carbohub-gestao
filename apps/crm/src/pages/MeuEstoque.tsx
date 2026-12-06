@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { Button } from "@/components/ui/button";
@@ -38,15 +38,15 @@ export default function MeuEstoque() {
   const alvo = vendedorUrl || profile?.id || "";
   const setAlvo = (v: string) => setVendedorUrl(v === profile?.id ? null : v);
   const { data: vendedores } = useVendedoresDir();
-  const { data: estoque, isLoading } = useMeuEstoque(alvo || profile?.id);
-  const { data: aCaminho } = useACaminho(alvo || profile?.id);
+  const { data: estoque, isLoading, error, refetch } = useMeuEstoque(alvo || profile?.id);
+  const { data: aCaminho, error: erroCaminho, refetch: refetchCaminho } = useACaminho(alvo || profile?.id);
   const aceitar = useAceitarChegada();
   // ⚠️ Só o DONO aceita pela tela dele. `alvo` existe para a gestão espiar a
   // caixa de outro vendedor — e nesse modo o botão some. Quem confirma a
   // chegada é quem está com a caixa na mão; a gestão tem o botão no Ops, que
   // é onde a decisão dela fica registrada como dela.
   const souODono = !alvo || alvo === profile?.id;
-  const { data: saindo } = useSaindoDaMinhaCaixa(alvo || profile?.id);
+  const { data: saindo, error: erroSaindo, refetch: refetchSaindo } = useSaindoDaMinhaCaixa(alvo || profile?.id);
   // Busca e "só com saldo" também na URL (`?busca=&saldo=todos`).
   const [busca, setBusca] = useParamUrl("busca", "", { replace: true });
   const [saldoUrl, setSaldoUrl] = useParamUrl("saldo", "com");
@@ -84,7 +84,9 @@ export default function MeuEstoque() {
           )}
         </div>
 
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="o estoque" />
+        ) : isLoading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
             <Loader2 className="h-5 w-5 animate-spin" /> Carregando...
           </div>
@@ -103,8 +105,10 @@ export default function MeuEstoque() {
             <div className="grid grid-cols-3 gap-2">
               <Kpi label="Unidades" valor={estoque.totalUnidades} />
               <Kpi label="Produtos" valor={estoque.itens.filter((i) => i.quantidade > 0).length} />
-              <Kpi label="A caminho" valor={emTransito} destaque={emTransito > 0} />
+              <Kpi label="A caminho" valor={erroCaminho ? "—" : emTransito} destaque={!erroCaminho && emTransito > 0} />
             </div>
+            {erroCaminho && <ErroDeLeitura compacto erro={erroCaminho} tentar={refetchCaminho} o="o que está a caminho" />}
+            {erroSaindo && <ErroDeLeitura compacto erro={erroSaindo} tentar={refetchSaindo} o="o que está saindo da caixa" />}
 
             {/* ── A caminho ──────────────────────────────────────────────────
                 Fica antes do saldo porque explica uma ausência: enquanto está
@@ -243,7 +247,7 @@ export default function MeuEstoque() {
   );
 }
 
-function Kpi({ label, valor, destaque }: { label: string; valor: number; destaque?: boolean }) {
+function Kpi({ label, valor, destaque }: { label: string; valor: number | string; destaque?: boolean }) {
   return (
     <div className={`rounded-lg border px-3 py-2 ${
       destaque ? "border-amber-300 bg-amber-50 dark:bg-amber-950/30" : "bg-card"}`}>

@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { useAuth } from "@/contexts/AuthContext";
-import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { useAllProfiles } from "@/hooks/useBugReports";
 
@@ -102,8 +102,8 @@ export function RankingTI() {
     setAte(ehPadrao ? null : p.to);
   };
   const [comoOpen, setComoOpen] = useState(false);
-  const { data: linhas = [], isLoading } = useRanking(periodo);
-  const { data: time } = useTimeMetrics(periodo);
+  const { data: linhas = [], isLoading, error, refetch } = useRanking(periodo);
+  const { data: time, error: erroTime, refetch: relerTime } = useTimeMetrics(periodo);
   const { data: dir = [] } = useAllProfiles();
 
   const avatarOf = (id: string) => dir.find((x) => x.id === id)?.avatar_url ?? null;
@@ -169,6 +169,7 @@ export function RankingTI() {
         )}
 
         {/* Bloco do TIME — o adversário é a fila, não o colega. */}
+        {erroTime && <ErroDeLeitura compacto erro={erroTime} tentar={relerTime} o="os números do time" />}
         {time && (
           <div className="rounded-lg border bg-muted/30 p-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
             <span><strong className="text-foreground">{time.entregues}</strong> <span className="text-muted-foreground">entregues</span></span>
@@ -183,7 +184,9 @@ export function RankingTI() {
           </div>
         )}
 
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="o ranking" />
+        ) : isLoading ? (
           <div className="space-y-2">{[1, 2, 3].map((i) => <div key={i} className="h-12 rounded-lg bg-muted/40 animate-pulse" />)}</div>
         ) : rankeados.length === 0 && formando.length === 0 ? (
           <p className="text-sm text-muted-foreground py-6 text-center">

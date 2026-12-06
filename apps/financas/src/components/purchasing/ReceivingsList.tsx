@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Package, PackageCheck } from "lucide-react";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
+import { ErroDeLeitura } from "@carbo/shell";
 import { usePurchaseReceivings, usePurchaseOrders } from "@/hooks/usePurchasing";
 import { RECEIVING_STATUS_LABELS, type ReceivingStatus, type PurchaseOrder } from "@/types/purchasing";
 import { ReceberDialog, saldoPorItem } from "./OCActionsDialogs";
@@ -22,8 +23,8 @@ const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", c
 // precisam ser conferidas (fila) e o histórico do que já foi recebido. A ação de
 // conferir mora AQUI (não na aba de Ordens de Compra).
 export function ReceivingsList() {
-  const { data: receivings, isLoading } = usePurchaseReceivings();
-  const { data: orders } = usePurchaseOrders();
+  const { data: receivings, isLoading, error: erroRec, refetch: relerRec } = usePurchaseReceivings();
+  const { data: orders, error: erroOC, refetch: relerOC } = usePurchaseOrders();
   const [receberOC, setReceberOC] = useState<PurchaseOrder | null>(null);
 
   const ocNumberById = new Map((orders ?? []).map((o: any) => [o.id, o.oc_number]));
@@ -64,7 +65,13 @@ export function ReceivingsList() {
             </CarboTableRow>
           </CarboTableHeader>
           <CarboTableBody>
-            {!aguardando.length ? (
+            {erroOC || erroRec ? (
+              <CarboTableRow>
+                <CarboTableCell colSpan={6}>
+                  <ErroDeLeitura erro={erroOC ?? erroRec} tentar={() => { void relerOC(); void relerRec(); }} o="as ordens aguardando recebimento" />
+                </CarboTableCell>
+              </CarboTableRow>
+            ) : !aguardando.length ? (
               <CarboTableRow>
                 <CarboTableCell colSpan={6} className="text-center text-muted-foreground py-8">
                   <div className="flex flex-col items-center gap-2">
@@ -118,6 +125,10 @@ export function ReceivingsList() {
             {isLoading ? (
               <CarboTableRow>
                 <CarboTableCell colSpan={5} className="text-center text-muted-foreground py-8">Carregando...</CarboTableCell>
+              </CarboTableRow>
+            ) : erroRec ? (
+              <CarboTableRow>
+                <CarboTableCell colSpan={5}><ErroDeLeitura erro={erroRec} tentar={relerRec} o="os recebimentos" /></CarboTableCell>
               </CarboTableRow>
             ) : !receivings?.length ? (
               <CarboTableRow>

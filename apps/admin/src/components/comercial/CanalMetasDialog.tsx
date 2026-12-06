@@ -10,6 +10,7 @@ import { ptBR } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCanalMetas, useUpsertCanalMeta } from "@/hooks/useCanalMetas";
+import { ErroDeLeitura } from "@carbo/shell";
 
 interface Props { open: boolean; onOpenChange: (v: boolean) => void; ano: number }
 
@@ -22,7 +23,7 @@ const CANAIS = [
 export function CanalMetasDialog({ open, onOpenChange, ano }: Props) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { data: metas } = useCanalMetas(ano);
+  const { data: metas, error: erroMetas, refetch } = useCanalMetas(ano);
   const upsert = useUpsertCanalMeta();
   const [mes, setMes] = useState(() => new Date().getMonth() + 1);
   const [vals, setVals] = useState({ consumo: "", revenda: "", online: "" });
@@ -57,6 +58,7 @@ export function CanalMetasDialog({ open, onOpenChange, ano }: Props) {
         </DialogHeader>
         <form noValidate className="grid gap-4" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <div className="space-y-4 py-2">
+          {erroMetas && <ErroDeLeitura compacto erro={erroMetas} tentar={refetch} o="as metas cadastradas" />}
           <div className="space-y-1.5">
             <Label className="text-xs">Mês</Label>
             <Select value={String(mes)} onValueChange={(v) => setMes(Number(v))}>

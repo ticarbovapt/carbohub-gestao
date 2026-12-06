@@ -5,7 +5,7 @@ import {
   ArrowLeft, Lock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { confirmar, useParamUrl } from "@carbo/shell";
+import { confirmar, useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -285,7 +285,7 @@ export default function MensagensCliente() {
      admin, que é onde esta tela nasceu. */
   const voltar = params.get("voltar") || "/ecommerce/esteira";
 
-  const { data: templates, isLoading } = useTemplatesMsg();
+  const { data: templates, isLoading, error: erroTemplates, refetch: refetchTemplates } = useTemplatesMsg();
   const { data: numerosWa } = useNumerosWa();
   const usaEvolution = (templates ?? []).some((t) => t.canal_envio !== "meta");
   const nomeDoNumero = (t: TemplateMsg) => {
@@ -297,8 +297,8 @@ export default function MensagensCliente() {
       ? `${n.rotulo}${n.numero_exibicao ? ` · ${n.numero_exibicao}` : ""} · API oficial`
       : `${id} · API oficial`;
   };
-  const { data: envios } = useEnviosMsg();
-  const { data: naFila } = useFilaMsg();
+  const { data: envios, error: erroEnvios, refetch: refetchEnvios } = useEnviosMsg();
+  const { data: naFila, error: erroFila } = useFilaMsg();
 
   /* Grupo selecionado. A recompra não é a sétima etapa da entrega — é outra
      conversa, de outro número — e empilhá-la no fim da mesma lista fazia
@@ -327,12 +327,12 @@ export default function MensagensCliente() {
             </Button>
             <div className="flex items-center gap-1.5">
               <Send className="h-3.5 w-3.5 text-carbo-green" />
-              <span className="text-sm font-semibold tabular-nums">{ligadas}/6</span>
+              <span className="text-sm font-semibold tabular-nums">{erroTemplates ? "—" : `${ligadas}/6`}</span>
               <span className="text-[11px] text-muted-foreground">ligadas</span>
             </div>
             <div className="flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-amber-500" />
-              <span className="text-sm font-semibold tabular-nums">{naFila ?? 0}</span>
+              <span className="text-sm font-semibold tabular-nums">{erroFila ? "—" : naFila ?? 0}</span>
               <span className="text-[11px] text-muted-foreground">na fila agora</span>
             </div>
           </div>
@@ -350,14 +350,16 @@ export default function MensagensCliente() {
           alguma etapa voltar para a Evolution. */}
       {usaEvolution && <ConexaoWhatsApp />}
 
-      {ligadas === 0 && (
+      {!erroTemplates && !isLoading && ligadas === 0 && (
         <div className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs text-amber-600 dark:text-amber-500">
           <AlertTriangle className="mt-px h-4 w-4 shrink-0" />
           <span>Nenhuma mensagem ligada — nada é enviado.</span>
         </div>
       )}
 
-      {isLoading ? (
+      {erroTemplates ? (
+        <ErroDeLeitura erro={erroTemplates} tentar={refetchTemplates} o="as mensagens" />
+      ) : isLoading ? (
         <div className="flex items-center justify-center py-16 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Carregando…
         </div>
@@ -406,7 +408,9 @@ export default function MensagensCliente() {
       <CarboCard>
         <CarboCardContent className="p-4">
           <h3 className="mb-2 text-sm font-semibold">Últimos envios</h3>
-          {!envios?.length ? (
+          {erroEnvios ? (
+            <ErroDeLeitura compacto erro={erroEnvios} tentar={refetchEnvios} o="os últimos envios" />
+          ) : !envios?.length ? (
             <p className="text-[11px] text-muted-foreground">Nada enviado ainda.</p>
           ) : (
             <div className="max-h-80 space-y-1 overflow-y-auto">

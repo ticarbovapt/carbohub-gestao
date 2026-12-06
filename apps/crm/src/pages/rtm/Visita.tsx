@@ -14,6 +14,7 @@ import {
   TriangleAlert, ImageOff, Clock,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ErroDeLeitura } from "@carbo/shell";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useRtmChecklist, useRtmMotivos, useRtmFila, useFotosDaVisita, pegarLocal,
@@ -72,8 +73,8 @@ function VisitaEmCampo({ clientUuid }: { clientUuid: string }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { online, visitas } = useRtmFila();
-  const { data: checklist } = useRtmChecklist();
-  const { data: motivos } = useRtmMotivos();
+  const { data: checklist, error: erroChecklist, refetch: refetchChecklist } = useRtmChecklist();
+  const { data: motivos, error: erroMotivos, refetch: refetchMotivos } = useRtmMotivos();
 
   const [v, setV] = useState<RtmVisitaLocal | null>(null);
   const [carregando, setCarregando] = useState(true);
@@ -238,6 +239,7 @@ function VisitaEmCampo({ clientUuid }: { clientUuid: string }) {
                   ))}
                 </SelectContent>
               </Select>
+              {erroMotivos && <ErroDeLeitura compacto erro={erroMotivos} tentar={refetchMotivos} o="os motivos" />}
               {/* Só o motivo marcado como "exige texto" abre a caixa — a lista
                   é fechada porque texto livre não ranqueia e não vira decisão. */}
               {motivoEscolhido?.exige_texto && (
@@ -259,7 +261,9 @@ function VisitaEmCampo({ clientUuid }: { clientUuid: string }) {
                 <ItemChecklist key={item.id} item={item} visita={v} travado={jaFechada}
                   onMudou={recarregar.current} clientUuid={clientUuid} />
               ))}
-              {(checklist ?? []).length === 0 && (
+              {erroChecklist ? (
+                <ErroDeLeitura compacto erro={erroChecklist} tentar={refetchChecklist} o="a conferência" />
+              ) : (checklist ?? []).length === 0 && (
                 <p className="text-xs text-muted-foreground">Nenhum item de conferência configurado.</p>
               )}
             </Bloco>
@@ -503,7 +507,7 @@ function BotaoFoto({
 
 function VisitaSalva({ id }: { id: string }) {
   const navigate = useNavigate();
-  const { data: fotos, isLoading } = useFotosDaVisita(id);
+  const { data: fotos, isLoading, error, refetch } = useFotosDaVisita(id);
 
   return (
     <div className="p-4 md:p-6">
@@ -523,7 +527,9 @@ function VisitaSalva({ id }: { id: string }) {
         <CarboCard>
           <CarboCardContent className="p-4">
             <h2 className="text-sm font-semibold mb-3">Fotos da conferência</h2>
-            {isLoading ? (
+            {error ? (
+              <ErroDeLeitura erro={error} tentar={refetch} o="as fotos" />
+            ) : isLoading ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
               </div>

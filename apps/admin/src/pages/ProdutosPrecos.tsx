@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { Tags, AlertTriangle, Search, Check, Plus, Eye, EyeOff, Gift } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -130,7 +130,7 @@ function BotoesFaixa({ produto, faltando }: { produto: FinalProduct; faltando: F
 
 export default function ProdutosPrecos() {
   const { canAdmin } = useAuth();
-  const { data: produtos = [], isLoading } = useFinalProducts();
+  const { data: produtos = [], isLoading, error, refetch } = useFinalProducts();
   const { data: faixas = [] } = useFaixasPreco();
   // Busca na URL (`?busca=`), com `replace`: uma entrada no histórico por letra
   // faria o Voltar apagar a busca caractere a caractere.
@@ -207,13 +207,15 @@ export default function ProdutosPrecos() {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar produto ou código…" className="pl-9" />
         </div>
-        <p className="text-xs text-muted-foreground">
+        {!error && <p className="text-xs text-muted-foreground">
           {vendaveis.length} produtos{semPreco > 0 ? ` · ${semPreco} sem preço definido` : " · todos com preço"}
           {" · "}<span className="font-semibold text-foreground">{noDropdown}</span> no /vender
-        </p>
+        </p>}
       </div>
 
-      {isLoading ? (
+      {error ? (
+        <ErroDeLeitura erro={error} tentar={refetch} o="os produtos" />
+      ) : isLoading ? (
         <p className="text-sm text-muted-foreground py-8 text-center">Carregando…</p>
       ) : grupos.length === 0 ? (
         <CarboEmptyState icon={Tags} title="Nenhum produto" />

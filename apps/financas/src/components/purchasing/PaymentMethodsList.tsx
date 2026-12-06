@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 import { Plus, Edit2, Trash2, Power, PowerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,7 @@ export function PaymentMethodsList() {
   const [editPM, setEditPM] = useState<PaymentMethod | null>(null);
   const [form, setForm] = useState(emptyForm);
 
-  const { data: methods = [], isLoading } = usePaymentMethods();
+  const { data: methods = [], isLoading, error, refetch } = usePaymentMethods();
   const create = useCreatePaymentMethod();
   const update = useUpdatePaymentMethod();
   const del = useDeletePaymentMethod();
@@ -95,6 +95,8 @@ export function PaymentMethodsList() {
             <TableBody>
               {isLoading ? (
                 <TableRow><TableCell colSpan={canManage ? 7 : 6} className="text-center py-8 text-muted-foreground">Carregando...</TableCell></TableRow>
+              ) : error ? (
+                <TableRow><TableCell colSpan={canManage ? 7 : 6}><ErroDeLeitura erro={error} tentar={refetch} o="as formas de pagamento" /></TableCell></TableRow>
               ) : methods.length === 0 ? (
                 <TableRow><TableCell colSpan={canManage ? 7 : 6} className="text-center py-8 text-muted-foreground">Nenhuma forma de pagamento cadastrada</TableCell></TableRow>
               ) : (
