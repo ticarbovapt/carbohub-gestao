@@ -49,3 +49,4 @@ export type { Periodo, AtalhoPeriodo } from "./periodo";
 export { useTabelaAdaptavel, CaixaTabela } from "./tabelaAdaptavel";
 export { Dicas } from "./Dicas";
 export { ErroDeLeitura, mensagemDoErro } from "./ErroDeLeitura";
+export { brl, brlCompacto, numeroCompacto, numero, pct, inicialMaiuscula, dataBr, mesCurto } from "./formato";
