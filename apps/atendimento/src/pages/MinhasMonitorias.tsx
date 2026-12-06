@@ -98,11 +98,11 @@ export default function MinhasMonitorias() {
 
           {paginas > 1 && (
             <div className="flex items-center justify-end gap-2 text-sm">
-              <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(String(pagina - 1))}>
+              <Button aria-label="Página anterior" variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(String(pagina - 1))}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="tabular-nums text-muted-foreground">{pagina} de {paginas}</span>
-              <Button variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>
+              <Button aria-label="Próxima página" variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   MessageSquare, Save, Loader2, CheckCircle2, XCircle, Clock, AlertTriangle, Send, Eye,
   ArrowLeft, Lock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useParamUrl } from "@carbo/shell";
+import { confirmar, useParamUrl } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -66,7 +66,37 @@ const FORA_DO_QUADRO: Partial<Record<EtapaMsg, string>> = {
 function Editor({ t }: { t: TemplateMsg }) {
   const salvar = useSalvarTemplate();
   const [rascunho, setRascunho] = useState(t);
-  useEffect(() => setRascunho(t), [t]);
+  // ⚠️ Ao reler do banco, o que a pessoa digitou e ainda não salvou FICA: o
+  // interruptor grava sozinho e a releitura não pode apagar o rascunho do texto.
+  const anterior = useRef(t);
+  useEffect(() => {
+    const a = anterior.current;
+    anterior.current = t;
+    setRascunho((r) => ({
+      ...t,
+      texto: r.texto === a.texto ? t.texto : r.texto,
+      atraso_min: r.atraso_min === a.atraso_min ? t.atraso_min : r.atraso_min,
+    }));
+  }, [t]);
+
+  /** ⚠️ O interruptor GRAVA NA HORA. Ele dependia do Salvar no pé do cartão, e
+   *  quem desligava e saía da tela continuava disparando WhatsApp. Grava só o
+   *  `ativo` da versão salva (`t`): texto em edição não vai junto. */
+  const alternar = async (v: boolean) => {
+    if (v && !(await confirmar({
+      titulo: `Ligar "${NOME_ETAPA[t.etapa]}"?`,
+      mensagem: "A mensagem passa a sair para os clientes a partir da próxima rodada.",
+      confirmar: "Ligar",
+    }))) return;
+    setRascunho((r) => ({ ...r, ativo: v }));
+    salvar.mutate({ ...t, ativo: v }, {
+      onSuccess: () => toast.success(v ? "Mensagem ligada" : "Mensagem desligada"),
+      onError: (e) => {
+        setRascunho((r) => ({ ...r, ativo: t.ativo }));
+        toast.error(`Não gravou: ${(e as Error).message}`);
+      },
+    });
+  };
 
   /** ⚠️ Nas seis etapas da esteira a redação mora na META, não aqui. O campo
    *  vira espelho de conferência: editar não muda o que o cliente recebe. */
@@ -74,7 +104,6 @@ function Editor({ t }: { t: TemplateMsg }) {
 
   const mudou =
     (!daMeta && rascunho.texto !== t.texto) ||
-    rascunho.ativo !== t.ativo ||
     rascunho.atraso_min !== t.atraso_min;
 
   // ⚠️ Duas regras opostas, uma por canal. Na Evolution, linha com variável
@@ -118,8 +147,9 @@ function Editor({ t }: { t: TemplateMsg }) {
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] text-muted-foreground">enviar</span>
-            <Switch checked={rascunho.ativo}
-                    onCheckedChange={(v) => setRascunho((r) => ({ ...r, ativo: v }))} />
+            <Switch checked={rascunho.ativo} disabled={salvar.isPending}
+                    aria-label={rascunho.ativo ? "Desligar o envio" : "Ligar o envio"}
+                    onCheckedChange={alternar} />
           </div>
         </div>
 

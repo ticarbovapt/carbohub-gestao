@@ -47,3 +47,4 @@ export {
 } from "./periodo";
 export type { Periodo, AtalhoPeriodo } from "./periodo";
 export { useTabelaAdaptavel, CaixaTabela } from "./tabelaAdaptavel";
+export { Dicas } from "./Dicas";

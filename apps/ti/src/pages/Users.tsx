@@ -533,7 +533,7 @@ export default function Users() {
                 <span className="text-sm text-muted-foreground flex items-center gap-1.5"><KeyRound className="h-4 w-4" /> Username</span>
                 <div className="flex items-center gap-2">
                   <code className="font-mono font-bold text-primary bg-primary/10 px-2 py-1 rounded">{credentials.username}</code>
-                  <button onClick={() => copy(credentials.username, "Username")} className="p-1 rounded hover:bg-muted">
+                  <button onClick={() => copy(credentials.username, "Username")} className="p-1 rounded hover:bg-muted" aria-label="Copiar username">
                     <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                   </button>
                 </div>
@@ -544,7 +544,7 @@ export default function Users() {
                   {credentials.password ? (
                     <>
                       <code className="font-mono font-bold text-amber-600 bg-amber-500/10 px-2 py-1 rounded">{credentials.password}</code>
-                      <button onClick={() => copy(credentials.password, "Senha")} className="p-1 rounded hover:bg-muted">
+                      <button onClick={() => copy(credentials.password, "Senha")} className="p-1 rounded hover:bg-muted" aria-label="Copiar senha">
                         <Copy className="h-3.5 w-3.5 text-muted-foreground" />
                       </button>
                     </>

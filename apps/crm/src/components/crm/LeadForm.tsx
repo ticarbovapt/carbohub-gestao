@@ -118,7 +118,7 @@ export function LeadForm({ funnelType, initialStage, onClose }: LeadFormProps) {
       <div className="bg-background rounded-2xl border shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 py-4 border-b sticky top-0 bg-background">
           <h2 className="font-semibold text-sm">Novo lead</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <button aria-label="Fechar" onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="h-4 w-4" />
           </button>
         </div>

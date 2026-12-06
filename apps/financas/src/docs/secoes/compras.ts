@@ -285,7 +285,7 @@ export const SECOES_COMPRAS: Secao[] = [
           { n: 6, titulo: "Exportar Excel", texto: "Baixa a planilha com código, nome, categoria, estoque total, segurança e o saldo de cada hub." },
           { n: 7, titulo: "Situação", texto: "Pela cobertura em dias: Ruptura iminente (menos de 7), Atenção (menos de 15), Estável (menos de 30), Saudável (menos de 60), Excedente (60 ou mais), Sem consumo (sem saída nos últimos 30 dias)." },
           { n: 8, titulo: "Giro, cobertura e ruptura", texto: "Quanto sai por dia (média de 30 dias), para quantos dias o estoque total dá e em que dia ele acaba nesse ritmo. O número grande acima é o estoque total, somando os hubs, com o nível de segurança." },
-          { n: 9, titulo: "Saldo por hub", texto: "Uma barra por hub, com o saldo e quanto falta (ou sobra) em relação ao nível de segurança." },
+          { n: 9, titulo: "Saldo por hub", texto: "Uma barra por hub, com o saldo e quanto falta (ou sobra) em relação ao nível de segurança. Para o gestor, clicar na barra abre o ajuste daquele hub." },
           { n: 10, titulo: "Saídas 30 dias", texto: "O gráfico das saídas do mês e a tendência dos últimos 7 dias contra a média (vermelho = saindo mais rápido)." },
           { titulo: "Categorias", texto: "Cada categoria (Embalagem, Rotulagem, Insumo químico…) recolhe e expande no título, que diz quantos itens estão em baixa. “Expandir tudo” e “Recolher tudo” ficam acima da lista." },
         ],

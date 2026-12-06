@@ -17,6 +17,7 @@ import { SolicitacaoViagemDialog } from "@/components/logistica/SolicitacaoViage
 import { ViagemDetailsDialog } from "@/components/logistica/ViagemDetailsDialog";
 import { PrestacaoContasDialog } from "@/components/logistica/PrestacaoContasDialog";
 import { useViagens, useViagemMutations, useCurrentUserId, type Viagem, type ViagemStatus } from "@/hooks/useViagens";
+import { useAuth } from "@/contexts/AuthContext";
 
 const STATUS_LABEL: Record<ViagemStatus, string> = {
   pendente: "Pendente", aprovado: "Aprovado", reprovado: "Reprovado",
@@ -41,6 +42,9 @@ export default function Viagens() {
   const { data: viagens = [], isLoading } = useViagens();
   const { data: userId } = useCurrentUserId();
   const { approve, reject } = useViagemMutations();
+  const { isGestor } = useAuth();
+  // ⚠️ Aprovar/reprovar é do GESTOR, e nunca na própria viagem.
+  const podeDecidir = (v: Viagem) => isGestor && !(v.created_by && v.created_by === userId);
 
   // ⚠️ Aba na URL (`?aba=`): F5 e link mantêm a aba, e o Voltar desfaz a troca.
   const [tab, setTab] = useParamUrl("aba", "todas");
@@ -114,7 +118,7 @@ export default function Viagens() {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDetalhe(v)} title="Detalhes"><Eye className="h-4 w-4" /></Button>
-                          {v.status === "pendente" && (
+                          {v.status === "pendente" && podeDecidir(v) && (
                             <>
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-success" onClick={() => setAprovarViagem(v)} title="Aprovar"><Check className="h-4 w-4" /></Button>
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setReprovarViagem(v)} title="Reprovar"><X className="h-4 w-4" /></Button>

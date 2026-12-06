@@ -138,7 +138,7 @@ export default function Quadros() {
                 </div>
                 <div className="flex items-center gap-1.5 mt-auto">
                   <Button size="sm" className="h-7 text-xs gap-1" onClick={create}>Criar</Button>
-                  <button onClick={() => setCreating(false)} className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition"><X className="h-3.5 w-3.5" /></button>
+                  <button aria-label="Cancelar" onClick={() => setCreating(false)} className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition"><X className="h-3.5 w-3.5" /></button>
                 </div>
               </div>
             ) : (
@@ -170,7 +170,7 @@ export default function Quadros() {
                 <span key={s.id} className="inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2 py-1 text-xs group">
                   <span className="mkt-dot" style={{ ["--mkt-accent" as string]: getAccent(null) }} />
                   <button onClick={() => setCriteria(s.criteria)} className="text-foreground hover:text-primary transition">{s.name}</button>
-                  <button onClick={() => savedMut.remove.mutate({ id: s.id })} className="text-muted-foreground hover:text-destructive transition"><Trash2 className="h-3 w-3" /></button>
+                  <button aria-label="Excluir busca salva" onClick={() => savedMut.remove.mutate({ id: s.id })} className="text-muted-foreground hover:text-destructive transition"><Trash2 className="h-3 w-3" /></button>
                 </span>
               ))}
             </div>

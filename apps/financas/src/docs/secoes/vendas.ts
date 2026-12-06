@@ -324,7 +324,7 @@ export const SECOES_VENDAS: Secao[] = [
           { n: 9, titulo: "Descarbonização", texto: "Base de serviço: NFS-e de descarbonização autorizadas no período (nota cancelada no portal sai). O botão “N NFS-e” lista as notas, com PDF e XML de cada uma." },
           { n: 10, titulo: "% NF e % descarb.", texto: "Vêm das regras e podem ser ajustados na linha antes de gerar." },
           { n: 11, titulo: "Comissão", texto: "Base × percentual, com a conta aberta embaixo quando há as duas bases." },
-          { n: 12, titulo: "Gerar comissão", texto: "Grava a comissão do vendedor naquele período, com a lista das notas (memória de cálculo). Ela vai para a aba Pagamentos." },
+          { n: 12, titulo: "Gerar comissão", texto: "Grava a comissão do vendedor naquele período, com a lista das notas (memória de cálculo), depois de confirmar. Ela vai para a aba Pagamentos. Se o vendedor já tem comissão no período, a linha diz “Já gerada neste período” e a confirmação avisa que vai criar um segundo fechamento." },
         ],
       },
       {

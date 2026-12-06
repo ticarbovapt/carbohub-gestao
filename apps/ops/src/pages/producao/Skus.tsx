@@ -105,8 +105,8 @@ export default function Skus() {
                     {canManage && (
                       <CarboTableCell>
                         <div className="flex items-center gap-1">
-                          <CarboButton variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setEditSku(sku); }}><Pencil className="h-4 w-4" /></CarboButton>
-                          <CarboButton variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteSku(sku); }}><Trash2 className="h-4 w-4" /></CarboButton>
+                          <CarboButton aria-label="Editar SKU" variant="ghost" size="icon" className="h-8 w-8" onClick={(e) => { e.stopPropagation(); setEditSku(sku); }}><Pencil className="h-4 w-4" /></CarboButton>
+                          <CarboButton aria-label="Excluir SKU" variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={(e) => { e.stopPropagation(); setDeleteSku(sku); }}><Trash2 className="h-4 w-4" /></CarboButton>
                         </div>
                       </CarboTableCell>
                     )}

@@ -44,7 +44,7 @@ function FieldRow({ field, onUpdate, onDelete }: {
   return (
     <div ref={setNodeRef} style={style} className="mkt-content-block p-3 space-y-3">
       <div className="flex items-center gap-2">
-        <button className="p-1 rounded-md cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" {...attributes} {...listeners}><GripVertical className="h-4 w-4" /></button>
+        <button aria-label="Arrastar" className="p-1 rounded-md cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" {...attributes} {...listeners}><GripVertical className="h-4 w-4" /></button>
         <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name !== field.name && onUpdate({ name })}
           placeholder="Nome do campo" className="h-9 text-sm flex-1 min-w-0" />
         <Select value={field.type} onValueChange={(v) => onUpdate({ type: v as FieldType })}>
@@ -68,13 +68,13 @@ function FieldRow({ field, onUpdate, onDelete }: {
                   <button key={k} onClick={() => updateOption(o.id, { color: k })} className={`h-5 w-5 rounded-md transition-transform hover:scale-110 ${o.color === k ? "ring-2 ring-primary ring-offset-1 ring-offset-card" : ""}`} style={{ background: LABEL_COLORS[k] }} />
                 ))}
               </div>
-              <button onClick={() => removeOption(o.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"><X className="h-3.5 w-3.5" /></button>
+              <button aria-label="Remover opção" onClick={() => removeOption(o.id)} className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"><X className="h-3.5 w-3.5" /></button>
             </div>
           ))}
           <div className="flex gap-2">
             <Input value={optLabel} onChange={(e) => setOptLabel(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") addOption(); }} placeholder="Nova opção…" className="h-8 text-sm" />
-            <Button size="sm" variant="outline" className="h-8" onClick={addOption}><Plus className="h-3.5 w-3.5" /></Button>
+            <Button aria-label="Adicionar opção" size="sm" variant="outline" className="h-8" onClick={addOption}><Plus className="h-3.5 w-3.5" /></Button>
           </div>
         </div>
       )}

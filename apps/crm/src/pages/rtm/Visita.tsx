@@ -173,7 +173,7 @@ function VisitaEmCampo({ clientUuid }: { clientUuid: string }) {
       <div className="max-w-2xl mx-auto space-y-4">
         {/* ── Cabeçalho ────────────────────────────────────────────────── */}
         <div className="flex items-start gap-2">
-          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0"
+          <Button aria-label="Voltar" variant="ghost" size="icon" className="h-8 w-8 shrink-0"
             onClick={() => navigate("/rtm/agenda")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
@@ -456,7 +456,7 @@ function Fotos({
                   </div>}
               <Badge className="absolute top-1 left-1 text-[9px] px-1 py-0">{f.tipo}</Badge>
               {!travado && (
-                <button type="button"
+                <button aria-label="Excluir foto" type="button"
                   onClick={() => void rtmRemoverFoto(clientUuid, f.id).then(onMudou)}
                   className="absolute bottom-1 right-1 rounded-md bg-background/90 p-1">
                   <Trash2 className="h-3.5 w-3.5 text-red-600" />
@@ -509,7 +509,7 @@ function VisitaSalva({ id }: { id: string }) {
     <div className="p-4 md:p-6">
       <div className="max-w-2xl mx-auto space-y-4">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate("/rtm/agenda")}>
+          <Button aria-label="Voltar" variant="ghost" size="icon" className="h-8 w-8" onClick={() => navigate("/rtm/agenda")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <h1 className="text-lg font-bold">Visita registrada</h1>

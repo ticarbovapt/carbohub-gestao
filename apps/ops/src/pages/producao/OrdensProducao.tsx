@@ -710,8 +710,8 @@ export default function OrdensProducao() {
                           {o.op_status === "aguardando_confirmacao" && (
                             <Button variant="ghost" size="icon" className="h-8 w-8 text-purple-500" onClick={() => setConfirmOp(o)} title="Confirmar Produção"><ClipboardCheck className="h-4 w-4" /></Button>
                           )}
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditOp(o)}><Pencil className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteOp(o)}><Trash2 className="h-4 w-4" /></Button>
+                          <Button aria-label="Editar OP" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditOp(o)}><Pencil className="h-4 w-4" /></Button>
+                          <Button aria-label="Excluir OP" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => setDeleteOp(o)}><Trash2 className="h-4 w-4" /></Button>
                         </div>
                       </TableCell>
                     )}

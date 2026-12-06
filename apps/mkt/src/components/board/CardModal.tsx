@@ -252,7 +252,7 @@ export function CardModal({ cardId, boardId, labels, onClose, pessoas = [], anex
             <div ref={capaRef} className="absolute right-3 top-14 z-30 w-72 max-w-[calc(100%-1.5rem)] rounded-[var(--radius)] border border-border bg-popover shadow-[var(--shadow-elevated)] p-3">
               <div className="flex items-center justify-between pb-2">
                 <p className="text-sm font-semibold">Capa</p>
-                <button onClick={() => setShowCapa(false)} className="p-1 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
+                <button aria-label="Fechar" onClick={() => setShowCapa(false)} className="p-1 text-muted-foreground hover:text-foreground"><X className="h-4 w-4" /></button>
               </div>
               <CapaPainel cardId={cardId} cover={data.card.cover} onChange={(cover) => mut.updateCard.mutate({ cover })} />
             </div>
@@ -301,7 +301,16 @@ export function CardModal({ cardId, boardId, labels, onClose, pessoas = [], anex
                               onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
                               onBlur={(e) => { const v = e.target.value.trim(); if (v !== (l.name ?? "")) mut.updateLabel.mutate({ id: l.id, name: v }); }}
                               className="flex-1 min-w-0 h-7 text-xs rounded-md border border-transparent hover:border-border focus:border-border focus:outline-none bg-transparent px-1.5 text-foreground" />
-                            <button onClick={() => mut.deleteLabel.mutate({ id: l.id })} className="shrink-0 p-1 text-muted-foreground hover:text-destructive rounded-md hover:bg-muted" title="Excluir etiqueta"><Trash2 className="h-3.5 w-3.5" /></button>
+                            <button onClick={async () => {
+                              // ⚠️ A etiqueta é do QUADRO: excluir aqui a tira de todos os cartões.
+                              const n = await (supabase as any).from("mkt_card_labels").select("card_id", { count: "exact", head: true }).eq("label_id", l.id);
+                              const qtd = n.count ?? 0;
+                              if (await confirmar({
+                                titulo: `Excluir a etiqueta "${l.name || l.color}" do quadro?`,
+                                mensagem: qtd ? `Ela sai de ${qtd} ${qtd === 1 ? "cartão" : "cartões"}. Não dá para desfazer.` : "Nenhum cartão usa esta etiqueta.",
+                                confirmar: "Excluir", perigo: true,
+                              })) mut.deleteLabel.mutate({ id: l.id });
+                            }} className="shrink-0 p-1 text-muted-foreground hover:text-destructive rounded-md hover:bg-muted" title="Excluir etiqueta"><Trash2 className="h-3.5 w-3.5" /></button>
                           </div>
                         ))}
                       </div>
@@ -497,7 +506,7 @@ export function CardModal({ cardId, boardId, labels, onClose, pessoas = [], anex
                         <div key={cl.id} className="rounded-[var(--radius)] border border-border bg-muted/40 p-3 space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
                             <p className="text-sm font-medium text-foreground truncate">{cl.title}</p>
-                            <button onClick={() => mut.removeChecklist.mutate({ id: cl.id })} className="shrink-0 p-1 text-muted-foreground hover:text-destructive rounded-md hover:bg-muted/60"><Trash2 className="h-3.5 w-3.5" /></button>
+                            <button aria-label="Excluir checklist" onClick={() => mut.removeChecklist.mutate({ id: cl.id })} className="shrink-0 p-1 text-muted-foreground hover:text-destructive rounded-md hover:bg-muted/60"><Trash2 className="h-3.5 w-3.5" /></button>
                           </div>
                           <div className="flex items-center gap-2.5">
                             <span className="mkt-meta-label shrink-0 tabular-nums">{done}/{cl.items.length}</span>
@@ -513,7 +522,7 @@ export function CardModal({ cardId, boardId, labels, onClose, pessoas = [], anex
                                 <div className="flex items-center gap-2">
                                   <input type="checkbox" checked={it.is_done} onChange={(e) => mut.toggleItem.mutate({ id: it.id, done: e.target.checked })} className="h-4 w-4 rounded border-border accent-[hsl(var(--primary))]" />
                                   <span className={`text-sm flex-1 min-w-0 [overflow-wrap:anywhere] ${it.is_done ? "line-through text-muted-foreground" : "text-foreground"}`}>{it.text}</span>
-                                  <button onClick={() => mut.removeItem.mutate({ id: it.id })} className="p-0.5 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
+                                  <button aria-label="Excluir item" onClick={() => mut.removeItem.mutate({ id: it.id })} className="p-0.5 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive"><X className="h-3.5 w-3.5" /></button>
                                 </div>
                                 {/* Data e responsável só ficam à vista quando preenchidos;
                                     vazios, aparecem ao passar o mouse/focar (no celular,

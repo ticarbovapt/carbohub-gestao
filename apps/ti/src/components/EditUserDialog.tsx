@@ -181,7 +181,7 @@ export function EditUserDialog({ user, approved, onClose }: Props) {
           <>
             {/* Cabeçalho com avatar */}
             <div className="relative p-6 pb-5 border-b">
-              <button onClick={onClose} className="absolute right-4 top-4 p-1 rounded hover:bg-muted">
+              <button onClick={onClose} className="absolute right-4 top-4 p-1 rounded hover:bg-muted" aria-label="Fechar">
                 <X className="h-4 w-4" />
               </button>
               <div className="flex items-center gap-4">
@@ -315,7 +315,7 @@ export function EditUserDialog({ user, approved, onClose }: Props) {
                 </button>
                 <Pencil className="h-5 w-5 text-primary" /> Editar usuário
               </h3>
-              <button onClick={onClose} className="p-1 rounded hover:bg-muted"><X className="h-4 w-4" /></button>
+              <button onClick={onClose} className="p-1 rounded hover:bg-muted" aria-label="Fechar"><X className="h-4 w-4" /></button>
             </div>
             <p className="text-xs text-muted-foreground mb-4 pl-7">
               <span className="font-mono break-all">{user.username}</span>

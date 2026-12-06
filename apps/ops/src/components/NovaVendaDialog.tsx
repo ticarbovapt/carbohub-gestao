@@ -271,7 +271,7 @@ export function NovaVendaDialog({ open, onOpenChange }: NovaVendaDialogProps) {
                           <p className="font-semibold">{brl(lineTotal)}</p>
                         </div>
                         {rows.length > 1 && (
-                          <button type="button" onClick={() => setRows((p) => p.filter((x) => x.id !== r.id))}
+                          <button aria-label="Remover item" type="button" onClick={() => setRows((p) => p.filter((x) => x.id !== r.id))}
                             className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="h-4 w-4" /></button>
                         )}
                       </div>

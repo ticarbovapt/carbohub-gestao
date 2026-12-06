@@ -1820,7 +1820,7 @@ export default function Vender() {
                       )}
                     </div>
                     {rows.length > 1 && (
-                      <button onClick={() => setRows((p) => p.filter((x) => x.id !== r.id))}
+                      <button onClick={() => setRows((p) => p.filter((x) => x.id !== r.id))} aria-label="Remover item"
                         className="p-2.5 sm:p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="h-4 w-4" /></button>
                     )}
                   </div>
@@ -1960,7 +1960,7 @@ export default function Vender() {
                         </p>
                       )}
                     </div>
-                    <button onClick={() => setServiceRows((p) => p.filter((x) => x.id !== s.id))}
+                    <button onClick={() => setServiceRows((p) => p.filter((x) => x.id !== s.id))} aria-label="Remover serviço"
                       className="p-2.5 sm:p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="h-4 w-4" /></button>
                   </div>
                 </div>

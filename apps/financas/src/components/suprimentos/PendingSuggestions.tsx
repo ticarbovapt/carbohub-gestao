@@ -394,13 +394,13 @@ export function PendingSuggestions({ canApprove }: { canApprove: boolean }) {
                     <div className="flex items-center gap-1 shrink-0">
                       {t.status === "suggested" && (
                         <>
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditingItem({ id: t.id, qty: t.quantity, type: "transfer" }); setEditQty(String(t.quantity)); }}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Editar quantidade" onClick={() => { setEditingItem({ id: t.id, qty: t.quantity, type: "transfer" }); setEditQty(String(t.quantity)); }}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-carbo-green" onClick={() => updateTransfer.mutate({ id: t.id, status: "approved" })}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-carbo-green" aria-label="Aprovar" onClick={() => updateTransfer.mutate({ id: t.id, status: "approved" })}>
                             <Check className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => updateTransfer.mutate({ id: t.id, status: "rejected" })}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" aria-label="Rejeitar" onClick={() => updateTransfer.mutate({ id: t.id, status: "rejected" })}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </>
@@ -469,13 +469,13 @@ export function PendingSuggestions({ canApprove }: { canApprove: boolean }) {
                     <div className="flex items-center gap-1 shrink-0">
                       {o.status === "suggested" && (
                         <>
-                          <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditingItem({ id: o.id, qty: o.suggested_qty, type: "op" }); setEditQty(String(o.suggested_qty)); }}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Editar quantidade" onClick={() => { setEditingItem({ id: o.id, qty: o.suggested_qty, type: "op" }); setEditQty(String(o.suggested_qty)); }}>
                             <Pencil className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-carbo-green" onClick={() => updateOpSuggestion.mutate({ id: o.id, status: "approved" })}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-carbo-green" aria-label="Aprovar" onClick={() => updateOpSuggestion.mutate({ id: o.id, status: "approved" })}>
                             <Check className="h-3.5 w-3.5" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => updateOpSuggestion.mutate({ id: o.id, status: "rejected" })}>
+                          <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" aria-label="Rejeitar" onClick={() => updateOpSuggestion.mutate({ id: o.id, status: "rejected" })}>
                             <X className="h-3.5 w-3.5" />
                           </Button>
                         </>

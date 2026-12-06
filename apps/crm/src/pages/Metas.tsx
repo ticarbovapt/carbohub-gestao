@@ -326,19 +326,19 @@ export default function Metas() {
 
           {periodView === "mensal" && (
             <div className="flex items-center gap-1 bg-muted/40 rounded-lg px-2 py-1.5">
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(subMonths(m, 1)))}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(subMonths(m, 1)))}><ChevronLeft className="h-4 w-4" /></Button>
               <span className="text-sm font-semibold w-32 text-center capitalize">{format(month, "MMM 'de' yyyy", { locale: ptBR })}</span>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(addMonths(m, 1)))} disabled={isCurrentMonth}><ChevronRight className="h-4 w-4" /></Button>
+              <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(addMonths(m, 1)))} disabled={isCurrentMonth}><ChevronRight className="h-4 w-4" /></Button>
             </div>
           )}
 
           {periodView === "semanal" && (
             <div className="flex items-center gap-1 bg-muted/40 rounded-lg px-2 py-1.5">
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setWeekStart((w) => { const n = new Date(w); n.setDate(w.getDate() - 7); return n; })}><ChevronLeft className="h-4 w-4" /></Button>
+              <Button aria-label="Semana anterior" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setWeekStart((w) => { const n = new Date(w); n.setDate(w.getDate() - 7); return n; })}><ChevronLeft className="h-4 w-4" /></Button>
               <span className="text-sm font-semibold w-40 text-center">
                 {format(weekStart, "dd/MM", { locale: ptBR })} — {format(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6), "dd/MM", { locale: ptBR })}
               </span>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setWeekStart((w) => { const n = new Date(w); n.setDate(w.getDate() + 7); return n; })} disabled={isCurrentWeek}><ChevronRight className="h-4 w-4" /></Button>
+              <Button aria-label="Próxima semana" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setWeekStart((w) => { const n = new Date(w); n.setDate(w.getDate() + 7); return n; })} disabled={isCurrentWeek}><ChevronRight className="h-4 w-4" /></Button>
             </div>
           )}
 

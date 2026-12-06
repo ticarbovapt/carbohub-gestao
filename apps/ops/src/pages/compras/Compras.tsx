@@ -197,7 +197,7 @@ export default function Compras() {
                       <CarboTableCell className="text-sm text-muted-foreground">{dt(rc.data)}</CarboTableCell>
                       <CarboTableCell>
                         <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDetailRc({ rc_number: rc.rc_number, cost_center: rc.cost_center, tipo: rc.tipo, valor: rc.valor, statusLabel: RC_STATUS_LABELS[rc.status], statusVariant: RC_STATUS_VARIANT[rc.status], items: rc.items, suggested_supplier: rc.suggested_supplier, data: rc.data })}><Eye className="h-4 w-4" /></Button>
+                          <Button aria-label="Ver detalhes" variant="ghost" size="icon" className="h-8 w-8" onClick={() => setDetailRc({ rc_number: rc.rc_number, cost_center: rc.cost_center, tipo: rc.tipo, valor: rc.valor, statusLabel: RC_STATUS_LABELS[rc.status], statusVariant: RC_STATUS_VARIANT[rc.status], items: rc.items, suggested_supplier: rc.suggested_supplier, data: rc.data })}><Eye className="h-4 w-4" /></Button>
                           {rc.status === "aguardando_aprovacao" && (
                             <>
                               <Button variant="ghost" size="icon" className="h-8 w-8 text-success" onClick={() => setAprovarRc({ id: rc.id, number: rc.rc_number })} title="Aprovar"><Check className="h-4 w-4" /></Button>

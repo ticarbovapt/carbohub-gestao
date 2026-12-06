@@ -232,15 +232,15 @@ export const SHOTS = [
     ] },
 
   // ══ Viagens & PC ═══════════════════════════════════════════════════════════
-  { chave: "viagens", papel: "colaborador", url: "/viagens", viewport: { width: 1440, height: 760 }, espera: 800, marcas: [
+  { chave: "viagens", papel: "gestor", url: "/viagens", viewport: { width: 1440, height: 760 }, espera: 800, marcas: [
     [1, btn(/Nova Solicitação/)],
     [2, (p) => p.getByRole("tablist")],
     [3, (p) => linha("Mossoró")(p).locator("td").first()],
     [4, (p) => linha("Mossoró")(p).locator("td").nth(4)],
     [5, (p) => linha("Campina Grande")(p).locator("td").nth(5)],
     [6, (p) => linha("Mossoró")(p).locator('button[title="Detalhes"]')],
-    [7, (p) => linha("Mossoró")(p).locator('button[title="Aprovar"]')],
-    [8, (p) => linha("Mossoró")(p).locator('button[title="Reprovar"]')],
+    [7, (p) => linha("Recife")(p).locator('button[title="Aprovar"], button[data-dica="Aprovar"]')],
+    [8, (p) => linha("Recife")(p).locator('button[title="Reprovar"], button[data-dica="Reprovar"]')],
     [9, (p) => linha("Campina Grande")(p).locator('button[title="Prestar contas"]')],
   ] },
   { chave: "viagens-nova", papel: "colaborador", url: "/viagens", viewport: { width: 1440, height: 1000 },

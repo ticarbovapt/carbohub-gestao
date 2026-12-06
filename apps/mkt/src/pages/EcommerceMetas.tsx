@@ -618,14 +618,14 @@ export default function EcommerceMetas() {
 
           {/* Month selector */}
           <div className="flex items-center justify-between sm:justify-start gap-2 bg-muted/40 rounded-lg px-3 py-1.5">
-            <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7"
+            <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7"
               onClick={() => setMonth(startOfMonth(subMonths(month, 1)))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <span className="text-sm font-semibold w-36 text-center capitalize">
               {format(month, "MMMM 'de' yyyy", { locale: ptBR })}
             </span>
-            <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7"
+            <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7"
               onClick={() => setMonth(startOfMonth(addMonths(month, 1)))}
               disabled={isCurrentMonth}>
               <ChevronRight className="h-4 w-4" />

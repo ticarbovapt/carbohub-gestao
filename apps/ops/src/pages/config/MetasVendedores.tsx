@@ -115,11 +115,11 @@ export default function MetasVendedoresConfig() {
 
   const MonthNav = () => (
     <div className="flex items-center gap-1 bg-muted/40 rounded-lg px-2 py-1.5">
-      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(subMonths(m, 1)))}>
+      <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(subMonths(m, 1)))}>
         <ChevronLeft className="h-4 w-4" />
       </Button>
       <span className="text-sm font-semibold w-32 text-center capitalize">{format(month, "MMM 'de' yyyy", { locale: ptBR })}</span>
-      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(addMonths(m, 1)))} disabled={!canNext}>
+      <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(addMonths(m, 1)))} disabled={!canNext}>
         <ChevronRight className="h-4 w-4" />
       </Button>
     </div>

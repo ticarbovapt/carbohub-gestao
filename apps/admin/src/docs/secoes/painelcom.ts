@@ -290,7 +290,7 @@ export const SECOES_PAINELCOM: Secao[] = [
           { n: 3, titulo: "Filtros", texto: "Pendentes (o padrão), Aprovados, Recusados ou Todos. A fila se atualiza sozinha a cada 30 segundos." },
           { n: 4, titulo: "Desconto", texto: "O valor do desconto e a porcentagem sobre o subtotal." },
           { n: 5, titulo: "Alçada", texto: "Quem precisa aprovar: Auto, Gestor ou CEO." },
-          { n: 6, titulo: "Aprovar / Recusar", texto: "O ✓ aprova e o ✕ recusa na hora, sem observação. Se a tabela não couber na tela, role para o lado para ver os dois botões." },
+          { n: 6, titulo: "Aprovar / Recusar", texto: "O ✓ aprova na hora. O ✕ pede o motivo da recusa. Se a tabela não couber na tela, role para o lado para ver os dois botões." },
           { n: 7, titulo: "Abrir o pedido", texto: "Clique na linha para ver o motivo do vendedor e decidir com uma observação." },
         ],
       },

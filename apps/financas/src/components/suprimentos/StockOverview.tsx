@@ -396,6 +396,7 @@ export function StockOverview() {
                         variant="ghost"
                         size="icon"
                         className="h-7 w-7 shrink-0"
+                        aria-label="Editar produto"
                         onClick={() => openEdit(p)}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -454,7 +455,7 @@ export function StockOverview() {
                           safety={safetyQty}
                           hubName={h.name}
                           unit={p.stock_unit}
-                          onClick={() => openEdit(p, h.id)}
+                          onClick={gestor ? () => openEdit(p, h.id) : undefined}
                         />
                       ))
                     ) : (

@@ -325,7 +325,7 @@ export function OrdersAnalytics({ orders, isLoading }: OrdersAnalyticsProps) {
             Análise de Pedidos
           </h3>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => { setShowAllMonths(false); setMonthOffset((p) => p - 1); }}>
+            <Button variant="outline" size="icon" className="h-8 w-8" aria-label="Mês anterior" onClick={() => { setShowAllMonths(false); setMonthOffset((p) => p - 1); }}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
             <Button
@@ -336,7 +336,7 @@ export function OrdersAnalytics({ orders, isLoading }: OrdersAnalyticsProps) {
             >
               {monthLabel}
             </Button>
-            <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => { setShowAllMonths(false); setMonthOffset((p) => Math.min(0, p + 1)); }} disabled={monthOffset >= 0 && !showAllMonths}>
+            <Button variant="outline" size="icon" className="h-8 w-8" aria-label="Próximo mês" onClick={() => { setShowAllMonths(false); setMonthOffset((p) => Math.min(0, p + 1)); }} disabled={monthOffset >= 0 && !showAllMonths}>
               <ChevronRight className="h-4 w-4" />
             </Button>
           </div>

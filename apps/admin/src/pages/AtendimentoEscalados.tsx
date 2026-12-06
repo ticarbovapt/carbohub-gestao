@@ -136,10 +136,10 @@ export default function Escalados() {
             <footer className="flex items-center justify-between border-t px-4 py-2 text-sm">
               <span className="text-muted-foreground tabular-nums">Página {pagina} de {paginas} · {d.total}</span>
               <div className="flex gap-1">
-                <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1 <= 1 ? null : String(pagina - 1))}>
+                <Button aria-label="Página anterior" variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1 <= 1 ? null : String(pagina - 1))}>
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <Button variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>
+                <Button aria-label="Próxima página" variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>

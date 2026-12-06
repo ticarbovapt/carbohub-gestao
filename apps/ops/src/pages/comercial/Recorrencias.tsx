@@ -123,7 +123,7 @@ export default function Recorrencias() {
 
       {/* Seletor de mês */}
       <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => move(-1)}>
+        <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => move(-1)}>
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1 text-center">
@@ -134,7 +134,7 @@ export default function Recorrencias() {
               : `${entregas.length} entrega${entregas.length > 1 ? "s" : ""} · ${brl(totalMes)}`}
           </p>
         </div>
-        <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => move(1)}>
+        <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-9 w-9 shrink-0" onClick={() => move(1)}>
           <ChevronRight className="h-4 w-4" />
         </Button>
         <Button
