@@ -129,7 +129,7 @@ export const SHOTS = [
   // ── Metas (Placar) ──
   { chave: "placar-metas", papel: "gestor", url: "/placar-de-metas", viewport: ALTO(1400), marcas: [
     [1, (p) => btn("Mensal")(p).locator("..")],
-    [2, (p) => p.locator("main span.capitalize").first().locator("..")],
+    [2, (p) => p.locator("main span.w-32").first().locator("..")],
     [3, txt("Esperado hoje")],
     [4, (p) => p.locator("main div.rounded-xl, main div.rounded-lg").filter({ has: p.getByText("Total do Time", { exact: true }) }).last()],
     [5, (p) => p.getByText("precisa/dia").locator("..")],

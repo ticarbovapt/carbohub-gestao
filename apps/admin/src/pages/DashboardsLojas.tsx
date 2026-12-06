@@ -19,6 +19,8 @@ const dayLabel = (iso: string) =>
 
 // ── Helpers de gráfico (mesma estética do Comercial) ──────────────────────────
 const fmtK = (v: number) => brlCompacto(v);
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 const TooltipBRL = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null;
@@ -153,12 +155,12 @@ export default function DashboardsLojas() {
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="dia" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} dy={4} />
                 <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={44}
-                  tickFormatter={v => numeroCompacto(v)} />
+                  tickFormatter={v => semQuebra(numeroCompacto(v))} />
                 <Tooltip cursor={{ fill: "rgba(148,163,184,0.08)" }} content={<TooltipBRL />} />
                 <Bar dataKey="faturado" fill="rgba(26,122,74,0.18)" stroke="#1a7a4a" strokeWidth={1.5} radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false}>
                   {showLabels && (
                     <LabelList dataKey="faturado" position="top"
-                      formatter={(v: number) => v > 0 ? brlCompacto(v) : ""}
+                      formatter={(v: number) => v > 0 ? semQuebra(numeroCompacto(v)) : ""}
                       style={{ fontSize: 10, fill: "hsl(var(--success))", fontWeight: 700 }} />
                   )}
                 </Bar>

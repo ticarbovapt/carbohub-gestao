@@ -41,7 +41,7 @@ export const SHOTS = [
     [1, (p) => card("Auto Posto Planalto")(p).locator("span.rounded-full").first()],
     [2, (p) => card("Auto Posto Planalto")(p).getByText("Auto Posto Planalto")],
     [3, (p) => card("Auto Posto Planalto")(p).locator('a[title="Abrir no WhatsApp"]')],
-    [4, (p) => card("Auto Posto Planalto")(p).getByText("R$ 3,2k")],
+    [4, (p) => card("Auto Posto Planalto")(p).getByText("R$ 3,2 mil")],
     [5, (p) => card("Auto Posto Planalto")(p).getByText("Indicação")],
     [6, (p) => card("Auto Posto Planalto")(p).getByText("O cliente")],
     [7, (p) => card("Auto Posto Planalto")(p).getByText("Rafael Costa")],

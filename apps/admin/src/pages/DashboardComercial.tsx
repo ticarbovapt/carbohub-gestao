@@ -31,7 +31,9 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 // Quantidade inteira com separador de milhar — contagem, nunca dinheiro.
 const fmtNum = (v: number) => Math.round(v).toLocaleString("pt-BR");
 const fmtK = (v: number) => (Math.abs(v) >= 1000 ? brlCompacto(v) : brl(v));
-const kAxis = (v: number) => numeroCompacto(v);
+const kAxis = (v: number) => semQuebra(numeroCompacto(v));
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 const mesLbl = (y: number, m: number) => format(new Date(y, m - 1, 1), "MMM/yy", { locale: ptBR });
 // Paleta da barra empilhada de insumo. Fixa e na ORDEM da lista: a cor de
 // cada produto é a mesma na legenda, na barra e na linha da tabela abaixo —
@@ -301,7 +303,7 @@ function SerieMensal({
           <Bar dataKey={campo} name={titulo} fill={`${cor}30`} stroke={cor} strokeWidth={1.4}
                radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false}>
             <LabelList dataKey={campo} position="top"
-                       formatter={(v: any) => (moeda ? brlCompacto(Number(v)) : numero(Number(v)))}
+                       formatter={(v: any) => (moeda ? semQuebra(numeroCompacto(Number(v))) : numero(Number(v)))}
                        style={{ fontSize: mobile ? 8 : 11, fill: cor, fontWeight: 700 }} />
           </Bar>
           {/* ⚠️ `tooltipType="none"`: a linha e a barra são o MESMO dataKey, e
@@ -916,7 +918,7 @@ export default function DashboardComercial() {
                   <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={48} tickFormatter={kAxis} />
                   <Tooltip content={<DarkTip fmt={fmtK} />} />
                   <Bar dataKey="real" name="Real" fill="rgba(16,185,129,0.55)" stroke="#10b981" strokeWidth={1.5} radius={[4, 4, 0, 0]} maxBarSize={40} isAnimationActive={false}>
-                    <LabelList dataKey="real" position="top" formatter={(v: any) => (v != null ? fmtK(v) : "")} style={{ fontSize: 11, fill: "#6ee7b7", fontWeight: 700 }} />
+                    <LabelList dataKey="real" position="top" formatter={(v: any) => (v != null ? semQuebra(numeroCompacto(Number(v))) : "")} style={{ fontSize: 11, fill: "#6ee7b7", fontWeight: 700 }} />
                   </Bar>
                   <Line dataKey="meta" name="Meta" type="monotone" stroke="#fb923c" strokeWidth={2} strokeDasharray="5 3" dot={false} connectNulls isAnimationActive={false} />
                 </ComposedChart>
@@ -1314,7 +1316,7 @@ export default function DashboardComercial() {
                          angle={mobile ? -45 : 0} textAnchor={mobile ? "end" : "middle"} height={mobile ? 40 : 30} />
                   <YAxis tick={{ fontSize: mobile ? 10 : 11, fill: "hsl(var(--muted-foreground))" }}
                          axisLine={false} tickLine={false} width={mobile ? 34 : 44}
-                         tickFormatter={(v: number) => numeroCompacto(v)} />
+                         tickFormatter={kAxis} />
                   <Tooltip cursor={{ fill: "rgba(148,163,184,0.08)" }} content={<TipLitros />} />
                   {estabilizador.linhas.map((l, i) => (
                     <Bar key={l.baseId} dataKey={l.baseId} name={l.nome} stackId="litros"

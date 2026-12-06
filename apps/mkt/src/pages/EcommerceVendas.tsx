@@ -159,6 +159,8 @@ const APELIDO_CURTO: Record<string, string> = {
 const rotuloCurto = (p: ProdutoVendido) =>
   (p.productCode && APELIDO_CURTO[p.productCode]) || p.productCode || p.nome;
 const pct = (a: number, b: number) => b > 0 ? pctFmt((a / b) * 100) : "0%";
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 /**
  * ⚠️ "Este mês" e "Mês fechado" NÃO são a mesma coisa, e o rótulo diz isso.
@@ -1263,7 +1265,7 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
                   <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis
                     tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} width={metric === "revenue" ? 44 : 28}
-                    tickFormatter={v => metric === "revenue" ? numeroCompacto(v) : fmtNum(v)}
+                    tickFormatter={v => metric === "revenue" ? semQuebra(numeroCompacto(v)) : fmtNum(v)}
                   />
                   <Tooltip
                     contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }}
@@ -1608,7 +1610,7 @@ function HistoricoMensalView() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" vertical={false} />
                   <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} width={60}
-                    tickFormatter={v => brlCompacto(v)} />
+                    tickFormatter={v => semQuebra(brlCompacto(v))} />
                   <Tooltip
                     contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }}
                     formatter={(v: number, name: string) => [fmtBRL(v), PMAP[name.replace("_receita","") as EcommercePlatform]?.label ?? name]}
@@ -1664,7 +1666,7 @@ function HistoricoMensalView() {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" vertical={false} />
                     <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} width={54}
-                      tickFormatter={v => brlCompacto(v)} />
+                      tickFormatter={v => semQuebra(brlCompacto(v))} />
                     <Tooltip
                       contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }}
                       formatter={(v: number, name: string) => [fmtBRL(v), PMAP[name.replace("_ticket","") as EcommercePlatform]?.label ?? name]}

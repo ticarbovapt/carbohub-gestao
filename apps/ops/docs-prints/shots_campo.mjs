@@ -96,7 +96,7 @@ export const SHOTS = [
       [3, (p) => dlg(p).locator("#name")],
       [4, (p) => dlg(p).locator("#email")],
       [5, (p) => dlg(p).locator("#plate").locator("xpath=ancestor::div[contains(@class,'space-y-3')][1]")],
-      [6, (p) => dlg(p).locator("#sched")],
+      [6, (p) => dlg(p).getByText(/Data prevista/).locator("..")],
       [7, (p) => dlg(p).getByRole("button", { name: "Criar OS" })],
     ] },
   { chave: "os-nova-frota", papel: "colaborador", url: "/os", viewport: { width: 1440, height: 1300 },
@@ -110,7 +110,7 @@ export const SHOTS = [
     marcas: [
       [1, (p) => dlg(p).locator("#cnpj")],
       [2, (p) => dlg(p).locator("#company")],
-      [3, (p) => dlg(p).locator("#sched")],
+      [3, (p) => dlg(p).getByText(/Data prevista/).locator("..")],
       [4, (p) => dlg(p).getByText("Responsáveis pela empresa").locator("..")],
     ] },
 ];

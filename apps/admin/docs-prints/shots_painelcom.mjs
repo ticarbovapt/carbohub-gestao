@@ -236,7 +236,7 @@ export const SHOTS = [
     [5, (p) => p.getByText("sem preço — não aparece para venda").first()],
     [6, (p) => p.locator("tbody span", { hasText: /bonificação/ }).first()],
     [7, (p) => p.getByText(/espelha o pai/).first()],
-    [8, (p) => p.locator("tbody input[type=number]").first()],
+    [8, (p) => p.locator("tbody input[inputmode=decimal]").first()],
     [9, (p) => p.locator("tbody button[role=switch]").first()],
     [10, (p) => p.locator("tbody td").filter({ hasText: /^por / }).first()],
     [11, (p) => p.locator("tbody").getByRole("button", { name: /Salvar/ }).first()],

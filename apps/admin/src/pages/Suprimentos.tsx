@@ -42,6 +42,8 @@ function RestrictedNotice() {
 
 const TOOLTIP_STYLE = { background: "hsl(var(--popover))", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 };
 const fmtPct = (v: number) => pct(v, 0);
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 // Chip de tendência vs base histórica. `higherIsBetter` decide a cor
 // (ex.: risco subindo = ruim/vermelho; cobertura subindo = bom/verde).
@@ -671,7 +673,7 @@ export default function Suprimentos() {
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" vertical={false} />
                         <XAxis dataKey="date" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v: string) => dataBr(v).slice(0, 5)} />
-                        <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => numeroCompacto(x)} />
+                        <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => semQuebra(numeroCompacto(x))} />
                         <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n: string) => [fmtBRL(v), n === "entradas" ? "Entradas" : "Saídas"]} />
                         <Area type="monotone" dataKey="entradas" stroke="#22c55e" strokeWidth={2} fill="url(#fluxoEntradas)" />
                         <Area type="monotone" dataKey="saidas" stroke="#3b82f6" strokeWidth={2} fill="url(#fluxoSaidas)" />
@@ -696,7 +698,7 @@ export default function Suprimentos() {
                     <ResponsiveContainer width="100%" height={Math.max(220, fluxoLiquidoPorCategoria.length * 44)}>
                       <BarChart data={fluxoLiquidoPorCategoria} layout="vertical" margin={{ top: 8, right: 56, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" horizontal={false} />
-                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => numeroCompacto(x)} />
+                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => semQuebra(numeroCompacto(x))} />
                         <YAxis type="category" dataKey="category" width={110} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                         <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => [fmtBRL(v), "Fluxo líquido"]} />
                         <Bar dataKey="net" radius={[0, 4, 4, 0]}>
@@ -725,7 +727,7 @@ export default function Suprimentos() {
                     <ResponsiveContainer width="100%" height={Math.max(200, d.valorPorCategoria.length * 44)}>
                       <BarChart data={d.valorPorCategoria} layout="vertical" margin={{ top: 8, right: 56, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" horizontal={false} />
-                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => numeroCompacto(x)} />
+                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => semQuebra(numeroCompacto(x))} />
                         <YAxis type="category" dataKey="category" width={110} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                         <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => [fmtBRL(v), "Valor"]} />
                         <Bar dataKey="valor" radius={[0, 4, 4, 0]}>

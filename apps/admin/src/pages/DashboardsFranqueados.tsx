@@ -38,6 +38,8 @@ const categoriaDoPorte = (p: string | null | undefined) =>
 // lista usam fmtBRL/fmtBRLc, para não perder precisão (um ticket de R$1.480
 // não pode virar "R$1k").
 const fmtK = (v: number) => brlCompacto(v);
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 // Tooltip do Recharts com as cores do tema (os tokens são tripletes HSL, então
 // precisam do wrapper hsl(); `var(--background)` cru é CSS inválido).
@@ -258,7 +260,7 @@ export default function DashboardsFranqueados() {
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                     <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
                     <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={48} allowDecimals={false}
-                      tickFormatter={(v: number) => numeroCompacto(v)} />
+                      tickFormatter={(v: number) => semQuebra(numeroCompacto(v))} />
                     <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "rgba(148,163,184,0.08)" }}
                       formatter={(v: number) => [metrica === "receita" ? fmtBRL(v) : `${numero(v)} serviços`, ""]} />
                     <Bar dataKey={metrica === "receita" ? "receita" : "servicos"}

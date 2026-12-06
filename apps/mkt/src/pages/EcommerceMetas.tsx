@@ -40,6 +40,8 @@ function fmtBRL(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 function fmtPct(v: number) { return pctFmt(v); }
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 const COLOR_MAP = {
   green:  { bar: "#22c55e", badge: "success"     as const, text: "text-green-500",        bg: "bg-green-500/10"  },
@@ -248,7 +250,7 @@ function DailyBarsChart({ month, activeTarget, hookPlatform }: {
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
           <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false}
-            tickFormatter={(v) => numeroCompacto(v)} width={44} />
+            tickFormatter={(v) => semQuebra(numeroCompacto(v))} width={44} />
           <Tooltip formatter={(v: number) => [fmtBRL(v), "Faturamento"]}
             labelFormatter={(l) => `Dia ${l}`} contentStyle={TOOLTIP_STYLE} />
           {dailyTarget > 0 && (
@@ -307,7 +309,7 @@ function CumulativeLineChart({ month, activeTarget, hookPlatform }: {
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
           <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false}
-            tickFormatter={(v) => numeroCompacto(v)} width={44} />
+            tickFormatter={(v) => semQuebra(numeroCompacto(v))} width={44} />
           <Tooltip
             formatter={(v: number, name: string) => [
               fmtBRL(v),
@@ -414,7 +416,7 @@ function HistoryBarChart({ hookPlatform }: { hookPlatform: MetaPlatform }) {
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
             <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false}
-              tickFormatter={(v) => numeroCompacto(v)} width={44} />
+              tickFormatter={(v) => semQuebra(numeroCompacto(v))} width={44} />
             <Tooltip
               formatter={(v: number, name: string) => [
                 fmtBRL(v),
