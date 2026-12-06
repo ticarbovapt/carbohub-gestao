@@ -6,6 +6,7 @@ import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboEmptyState } from "@/components/ui/carbo-empty-state";
 import { Input } from "@/components/ui/input";
+import { DecimalInput } from "@/components/ui/decimal-input";
 import { useAuth } from "@/contexts/AuthContext";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -30,10 +31,11 @@ function PriceRow({ p, faixa, bonificacao }: { p: FinalProduct; faixa?: FaixaPre
   const setPrice = useSetProductPrice();
   const noVender = useProdutoNoVender();
   const derivado = !!faixa || !!bonificacao;
-  const [val, setVal] = useState<string>(p.sale_price == null ? "" : String(p.sale_price));
-  const original = p.sale_price == null ? "" : String(p.sale_price);
-  const dirty = val.trim() !== original;
-  const save = () => setPrice.mutate({ productId: p.id, price: val.trim() === "" ? null : Number(val) });
+  // Campo vazio = sem preço (nulo), como antes; o `DecimalInput` devolve 0
+  // para vazio, por isso 0 vira nulo aqui.
+  const [val, setVal] = useState<number | null>(p.sale_price ?? null);
+  const dirty = val !== (p.sale_price ?? null);
+  const save = () => setPrice.mutate({ productId: p.id, price: val });
 
   return (
     <tr className={`border-b last:border-0 hover:bg-accent/40 ${p.aparece_no_vender ? "" : "opacity-50"}`}>
@@ -74,8 +76,8 @@ function PriceRow({ p, faixa, bonificacao }: { p: FinalProduct; faixa?: FaixaPre
         ) : (
           <div className="flex items-center gap-1">
             <span className="text-xs text-muted-foreground">R$</span>
-            <Input type="number" min={0} step="0.01" value={val}
-              onChange={(e) => setVal(e.target.value)}
+            <DecimalInput min={0} value={val ?? 0}
+              onValueChange={(n) => setVal(n > 0 ? n : null)}
               onKeyDown={(e) => { if (e.key === "Enter" && dirty) save(); }}
               placeholder="—" className="w-28 h-8" />
           </div>

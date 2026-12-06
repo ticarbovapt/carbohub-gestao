@@ -10,6 +10,7 @@ import { ClipboardCheck, CheckCircle, XCircle, Package, Loader2 } from "lucide-r
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useProductionOrderMutations } from "@/hooks/useProductionOrders";
+import { pct as fmtPct } from "@carbo/shell";
 
 export interface ConfirmOPTarget {
   id: string;
@@ -27,7 +28,7 @@ interface ConfirmOPDialogProps {
 
 function YieldBadge({ pct }: { pct: number }) {
   const color = pct >= 90 ? "bg-green-500" : pct >= 75 ? "bg-yellow-500" : "bg-red-500";
-  return <span className={cn("text-white border-0 text-sm px-3 py-1 rounded-md", color)}>{pct.toFixed(1)}%</span>;
+  return <span className={cn("text-white border-0 text-sm px-3 py-1 rounded-md", color)}>{fmtPct(pct, 1)}</span>;
 }
 
 export function ConfirmOPDialog({ open, onOpenChange, order }: ConfirmOPDialogProps) {

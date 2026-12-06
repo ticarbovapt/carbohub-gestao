@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParamUrl, confirmar } from "@carbo/shell";
+import { inicialMaiuscula, useParamUrl, confirmar } from "@carbo/shell";
 import { Plus, Search, Edit2, Trash2, Phone, MapPin, Power, PowerOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -151,7 +151,7 @@ export function SuppliersList() {
                     </div>
                   </TableCell>
                   <TableCell className="font-mono text-xs text-muted-foreground">{s.document_number || "—"}</TableCell>
-                  <TableCell className="text-sm capitalize">{s.category || "—"}</TableCell>
+                  <TableCell className="text-sm">{s.category ? inicialMaiuscula(s.category) : "—"}</TableCell>
                   <TableCell>
                     {s.city ? (
                       <span className="flex items-center gap-1 text-sm">

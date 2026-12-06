@@ -30,7 +30,7 @@ export default function AcompanhamentoMetas() {
           <CarboPageHeader title="Acompanhamento de Metas — E-commerce" icon={Target} />
           <div className="flex items-center gap-1 bg-muted/40 rounded-lg px-2 py-1.5">
             <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-7 w-7"><ChevronLeft className="h-4 w-4" /></Button>
-            <span className="text-sm font-semibold w-28 text-center capitalize">junho de 2026</span>
+            <span className="text-sm font-semibold w-28 text-center">Junho de 2026</span>
             <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-7 w-7"><ChevronRight className="h-4 w-4" /></Button>
           </div>
         </div>

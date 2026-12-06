@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura, pct as pctFmt, brlCompacto, inicialMaiuscula } from "@carbo/shell";
 import { format, startOfMonth, addMonths, subMonths, getDaysInMonth, getDate } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -51,7 +51,7 @@ function isoDia(d: Date): string {
 }
 function isoMes(d: Date): string { return isoDia(d).slice(0, 7); }
 function fmtBRL(v: number) { return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
-function fmtPct(v: number) { return `${v.toFixed(1)}%`; }
+function fmtPct(v: number) { return pctFmt(v); }
 
 const COLOR_MAP = {
   green:  { bar: "#22c55e", badge: "success"     as const, text: "text-green-500",        bg: "bg-green-500/10" },
@@ -68,7 +68,7 @@ function DeltaBadge({ current, prev }: { current: number; prev: number }) {
   return (
     <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${up ? "text-green-500" : "text-red-500"}`}>
       {up ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
-      {up ? "+" : ""}{delta.toFixed(1)}% vs mês ant.
+      {up ? "+" : ""}{pctFmt(delta)} vs mês ant.
     </span>
   );
 }
@@ -176,8 +176,8 @@ function WeeklyPanel({ entries, elapsedDays, canSeeValues }: {
                   <div className="min-w-0">
                     <p className="text-sm font-bold truncate">{entry.profile?.full_name?.split(" ")[0] || "—"}</p>
                     {canSeeValues
-                      ? <p className="text-xs text-muted-foreground tabular-nums">{entry.total >= 1000 ? `R$${(entry.total / 1000).toFixed(1)}k` : fmtBRL(entry.total)}</p>
-                      : entry.pct != null && <p className="text-xs text-muted-foreground tabular-nums">{entry.pct.toFixed(0)}%</p>}
+                      ? <p className="text-xs text-muted-foreground tabular-nums">{entry.total >= 1000 ? brlCompacto(entry.total) : fmtBRL(entry.total)}</p>
+                      : entry.pct != null && <p className="text-xs text-muted-foreground tabular-nums">{pctFmt(entry.pct, 0)}</p>}
                   </div>
                 </div>
               ))}
@@ -333,7 +333,7 @@ export default function DashboardsMetas() {
           {periodView === "mensal" && (
             <div className="flex items-center gap-1 bg-muted/40 rounded-lg px-2 py-1.5">
               <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth(startOfMonth(subMonths(month, 1)))}><ChevronLeft className="h-4 w-4" /></Button>
-              <span className="text-sm font-semibold w-32 text-center capitalize">{format(month, "MMM 'de' yyyy", { locale: ptBR })}</span>
+              <span className="text-sm font-semibold w-32 text-center">{inicialMaiuscula(format(month, "MMM 'de' yyyy", { locale: ptBR }))}</span>
               <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth(startOfMonth(addMonths(month, 1)))} disabled={isCurrentMonth}><ChevronRight className="h-4 w-4" /></Button>
             </div>
           )}

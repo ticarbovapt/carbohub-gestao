@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { useRcMutations, type PurchaseType } from "@/hooks/useRcRequests";
 import { useSuppliers } from "@/hooks/useSuppliers";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 const COST_CENTERS = [
   "Operações", "Manutenção", "Logística", "Administrativo", "Comercial", "TI",
@@ -137,8 +138,8 @@ export function NovaRequisicaoDialog({ open, onOpenChange }: { open: boolean; on
                   </div>
                   <div className="col-span-3">
                     {idx === 0 && <Label className="text-xs">Valor Unit.</Label>}
-                    <Input type="number" min={0} step={0.01} value={item.valor_unitario}
-                      onChange={(e) => updateItem(item.id, "valor_unitario", Number(e.target.value))} />
+                    <DecimalInput value={item.valor_unitario} placeholder="0,00"
+                      onValueChange={(n) => updateItem(item.id, "valor_unitario", n)} />
                   </div>
                   <div className="col-span-1 flex justify-center">
                     {items.length > 1 && (

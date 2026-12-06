@@ -3,7 +3,7 @@ import { useState, useMemo, Fragment } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format, startOfMonth, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, CaixaTabela, ErroDeLeitura, pct } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -962,7 +962,7 @@ export default function Vendas() {
                                       const liquido = item.total != null ? num(item.total) : bruto - desc;
                                       const descLabel = desc > 0
                                         ? (item.discount_type === "percent" && bruto > 0
-                                            ? `− ${(Math.round((desc / bruto) * 10000) / 100)}%`
+                                            ? `− ${pct(Math.round((desc / bruto) * 10000) / 100, 2)}`
                                             : `− ${fmtMoney(desc)}`)
                                         : null;
                                       return (
@@ -992,7 +992,7 @@ export default function Vendas() {
                                     <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{fmtMoney(subtotalDet)}</span></div>
                                   )}
                                   {descontoDet > 0 && (
-                                    <div className="flex justify-between text-destructive"><span>Desconto{percentDet > 0 ? ` (${percentDet}%)` : ""}</span><span className="tabular-nums">− {fmtMoney(descontoDet)}</span></div>
+                                    <div className="flex justify-between text-destructive"><span>Desconto{percentDet > 0 ? ` (${pct(percentDet, 2)})` : ""}</span><span className="tabular-nums">− {fmtMoney(descontoDet)}</span></div>
                                   )}
                                   <div className="flex justify-between border-t pt-0.5 font-bold text-sm"><span>Total</span><span className="tabular-nums">{fmtMoney(num(venda.total))}</span></div>
                                 </div>

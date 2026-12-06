@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { format, startOfMonth, addMonths, subMonths, getDaysInMonth, getDate } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura, pct, brlCompacto, inicialMaiuscula } from "@carbo/shell";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ function commercialWeekStartOf(d: Date): Date {
   return n;
 }
 function fmtBRL(v: number) { return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
-function fmtPct(v: number) { return `${v.toFixed(1)}%`; }
+function fmtPct(v: number) { return pct(v, 1); }
 
 const COLOR_MAP = {
   green:  { bar: "#22c55e", badge: "success"     as const, text: "text-green-500",        bg: "bg-green-500/10" },
@@ -59,7 +59,7 @@ function DeltaBadge({ current, prev }: { current: number; prev: number }) {
   return (
     <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${up ? "text-green-500" : "text-red-500"}`}>
       {up ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
-      {up ? "+" : ""}{delta.toFixed(1)}% vs mês ant.
+      {up ? "+" : ""}{pct(delta, 1)} vs mês ant.
     </span>
   );
 }
@@ -103,7 +103,7 @@ function Top3Card({ entries, label, canSeeValues }: {
                   <p className="text-xs font-semibold text-center max-w-[88px] truncate mt-1.5">{e.profile?.full_name?.split(" ")[0] || "—"}</p>
                   {canSeeValues
                     ? <p className="text-[11px] text-muted-foreground tabular-nums">{fmtBRL(e.total)}</p>
-                    : e.pct != null && <p className="text-[11px] text-muted-foreground tabular-nums">{e.pct.toFixed(0)}%</p>}
+                    : e.pct != null && <p className="text-[11px] text-muted-foreground tabular-nums">{pct(e.pct, 0)}</p>}
                   <div className={`mt-1.5 w-full ${stepH[place]} rounded-t-lg border-t-2 ${stepBg[place]} flex items-start justify-center pt-1`}>
                     <span className="text-lg font-black text-foreground/60">{place}º</span>
                   </div>
@@ -149,8 +149,8 @@ function WeeklyPanel({ entries, elapsedDays, canSeeValues }: {
                   <div className="min-w-0">
                     <p className="text-sm font-bold truncate">{entry.profile?.full_name?.split(" ")[0] || "—"}</p>
                     {canSeeValues
-                      ? <p className="text-xs text-muted-foreground tabular-nums">{entry.total >= 1000 ? `R$${(entry.total / 1000).toFixed(1)}k` : fmtBRL(entry.total)}</p>
-                      : entry.pct != null && <p className="text-xs text-muted-foreground tabular-nums">{entry.pct.toFixed(0)}%</p>}
+                      ? <p className="text-xs text-muted-foreground tabular-nums">{entry.total >= 1000 ? brlCompacto(entry.total) : fmtBRL(entry.total)}</p>
+                      : entry.pct != null && <p className="text-xs text-muted-foreground tabular-nums">{pct(entry.pct, 0)}</p>}
                   </div>
                 </div>
               ))}
@@ -172,7 +172,7 @@ function WeeklyPanel({ entries, elapsedDays, canSeeValues }: {
                   return (
                     <div key={entry.vendedor_id} className="flex flex-col items-center gap-1 w-14 shrink-0">
                       <div className="flex flex-col items-center justify-end gap-1" style={{ height: `${MAX_BAR_H + 70}px` }}>
-                        <p className="text-[11px] font-bold leading-none" style={{ color: attainPct == null ? "#64748b" : barFill }}>{attainPct == null ? "—" : `${Math.round(attainPct)}%`}</p>
+                        <p className="text-[11px] font-bold leading-none" style={{ color: attainPct == null ? "#64748b" : barFill }}>{attainPct == null ? "—" : pct(attainPct, 0)}</p>
                         <ProfileAvatar avatarUrl={entry.profile?.avatar_url} fullName={entry.profile?.full_name} userId={entry.vendedor_id} size={34} />
                         <div className="w-9 rounded-t-lg transition-[height] duration-1000 ease-out" style={{ height: `${barH}px`, backgroundColor: barFill }} />
                       </div>
@@ -327,7 +327,7 @@ export default function Metas() {
           {periodView === "mensal" && (
             <div className="flex items-center gap-1 bg-muted/40 rounded-lg px-2 py-1.5">
               <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(subMonths(m, 1)))}><ChevronLeft className="h-4 w-4" /></Button>
-              <span className="text-sm font-semibold w-32 text-center capitalize">{format(month, "MMM 'de' yyyy", { locale: ptBR })}</span>
+              <span className="text-sm font-semibold w-32 text-center">{inicialMaiuscula(format(month, "MMM 'de' yyyy", { locale: ptBR }))}</span>
               <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(addMonths(m, 1)))} disabled={isCurrentMonth}><ChevronRight className="h-4 w-4" /></Button>
             </div>
           )}

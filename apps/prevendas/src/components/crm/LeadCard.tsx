@@ -7,6 +7,7 @@ import {
   getDaysSinceUpdate, segmentOf, sourceLabel, FUNNEL_CONFIG,
   waitingLabel, esperaVencida,
 } from "@/types/crm";
+import { brlCompacto } from "@carbo/shell";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Card do lead no kanban — ALTURA FIXA de 184px.
@@ -45,7 +46,7 @@ const funilCurto = (id: string | null | undefined) =>
 
 const brlCurto = (v: number) =>
   v >= 1000
-    ? `R$ ${(v / 1000).toFixed(v >= 10_000 ? 0 : 1).replace(".", ",")}k`
+    ? brlCompacto(v)
     : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(v);
 
 export interface LeadOwner { id: string; name: string | null; avatar_url: string | null }

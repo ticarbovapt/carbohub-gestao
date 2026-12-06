@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { inicialMaiuscula } from "@carbo/shell";
 import {
   Cake, Gift, PartyPopper, CalendarDays, Users, CheckCircle2,
   AlertCircle, ChevronDown, ChevronRight, Clock, Sparkles,
@@ -56,13 +57,13 @@ function PersonRow({ entry, deptLabel }: { entry: BirthdayEntry; deptLabel: Reco
         <p className="text-sm font-semibold truncate leading-tight">{row.displayName}</p>
         <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
           <CalendarDays className="h-3 w-3 shrink-0" />
-          <span className="capitalize truncate">{dataLabel(info.nextDate)}</span>
+          <span className="truncate">{inicialMaiuscula(dataLabel(info.nextDate))}</span>
           {dept && <span className="text-muted-foreground/50">·</span>}
           {dept && <span className="truncate">{dept}</span>}
         </div>
       </div>
       <div className="text-right shrink-0">
-        <p className={`text-xs font-bold capitalize ${tierText[tier]}`}>{diasLabel(info.daysUntil)}</p>
+        <p className={`text-xs font-bold ${tierText[tier]}`}>{inicialMaiuscula(diasLabel(info.daysUntil))}</p>
         {info.turningAge != null && (
           <p className="text-[11px] text-muted-foreground">faz {info.turningAge}</p>
         )}
@@ -128,7 +129,7 @@ export function Aniversariantes({ rows }: { rows: EmployeeRow[] }) {
               {bd.next ? (
                 <>
                   <p className="text-lg font-bold text-foreground truncate leading-tight">{bd.next.row.displayName}</p>
-                  <p className="text-xs text-muted-foreground truncate capitalize">
+                  <p className="text-xs text-muted-foreground truncate">
                     Próximo · {diasLabel(bd.next.info.daysUntil)}
                   </p>
                 </>

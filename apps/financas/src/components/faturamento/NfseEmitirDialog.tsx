@@ -7,6 +7,7 @@ import {
 import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Input } from "@/components/ui/input";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -261,7 +262,7 @@ export function NfseEmitirDialog({ orderId, onOpenChange }: { orderId: string | 
                 </Select>
               </Campo>
               <Campo rotulo="Competência">
-                <Input type="date" value={f.dCompet} max={hojeLocal()} onChange={(e) => set("dCompet", e.target.value)} />
+                <DatePickerInput value={f.dCompet} onChange={(v) => set("dCompet", v)} disableFuture clearable={false} className="h-10 w-full" />
               </Campo>
               <Campo rotulo="Descrição do serviço" largo
                 dica={data.veiculos.some((v) => v.placa) ? undefined : "OS sem placa registrada."}>

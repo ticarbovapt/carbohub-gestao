@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura, numero } from "@carbo/shell";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboSearchInput } from "@/components/ui/carbo-input";
@@ -116,9 +116,9 @@ export function SkuStockPolicy() {
                     <span className="text-muted-foreground ml-2">({d.warehouse?.name})</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground">Tem: {d.current_stock_qty}</span>
-                    <span className="text-muted-foreground">Precisa: {Math.ceil(d.required_qty)}</span>
-                    <CarboBadge variant="destructive">Déficit: {Math.ceil(d.deficit)}</CarboBadge>
+                    <span className="text-muted-foreground">Tem: {numero(d.current_stock_qty)}</span>
+                    <span className="text-muted-foreground">Precisa: {numero(Math.ceil(d.required_qty))}</span>
+                    <CarboBadge variant="destructive">Déficit: {numero(Math.ceil(d.deficit))}</CarboBadge>
                   </div>
                 </div>
               ))}

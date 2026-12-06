@@ -14,6 +14,7 @@ import { useProdutoHubs, useSalvarProdutoHubs, useHubsComGalpao } from "@/hooks/
 import { HUBS } from "@/components/estoque/stockData";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useEffect } from "react";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 // "Semi-acabado" = etapa intermediária (ex.: garrafa envasada sem rótulo). Tem BOM
 // própria (garrafa+líquido+tampa) e é consumida pelo Produto Final na hora de rotular.
@@ -180,7 +181,7 @@ export function MrpProductFormDialog({ open, onOpenChange, mode, id, initial }: 
 
           <div className="space-y-2">
             <Label>Custo unitário (R$)</Label>
-            <Input type="number" step="0.01" min="0" placeholder="0,00" value={unitCost} onChange={(e) => setUnitCost(e.target.value)} />
+            <DecimalInput placeholder="0,00" value={Number(unitCost) || 0} onValueChange={(n) => setUnitCost(String(n))} />
           </div>
 
           <div className="space-y-2">

@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Percent, DollarSign, Wallet, Receipt, CheckCircle2, FileText, Download, Loader2, Trash2 } from "lucide-react";
-import { confirmar, ErroDeLeitura } from "@carbo/shell";
+import { confirmar, ErroDeLeitura, pct as fmtPct } from "@carbo/shell";
 import { MenuAcoes } from "@/components/financeiro/ContasUI";
 import { useNfeLinks } from "@/hooks/useNfeLinks";
 import { toast } from "sonner";
@@ -743,10 +743,10 @@ function PagamentosTab() {
                             </span>
                           </CarboTableCell>
                           <CarboTableCell className="text-center tabular-nums">
-                            {Number(s.rate_pct)}%
+                            {fmtPct(Number(s.rate_pct), 2)}
                             {Number(s.base_descarb) > 0 && (
                               <span className="block text-[11px] text-muted-foreground">
-                                {Number(s.rate_descarb_pct)}% descarb.
+                                {fmtPct(Number(s.rate_descarb_pct), 2)} descarb.
                               </span>
                             )}
                           </CarboTableCell>
@@ -947,7 +947,7 @@ function MemoriaDialog({ st, onClose }: { st: CommissionStatement | null; onClos
         <div className="rounded-lg border divide-y text-sm">
           <div className="flex items-center justify-between px-3 py-2">
             <span className="text-muted-foreground">
-              Faturado (com NF) · {Number(st.rate_pct)}%
+              Faturado (com NF) · {fmtPct(Number(st.rate_pct), 2)}
             </span>
             <span className="tabular-nums">
               {brl(st.base_produto)} → <strong>{brl(st.amount_produto)}</strong>
@@ -956,7 +956,7 @@ function MemoriaDialog({ st, onClose }: { st: CommissionStatement | null; onClos
           {Number(st.base_descarb) > 0 && (
             <div className="flex items-center justify-between px-3 py-2">
               <span className="text-muted-foreground">
-                Descarbonização (NFS-e) · {Number(st.rate_descarb_pct)}%
+                Descarbonização (NFS-e) · {fmtPct(Number(st.rate_descarb_pct), 2)}
               </span>
               <span className="tabular-nums">
                 {brl(st.base_descarb)} → <strong>{brl(st.amount_descarb)}</strong>

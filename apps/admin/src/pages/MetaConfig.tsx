@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura, pct, inicialMaiuscula } from "@carbo/shell";
 import { format, startOfMonth, addMonths, subMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -60,7 +60,7 @@ function EcoTargetDialog({ open, onClose, month, platform, currentTarget }: {
           <DialogTitle className="flex items-center gap-2">
             <span>{meta.emoji}</span> Meta {meta.label}
           </DialogTitle>
-          <DialogDescription>{format(month, "MMMM 'de' yyyy", { locale: ptBR })}</DialogDescription>
+          <DialogDescription>{inicialMaiuscula(format(month, "MMMM 'de' yyyy", { locale: ptBR }))}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <Input
@@ -256,8 +256,8 @@ export default function MetaConfigPage() {
             onClick={() => setMonth(startOfMonth(subMonths(month, 1)))}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="text-sm font-semibold w-32 text-center capitalize">
-            {format(month, "MMM 'de' yyyy", { locale: ptBR })}
+          <span className="text-sm font-semibold w-32 text-center">
+            {inicialMaiuscula(format(month, "MMM 'de' yyyy", { locale: ptBR }))}
           </span>
           <Button variant="ghost" size="icon" className="h-7 w-7"
             aria-label="Próximo mês"
@@ -397,7 +397,7 @@ export default function MetaConfigPage() {
                           {/* ⚠️ "(0%)" só aparece quando existe meta. Sem meta,
                               0% é 0% de nada — e lê como fracasso de um canal
                               que ninguém mediu ainda. */}
-                          {stats.target > 0 && ` (${stats.actualPct.toFixed(0)}%)`}
+                          {stats.target > 0 && ` (${pct(stats.actualPct, 0)})`}
                         </p>
                       </div>
                       <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0"
@@ -441,8 +441,8 @@ export default function MetaConfigPage() {
               {editScope === "default" ? "Meta padrão" : "Meta deste mês"}
             </DialogTitle>
             {editScope === "month" && (
-              <DialogDescription className="capitalize">
-                {format(month, "MMMM 'de' yyyy", { locale: ptBR })}
+              <DialogDescription>
+                {inicialMaiuscula(format(month, "MMMM 'de' yyyy", { locale: ptBR }))}
               </DialogDescription>
             )}
           </DialogHeader>

@@ -5,6 +5,7 @@ import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -133,7 +134,7 @@ export default function RequisicaoCompra() {
                     </div>
                     <div className="col-span-4 sm:col-span-2">
                       {idx === 0 && <Label className="text-xs">Valor Unit.</Label>}
-                      <Input type="number" min={0} step={0.01} value={item.valor_unitario} onChange={(e) => updateItem(idx, "valor_unitario", Number(e.target.value))} />
+                      <DecimalInput value={item.valor_unitario} onValueChange={(n) => updateItem(idx, "valor_unitario", n)} placeholder="0,00" />
                     </div>
                   </div>
                 ))}

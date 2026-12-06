@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Truck, Calculator, BarChart3, Plus, Loader2, Clock, AlertCircle, MapPin, Package } from "lucide-react";
 import { toast } from "sonner";
-import { ErroDeLeitura } from "@carbo/shell";
+import { ErroDeLeitura, numero } from "@carbo/shell";
 import { LogisticsKpis, ShipmentsKanban, type Shipment } from "@/components/logistica/shipments";
 import { ShipmentDetailsDialog } from "@/components/logistica/ShipmentDetailsDialog";
 import { NovaRemessaDialog } from "@/components/logistica/NovaRemessaDialog";
@@ -19,6 +19,7 @@ import { useShipments } from "@/hooks/useShipments";
 import { useCalculateFreight, localEstimate, FREIGHT_ORIGINS, type FreightCarrier, type FreightUnavailable } from "@/hooks/useFreightQuote";
 import { useJamefQuote, type JamefQuote } from "@/hooks/useJamefQuote";
 import { useCepLookup } from "@/hooks/useCepLookup";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 interface CaixaLinha {
   id: number;
@@ -300,8 +301,8 @@ export default function Logistica() {
                     )}
                   </div>
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5"><Label>Peso (kg)</Label><Input type="number" min={0.1} step={0.1} placeholder="ex: 12.5" value={peso} onChange={(e) => setPeso(e.target.value)} /></div>
-                    <div className="space-y-1.5"><Label>Valor da mercadoria (R$)</Label><Input type="number" min={0} step={0.01} placeholder="valor da NF" value={valorMerc} onChange={(e) => setValorMerc(e.target.value)} /></div>
+                    <div className="space-y-1.5"><Label>Peso (kg)</Label><DecimalInput placeholder="ex: 12,5" value={Number(peso) || 0} onValueChange={(n) => setPeso(n ? String(n) : "")} /></div>
+                    <div className="space-y-1.5"><Label>Valor da mercadoria (R$)</Label><DecimalInput placeholder="valor da NF" value={Number(valorMerc) || 0} onValueChange={(n) => setValorMerc(n ? String(n) : "")} /></div>
                   </div>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
@@ -351,7 +352,7 @@ export default function Logistica() {
                         <p className="text-[11px] text-muted-foreground pt-1">
                           {vols} volume{vols === 1 ? "" : "s"} ·{" "}
                           {(volTotal / 1_000_000).toLocaleString("pt-BR", { maximumFractionDigits: 3 })} m³
-                          {peso ? ` · ${peso} kg no total` : ""}
+                          {peso ? ` · ${numero(Number(peso), 3)} kg no total` : ""}
                         </p>
                       );
                     })()}

@@ -21,6 +21,7 @@ import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Plane, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useViagemMutations } from "@/hooks/useViagens";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 interface SolicitacaoViagemDialogProps {
   open: boolean;
@@ -116,13 +117,10 @@ export function SolicitacaoViagemDialog({ open, onOpenChange }: SolicitacaoViage
 
           <div className="space-y-1.5">
             <Label>Valor estimado (R$)</Label>
-            <Input
-              type="number"
-              min={0}
-              step={0.01}
-              placeholder="ex: 1500.00"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
+            <DecimalInput
+              placeholder="ex: 1500,00"
+              value={Number(valor) || 0}
+              onValueChange={(n) => setValor(n ? String(n) : "")}
             />
           </div>
 

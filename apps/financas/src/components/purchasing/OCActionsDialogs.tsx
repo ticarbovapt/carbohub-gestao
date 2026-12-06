@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DecimalInput } from "@/components/ui/decimal-input";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -125,12 +127,12 @@ export function RegistrarCompraDialog({ oc, onClose }: { oc: PurchaseOrder | nul
                 <p className="text-[11px] text-muted-foreground">Nenhum cartão cadastrado.</p>
               )}
               <Label className="pt-1 block">Pago em *</Label>
-              <Input type="date" value={pagoEm} max={today()} onChange={(e) => setPagoEm(e.target.value)} />
+              <DatePickerInput value={pagoEm} onChange={setPagoEm} disableFuture clearable={false} className="h-10 w-full" />
             </div>
           ) : (
             <div className="space-y-1.5">
               <Label>Previsão de vencimento *</Label>
-              <Input type="date" value={venc} onChange={(e) => setVenc(e.target.value)} />
+              <DatePickerInput value={venc} onChange={setVenc} clearable={false} className="h-10 w-full" />
             </div>
           )}
         </div>
@@ -349,9 +351,9 @@ export function LancarNFDialog({ oc, onClose }: { oc: PurchaseOrder | null; onCl
         <div className="space-y-3 py-1 min-w-0">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5"><Label>Nº da NF *</Label><Input value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="000123" /></div>
-            <div className="space-y-1.5"><Label>Data</Label><Input type="date" value={dataNF} onChange={(e) => setDataNF(e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Data</Label><DatePickerInput value={dataNF} onChange={setDataNF} clearable={false} className="h-10 w-full" /></div>
           </div>
-          <div className="space-y-1.5"><Label>Valor da NF (R$)</Label><Input type="number" min={0} step="0.01" value={valor} onChange={(e) => trocarValor(Number(e.target.value))} /></div>
+          <div className="space-y-1.5"><Label>Valor da NF (R$)</Label><DecimalInput min={0} placeholder="0,00" className="tabular-nums" value={valor} onValueChange={trocarValor} /></div>
 
           <div className="flex items-center gap-2 flex-wrap">
             <MatchTag ok={true} label="OC" />
@@ -385,10 +387,10 @@ export function LancarNFDialog({ oc, onClose }: { oc: PurchaseOrder | null; onCl
               {parcelas.map((p, i) => (
                 <div key={i} className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
                   <span className="text-xs text-muted-foreground w-10">{i + 1}/{parcelas.length}</span>
-                  <Input type="date" value={p.vencimento} aria-label={`Vencimento da parcela ${i + 1}`}
-                    onChange={(e) => setParcelas((ps) => ps.map((x, j) => (j === i ? { ...x, vencimento: e.target.value } : x)))} />
-                  <Input type="number" min={0} step="0.01" value={p.valor} aria-label={`Valor da parcela ${i + 1}`}
-                    onChange={(e) => setParcelas((ps) => ps.map((x, j) => (j === i ? { ...x, valor: Number(e.target.value) } : x)))} />
+                  <DatePickerInput value={p.vencimento} clearable={false} className="h-10 w-full"
+                    onChange={(v) => setParcelas((ps) => ps.map((x, j) => (j === i ? { ...x, vencimento: v } : x)))} />
+                  <DecimalInput min={0} placeholder="0,00" className="tabular-nums" value={p.valor} aria-label={`Valor da parcela ${i + 1}`}
+                    onValueChange={(n) => setParcelas((ps) => ps.map((x, j) => (j === i ? { ...x, valor: n } : x)))} />
                   <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={parcelas.length === 1} aria-label="Tirar parcela"
                     onClick={() => setParcelas((ps) => ps.filter((_x, j) => j !== i))}>
                     <Trash2 className="h-3.5 w-3.5" />

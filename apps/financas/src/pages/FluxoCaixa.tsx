@@ -3,7 +3,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ComposedChart, Line, Cell,
 } from "recharts";
 import { Landmark, AlertTriangle } from "lucide-react";
-import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura, brlCompacto, pct } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,7 +12,7 @@ import { useFinCashflow, useFinReceivablesAging, useFinReceivablesOnTime } from 
 import { dataBR } from "@/lib/datas";
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
-const brlC = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact" }).format(v || 0);
+const brlC = (v: number) => brlCompacto(v || 0);
 
 const AGING = [
   { key: "vencido_30_mais", label: "Vencido +30d", color: "hsl(0, 72%, 45%)" },
@@ -120,7 +120,7 @@ export default function FluxoCaixa() {
               <ComposedChart data={cashData} margin={{ left: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={brlC} />
+                <YAxis tickFormatter={brlC} width={80} />
                 <Tooltip formatter={(v: number, n: string) => [brl(Math.abs(v)), n]} labelFormatter={(l) => `Semana de ${l}`} />
                 <Legend />
                 <Bar dataKey="Entrada" fill="hsl(145, 55%, 51%)" radius={[4, 4, 0, 0]} />
@@ -131,7 +131,7 @@ export default function FluxoCaixa() {
           )}
           {onTime && onTime.recebidos > 0 && (
             <p className="text-[11px] text-muted-foreground mt-1">
-              Recebimento no prazo: {onTime.pct_no_prazo}% ({onTime.no_prazo}/{onTime.recebidos}).
+              Recebimento no prazo: {pct(onTime.pct_no_prazo)} ({onTime.no_prazo}/{onTime.recebidos}).
             </p>
           )}
         </CarboCardContent>
@@ -146,7 +146,7 @@ export default function FluxoCaixa() {
                 <BarChart data={agingChart(recAging)} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
-                  <YAxis tickFormatter={brlC} />
+                  <YAxis tickFormatter={brlC} width={80} />
                   <Tooltip formatter={(v: number) => brl(v)} />
                   <Bar dataKey="valor" radius={[4, 4, 0, 0]}>{agingChart(recAging).map((d, i) => <Cell key={i} fill={d.color} />)}</Bar>
                 </BarChart>
@@ -163,7 +163,7 @@ export default function FluxoCaixa() {
                 <BarChart data={agingChart(payAging)} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} angle={-15} textAnchor="end" height={50} />
-                  <YAxis tickFormatter={brlC} />
+                  <YAxis tickFormatter={brlC} width={80} />
                   <Tooltip formatter={(v: number) => brl(v)} />
                   <Bar dataKey="valor" radius={[4, 4, 0, 0]}>{agingChart(payAging).map((d, i) => <Cell key={i} fill={d.color} />)}</Bar>
                 </BarChart>

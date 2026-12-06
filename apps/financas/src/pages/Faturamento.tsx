@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { pct, useParamUrl } from "@carbo/shell";
 import {
   Receipt, FileText, ChevronLeft, ChevronRight, CheckCircle2, DollarSign, Store, Building2, Lock, Link2, Files, Package, Gift, Globe,
 } from "lucide-react";
@@ -426,7 +426,7 @@ export default function Faturamento() {
                               const liquido = item.total != null ? num(item.total) : bruto - desc;
                               const descLabel = desc > 0
                                 ? (item.discount_type === "percent" && bruto > 0
-                                    ? `− ${(Math.round((desc / bruto) * 10000) / 100)}%`
+                                    ? `− ${pct((desc / bruto) * 100, 2)}`
                                     : `− ${fmtCurrency(desc)}`)
                                 : null;
                               return (
@@ -456,7 +456,7 @@ export default function Faturamento() {
                             <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{fmtCurrency(subtotalDet)}</span></div>
                           )}
                           {descontoDet > 0 && (
-                            <div className="flex justify-between text-destructive"><span>Desconto{percentDet > 0 ? ` (${percentDet}%)` : ""}</span><span className="tabular-nums">− {fmtCurrency(descontoDet)}</span></div>
+                            <div className="flex justify-between text-destructive"><span>Desconto{percentDet > 0 ? ` (${pct(percentDet, 2)})` : ""}</span><span className="tabular-nums">− {fmtCurrency(descontoDet)}</span></div>
                           )}
                           <div className="flex justify-between border-t pt-0.5 font-bold text-sm"><span>Total</span><span className="tabular-nums">{fmtCurrency(num(o.total))}</span></div>
                         </div>

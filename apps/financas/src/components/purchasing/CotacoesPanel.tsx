@@ -5,6 +5,7 @@ import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { CarboInput } from "@/components/ui/carbo-input";
 import { Label } from "@/components/ui/label";
+import { lerReais } from "@/lib/baixaDialogo";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useQuotes, useAddQuote, useSelectQuote, useDeleteQuote, useSuppliersLite, type DraftQuote } from "@/hooks/useCotacoes";
 
@@ -54,7 +55,7 @@ export function CotacoesPanel({
     if (!adding || !supplier.trim()) return;
     // Casa com o cadastro de fornecedores (case-insensitive) → grava supplier_id.
     const matched = suppliers.find((s) => s.name.trim().toLowerCase() === supplier.trim().toLowerCase());
-    const base = { item_index: adding.index, item_descricao: adding.descricao, supplier_name: supplier.trim(), supplier_id: matched?.id ?? null, unit_price: Number(unitPrice) || 0, quantidade: adding.quantidade, notes: notes || null, link: link || null };
+    const base = { item_index: adding.index, item_descricao: adding.descricao, supplier_name: supplier.trim(), supplier_id: matched?.id ?? null, unit_price: lerReais(unitPrice) || 0, quantidade: adding.quantidade, notes: notes || null, link: link || null };
     if (isDraft) {
       draft!.onChange([...draft!.quotes, { key: uid(), selected: false, ...base }]);
       setAdding(null);
@@ -168,9 +169,9 @@ export function CotacoesPanel({
             </div>
             <div className="space-y-1.5">
               <Label>Preço unitário (R$)</Label>
-              <CarboInput type="number" min={0} step="0.01" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} placeholder="0,00" />
-              {adding && Number(unitPrice) > 0 && (
-                <p className="text-[11px] text-muted-foreground">Total: {brl(Number(unitPrice) * adding.quantidade)} ({adding.quantidade} un)</p>
+              <CarboInput inputMode="decimal" className="tabular-nums" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} placeholder="0,00" />
+              {adding && lerReais(unitPrice) > 0 && (
+                <p className="text-[11px] text-muted-foreground">Total: {brl(lerReais(unitPrice) * adding.quantidade)} ({adding.quantidade} un)</p>
               )}
             </div>
             <div className="space-y-1.5">

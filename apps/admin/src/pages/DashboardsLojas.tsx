@@ -11,17 +11,14 @@ import { usePeriodoUrl } from "@/hooks/usePeriodoUrl";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtBRL, fmtBRLc, delta } from "@/lib/dash-format";
 import { useLojasKpis, useLojasKpisPrev, useLojasTimeseries } from "@/hooks/useDashLojas";
-import { ErroDeLeitura } from "@carbo/shell";
+import { ErroDeLeitura, brlCompacto, numeroCompacto } from "@carbo/shell";
 
 // Rótulo curto de dia (dd/MM) para o eixo dos gráficos diários.
 const dayLabel = (iso: string) =>
   new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 
 // ── Helpers de gráfico (mesma estética do Comercial) ──────────────────────────
-const fmtK = (v: number) =>
-  v >= 1_000_000 ? `R$${(v / 1_000_000).toFixed(1)}M`
-  : v >= 1000 ? `R$${(v / 1000).toFixed(0)}k`
-  : `R$${Math.round(v)}`;
+const fmtK = (v: number) => brlCompacto(v);
 
 const TooltipBRL = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null;
@@ -156,12 +153,12 @@ export default function DashboardsLojas() {
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                 <XAxis dataKey="dia" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} dy={4} />
                 <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={44}
-                  tickFormatter={v => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v)} />
+                  tickFormatter={v => numeroCompacto(v)} />
                 <Tooltip cursor={{ fill: "rgba(148,163,184,0.08)" }} content={<TooltipBRL />} />
                 <Bar dataKey="faturado" fill="rgba(26,122,74,0.18)" stroke="#1a7a4a" strokeWidth={1.5} radius={[4, 4, 0, 0]} maxBarSize={48} isAnimationActive={false}>
                   {showLabels && (
                     <LabelList dataKey="faturado" position="top"
-                      formatter={(v: number) => v >= 1000 ? `R$${(v / 1000).toFixed(0)}k` : v > 0 ? `R$${Math.round(v)}` : ""}
+                      formatter={(v: number) => v > 0 ? brlCompacto(v) : ""}
                       style={{ fontSize: 10, fill: "hsl(var(--success))", fontWeight: 700 }} />
                   )}
                 </Bar>

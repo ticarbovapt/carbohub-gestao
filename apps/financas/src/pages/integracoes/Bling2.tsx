@@ -8,7 +8,7 @@ import {
   Link2, Unlink, RefreshCw, Loader2, CheckCircle, XCircle, Clock,
 } from "lucide-react";
 import { toast } from "sonner";
-import { confirmar, ErroDeLeitura } from "@carbo/shell";
+import { confirmar, ErroDeLeitura, inicialMaiuscula } from "@carbo/shell";
 import { erroDaFuncao } from "@/lib/erroDaFuncao";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -335,7 +335,7 @@ export default function Bling2Integracao() {
                         {log.status === "failed" && <XCircle className="h-4 w-4 text-red-500 shrink-0" />}
                         {log.status === "running" && <Loader2 className="h-4 w-4 animate-spin text-blue-500 shrink-0" />}
                         <div className="min-w-0">
-                          <span className="font-medium capitalize">{log.entity_type.replace(/_/g, " ")}</span>
+                          <span className="font-medium">{inicialMaiuscula(log.entity_type.replace(/_/g, " "))}</span>
                           {log.records_synced > 0 && (
                             <span className="text-sm text-muted-foreground ml-2">
                               {log.records_synced} registros

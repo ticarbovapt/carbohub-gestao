@@ -6,6 +6,7 @@ import { CarboInput } from "@/components/ui/carbo-input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { useQuotes, useAddQuote, useSelectQuote, useDeleteQuote, useSuppliersLite, type DraftQuote } from "@/hooks/useCotacoes";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 interface Item { descricao: string; quantidade: number; unidade: string; valor_unitario: number; }
 
@@ -40,13 +41,13 @@ export function CotacoesPanel({
 
   const [adding, setAdding] = useState<{ index: number; descricao: string; quantidade: number } | null>(null);
   const [supplier, setSupplier] = useState("");
-  const [unitPrice, setUnitPrice] = useState("");
+  const [unitPrice, setUnitPrice] = useState(0);
   const [notes, setNotes] = useState("");
   const [link, setLink] = useState("");
 
   const openAdd = (index: number, it: Item) => {
     setAdding({ index, descricao: it.descricao, quantidade: it.quantidade });
-    setSupplier(""); setUnitPrice(""); setNotes(""); setLink("");
+    setSupplier(""); setUnitPrice(0); setNotes(""); setLink("");
   };
 
   const doAdd = () => {
@@ -158,7 +159,7 @@ export function CotacoesPanel({
             </div>
             <div className="space-y-1.5">
               <Label>Preço unitário (R$)</Label>
-              <CarboInput type="number" min={0} step="0.01" value={unitPrice} onChange={(e) => setUnitPrice(e.target.value)} placeholder="0,00" />
+              <DecimalInput className="h-11 rounded-xl px-4" value={unitPrice} onValueChange={setUnitPrice} placeholder="0,00" />
               {adding && Number(unitPrice) > 0 && (
                 <p className="text-[11px] text-muted-foreground">Total: {brl(Number(unitPrice) * adding.quantidade)} ({adding.quantidade} un)</p>
               )}

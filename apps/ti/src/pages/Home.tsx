@@ -14,7 +14,7 @@ import { CarboKPI } from "@/components/ui/carbo-kpi";
 import { CarboEmptyState } from "@/components/ui/carbo-empty-state";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { ErroDeLeitura } from "@carbo/shell";
+import { ErroDeLeitura, numero } from "@carbo/shell";
 import { useAllBugReports, type BugReport } from "@/hooks/useBugReports";
 import { RankingTI } from "@/components/demandas/RankingTI";
 import { STAGES, PRIOS, prioOf, stageLabel, isAberta, isFilaTI, stageDays, agingOf, dFmt, kindUi } from "@/lib/demandas";
@@ -133,7 +133,7 @@ export default function Home() {
     if (!done.length) return null;
     const soma = done.reduce((s, d) =>
       s + Math.max(0, (+new Date(d.stage_since!) - +new Date(d.created_at)) / 86_400_000), 0);
-    return (soma / done.length).toFixed(1);
+    return numero(soma / done.length, 1);
   }, [all]);
 
   // Vazão da semana: entraram × saíram (a fila cresce ou diminui?)

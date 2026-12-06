@@ -1,4 +1,4 @@
-import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura, numero, numeroCompacto, pct } from "@carbo/shell";
 import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis,
   Tooltip, CartesianGrid, Legend,
@@ -48,7 +48,7 @@ function Kpi({ icon: Icon, label, value, sub, tone = "default" }: {
         <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
           <Icon className="h-4 w-4" /> {label}
         </div>
-        <div className={`mt-1 text-2xl font-bold tabular-nums ${toneCls}`}>{value}</div>
+        <div className={`mt-1 text-2xl font-bold tabular-nums ${toneCls}`}>{typeof value === "number" ? numero(value) : value}</div>
         {sub && <div className="mt-0.5 text-[11px] text-muted-foreground">{sub}</div>}
       </CardContent>
     </Card>
@@ -88,14 +88,14 @@ export default function ChatAdocao() {
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <Kpi icon={Users} label="Ativos hoje" value={o.ativos_hoje} sub={`${o.msgs_hoje} mensagens hoje`} />
-          <Kpi icon={UserCheck} label="Ativos 7 dias" value={o.ativos_7d} sub={`${o.msgs_7d} mensagens`} />
+          <Kpi icon={Users} label="Ativos hoje" value={o.ativos_hoje} sub={`${numero(o.msgs_hoje)} mensagens hoje`} />
+          <Kpi icon={UserCheck} label="Ativos 7 dias" value={o.ativos_7d} sub={`${numero(o.msgs_7d)} mensagens`} />
           <Kpi icon={TrendingUp} label="Ativos 30 dias" value={o.ativos_30d}
-            sub={`${pctAtivo30}% dos ${o.funcionarios} internos`} tone={pctAtivo30 >= 60 ? "good" : "warn"} />
+            sub={`${pct(pctAtivo30, 0)} dos ${numero(o.funcionarios)} internos`} tone={pctAtivo30 >= 60 ? "good" : "warn"} />
           <Kpi icon={MessagesSquare} label="Mensagens 30 dias" value={o.msgs_30d} />
           <Kpi icon={Hash} label="Grupos ativos" value={o.grupos_ativos} sub="com atividade em 30d" />
           <Kpi icon={MessagesSquare} label="Conversas diretas" value={o.dms_ativas} sub="DMs ativas em 30d" />
-          <Kpi icon={Bell} label="Com push" value={o.com_push} sub={`${pctPush}% dos internos`}
+          <Kpi icon={Bell} label="Com push" value={o.com_push} sub={`${pct(pctPush, 0)} dos internos`}
             tone={pctPush >= 70 ? "good" : "warn"} />
           <Kpi icon={BellOff} label="Sem push" value={o.sem_push} tone={o.sem_push > 0 ? "warn" : "good"} />
         </div>
@@ -123,8 +123,8 @@ export default function ChatAdocao() {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" opacity={0.15} />
                 <XAxis dataKey="dia" tickFormatter={dayLabel} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} minTickGap={24} />
-                <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} allowDecimals={false} />
-                <Tooltip labelFormatter={(v) => fmtDate(String(v))} />
+                <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} allowDecimals={false} tickFormatter={(v) => numeroCompacto(v)} />
+                <Tooltip labelFormatter={(v) => fmtDate(String(v))} formatter={(v) => numero(Number(v))} />
                 <Legend />
                 <Area type="monotone" dataKey="usuarios_ativos" name="Usuários ativos" stroke={GREEN} fill="url(#gAtivos)" strokeWidth={2} />
                 <Area type="monotone" dataKey="mensagens" name="Mensagens" stroke={LIME} fill="url(#gMsgs)" strokeWidth={2} />
@@ -146,9 +146,9 @@ export default function ChatAdocao() {
               <ResponsiveContainer width="100%" height={260}>
                 <BarChart data={byDept.data ?? []} layout="vertical" margin={{ left: 8, right: 16 }}>
                   <CartesianGrid strokeDasharray="3 3" opacity={0.15} horizontal={false} />
-                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} allowDecimals={false} />
+                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} allowDecimals={false} tickFormatter={(v) => numeroCompacto(v)} />
                   <YAxis type="category" dataKey="departamento" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} width={110} />
-                  <Tooltip />
+                  <Tooltip formatter={(v) => numero(Number(v))} />
                   <Bar dataKey="mensagens" name="Mensagens" fill={GREEN} radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -164,10 +164,10 @@ export default function ChatAdocao() {
             {channels.error ? <ErroDeLeitura erro={channels.error} tentar={channels.refetch} o="os canais" />
               : channels.isLoading || !channels.data ? <Skeleton className="h-40 w-full" /> : (
               <div className="grid grid-cols-2 gap-3">
-                <Stat label="Grupos ativos" value={`${channels.data.grupos_ativos_30d} / ${channels.data.grupos_total}`} hint="ativos 30d / total" />
-                <Stat label="DMs ativas" value={`${channels.data.dms_ativas_30d} / ${channels.data.dms_total}`} hint="ativas 30d / total" />
-                <Stat label="Média por grupo" value={channels.data.media_membros ?? "—"} hint="membros" />
-                <Stat label="Grupos × DMs" value={`${channels.data.grupos_total} × ${channels.data.dms_total}`} hint="total" />
+                <Stat label="Grupos ativos" value={`${numero(channels.data.grupos_ativos_30d)} / ${numero(channels.data.grupos_total)}`} hint="ativos 30d / total" />
+                <Stat label="DMs ativas" value={`${numero(channels.data.dms_ativas_30d)} / ${numero(channels.data.dms_total)}`} hint="ativas 30d / total" />
+                <Stat label="Média por grupo" value={channels.data.media_membros != null ? numero(Number(channels.data.media_membros), 1) : "—"} hint="membros" />
+                <Stat label="Grupos × DMs" value={`${numero(channels.data.grupos_total)} × ${numero(channels.data.dms_total)}`} hint="total" />
               </div>
             )}
           </CardContent>
@@ -279,7 +279,7 @@ function Stat({ label, value, hint }: { label: string; value: React.ReactNode; h
   return (
     <div className="rounded-lg border p-3">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="text-xl font-bold tabular-nums mt-0.5">{value}</div>
+      <div className="text-xl font-bold tabular-nums mt-0.5">{typeof value === "number" ? numero(value) : value}</div>
       {hint && <div className="text-[10px] text-muted-foreground mt-0.5">{hint}</div>}
     </div>
   );

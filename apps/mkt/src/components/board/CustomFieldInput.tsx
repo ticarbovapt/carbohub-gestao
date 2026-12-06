@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { LABEL_COLORS, tintedLabelStyle } from "@/lib/mktTheme";
 import type { CustomField } from "@/hooks/useCustomFields";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 // Input de um Campo Personalizado, renderizado conforme o tipo. Reusado no
 // CardModal e na view de Tabela (D3). `onSave` recebe o valor no formato jsonb.
 export function CustomFieldInput({ field, value, onSave }: { field: CustomField; value: unknown; onSave: (v: unknown) => void }) {
   const [local, setLocal] = useState<string>(value == null ? "" : String(value));
+  const [numLocal, setNumLocal] = useState<number>(Number(value) || 0);
   const commonInput = "mkt-field text-sm w-full";
 
   if (field.type === "checkbox") {
@@ -45,13 +48,21 @@ export function CustomFieldInput({ field, value, onSave }: { field: CustomField;
     );
   }
   if (field.type === "date") {
-    return <input type="date" value={(value as string) ?? ""} onChange={(e) => onSave(e.target.value || null)} className={commonInput} />;
+    return <DatePickerInput value={(value as string) ?? ""} onChange={(v) => onSave(v || null)} className="w-full" />;
   }
-  // text / number / url
+  if (field.type === "number") {
+    return (
+      <DecimalInput value={numLocal} onValueChange={setNumLocal}
+        onBlur={() => onSave(numLocal || null)}
+        onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+        className={commonInput} />
+    );
+  }
+  // text / url
   return (
     <div className="flex items-center gap-2">
-      <input type={field.type === "number" ? "number" : "text"} value={local} onChange={(e) => setLocal(e.target.value)}
-        onBlur={() => onSave(field.type === "number" ? (local === "" ? null : Number(local)) : (local || null))}
+      <input type="text" value={local} onChange={(e) => setLocal(e.target.value)}
+        onBlur={() => onSave(local || null)}
         onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
         placeholder={field.type === "url" ? "https://…" : ""} className={commonInput} />
       {field.type === "url" && value ? <a href={String(value)} target="_blank" rel="noreferrer" className="text-accent hover:underline text-xs font-medium shrink-0">abrir</a> : null}

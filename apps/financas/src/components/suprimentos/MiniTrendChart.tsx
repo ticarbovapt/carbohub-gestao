@@ -1,4 +1,5 @@
 import { ResponsiveContainer, AreaChart, Area, Tooltip } from "recharts";
+import { numero } from "@carbo/shell";
 import { format, parseISO } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -12,7 +13,7 @@ function CustomTooltip({ active, payload, label }: any) {
   return (
     <div className="rounded-md bg-popover border border-border px-2.5 py-1.5 shadow-md text-xs">
       <p className="font-medium text-foreground">{format(d, "dd MMM", { locale: ptBR })}</p>
-      <p className="text-muted-foreground">{payload[0].value} un saída</p>
+      <p className="text-muted-foreground">{numero(payload[0].value)} un saída</p>
     </div>
   );
 }

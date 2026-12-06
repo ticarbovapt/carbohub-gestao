@@ -15,6 +15,7 @@ import {
   ECOM_PLATFORMS, ECOM_PLATFORMS_ATIVAS,
   type EcomPlatform, type EcomPlatformId,
 } from "./platforms";
+import { pct as fmtPct, numeroCompacto } from "@carbo/shell";
 
 // PORT VISUAL FIEL ao Controle (/dashboards/ecommerce/vendas-online → DashEcommerceVendas).
 // TODO: ligar em <integrações de e-commerce ML/Amazon/Nuvemshop> (Supabase) na fase de lógica.
@@ -32,7 +33,7 @@ const PMAP = Object.fromEntries(PLATFORMS.map((p) => [p.id, p])) as Record<Platf
 
 const fmtBRL = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const fmtNum = (v: number) => v.toLocaleString("pt-BR");
-const pct = (a: number, b: number) => (b > 0 ? ((a / b) * 100).toFixed(1) + "%" : "0%");
+const pct = (a: number, b: number) => (b > 0 ? fmtPct((a / b) * 100, 1) : "0%");
 
 const PERIOD_OPTIONS: { value: Period; label: string }[] = [
   { value: "today", label: "Hoje" }, { value: "7d", label: "Últimos 7 dias" },
@@ -114,7 +115,7 @@ function PlatformView({ platform }: { platform: Platform }) {
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <MetricCard label="Cancelamentos" value={fmtNum(m.cancelledOrders)} sub={`${pct(m.cancelledOrders, m.totalOrders)} dos pedidos`} icon={<XCircle className="h-4 w-4" />} accent="#f59e0b" />
-          <MetricCard label="Taxa de Cancelamento" value={`${m.cancellationRate.toFixed(1)}%`} sub={`${fmtNum(m.cancelledOrders)} de ${fmtNum(m.totalOrders)} pedidos`} icon={<Percent className="h-4 w-4" />} accent="#f43f5e" />
+          <MetricCard label="Taxa de Cancelamento" value={fmtPct(m.cancellationRate, 1)} sub={`${fmtNum(m.cancelledOrders)} de ${fmtNum(m.totalOrders)} pedidos`} icon={<Percent className="h-4 w-4" />} accent="#f43f5e" />
           <MetricCard label="Pedidos Pendentes" value={fmtNum(m.pendingOrders)} sub="aguardando pagamento" icon={<Hourglass className="h-4 w-4" />} accent="#a78bfa" />
           <MetricCard label="A enviar" value={fmtNum(m.paidOrders)} sub="pago, aguardando despacho" icon={<Package className="h-4 w-4" />} accent="#38bdf8" />
         </div>
@@ -141,7 +142,7 @@ function PlatformView({ platform }: { platform: Platform }) {
               <BarChart data={m.dailySales} margin={{ top: 4, right: 12, left: -10, bottom: 0 }} barCategoryGap="25%" barGap={2}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => numeroCompacto(v)} />
                 <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }} formatter={(v: number, n: string) => [fmtNum(v), n === "orders" ? "Pedidos" : "Unidades reais"]} cursor={{ fill: "hsl(var(--muted))", opacity: 0.3 }} />
                 <Legend iconType="square" iconSize={10} formatter={(v) => (v === "orders" ? "Pedidos" : "Unidades reais")} />
                 <Bar dataKey="orders" name="orders" fill={cfg.color} radius={[4, 4, 0, 0]} maxBarSize={28} />
@@ -267,7 +268,7 @@ function ComparativoView() {
                         <div className="flex items-center gap-2">
                           <span className="tabular-nums w-20 shrink-0">{fmtBRL(c.totalRevenue)}</span>
                           <div className="flex-1 min-w-[60px] h-1.5 rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full" style={{ width: `${share}%`, background: cfg.color }} /></div>
-                          <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{share.toFixed(0)}%</span>
+                          <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{fmtPct(share, 0)}</span>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">{fmtBRL(c.avgTicket)}</td>
@@ -322,7 +323,7 @@ function ComparativoView() {
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" vertical={false} />
                 <XAxis dataKey="label" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={44} tickFormatter={(v) => (v === 0 ? "0" : `${(v / 1000).toFixed(0)}k`)} />
+                <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={44} tickFormatter={(v) => numeroCompacto(v)} />
                 <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }} formatter={(v: number, name: string) => [fmtBRL(v), PMAP[name as Platform]?.label ?? name]} />
                 <Legend iconType="circle" iconSize={9} formatter={(v) => PMAP[v as Platform]?.label ?? v} />
                 {selected.map((p) => <Area key={p} type="monotone" dataKey={p} name={p} stroke={PMAP[p].color} strokeWidth={2} fill={`url(#grad-${p})`} dot={false} activeDot={{ r: 4 }} />)}
@@ -356,7 +357,7 @@ function HistoricoMensalView() {
             <BarChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" vertical={false} />
               <XAxis dataKey="mes" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={44} tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} />
+              <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} width={44} tickFormatter={(v) => numeroCompacto(v)} />
               <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }} formatter={(v: number, n: string) => [fmtBRL(v), PMAP[n as Platform]?.label ?? n]} cursor={{ fill: "hsl(var(--muted))", opacity: 0.3 }} />
               <Legend iconType="square" iconSize={10} formatter={(v) => PMAP[v as Platform]?.label ?? v} />
               <Bar dataKey="mercadolivre" stackId="a" fill={PMAP.mercadolivre.color} maxBarSize={44} />

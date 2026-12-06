@@ -1,4 +1,4 @@
-import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura, inicialMaiuscula } from "@carbo/shell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -52,7 +52,7 @@ const APP_LABEL: Record<string, string> = {
   carbo_prevendas: "Carbo Pré-Vendas",
 };
 const appLabel = (a: string | null) => (a ? APP_LABEL[a] ?? a : null);
-const pretty = (s: string | null) => (s ? s.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "—");
+const pretty = (s: string | null) => (s ? inicialMaiuscula(s.replace(/_/g, " ")) : "—");
 
 // Recência = dias de CALENDÁRIO em Brasília entre hoje e o último acesso
 // ("Ontem" é ontem, mesmo que tenha sido há 3 horas). O rótulo diz os dias

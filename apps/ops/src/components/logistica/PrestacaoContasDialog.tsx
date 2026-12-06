@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Receipt, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useViagemMutations, type Viagem, type PcStatus } from "@/hooks/useViagens";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 const PC_OPTIONS: { value: PcStatus; label: string }[] = [
   { value: "aberta", label: "Em preenchimento" },
@@ -53,7 +54,7 @@ export function PrestacaoContasDialog({ open, onOpenChange, viagem }: { open: bo
         <div className="space-y-4">
           <div className="space-y-1.5">
             <Label>Total comprovado (R$)</Label>
-            <Input type="number" min={0} step={0.01} value={pcTotal} onChange={(e) => setPcTotal(e.target.value)} />
+            <DecimalInput value={Number(pcTotal) || 0} onValueChange={(n) => setPcTotal(n ? String(n) : "")} placeholder="0,00" />
           </div>
           <div className="space-y-1.5">
             <Label>Status</Label>

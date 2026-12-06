@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura, pct as pctFmt, numero, numeroCompacto, brlCompacto, dataBr } from "@carbo/shell";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Badge } from "@/components/ui/badge";
@@ -158,7 +158,7 @@ const APELIDO_CURTO: Record<string, string> = {
 };
 const rotuloCurto = (p: ProdutoVendido) =>
   (p.productCode && APELIDO_CURTO[p.productCode]) || p.productCode || p.nome;
-const pct = (a: number, b: number) => b > 0 ? ((a / b) * 100).toFixed(1) + "%" : "0%";
+const pct = (a: number, b: number) => b > 0 ? pctFmt((a / b) * 100) : "0%";
 
 /**
  * ⚠️ "Este mês" e "Mês fechado" NÃO são a mesma coisa, e o rótulo diz isso.
@@ -333,7 +333,7 @@ function FunilStatus({ m, cor }: { m: EcommerceMetrics; cor: string }) {
           cor="#a78bfa"
         />
         <FunilEtapa
-          label={`Cancelados${m.totalOrders > 0 ? ` · ${m.cancellationRate.toFixed(1)}%` : ""}`}
+          label={`Cancelados${m.totalOrders > 0 ? ` · ${pctFmt(m.cancellationRate)}` : ""}`}
           valor={m.cancelledOrders} dinheiro={fmtBRL(m.cancelledRevenue)}
           cor="#f43f5e"
         />
@@ -390,7 +390,7 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
         <p className="text-xs text-muted-foreground">
           {semTaxa
             ? "taxa não cadastrada"
-            : `taxa: ${(currentRate * 100).toFixed(2)}%`}
+            : `taxa: ${pctFmt(currentRate * 100, 2)}`}
         </p>
         )}
       </div>
@@ -435,7 +435,7 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
                 <div className="flex items-center gap-1">
                   <Input
                     className="h-8 text-sm"
-                    placeholder={semTaxa ? "0,00" : `${(currentRate * 100).toFixed(2)}`}
+                    placeholder={semTaxa ? "0,00" : numero(currentRate * 100, 2)}
                     value={newRate}
                     onChange={e => setNewRate(e.target.value)}
                   />
@@ -444,7 +444,7 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
               </div>
               <div className="flex flex-col gap-1">
                 <label className="text-xs text-muted-foreground">Válida a partir de</label>
-                <Input type="date" className="h-8 text-sm" value={newDate} onChange={e => setNewDate(e.target.value)} />
+                <DatePickerInput className="h-8 text-sm" value={newDate} onChange={setNewDate} clearable={false} />
               </div>
             </div>
             <Button size="sm" onClick={handleSave} disabled={saving || !newRate}>
@@ -470,8 +470,8 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
                   <tbody className="divide-y divide-border/30">
                     {history.map((r, i) => (
                       <tr key={r.id} className={cn("hover:bg-muted/20", i === 0 && "bg-green-500/5")}>
-                        <td className="px-4 py-2.5">{r.valid_from}{i === 0 && <Badge className="ml-2 text-xs py-0 h-4 bg-green-500/10 text-green-600 border-green-500/30">atual</Badge>}</td>
-                        <td className="px-4 py-2.5 text-right font-semibold">{(r.rate * 100).toFixed(2)}%</td>
+                        <td className="px-4 py-2.5">{dataBr(r.valid_from)}{i === 0 && <Badge className="ml-2 text-xs py-0 h-4 bg-green-500/10 text-green-600 border-green-500/30">atual</Badge>}</td>
+                        <td className="px-4 py-2.5 text-right font-semibold">{pctFmt(r.rate * 100, 2)}</td>
                         <td className="px-4 py-2.5 text-right text-muted-foreground text-xs">{new Date(r.created_at).toLocaleDateString("pt-BR")}</td>
                       </tr>
                     ))}
@@ -492,7 +492,7 @@ function CommissionCard({ platform, commissionTotal, netRevenue }: {
 
 function DiffBadge({ raw, sys }: { raw: number; sys: number }) {
   const diff = raw === 0 ? 0 : Math.abs((sys - raw) / raw) * 100;
-  const label = raw === 0 && sys === 0 ? "—" : `${diff.toFixed(1)}%`;
+  const label = raw === 0 && sys === 0 ? "—" : pctFmt(diff);
   const cls =
     raw === 0 && sys === 0
       ? "bg-muted text-muted-foreground"
@@ -693,7 +693,7 @@ function PlatformView({ platform, period, custom }: { platform: EcommercePlatfor
           />
           <MetricCard
             label="Cancelados" value={fmtNum(m.cancelledOrders)}
-            sub={`${fmtBRL(m.cancelledRevenue)}${m.totalOrders > 0 ? ` · ${m.cancellationRate.toFixed(1)}% dos pedidos` : ""}`}
+            sub={`${fmtBRL(m.cancelledRevenue)}${m.totalOrders > 0 ? ` · ${pctFmt(m.cancellationRate)} dos pedidos` : ""}`}
             icon={<XCircle className="h-4 w-4" />} accent="#f43f5e"
           />
         </div>
@@ -855,7 +855,7 @@ function PlatformView({ platform, period, custom }: { platform: EcommercePlatfor
       {m.avgRating !== null && (
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground px-1">
           <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-          Avaliação média: <strong className="text-foreground ml-0.5">{m.avgRating.toFixed(1)}</strong>
+          Avaliação média: <strong className="text-foreground ml-0.5">{numero(m.avgRating, 1)}</strong>
         </div>
       )}
     </div>
@@ -1157,7 +1157,7 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
                           <div className="flex-1 min-w-[90px] h-1.5 rounded-full bg-muted overflow-hidden">
                             <div className="h-full rounded-full" style={{ width: `${share}%`, background: cfg.color }} />
                           </div>
-                          <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{share.toFixed(0)}%</span>
+                          <span className="text-xs text-muted-foreground tabular-nums w-10 text-right">{pctFmt(share, 0)}</span>
                         </div>
                       </td>
                       <td className="px-2.5 py-3 text-right tabular-nums">{fmtBRL(c.avgTicket)}</td>
@@ -1263,7 +1263,7 @@ function ComparativoView({ period, custom }: { period: EcommercePeriod; custom?:
                   <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis
                     tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} width={metric === "revenue" ? 44 : 28}
-                    tickFormatter={v => metric === "revenue" ? (v === 0 ? "0" : `${(v / 1000).toFixed(0)}k`) : fmtNum(v)}
+                    tickFormatter={v => metric === "revenue" ? numeroCompacto(v) : fmtNum(v)}
                   />
                   <Tooltip
                     contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }}
@@ -1501,7 +1501,7 @@ function HistoricoMensalView() {
                 <p className="text-xl font-bold mt-1 leading-none">{fmtBRL(totalReceita)}</p>
                 {momChange !== null && (
                   <p className={cn("text-xs font-semibold mt-1", momChange >= 0 ? "text-green-500" : "text-red-500")}>
-                    {momChange >= 0 ? "▲" : "▼"} {Math.abs(momChange).toFixed(1)}% vs mês ant.
+                    {momChange >= 0 ? "▲" : "▼"} {pctFmt(Math.abs(momChange))} vs mês ant.
                   </p>
                 )}
               </div>
@@ -1534,7 +1534,7 @@ function HistoricoMensalView() {
               {/* Cancelamentos */}
               <div className="rounded-xl border bg-card p-4" style={{ borderLeftColor: "#ef4444", borderLeftWidth: 3 }}>
                 <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Cancelamentos</p>
-                <p className="text-xl font-bold mt-1 leading-none">{cancelRateGeral.toFixed(1)}%</p>
+                <p className="text-xl font-bold mt-1 leading-none">{pctFmt(cancelRateGeral)}</p>
                 <p className="text-xs text-muted-foreground mt-1">{fmtNum(totalCancelados)} pedidos</p>
               </div>
               {/* Melhor mês */}
@@ -1567,10 +1567,10 @@ function HistoricoMensalView() {
                       <div className="flex flex-wrap items-center gap-2">
                         {mom !== null && (
                           <span className={cn("text-xs font-semibold whitespace-nowrap", mom >= 0 ? "text-green-500" : "text-red-500")}>
-                            {mom >= 0 ? "▲" : "▼"}{Math.abs(mom).toFixed(1)}% último mês
+                            {mom >= 0 ? "▲" : "▼"}{pctFmt(Math.abs(mom))} último mês
                           </span>
                         )}
-                        <Badge variant="outline" className="text-xs whitespace-nowrap">{pctReceita.toFixed(0)}% do faturamento</Badge>
+                        <Badge variant="outline" className="text-xs whitespace-nowrap">{pctFmt(pctReceita, 0)} do faturamento</Badge>
                       </div>
                     </div>
                     <div className="grid grid-cols-3 gap-3 mb-3">
@@ -1608,7 +1608,7 @@ function HistoricoMensalView() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" vertical={false} />
                   <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} width={60}
-                    tickFormatter={v => v === 0 ? "R$0" : `R$${(v / 1000).toFixed(0)}k`} />
+                    tickFormatter={v => brlCompacto(v)} />
                   <Tooltip
                     contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }}
                     formatter={(v: number, name: string) => [fmtBRL(v), PMAP[name.replace("_receita","") as EcommercePlatform]?.label ?? name]}
@@ -1664,7 +1664,7 @@ function HistoricoMensalView() {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" vertical={false} />
                     <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} width={54}
-                      tickFormatter={v => `R$${v.toFixed(0)}`} />
+                      tickFormatter={v => brlCompacto(v)} />
                     <Tooltip
                       contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }}
                       formatter={(v: number, name: string) => [fmtBRL(v), PMAP[name.replace("_ticket","") as EcommercePlatform]?.label ?? name]}
@@ -1691,10 +1691,10 @@ function HistoricoMensalView() {
                     <CartesianGrid strokeDasharray="3 3" className="stroke-border/40" vertical={false} />
                     <XAxis dataKey="label" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} />
                     <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} axisLine={false} tickLine={false} width={36}
-                      tickFormatter={v => `${v}%`} />
+                      tickFormatter={v => pctFmt(v)} />
                     <Tooltip
                       contentStyle={{ background: "hsl(var(--background))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 12 }}
-                      formatter={(v: number, name: string) => [`${(v as number).toFixed(1)}%`, PMAP[name.replace("_cancel","") as EcommercePlatform]?.label ?? name]}
+                      formatter={(v: number, name: string) => [pctFmt(v as number), PMAP[name.replace("_cancel","") as EcommercePlatform]?.label ?? name]}
                       cursor={{ fill: "hsl(var(--muted))", opacity: 0.3 }}
                     />
                     <Legend iconType="square" iconSize={10}
@@ -1754,11 +1754,11 @@ function HistoricoMensalView() {
                               {isTop && <span className="ml-1 text-xs">🏆</span>}
                             </td>
                             <td className="px-4 py-2.5 text-right">{fmtBRL(r.avgTicket)}</td>
-                            <td className="px-4 py-2.5 text-right text-destructive">{r.cancellationRate.toFixed(1)}%</td>
+                            <td className="px-4 py-2.5 text-right text-destructive">{pctFmt(r.cancellationRate)}</td>
                             <td className="px-5 py-2.5 text-right">
                               {mom !== null ? (
                                 <span className={cn("text-xs font-semibold", mom >= 0 ? "text-green-500" : "text-red-500")}>
-                                  {mom >= 0 ? "▲" : "▼"}{Math.abs(mom).toFixed(1)}%
+                                  {mom >= 0 ? "▲" : "▼"}{pctFmt(Math.abs(mom))}
                                 </span>
                               ) : <span className="text-xs text-muted-foreground">—</span>}
                             </td>
@@ -1775,7 +1775,7 @@ function HistoricoMensalView() {
                       <td className="px-4 py-3 text-right">{fmtNum(totalUnidades)}</td>
                       <td className="px-4 py-3 text-right">{fmtBRL(totalReceita)}</td>
                       <td className="px-4 py-3 text-right">{fmtBRL(avgTicketGeral)}</td>
-                      <td className="px-4 py-3 text-right text-destructive">{cancelRateGeral.toFixed(1)}%</td>
+                      <td className="px-4 py-3 text-right text-destructive">{pctFmt(cancelRateGeral)}</td>
                       <td className="px-5 py-3" />
                     </tr>
                   </tfoot>

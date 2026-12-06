@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useCreateOS, findOsCustomer, type OsTipo, type OsPersonType } from "@/hooks/useOS";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 
 interface NovaDescarbonizacaoDialogProps {
   open: boolean;
@@ -221,7 +222,7 @@ export function NovaDescarbonizacaoDialog({ open, onOpenChange }: NovaDescarboni
                   ? <><span className="text-destructive">*</span> (obrigatório para frota)</>
                   : <span className="text-muted-foreground font-normal">(opcional)</span>}
               </Label>
-              <Input id="sched" type="date" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} />
+              <DatePickerInput value={scheduledAt} onChange={setScheduledAt} className="h-10 w-full" />
             </div>
 
             {/* Frota: responsáveis que acompanham a descarbonização (pode ter vários) */}

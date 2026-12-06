@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useBom, useBomMutations, useAllBom } from "@/hooks/useBom";
 import { useMrpProducts } from "@/hooks/useMrpProducts";
 import { ALL_UNITS, unitLabel, convertUnit, isCountUnit } from "@/lib/units";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 const fmtBRL = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -178,7 +179,7 @@ export function BomDialog({ open, onOpenChange, productId, productName }: BomDia
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Qtd / un</Label>
-              <Input type="number" min={0} step="0.0001" placeholder="1" value={qty} onChange={(e) => setQty(e.target.value)} className="h-9 w-24" />
+              <DecimalInput placeholder="1" value={Number(qty) || 0} onValueChange={(n) => setQty(n ? String(n) : "")} className="h-9 w-24" />
             </div>
             <div className="space-y-1.5">
               <Label className="text-xs">Unidade</Label>

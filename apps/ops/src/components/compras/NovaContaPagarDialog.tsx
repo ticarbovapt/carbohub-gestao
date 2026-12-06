@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { usePurchaseOrders } from "@/hooks/usePurchaseOrders";
 import { usePayableMutations } from "@/hooks/usePayables";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 const MANUAL = "__manual__";
 
@@ -78,7 +79,7 @@ export function NovaContaPagarDialog({ open, onOpenChange }: { open: boolean; on
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>Valor (R$) *</Label>
-              <Input type="number" min={0} step={0.01} value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <DecimalInput value={Number(amount) || 0} onValueChange={(n) => setAmount(n ? String(n) : "")} placeholder="0,00" />
             </div>
             <div className="space-y-1.5">
               <Label>Vencimento *</Label>

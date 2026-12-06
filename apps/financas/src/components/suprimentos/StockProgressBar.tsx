@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { numero } from "@carbo/shell";
 
 interface StockProgressBarProps {
   current: number;
@@ -97,7 +98,7 @@ export function StockProgressBar({ current, safety, hubName, unit = "un", onClic
     } else if (ratio <= 1.05) {
       displayText = "No nível de segurança";
     } else {
-      const mult = ratio.toFixed(1).replace(".", ",");
+      const mult = numero(ratio, 1);
       displayText = `${mult}x o nível de segurança`;
     }
 

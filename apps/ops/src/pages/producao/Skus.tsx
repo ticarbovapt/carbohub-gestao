@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, inicialMaiuscula, numero } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboKPI } from "@/components/ui/carbo-kpi";
@@ -97,9 +97,9 @@ export default function Skus() {
                       <p className="font-medium">{sku.name}</p>
                       {sku.description && <p className="text-xs text-muted-foreground truncate max-w-48">{sku.description}</p>}
                     </CarboTableCell>
-                    <CarboTableCell><span className="text-sm capitalize">{sku.category?.replace("_", " ") || "---"}</span></CarboTableCell>
+                    <CarboTableCell><span className="text-sm">{inicialMaiuscula(sku.category?.replace("_", " ")) || "---"}</span></CarboTableCell>
                     <CarboTableCell>{sku.packaging_ml ? `${sku.packaging_ml} ml` : "---"}</CarboTableCell>
-                    <CarboTableCell><span className="font-medium">{sku.safety_stock_qty}</span></CarboTableCell>
+                    <CarboTableCell><span className="font-medium">{numero(sku.safety_stock_qty)}</span></CarboTableCell>
                     <CarboTableCell><CarboBadge variant={sku.is_active ? "success" : "secondary"} dot>{sku.is_active ? "Ativo" : "Inativo"}</CarboBadge></CarboTableCell>
                     <CarboTableCell>{sku.bom_version ? <CarboBadge variant="outline">v{sku.bom_version}</CarboBadge> : <span className="text-sm text-muted-foreground">---</span>}</CarboTableCell>
                     {canManage && (

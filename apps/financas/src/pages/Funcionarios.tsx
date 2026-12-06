@@ -65,7 +65,7 @@ function EditDialog({
           </div>
           <div className="space-y-1.5">
             <Label>CPF</Label>
-            <CarboInput value={f.cpf ?? ""} onChange={(e) => set("cpf", e.target.value)} placeholder="000.000.000-00" />
+            <CarboInput value={f.cpf ?? ""} inputMode="numeric" onChange={(e) => set("cpf", mascaraCpf(e.target.value))} placeholder="000.000.000-00" />
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Data de aniversário</Label>
@@ -165,6 +165,12 @@ function EditDialog({
     </Dialog>
   );
 }
+
+/** 000.000.000-00 conforme se digita (só dígitos, até 11). */
+const mascaraCpf = (v: string) => {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  return d.replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+};
 
 export default function Funcionarios() {
   const { gestor } = useAuth();

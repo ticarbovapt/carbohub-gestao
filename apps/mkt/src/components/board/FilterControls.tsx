@@ -1,4 +1,5 @@
 import { Input } from "@/components/ui/input";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { LABEL_COLORS, tintedLabelStyle } from "@/lib/mktTheme";
 import type { Atividade, Prazo, SearchCriteria } from "@/lib/mktFilter";
 import type { Label } from "@/hooks/useBoards";
@@ -88,11 +89,11 @@ export function FilterControls({ value, onChange, labels, team, completo, meuId 
         <div className="grid grid-cols-2 gap-3 pt-1">
           <div className="min-w-0 space-y-1">
             <span className="block text-xs text-muted-foreground">De</span>
-            <input type="date" value={value.dueFrom ?? ""} onChange={(e) => set({ dueFrom: e.target.value })} className="mkt-field text-sm w-full min-w-0 box-border" />
+            <DatePickerInput value={value.dueFrom ?? ""} onChange={(v) => set({ dueFrom: v })} className="w-full min-w-0" />
           </div>
           <div className="min-w-0 space-y-1">
             <span className="block text-xs text-muted-foreground">Até</span>
-            <input type="date" value={value.dueTo ?? ""} onChange={(e) => set({ dueTo: e.target.value })} className="mkt-field text-sm w-full min-w-0 box-border" />
+            <DatePickerInput value={value.dueTo ?? ""} onChange={(v) => set({ dueTo: v })} className="w-full min-w-0" />
           </div>
         </div>
       </div>
