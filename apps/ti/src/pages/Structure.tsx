@@ -8,7 +8,7 @@ import {
   useDepartments, useCreateDepartment, useUpdateDepartment, useDeleteDepartment, useUpdateFunction,
 } from "@/hooks/useStructure";
 import { useDeptFunctions, useCreateFunction, useDeleteFunction } from "@/hooks/useAdminUsers";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 
 const selectCls =
   "flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
@@ -21,7 +21,7 @@ const NivelBadge = ({ level }: { level: "gestor" | "colaborador" }) => (
 );
 
 export default function Structure() {
-  const { data: departments = [], isLoading: loadingDepts } = useDepartments();
+  const { data: departments = [], isLoading: loadingDepts, error: erroDepts, refetch: relerDepts } = useDepartments();
   // Departamento escolhido na URL (`?departamento=<chave>`): F5 não fecha o
   // painel de funções que estava sendo editado.
   const [selectedDept, setSelectedDept] = useParamUrl("departamento", "");
@@ -31,6 +31,8 @@ export default function Structure() {
       <DepartmentsPanel
         departments={departments}
         loading={loadingDepts}
+        erro={erroDepts}
+        tentar={relerDepts}
         selectedKey={selectedDept}
         onSelect={setSelectedDept}
       />
@@ -41,10 +43,12 @@ export default function Structure() {
 
 // ── Departamentos ────────────────────────────────────────────────────────────
 function DepartmentsPanel({
-  departments, loading, selectedKey, onSelect,
+  departments, loading, erro, tentar, selectedKey, onSelect,
 }: {
   departments: ReturnType<typeof useDepartments>["data"] & object;
   loading: boolean;
+  erro?: unknown;
+  tentar?: () => unknown;
   selectedKey: string;
   onSelect: (k: string) => void;
 }) {
@@ -92,7 +96,9 @@ function DepartmentsPanel({
       </div>
 
       <div className="divide-y">
-        {loading ? (
+        {erro ? (
+          <ErroDeLeitura erro={erro} tentar={tentar} o="os departamentos" className="m-3" />
+        ) : loading ? (
           <div className="p-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
         ) : departments.map((d) => (
           editingId === d.id ? (
@@ -155,7 +161,7 @@ function DepartmentsPanel({
 
 // ── Funções do departamento selecionado ──────────────────────────────────────
 function FunctionsPanel({ department }: { department: string }) {
-  const { data: functions = [], isLoading } = useDeptFunctions(department || undefined);
+  const { data: functions = [], isLoading, error: erroFuncoes, refetch: relerFuncoes } = useDeptFunctions(department || undefined);
   const createFn = useCreateFunction();
   const updateFn = useUpdateFunction();
   const deleteFn = useDeleteFunction();
@@ -204,7 +210,9 @@ function FunctionsPanel({ department }: { department: string }) {
       ) : (
         <>
           <div className="divide-y">
-            {isLoading ? (
+            {erroFuncoes ? (
+              <ErroDeLeitura erro={erroFuncoes} tentar={relerFuncoes} o="as funções" className="m-3" />
+            ) : isLoading ? (
               <div className="p-8 flex justify-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>
             ) : functions.length === 0 ? (
               <p className="p-4 text-sm text-muted-foreground text-center">Nenhuma função ainda.</p>

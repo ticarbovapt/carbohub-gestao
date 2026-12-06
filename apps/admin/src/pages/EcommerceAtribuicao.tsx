@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl, intervaloDoAtalho, detectarAtalho, type AtalhoPeriodo, type Periodo, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, detectarAtalho, type AtalhoPeriodo, type Periodo, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
@@ -280,13 +280,16 @@ export default function EcommerceAtribuicao() {
       )}
 
       {/* ── Corpo ── */}
-      {contas.isLoading || isLoading ? (
-        <Card><CardContent className="py-14 text-center text-sm text-muted-foreground">Carregando…</CardContent></Card>
+      {contas.error ? (
+        <ErroDeLeitura erro={contas.error} tentar={contas.refetch} o="as contas de anúncio" />
 
       ) : error ? (
         <Vazio icone={AlertTriangle} titulo="Não foi possível ler os dados">
           {error instanceof Error ? error.message : "Erro desconhecido ao consultar meta_ads_diario."}
         </Vazio>
+
+      ) : contas.isLoading || isLoading ? (
+        <Card><CardContent className="py-14 text-center text-sm text-muted-foreground">Carregando…</CardContent></Card>
 
       ) : (contas.data?.length ?? 0) === 0 ? (
         // Sem conta ligada, a própria tela guia: falta o token → como gerar;
@@ -367,6 +370,7 @@ export default function EcommerceAtribuicao() {
           {/* ── Funil e destaques ── */}
           {p && <Funil painel={p} moeda={moeda} />}
           {p && <Destaques painel={p} moeda={moeda} />}
+          {segmentos.error && <ErroDeLeitura compacto erro={segmentos.error} tentar={segmentos.refetch} o="os segmentos" />}
           {segmentos.data && <Segmentos segmentos={segmentos.data} moeda={moeda} />}
 
           {/* ── Drilldown ── */}

@@ -265,7 +265,7 @@ export default function Alertas() {
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Alertas Operacionais</h1>
             <p className="mt-0.5 text-sm text-muted-foreground">
               {carregando ? "Lendo estoque, pedidos, produção e campo…"
-                : pends.length === 0 ? "Nada esperando por ação agora"
+                : pends.length === 0 ? (falharam.length > 0 ? "—" : "Nada esperando por ação agora")
                 : `${pends.length} ${pends.length === 1 ? "pendência" : "pendências"}` +
                   (criticos ? ` · ${criticos} ${criticos === 1 ? "crítica" : "críticas"}` : "")}
             </p>
@@ -351,7 +351,7 @@ export default function Alertas() {
           <div className="flex items-center justify-center gap-2 py-24 text-sm text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" /> Carregando alertas…
           </div>
-        ) : visiveis.length === 0 ? (
+        ) : visiveis.length === 0 && falharam.length > 0 ? null : visiveis.length === 0 ? (
           <div className="rounded-xl border border-dashed py-20 text-center">
             <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-500/70" />
             <p className="mt-3 text-sm font-medium">{filtrando ? "Nenhum alerta neste filtro" : "Tudo em dia"}</p>

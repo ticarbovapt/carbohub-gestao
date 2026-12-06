@@ -1,4 +1,4 @@
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import {
   ResponsiveContainer, AreaChart, Area, BarChart, Bar, XAxis, YAxis,
   Tooltip, CartesianGrid, Legend,
@@ -80,7 +80,9 @@ export default function ChatAdocao() {
       </h1>
 
       {/* Cartões */}
-      {ov.isLoading || !o ? (
+      {ov.error ? (
+        <ErroDeLeitura erro={ov.error} tentar={ov.refetch} o="os números do chat" />
+      ) : ov.isLoading || !o ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
         </div>
@@ -105,7 +107,8 @@ export default function ChatAdocao() {
           <TrendingUp className="h-4 w-4" /> Tendência (30 dias)
         </CardTitle></CardHeader>
         <CardContent>
-          {series.isLoading ? <Skeleton className="h-64 w-full" /> : (
+          {series.error ? <ErroDeLeitura erro={series.error} tentar={series.refetch} o="a tendência" />
+            : series.isLoading ? <Skeleton className="h-64 w-full" /> : (
             <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={series.data ?? []} margin={{ left: -18, right: 8, top: 8 }}>
                 <defs>
@@ -136,7 +139,8 @@ export default function ChatAdocao() {
         <Card>
           <CardHeader className="pb-2"><CardTitle className="text-base">Mensagens por setor (30 dias)</CardTitle></CardHeader>
           <CardContent>
-            {byDept.isLoading ? <Skeleton className="h-64 w-full" /> : (byDept.data?.length ?? 0) === 0 ? (
+            {byDept.error ? <ErroDeLeitura erro={byDept.error} tentar={byDept.refetch} o="as mensagens por setor" />
+              : byDept.isLoading ? <Skeleton className="h-64 w-full" /> : (byDept.data?.length ?? 0) === 0 ? (
               <p className="text-sm text-muted-foreground py-8 text-center">Sem mensagens no período.</p>
             ) : (
               <ResponsiveContainer width="100%" height={260}>
@@ -157,7 +161,8 @@ export default function ChatAdocao() {
             <Hash className="h-4 w-4" /> Canais e conversas
           </CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            {channels.isLoading || !channels.data ? <Skeleton className="h-40 w-full" /> : (
+            {channels.error ? <ErroDeLeitura erro={channels.error} tentar={channels.refetch} o="os canais" />
+              : channels.isLoading || !channels.data ? <Skeleton className="h-40 w-full" /> : (
               <div className="grid grid-cols-2 gap-3">
                 <Stat label="Grupos ativos" value={`${channels.data.grupos_ativos_30d} / ${channels.data.grupos_total}`} hint="ativos 30d / total" />
                 <Stat label="DMs ativas" value={`${channels.data.dms_ativas_30d} / ${channels.data.dms_total}`} hint="ativas 30d / total" />
@@ -180,7 +185,8 @@ export default function ChatAdocao() {
             </TabsList>
 
             <TabsContent value="pendencias" className="mt-2">
-              {onboarding.isLoading ? <div className="p-4"><Skeleton className="h-40 w-full" /></div> : (
+              {onboarding.error ? <ErroDeLeitura erro={onboarding.error} tentar={onboarding.refetch} o="as pendências" className="m-4" />
+                : onboarding.isLoading ? <div className="p-4"><Skeleton className="h-40 w-full" /></div> : (
                 <CaixaTabela className="overflow-x-auto">
                   <table className="w-full min-w-[600px] text-sm">
                     <thead className="text-left text-xs text-muted-foreground border-y">
@@ -230,7 +236,8 @@ export default function ChatAdocao() {
                   </SelectContent>
                 </Select>
               </div>
-              {inactive.isLoading ? <div className="p-4"><Skeleton className="h-40 w-full" /></div> : (
+              {inactive.error ? <ErroDeLeitura erro={inactive.error} tentar={inactive.refetch} o="os inativos" className="m-4" />
+                : inactive.isLoading ? <div className="p-4"><Skeleton className="h-40 w-full" /></div> : (
                 <CaixaTabela className="overflow-x-auto">
                   <table className="w-full min-w-[520px] text-sm">
                     <thead className="text-left text-xs text-muted-foreground border-y">

@@ -1,3 +1,4 @@
+import { ErroDeLeitura } from "@carbo/shell";
 import { useCartaoDaUrl } from "@/lib/cartaoNaUrl";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -40,7 +41,7 @@ const rotuloCurto = (s: string) => (s.length > 19 ? s.slice(0, 18).trimEnd() + "
 
 export default function BoardDashboard() {
   const { boardId } = useParams();
-  const { data, isLoading } = useBoard(boardId ?? null);
+  const { data, isLoading, error, refetch } = useBoard(boardId ?? null);
   useBoardLive(boardId ?? null);
   const { data: timeDept = [] } = useTeamMembers();
   const team = pessoasDoQuadro(data, timeDept);
@@ -79,6 +80,8 @@ export default function BoardDashboard() {
   }, [data, memberName]);
 
   if (!boardId) return null;
+  if (error) return <div className="p-6"><ErroDeLeitura erro={error} tentar={refetch} o="o quadro" /></div>;
+  if (!isLoading && data === null) return <div className="p-6 text-sm text-muted-foreground">Quadro não encontrado.</div>;
   if (isLoading || !data) return (
     <div className="fixed inset-0 top-14 flex flex-col bg-background">
       <div className="flex items-center gap-3 px-4 min-h-14 border-b border-border">

@@ -1,4 +1,4 @@
-import { useParamUrl, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
@@ -574,7 +574,7 @@ export default function UltimoAcesso() {
   const trocarAba = (v: string) => {
     setAba(v); setBusca(null); setRegiao(null); setDepto(null); setSistema(null); setSituacao(null); setPagina(null);
   };
-  const { data: rows, isLoading, error } = useQuery({
+  const { data: rows, isLoading, error, refetch } = useQuery({
     queryKey: ["ultimo-acesso"],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_last_login_summary");
@@ -632,9 +632,7 @@ export default function UltimoAcesso() {
       </div>
 
       {error ? (
-        <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-6 text-center text-sm text-destructive">
-          Erro ao carregar dados de acesso. Verifique as permissões.
-        </div>
+        <ErroDeLeitura erro={error} tentar={refetch} o="os acessos" />
       ) : (
         <>
           <Tabs value={aba} onValueChange={trocarAba}>

@@ -1919,17 +1919,17 @@ export default function EsteiraOnline() {
             {pipeline === "carrinho" ? (
               <>
                 <Indicador icon={ShoppingBag} cor="text-amber-500"
-                           rotulo="em perseguição" valor={String(carrinhoResumo.ativos)} />
+                           rotulo="em perseguição" valor={erroCarrinhos ? "—" : String(carrinhoResumo.ativos)} />
                 <Indicador icon={Package} cor="text-carbo-green"
-                           rotulo="parados no carrinho" valor={brl(carrinhoResumo.valor)} />
+                           rotulo="parados no carrinho" valor={erroCarrinhos ? "—" : brl(carrinhoResumo.valor)} />
                 <Indicador icon={CheckCircle2} cor="text-emerald-500"
-                           rotulo="recuperados" valor={String(carrinhoResumo.recuperados)} />
+                           rotulo="recuperados" valor={erroCarrinhos ? "—" : String(carrinhoResumo.recuperados)} />
                 {/* Aqui a ausência de telefone não é detalhe: é a taxa de perda
                     da pipeline inteira. Cada um destes é um carrinho que nunca
                     vai avançar, e o número mede o custo de a loja não pedir o
                     telefone antes do fim do checkout. */}
                 <Indicador icon={Phone} cor="text-rose-500"
-                           rotulo="sem telefone" valor={String(carrinhoResumo.semFone)} />
+                           rotulo="sem telefone" valor={erroCarrinhos ? "—" : String(carrinhoResumo.semFone)} />
               </>
             ) : (
               <>
@@ -1938,14 +1938,14 @@ export default function EsteiraOnline() {
                     de 1.469 "entregues", somando-os duas vezes) e o valor se
                     chamava "em trânsito" sem ser só o trânsito. */}
                 <Indicador icon={ShoppingCart} cor="text-blue-500"
-                           rotulo="em andamento" valor={String(aEntregar.length)} />
+                           rotulo="em andamento" valor={error ? "—" : String(aEntregar.length)} />
                 <Indicador icon={Package} cor="text-carbo-green"
                            rotulo="a entregar"
-                           valor={brl(aEntregar.reduce((s, r) => s + (r.total || 0), 0))} />
+                           valor={error ? "—" : brl(aEntregar.reduce((s, r) => s + (r.total || 0), 0))} />
                 <Indicador icon={CheckCircle2} cor="text-emerald-500"
-                           rotulo="entregues" valor={String(porEtapa.get("entregue")?.length ?? 0)} />
+                           rotulo="entregues" valor={error ? "—" : String(porEtapa.get("entregue")?.length ?? 0)} />
                 <Indicador icon={AlertTriangle} cor="text-amber-500"
-                           rotulo="precisam de atenção" valor={String(problemas)} />
+                           rotulo="precisam de atenção" valor={error ? "—" : String(problemas)} />
                 {/* ⚠️ Contador informativo, não alarme — por isso fica em cinza.
                     Pedido sem telefone não entra na fila de avisos e não deixa
                     registro: some, em vez de falhar. No Mercado Livre a ausência é
@@ -1954,7 +1954,7 @@ export default function EsteiraOnline() {
                     precisa estar escrito em algum lugar. Sem ele, "o cliente do ML
                     nunca recebe mensagem" é uma pergunta sem resposta. */}
                 <Indicador icon={Phone} cor="text-muted-foreground"
-                           rotulo="sem telefone" valor={String(semTelefone)} />
+                           rotulo="sem telefone" valor={error ? "—" : String(semTelefone)} />
               </>
             )}
           </div>

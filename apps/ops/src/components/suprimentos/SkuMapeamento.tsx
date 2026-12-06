@@ -23,7 +23,7 @@ import {
   useSkuMapeamentos, useSkusSemMapa,
   type SkuMapeamento as Mapeamento,
 } from "@/hooks/useSkuMapeamento";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Cadastro do mapa SKU → produto (aba "Mapeamento SKU" de Suprimentos, CD SP).
@@ -62,9 +62,9 @@ const FORM_VAZIO: Form = {
 const fmtData = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("pt-BR") : "—");
 
 export function SkuMapeamento() {
-  const { data: mapas = [], isLoading } = useSkuMapeamentos();
+  const { data: mapas = [], isLoading, error, refetch } = useSkuMapeamentos();
   const { data: produtos = [] } = useProdutosDoMapa();
-  const { data: semMapa = [], isLoading: carregandoSemMapa } = useSkusSemMapa();
+  const { data: semMapa = [], isLoading: carregandoSemMapa, error: erroSemMapa, refetch: refetchSemMapa } = useSkusSemMapa();
 
   const salvar = useSalvarMapeamento();
   const alternar = useAlternarMapeamento();
@@ -141,7 +141,7 @@ export function SkuMapeamento() {
         <TabsList>
           <TabsTrigger value="mapa" className="gap-1.5">
             <Link2 className="h-3.5 w-3.5" /> Mapeamentos
-            <CarboBadge variant="secondary">{mapas.length}</CarboBadge>
+            <CarboBadge variant="secondary">{error ? "—" : mapas.length}</CarboBadge>
           </TabsTrigger>
           <TabsTrigger value="sem-mapa" className="gap-1.5">
             <ListChecks className="h-3.5 w-3.5" /> SKUs vendidos sem mapa
@@ -157,7 +157,9 @@ export function SkuMapeamento() {
             </Button>
           </div>
 
-          {isLoading ? (
+          {error ? (
+            <ErroDeLeitura erro={error} tentar={refetch} o="os mapeamentos" />
+          ) : isLoading ? (
             <div className="py-8 text-center text-sm text-muted-foreground">Carregando…</div>
           ) : mapas.length === 0 ? (
             <CarboEmptyState title="Nenhum mapeamento cadastrado" />
@@ -292,7 +294,9 @@ export function SkuMapeamento() {
 
         {/* ── A lista de trabalho ───────────────────────────────────────── */}
         <TabsContent value="sem-mapa" className="mt-4 space-y-3">
-          {carregandoSemMapa ? (
+          {erroSemMapa ? (
+            <ErroDeLeitura erro={erroSemMapa} tentar={refetchSemMapa} o="os SKUs sem mapa" />
+          ) : carregandoSemMapa ? (
             <div className="py-8 text-center text-sm text-muted-foreground">Carregando…</div>
           ) : semMapa.length === 0 ? (
             <CarboEmptyState title="Nada pendente" />

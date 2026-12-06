@@ -10,7 +10,7 @@ import { FilterControls } from "@/components/board/FilterControls";
 import { getAccent, ACCENT_SWATCHES } from "@/lib/mktTheme";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { pedirTexto } from "@carbo/shell";
+import { pedirTexto, ErroDeLeitura } from "@carbo/shell";
 import { ImportarTrello } from "@/components/board/ImportarTrello";
 import { ExcluirQuadro } from "@/components/board/ExcluirQuadro";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,7 +20,7 @@ const HEADING_FONT = "'IBM Plex Sans', 'Inter', system-ui, sans-serif";
 // Lista de quadros do time de Marketing (Trello interno) + busca entre quadros.
 export default function Quadros() {
   const navigate = useNavigate();
-  const { data: boards = [], isLoading } = useBoards();
+  const { data: boards = [], isLoading, error, refetch } = useBoards();
   const { createBoard } = useBoardMutations();
   const { data: team = [] } = useTeamMembers();
   // Excluir é do GESTOR, ou de quem criou o quadro.
@@ -33,7 +33,7 @@ export default function Quadros() {
   // A busca entre quadros mora na URL (`lib/estadoNaUrl.ts`): F5 e link mantêm.
   const [criteria, setCriteria] = useFiltroUrl();
   const active = criteriaActive(criteria);
-  const { data: allCards = [] } = useAllCards(active);
+  const { data: allCards = [], error: erroBusca, refetch: refetchBusca } = useAllCards(active);
   const results = active ? allCards.filter((c) => matchCard(c, criteria)) : [];
   const saved = useSavedSearches("all");
   const savedMut = useSavedSearchMutations();
@@ -78,10 +78,12 @@ export default function Quadros() {
           <h2 className="text-sm font-semibold text-foreground tracking-tight" style={{ fontFamily: HEADING_FONT }}>
             Seus quadros
           </h2>
-          {!isLoading && <span className="text-xs text-muted-foreground">{boards.length}</span>}
+          {!isLoading && !error && <span className="text-xs text-muted-foreground">{boards.length}</span>}
         </div>
 
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="os quadros" />
+        ) : isLoading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="mkt-skeleton min-h-32" />
@@ -179,8 +181,10 @@ export default function Quadros() {
 
         {active && (
           <div className="border-t border-border pt-3">
-            <p className="text-xs text-muted-foreground mb-2">{results.length} resultado(s)</p>
-            {results.length === 0 ? (
+            {!erroBusca && <p className="text-xs text-muted-foreground mb-2">{results.length} resultado(s)</p>}
+            {erroBusca ? (
+              <ErroDeLeitura erro={erroBusca} tentar={refetchBusca} o="os cartões" />
+            ) : results.length === 0 ? (
               <div className="mkt-empty !py-8">
                 <div className="mkt-empty-icon"><Search className="h-6 w-6" /></div>
                 <p className="mkt-empty-title" style={{ fontFamily: HEADING_FONT }}>Nenhum resultado</p>

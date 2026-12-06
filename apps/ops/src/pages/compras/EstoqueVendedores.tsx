@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { Button } from "@/components/ui/button";
@@ -56,8 +56,8 @@ export default function EstoqueVendedores() {
   // enquanto o banco tinha 10 caixas. Falha e ausência não podem ter a mesma
   // cara — é a mesma lição do quadro de carrinhos abandonados.
   const { data: caixas, isLoading, error } = useVendedorEstoque();
-  const { data: transito } = useEnviosEmTransito();
-  const { data: voltando } = useDevolucoesEmTransito();
+  const { data: transito, error: erroTransito, refetch: refetchTransito } = useEnviosEmTransito();
+  const { data: voltando, error: erroVoltando, refetch: refetchVoltando } = useDevolucoesEmTransito();
   const { data: minimos } = useMinimosCaixa();
   const confirmar = useConfirmarChegadaVendedor();
   const [envioPara, setEnvioPara] = useState<CaixaVendedor | null>(null);
@@ -174,10 +174,12 @@ export default function EstoqueVendedores() {
         )}
 
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-          <Kpi label="Vendedores com caixa" valor={lista.length} />
-          <Kpi label="Unidades em campo" valor={totalGeral} />
-          <Kpi label="A caminho" valor={(transito ?? []).length} />
+          <Kpi label="Vendedores com caixa" valor={error ? "—" : lista.length} />
+          <Kpi label="Unidades em campo" valor={error ? "—" : totalGeral} />
+          <Kpi label="A caminho" valor={erroTransito ? "—" : (transito ?? []).length} />
         </div>
+        {erroTransito && <ErroDeLeitura compacto erro={erroTransito} tentar={refetchTransito} o="os envios a caminho" />}
+        {erroVoltando && <ErroDeLeitura compacto erro={erroVoltando} tentar={refetchVoltando} o="as devoluções a caminho" />}
 
         {isLoading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground gap-2">
@@ -230,7 +232,7 @@ export default function EstoqueVendedores() {
   );
 }
 
-function Kpi({ label, valor }: { label: string; valor: number }) {
+function Kpi({ label, valor }: { label: string; valor: number | string }) {
   return (
     <div className="rounded-lg border bg-card px-3 py-2">
       <p className="text-[11px] text-muted-foreground">{label}</p>

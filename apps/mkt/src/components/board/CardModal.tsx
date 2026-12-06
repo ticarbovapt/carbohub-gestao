@@ -26,7 +26,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import type { Label } from "@/hooks/useBoards";
 import { diceBearUrl } from "@/components/ui/profile-avatar";
-import { confirmar, pedirTexto } from "@carbo/shell";
+import { confirmar, pedirTexto, ErroDeLeitura } from "@carbo/shell";
 import { useModeloMutations } from "@/hooks/useModelos";
 import { TextoRico } from "@/lib/textoRico";
 import { EditorDescricao } from "@/components/board/EditorDescricao";
@@ -64,7 +64,7 @@ export function CardModal({ cardId, boardId, labels, onClose, pessoas = [], anex
   // que o de quem olha aparecia sem foto e não podia ser escolhido.
   pessoas?: { id: string; full_name: string | null; avatar_url: string | null }[];
 }) {
-  const { data, isLoading } = useCardDetail(cardId);
+  const { data, isLoading, error, refetch } = useCardDetail(cardId);
   useCartaoNoEndereco(cardId);
   const mut = useCardMutations(cardId, boardId);
   const modelos = useModeloMutations(boardId);
@@ -219,7 +219,11 @@ export function CardModal({ cardId, boardId, labels, onClose, pessoas = [], anex
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-6xl sm:max-w-6xl w-[calc(100%-1.5rem)] max-h-[90dvh] overflow-y-auto overflow-x-hidden md:overflow-hidden p-0 gap-0">
-        {isLoading || !data ? (
+        {error ? (
+          <div className="p-5"><ErroDeLeitura erro={error} tentar={refetch} o="o cartão" /></div>
+        ) : !isLoading && data === null ? (
+          <div className="p-5 text-sm text-muted-foreground">Cartão não encontrado.</div>
+        ) : isLoading || !data ? (
           <div className="p-5 grid min-w-0 md:grid-cols-[1fr_260px] gap-5">
             <div className="space-y-4">
               <div className="mkt-skeleton h-8 w-2/3" />

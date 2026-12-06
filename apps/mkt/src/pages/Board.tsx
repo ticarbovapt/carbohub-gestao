@@ -39,7 +39,7 @@ import { emptyCriteria, criteriaActive, contarFiltros, matchCard, type SearchCri
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { QuadroRolavel, confirmar, pedirTexto } from "@carbo/shell";
+import { QuadroRolavel, confirmar, pedirTexto, ErroDeLeitura } from "@carbo/shell";
 import { useModelos, useModeloMutations, type Modelo } from "@/hooks/useModelos";
 
 const fmtDue = (iso: string) => {
@@ -493,7 +493,7 @@ export default function Board() {
   const { boardId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const qc = useQueryClient();
-  const { data, isLoading } = useBoard(boardId ?? null);
+  const { data, isLoading, error, refetch } = useBoard(boardId ?? null);
   useBoardLive(boardId ?? null);
   const m = useBoardMutations(boardId);
   const { data: modelos = [] } = useModelos(boardId);
@@ -620,6 +620,8 @@ export default function Board() {
   }, [data]);
 
   if (!boardId) return null;
+  if (error) return <div className="p-6"><ErroDeLeitura erro={error} tentar={refetch} o="o quadro" /></div>;
+  if (!isLoading && data === null) return <div className="p-6 text-sm text-muted-foreground">Quadro não encontrado.</div>;
   if (isLoading || !data) {
     return (
       <div className="fixed inset-0 top-14 mkt-canvas bg-dot-grid flex flex-col">

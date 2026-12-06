@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LifeBuoy, Search, Hand, Plus, X, Inbox, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { QuadroRolavel, useParamUrl } from "@carbo/shell";
+import { QuadroRolavel, useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { Input } from "@/components/ui/input";
 import {
   Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue,
@@ -44,7 +44,7 @@ const alvoDe = (v: string) => v.slice(v.indexOf(":") + 1);
 export default function Demandas() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const { data: all = [], isLoading } = useAllBugReports();
+  const { data: all = [], isLoading, error, refetch } = useAllBugReports();
   const { data: counts = {} } = useDemandaCounts();
   const { data: dir = [] } = useAllProfiles();
   const update = useUpdateDemanda();
@@ -132,7 +132,8 @@ export default function Demandas() {
   // (arquivada por outra pessoa), fecha em vez de operar sobre um fantasma.
   const detailLive = detailId ? all.find((d) => d.id === detailId) ?? null : null;
   // Id que não existe mais (arquivada, ou link velho) sai da URL.
-  useEffect(() => { if (detailId && !isLoading && !detailLive) setDetailId(null); }, [detailId, detailLive, isLoading, setDetailId]);
+  // (Leitura que falhou não prova que ela sumiu: o link fica.)
+  useEffect(() => { if (detailId && !isLoading && !error && !detailLive) setDetailId(null); }, [detailId, detailLive, isLoading, error, setDetailId]);
 
   // Mover card = mudar etapa.
   //  • cache otimista pra não "voltar" no meio do gesto;
@@ -289,7 +290,9 @@ export default function Demandas() {
 
       {/* Quadro */}
       <QuadroRolavel className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-4 snap-x snap-mandatory scroll-pl-4 sm:snap-none">
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="as demandas" />
+        ) : isLoading ? (
           <div className="flex gap-4">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="w-80 shrink-0 h-64 rounded-xl bg-muted/40 animate-pulse" />

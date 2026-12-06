@@ -1,3 +1,4 @@
+import { ErroDeLeitura } from "@carbo/shell";
 import { useCartaoDaUrl } from "@/lib/cartaoNaUrl";
 import { useCalendarioUrl } from "@/lib/estadoNaUrl";
 import { useMemo, useState } from "react";
@@ -12,9 +13,9 @@ import { CalendarGrid } from "@/components/board/CalendarGrid";
 
 // Calendário geral — cruza todos os quadros da área de trabalho (D6).
 export default function WorkspaceCalendar() {
-  const { data: ws } = useDefaultWorkspace();
+  const { data: ws, error: erroWs, refetch: refetchWs } = useDefaultWorkspace();
   const wsId = ws?.id ?? null;
-  const { data, isLoading } = useWorkspaceData(wsId);
+  const { data, isLoading, error, refetch } = useWorkspaceData(wsId);
   useWorkspaceLive(wsId);
   const m = useBoardMutations();
 
@@ -42,6 +43,7 @@ export default function WorkspaceCalendar() {
     [openCard, data?.labels],
   );
 
+  if (erroWs || error) return <div className="p-6"><ErroDeLeitura erro={erroWs ?? error} tentar={erroWs ? refetchWs : refetch} o="os quadros" /></div>;
   if (isLoading || !data) {
     return (
       <div className="mkt-canvas fixed inset-0 top-14 flex flex-col">

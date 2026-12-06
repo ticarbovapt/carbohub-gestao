@@ -20,7 +20,7 @@ import {
 import { useVendedoresDir } from "@/hooks/useVendedoresDir";
 import { LeadPainel } from "@/components/comercial/LeadPainel";
 import { funilNome, etapaNome } from "@/lib/funis";
-import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 
 // Período = PAR de datas (`?de=&ate=`, pontas inclusivas — é o que a RPC
@@ -67,7 +67,7 @@ export default function Acompanhamento() {
 
   const { data, isLoading, error } = useAcompanhamento(desde, ate, vendedor || null);
   const { data: dir = [] } = useVendedoresDir();
-  const { data: repasses } = useRepasses(desde, ate);
+  const { data: repasses, error: erroRepasses, refetch: relerRepasses } = useRepasses(desde, ate);
   const nomeDe = (id: string | null) =>
     (id ? dir.find((d) => d.id === id)?.full_name : null) ?? "Sem dono";
 
@@ -328,6 +328,7 @@ export default function Acompanhamento() {
 
           {/* Repasse Outbound → Inbound — volume E qualidade lado a lado.
               Medir só "quantos repassou" premiaria quem empurra tudo adiante. */}
+          {erroRepasses && <ErroDeLeitura erro={erroRepasses} tentar={relerRepasses} o="os repasses ao closer" />}
           {repasses && repasses.total.repassados > 0 && (
             <CarboCard padding="none">
               <CarboCardContent className="p-4">
@@ -524,7 +525,7 @@ function Vazio({ texto }: { texto: string }) {
 
 /** Edição dos prazos por etapa. Os valores iniciais são ponto de partida, não lei. */
 function SlaDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { data: slas = [], isLoading } = useStageSlas();
+  const { data: slas = [], isLoading, error, refetch } = useStageSlas();
   const save = useSaveStageSla();
   const [draft, setDraft] = useState<Record<string, string>>({});
 
@@ -544,7 +545,9 @@ function SlaDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
           </DialogDescription>
         </DialogHeader>
 
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="os prazos" />
+        ) : isLoading ? (
           <CarboSkeleton className="h-40 w-full" />
         ) : (
           <div className="space-y-4">

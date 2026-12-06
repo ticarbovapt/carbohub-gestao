@@ -1,3 +1,4 @@
+import { ErroDeLeitura } from "@carbo/shell";
 import { useCartaoDaUrl } from "@/lib/cartaoNaUrl";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -34,7 +35,7 @@ function FitBounds({ points }: { points: [number, number][] }) {
 
 export default function BoardMap() {
   const { boardId } = useParams();
-  const { data, isLoading } = useBoard(boardId ?? null);
+  const { data, isLoading, error, refetch } = useBoard(boardId ?? null);
   useBoardLive(boardId ?? null);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   useCartaoDaUrl((cid) => setOpenCardId(cid));
@@ -47,6 +48,8 @@ export default function BoardMap() {
   const semLoc = (data?.cards.length ?? 0) - located.length;
 
   if (!boardId) return null;
+  if (error) return <div className="p-6"><ErroDeLeitura erro={error} tentar={refetch} o="o quadro" /></div>;
+  if (!isLoading && data === null) return <div className="p-6 text-sm text-muted-foreground">Quadro não encontrado.</div>;
   if (isLoading || !data)
     return (
       <div className="fixed inset-0 top-14 flex flex-col bg-background">
