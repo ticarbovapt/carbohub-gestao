@@ -11,7 +11,7 @@ import {
   useAllBugReports, useResolveBugReport, useDeclineBugReport, useReopenBugReport, useDeleteBugReport,
   type BugReport, type BugKind, type BugStatus,
 } from "@/hooks/useBugReports";
-import { confirmar } from "@carbo/shell";
+import { confirmar, ErroDeLeitura } from "@carbo/shell";
 
 const dtFmt = (s: string) => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 type StatusTab = "open" | "resolved" | "declined" | "all";
@@ -42,7 +42,7 @@ export default function BugReports() {
   const auth = useAuth() as { isGestor?: boolean; canAdmin?: boolean };
   const isGestor = Boolean(auth.isGestor ?? auth.canAdmin);
 
-  const { data: all = [], isLoading } = useAllBugReports();
+  const { data: all = [], isLoading, error, refetch } = useAllBugReports();
   const resolve = useResolveBugReport();
   const decline = useDeclineBugReport();
   const reopen = useReopenBugReport();
@@ -111,7 +111,9 @@ export default function BugReports() {
           ))}
         </div>
 
-        {isLoading ? (
+        {error ? (
+          <ErroDeLeitura erro={error} tentar={refetch} o="os chamados" />
+        ) : isLoading ? (
           <div className="space-y-2">{[1, 2, 3].map((i) => <div key={i} className="h-16 rounded-xl bg-muted/40 animate-pulse" />)}</div>
         ) : list.length === 0 ? (
           <CarboCard><CarboCardContent className="py-12 text-center space-y-2">
