@@ -114,7 +114,7 @@ const CarboKPI = React.forwardRef<HTMLDivElement, CarboKPIProps>(
                       >
                         {trend.direction === "up" && "↑"}
                         {trend.direction === "down" && "↓"}
-                        {trend.value}%
+                        {Number(trend.value).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%
                       </span>
                     )}
                   </div>
