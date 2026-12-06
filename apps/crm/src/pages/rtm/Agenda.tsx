@@ -24,7 +24,8 @@ import {
   Phone, AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ErroDeLeitura } from "@carbo/shell";
+import { ErroDeLeitura, inicialMaiuscula } from "@carbo/shell";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePdvs } from "@/hooks/usePdvs";
 import { useTeamMembers } from "@/hooks/useTeamMembers";
@@ -267,7 +268,7 @@ export default function RtmAgenda() {
         {/* Filtros. Só no Roteiro: no Mês a grade É o seletor de data. */}
         {visao === "lista" && (
           <div className="flex items-center gap-2 flex-wrap">
-            <Input type="date" value={dia} onChange={(e) => setDia(e.target.value || diaLocal())}
+            <DatePickerInput value={dia} onChange={(v) => setDia(v || diaLocal())} clearable={false}
               className="w-[170px] md:w-[150px] h-9" />
             {dia !== hoje && (
               <Button size="sm" variant="ghost" className="h-9" onClick={() => setDia(hoje)}>Hoje</Button>
@@ -627,7 +628,7 @@ function CabecalhoGrupo({ titulo, qtd, aberto, onToggle, tom, comBanner }: {
       {onToggle && (
         <ChevronRight className={`h-4 w-4 shrink-0 transition-transform ${aberto ? "rotate-90" : ""}`} />
       )}
-      <span className={`text-xs font-semibold uppercase tracking-wide capitalize ${
+      <span className={`text-xs font-semibold uppercase tracking-wide ${
         tom === "alerta" ? "text-amber-700 dark:text-amber-400" : ""}`}>{titulo}</span>
       <Badge variant="outline" className={`text-[10px] ml-auto ${
         tom === "alerta" ? "border-amber-400 text-amber-700 dark:text-amber-400" : ""}`}>{qtd}</Badge>
@@ -693,8 +694,8 @@ function MesGrade({ base, dias, dia, hoje, porDia, onEscolher, onMover }: {
             onClick={() => onMover(-1)} aria-label="Mês anterior">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <p className="text-sm font-semibold capitalize">
-            {format(base, "MMMM 'de' yyyy", { locale: ptBR })}
+          <p className="text-sm font-semibold">
+            {inicialMaiuscula(format(base, "MMMM 'de' yyyy", { locale: ptBR }))}
           </p>
           <Button size="icon" variant="ghost" className="h-9 w-9"
             onClick={() => onMover(1)} aria-label="Próximo mês">
@@ -988,7 +989,7 @@ function DialogAgendar({
         <div className="space-y-3 min-w-0">
           <div>
             <Label className="text-xs">Dia</Label>
-            <Input type="date" value={data} onChange={(e) => setData(e.target.value)} className="h-9" />
+            <DatePickerInput value={data} onChange={setData} clearable={false} className="h-9 w-full" />
           </div>
 
           {isGestor && (

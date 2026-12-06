@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, CalendarDays, ChevronLeft, ChevronRight, MoreHorizontal, Search, X } from "lucide-react";
 import { ptBR } from "date-fns/locale";
 import type { DateRange } from "react-day-picker";
-import { useParamUrl } from "@carbo/shell";
+import { inicialMaiuscula, useParamUrl } from "@carbo/shell";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -171,7 +171,7 @@ export function FiltroPeriodo({
           >
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
             <span className="text-muted-foreground">{rotulo}:</span>
-            <span className={cn(mes && "capitalize", ativo && "font-medium")}>{texto}</span>
+            <span className={cn(ativo && "font-medium")}>{mes ? inicialMaiuscula(texto) : texto}</span>
           </Button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-[300px] p-3">

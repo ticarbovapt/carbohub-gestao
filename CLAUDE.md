@@ -1810,6 +1810,20 @@ novo"; `compacto` para cartão) é o padrão das oito telas.
    que, falhando, não pode esvaziar a lista).
 3. KPI de consulta própria com erro = "—" ou o compacto, nunca 0.
 
+### Formatos pt-BR: dinheiro, número e data (06/12/2026)
+Revisão de UX: "15.6" e "0.62" em campo de valor, "R$9k"/"1.2M", eixo "0k 1k
+1k", "13.64%", "6905", "Out De 2026" e data nativa "mm/dd/yyyy" — cada tela com
+o seu formato.
+1. **Campo de valor/percentual/decimal = `DecimalInput`** (`components/ui`, os
+   oito), nunca `type="number"` (ponto, sem vírgula). **Data = `DatePickerInput`**,
+   nunca `type="date"` nativo (o formato muda com o navegador).
+2. **Texto que a pessoa lê = `@carbo/shell` `formato.ts`**: `brl`, `brlCompacto`
+   ("R$ 9,4 mil"), `numeroCompacto` (eixo de gráfico), `numero` (milhar),
+   `pct` (recebe 13.64), `dataBr` (sem fuso), `mesCurto` ("jan/2026").
+   Nunca `toFixed`/`String(n)` na tela.
+3. ⚠️ **Nada de `capitalize` do CSS em texto de várias palavras** — ele faz
+   "Out De 2026". Use `inicialMaiuscula`.
+
 ### Comportamento de app "natural" — mora no `packages/shell` (08/10/2026)
 Pedido do dono do processo: polimento básico nos oito apps. Tudo o que vale
 para todos mora num lugar só:

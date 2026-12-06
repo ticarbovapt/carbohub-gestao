@@ -20,6 +20,7 @@ import { useMrpProducts } from "@/hooks/useMrpProducts";
 import { useCreateVenda } from "@/hooks/useCarbozeOrders";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 const TIPOS_PONTO = ["Posto", "Oficina", "Frota", "PDV", "Licenciado"];
 const CLASSIFICACOES = ["Estratégico", "Potencial", "Regular"];
@@ -263,7 +264,7 @@ export function NovaVendaDialog({ open, onOpenChange }: NovaVendaDialogProps) {
                       </div>
                       <div className="space-y-1.5">
                         <Label>Preço Unit. (R$)</Label>
-                        <Input type="number" min={0} step="0.01" value={r.unitPrice} onChange={(e) => updateRow(r.id, { unitPrice: Number(e.target.value) })} placeholder="0,00" />
+                        <DecimalInput value={r.unitPrice} onValueChange={(n) => updateRow(r.id, { unitPrice: n })} placeholder="0,00" />
                       </div>
                       <div className="flex items-center justify-between sm:justify-end gap-3 sm:pb-2">
                         <div className="text-right">

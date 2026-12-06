@@ -36,7 +36,7 @@ export const SHOTS = [
     antes: async (p) => { await p.locator('button[title="Como é calculado"]').click(); },
     clip: (p) => bloco("Time de TI")(p), marcas: [
     [1, (p) => bloco("Time de TI")(p).getByRole("combobox").filter({ hasText: /^(Hoje|Ontem|Últimos|Este mês|Mês fechado|Por período)/ }).first().locator("..")],
-    [2, sel('button[title="Como é calculado"]')],
+    [2, sel('button[title="Como é calculado"], button[data-dica="Como é calculado"]')],
     [3, (p) => bloco("Time de TI")(p).getByText(/entregues/).first().locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]")],
     [4, (p) => bloco("Time de TI")(p).locator("thead")],
     [5, (p) => bloco("Time de TI")(p).locator("tbody tr").first()],

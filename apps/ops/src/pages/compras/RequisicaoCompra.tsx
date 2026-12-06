@@ -18,6 +18,8 @@ import { CotacoesPanel } from "@/components/compras/CotacoesPanel";
 import { persistDraftQuotes, type DraftQuote } from "@/hooks/useCotacoes";
 import { useTimeInterno } from "@/hooks/useTimeInterno";
 import { useAuth } from "@/contexts/AuthContext";
+import { DecimalInput } from "@/components/ui/decimal-input";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 
 const COST_CENTERS = [
   "Produção", "Operações", "Manutenção", "Logística", "Qualidade",
@@ -306,7 +308,7 @@ export default function RequisicaoCompra() {
                   </div>
                   <div className="space-y-1.5">
                     <Label>Precisa até (opcional)</Label>
-                    <Input type="date" value={neededBy} onChange={(e) => setNeededBy(e.target.value)} />
+                    <DatePickerInput value={neededBy} onChange={setNeededBy} placeholder="dd/mm/aaaa" className="h-10 w-full" />
                   </div>
                 </div>
               </div>
@@ -353,7 +355,7 @@ export default function RequisicaoCompra() {
                     </div>
                     <div className="col-span-4 sm:col-span-2">
                       {idx === 0 && <Label className="text-xs whitespace-nowrap">Valor Unit.</Label>}
-                      <Input type="number" min={0} step={0.01} value={item.valor_unitario} onChange={(e) => updateItem(idx, "valor_unitario", Number(e.target.value))} />
+                      <DecimalInput value={item.valor_unitario} onValueChange={(n) => updateItem(idx, "valor_unitario", n)} placeholder="0,00" />
                     </div>
                     <div className="col-span-2 sm:col-span-1 flex justify-center">
                       {items.length > 1 && (

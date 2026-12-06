@@ -24,6 +24,7 @@ import { useVendas, useVendedorNomes, useVendedoresDir } from "@/hooks/useVendas
 import { useOS } from "@/hooks/useOS";
 import { useAuth } from "@/contexts/AuthContext";
 import { VendaDetailsDialog } from "@/components/VendaDetailsDialog";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 
 // Controle de pedidos — lê as vendas salvas (crm_vendas, status "pedido").
 
@@ -314,9 +315,9 @@ export default function Pedidos() {
               <div className="flex flex-wrap items-center gap-3">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-36 h-8 text-xs" />
+                  <DatePickerInput value={dateFrom} onChange={setDateFrom} className="w-36 h-8 text-xs" />
                   <span className="text-xs text-muted-foreground">até</span>
-                  <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-36 h-8 text-xs" />
+                  <DatePickerInput value={dateTo} onChange={setDateTo} className="w-36 h-8 text-xs" />
                 </div>
                 <div className="w-px h-6 bg-border" />
                 <Select value={productFilter} onValueChange={setProductFilter}>

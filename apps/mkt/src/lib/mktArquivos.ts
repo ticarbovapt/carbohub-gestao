@@ -1,5 +1,6 @@
 import { Upload } from "tus-js-client";
 import { supabase, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from "@/integrations/supabase/client";
+import { numero } from "@carbo/shell";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Arquivos dos cartões do Marketing: enviar, gerar CAPA, saber o tipo.
@@ -31,10 +32,10 @@ export const ROTULO_TIPO: Record<TipoArquivo, string> = { video: "Vídeo", audio
 
 export function tamanhoLegivel(b: number | null | undefined): string {
   if (b == null) return "";
-  if (b < 1024) return `${b} B`;
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
-  if (b < 1024 ** 3) return `${(b / 1024 / 1024).toFixed(b < 10 * 1024 * 1024 ? 1 : 0)} MB`;
-  return `${(b / 1024 ** 3).toFixed(2)} GB`;
+  if (b < 1024) return `${numero(b)} B`;
+  if (b < 1024 * 1024) return `${numero(b / 1024)} KB`;
+  if (b < 1024 ** 3) return `${numero(b / 1024 / 1024, b < 10 * 1024 * 1024 ? 1 : 0)} MB`;
+  return `${numero(b / 1024 ** 3, 2)} GB`;
 }
 
 // Nome que o Storage aceita (sem acento, sem barra, sem espaço) — o nome de

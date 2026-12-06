@@ -15,6 +15,7 @@ import {
   type MetaVendedor,
 } from "@/hooks/useMetas";
 import { ECOM_PLATFORMS_ATIVAS, brl } from "../ecommerce/platforms";
+import { inicialMaiuscula, pct } from "@carbo/shell";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Configurar Metas (Carbo Ops). Vendedores: meta PADRÃO com vigência (a partir do
@@ -118,7 +119,7 @@ export default function MetasVendedoresConfig() {
       <Button aria-label="Mês anterior" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(subMonths(m, 1)))}>
         <ChevronLeft className="h-4 w-4" />
       </Button>
-      <span className="text-sm font-semibold w-32 text-center capitalize">{format(month, "MMM 'de' yyyy", { locale: ptBR })}</span>
+      <span className="text-sm font-semibold w-32 text-center">{inicialMaiuscula(format(month, "MMM 'de' yyyy", { locale: ptBR }))}</span>
       <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-7 w-7" onClick={() => setMonth((m) => startOfMonth(addMonths(m, 1)))} disabled={!canNext}>
         <ChevronRight className="h-4 w-4" />
       </Button>
@@ -186,7 +187,7 @@ export default function MetasVendedoresConfig() {
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground">
-                            Meta: {fmtBRL(Number(m.target_amount))} · Real: {fmtBRL(m.actual_amount || 0)} ({Math.round(m.pct_amount || 0)}%)
+                            Meta: {fmtBRL(Number(m.target_amount))} · Real: {fmtBRL(m.actual_amount || 0)} ({pct(m.pct_amount || 0, 0)})
                           </p>
                         </div>
                         <div className="flex gap-1.5 shrink-0 flex-wrap">

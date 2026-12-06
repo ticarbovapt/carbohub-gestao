@@ -28,6 +28,7 @@ import type { VendaStatus } from "@/hooks/useVendas";
 import { CalendarIcon, Repeat, Zap, UserCheck, FileText, Truck, Receipt, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { validateInscricaoEstadual } from "@/lib/inscricaoEstadual";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tela "Editar Pedido" — réplica fiel da do Carbo Controle (EditOrderDialog).
@@ -842,7 +843,7 @@ export function EditPedidoDialog({ vendaId, open, onOpenChange, canEditSensitive
                         <FormItem>
                           <FormLabel>Data do Pedido de Compra</FormLabel>
                           <FormControl>
-                            <Input type="date" {...field} />
+                            <DatePickerInput value={field.value ?? ""} onChange={field.onChange} className="h-10 w-full" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>

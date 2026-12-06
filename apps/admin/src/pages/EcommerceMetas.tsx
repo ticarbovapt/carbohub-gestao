@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura, pct as pctFmt, numeroCompacto, inicialMaiuscula } from "@carbo/shell";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +39,9 @@ import {
 function fmtBRL(v: number) {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
-function fmtPct(v: number) { return `${v.toFixed(1)}%`; }
+function fmtPct(v: number) { return pctFmt(v); }
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 const COLOR_MAP = {
   green:  { bar: "#22c55e", badge: "success"     as const, text: "text-green-500",        bg: "bg-green-500/10"  },
@@ -67,7 +69,7 @@ function DeltaBadge({ current, prev, title }: { current: number; prev: number; t
   return (
     <span title={title} className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${up ? "text-green-500" : "text-red-500"}`}>
       {up ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
-      {up ? "+" : ""}{delta.toFixed(1)}%
+      {up ? "+" : ""}{pctFmt(delta)}
     </span>
   );
 }
@@ -91,7 +93,7 @@ function SmartProgressBar({
       {showExpected && expectedPct !== undefined && expectedPct > 0 && expectedPct < 100 && (
         <div className="absolute top-0 bottom-0 w-0.5 bg-foreground/40"
           style={{ left: `${Math.min(100, expectedPct)}%` }}
-          title={`Esperado hoje: ${expectedPct.toFixed(0)}%`} />
+          title={`Esperado hoje: ${pctFmt(expectedPct, 0)}`} />
       )}
     </div>
   );
@@ -234,7 +236,7 @@ function DailyBarsChart({ month, activeTarget, hookPlatform }: {
     return (
       <text x={x + width / 2} y={y - 3} textAnchor="middle"
         fontSize={9} fill="hsl(var(--muted-foreground))">
-        {value.toFixed(1)}%
+        {pctFmt(value)}
       </text>
     );
   };
@@ -248,7 +250,7 @@ function DailyBarsChart({ month, activeTarget, hookPlatform }: {
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
           <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false}
-            tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} width={40} />
+            tickFormatter={(v) => semQuebra(numeroCompacto(v))} width={44} />
           <Tooltip formatter={(v: number) => [fmtBRL(v), "Faturamento"]}
             labelFormatter={(l) => `Dia ${l}`} contentStyle={TOOLTIP_STYLE} />
           {dailyTarget > 0 && (
@@ -307,7 +309,7 @@ function CumulativeLineChart({ month, activeTarget, hookPlatform }: {
           <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
           <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
           <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false}
-            tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} width={40} />
+            tickFormatter={(v) => semQuebra(numeroCompacto(v))} width={44} />
           <Tooltip
             formatter={(v: number, name: string) => [
               fmtBRL(v),
@@ -414,7 +416,7 @@ function HistoryBarChart({ hookPlatform }: { hookPlatform: MetaPlatform }) {
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
             <XAxis dataKey="label" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false} />
             <YAxis tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }} tickLine={false} axisLine={false}
-              tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`} width={40} />
+              tickFormatter={(v) => semQuebra(numeroCompacto(v))} width={44} />
             <Tooltip
               formatter={(v: number, name: string) => [
                 fmtBRL(v),
@@ -500,7 +502,7 @@ function ChartsSection({ month, totalTarget, platformStats }: {
                     ps.progressColor === "yellow" ? "text-amber-500" :
                     ps.progressColor === "red" ? "text-red-500" : ""
                   }`}>
-                    {ps.actualPct.toFixed(0)}%
+                    {pctFmt(ps.actualPct, 0)}
                   </span>
                 )}
               </button>
@@ -627,8 +629,8 @@ export default function EcommerceMetas() {
               onClick={() => setMonth(startOfMonth(subMonths(month, 1)))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <span className="text-sm font-semibold w-36 text-center capitalize">
-              {format(month, "MMMM 'de' yyyy", { locale: ptBR })}
+            <span className="text-sm font-semibold w-36 text-center">
+              {inicialMaiuscula(format(month, "MMMM 'de' yyyy", { locale: ptBR }))}
             </span>
             <Button aria-label="Próximo mês" variant="ghost" size="icon" className="h-9 w-9 sm:h-7 sm:w-7"
               onClick={() => setMonth(startOfMonth(addMonths(month, 1)))}

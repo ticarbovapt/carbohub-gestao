@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus, Trash2, UserCog, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -270,12 +271,11 @@ export function PurchaseRequestForm({ serviceOrderId, onClose }: PurchaseRequest
                   </div>
                   <div className="col-span-1 lg:col-span-3">
                     <Label className={rotulo}>Valor Unit.</Label>
-                    <Input
-                      type="number"
+                    <DecimalInput
                       min={0}
-                      step={0.01}
+                      placeholder="0,00"
                       value={item.valor_unitario}
-                      onChange={(e) => updateItem(idx, "valor_unitario", Number(e.target.value))}
+                      onValueChange={(n) => updateItem(idx, "valor_unitario", n)}
                     />
                   </div>
                   <div className="col-span-1 flex justify-end lg:justify-center">

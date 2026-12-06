@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { lerSemTeto, useParamUrl } from "@carbo/shell";
+import { lerSemTeto, numero, pct, useParamUrl } from "@carbo/shell";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCreateStockMovement } from "@/hooks/useStockMovements";
 import { useProductMovements30d } from "@/hooks/useProductMovements30d";
@@ -426,7 +426,7 @@ export function StockOverview() {
                         <Activity className="h-3 w-3 text-muted-foreground" />
                       </div>
                       <p className="text-sm font-bold tabular-nums text-foreground">
-                        {giroMedio > 0 ? giroMedio.toFixed(1) : "—"}
+                        {giroMedio > 0 ? numero(giroMedio, 1) : "—"}
                       </p>
                       <p className="text-[9px] text-muted-foreground leading-tight">un/dia</p>
                     </div>
@@ -435,7 +435,7 @@ export function StockOverview() {
                         <Shield className="h-3 w-3 text-muted-foreground" />
                       </div>
                       <p className="text-sm font-bold tabular-nums text-foreground">
-                        {coberturaDias !== null ? `${coberturaDias}d` : "—"}
+                        {coberturaDias !== null ? `${numero(coberturaDias)}d` : "—"}
                       </p>
                       <p className="text-[9px] text-muted-foreground leading-tight">cobertura</p>
                     </div>
@@ -488,7 +488,7 @@ export function StockOverview() {
                           ) : tendenciaPct < 0 ? (
                             <TrendingDown className="h-3 w-3" />
                           ) : null}
-                          {tendenciaPct > 0 ? "+" : ""}{tendenciaPct}% vs média
+                          {tendenciaPct > 0 ? "+" : ""}{pct(tendenciaPct, 0)} vs média
                         </span>
                       )}
                     </div>
@@ -537,7 +537,7 @@ export function StockOverview() {
               <div className="flex items-center gap-3">
                 <div className="flex-1">
                   <Label>Estoque atual ({warehouses?.find(w => w.id === editHubId)?.name || "Hub"})</Label>
-                  <p className="text-lg font-bold text-muted-foreground">{editing.current_qty} {editing.stock_unit}</p>
+                  <p className="text-lg font-bold text-muted-foreground">{numero(editing.current_qty)} {editing.stock_unit}</p>
                 </div>
                 <div className="flex-1">
                   <Label htmlFor="new-qty">Novo estoque</Label>
@@ -554,7 +554,7 @@ export function StockOverview() {
               {Number(newQty) !== editing.current_qty && !isNaN(Number(newQty)) && (
                 <div className="text-sm">
                   <span className={Number(newQty) > editing.current_qty ? "text-success" : "text-destructive"}>
-                    {Number(newQty) > editing.current_qty ? "+" : ""}{Number(newQty) - editing.current_qty} {editing.stock_unit}
+                    {Number(newQty) > editing.current_qty ? "+" : ""}{numero(Number(newQty) - editing.current_qty)} {editing.stock_unit}
                   </span>
                   <span className="text-muted-foreground ml-1">
                     ({Number(newQty) > editing.current_qty ? "entrada" : "saída"})
@@ -567,7 +567,7 @@ export function StockOverview() {
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
                     <Label>Segurança atual</Label>
-                    <p className="text-lg font-bold text-muted-foreground">{editing.safety_stock_qty} {editing.stock_unit}</p>
+                    <p className="text-lg font-bold text-muted-foreground">{numero(editing.safety_stock_qty)} {editing.stock_unit}</p>
                   </div>
                   <div className="flex-1">
                     <Label htmlFor="new-safety">Novo nível de segurança</Label>

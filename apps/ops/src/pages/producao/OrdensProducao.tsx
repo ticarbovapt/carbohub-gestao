@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { QuadroRolavel, useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { QuadroRolavel, useParamUrl, ErroDeLeitura, pct } from "@carbo/shell";
 import {
   DndContext, PointerSensor, useSensor, useSensors, useDraggable, useDroppable, closestCorners, pointerWithin, type CollisionDetection,
   DragOverlay, type DragStartEvent, type DragEndEvent,
@@ -781,7 +781,7 @@ export default function OrdensProducao() {
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-sm font-bold text-red-500 tabular-nums">-{m.total_loss.toLocaleString("pt-BR")} {unitLabel(m.unit)}</p>
-                      <p className="text-[11px] text-muted-foreground">{m.loss_pct.toFixed(1)}% de perda</p>
+                      <p className="text-[11px] text-muted-foreground">{pct(m.loss_pct, 1)} de perda</p>
                     </div>
                   </div>
                 ))}

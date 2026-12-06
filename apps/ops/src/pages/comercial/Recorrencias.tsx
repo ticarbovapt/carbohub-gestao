@@ -13,7 +13,7 @@ import {
   useRecorrencias, useExcluirParcela, useCancelarParcela,
   temNota, stageLabel, type ContratoRow, type ParcelaRow,
 } from "@/hooks/useRecorrencias";
-import { CaixaTabela } from "@carbo/shell";
+import { CaixaTabela, inicialMaiuscula } from "@carbo/shell";
 
 const brl = (v: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -127,7 +127,7 @@ export default function Recorrencias() {
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <div className="flex-1 text-center">
-          <p className="font-semibold capitalize leading-tight">{MES_LONGO(ref)}</p>
+          <p className="font-semibold leading-tight">{inicialMaiuscula(MES_LONGO(ref))}</p>
           <p className="text-xs text-muted-foreground">
             {entregas.length === 0
               ? "sem entregas"

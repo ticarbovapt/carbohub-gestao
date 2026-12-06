@@ -5,7 +5,7 @@ import {
 } from "recharts";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { CarboBadge } from "@/components/ui/carbo-badge";
-import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, ErroDeLeitura, brlCompacto, numero, pct } from "@carbo/shell";
 import { hojeISO, diaBrasilia, diasAte, dataBR } from "@/lib/datas";
 import { usePurchaseRequests } from "@/hooks/usePurchasing";
 import { useSubscriptions } from "@/hooks/useSubscriptions";
@@ -16,8 +16,8 @@ import {
 } from "@/hooks/useFinanceDashboard";
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
-const brlC = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact" }).format(v || 0);
-const usd = (v: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(v || 0);
+const brlC = (v: number) => brlCompacto(v || 0);
+const usd = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "USD" }).format(v || 0);
 
 // ⚠️ `semana`/`mes` das RPCs são DATE (`AAAA-MM-DD`). `new Date("2026-10-19")`
 // é meia-noite UTC — 21h do DOMINGO em Brasília: a semana aparecia como
@@ -191,8 +191,8 @@ export function PurchasingDashboard() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <Kpi label="Vencido (em aberto)" value={brl(totalVencido)} tone={totalVencido > 0 ? "text-destructive" : ""} erro={agingQ.error} tentar={agingQ.refetch} />
         <Kpi label="A vencer (30 dias)" value={brl(aVencer30)} erro={agingQ.error} tentar={agingQ.refetch} />
-        <Kpi label="Pago no prazo" value={onTime?.pct_no_prazo != null ? `${onTime.pct_no_prazo}%` : "—"} tone={(onTime?.pct_no_prazo ?? 100) < 80 ? "text-warning" : "text-success"} erro={onTimeQ.error} tentar={onTimeQ.refetch} />
-        <Kpi label="3-way OK" value={threeWay?.pct_ok != null ? `${threeWay.pct_ok}%` : "—"} erro={threeWayQ.error} tentar={threeWayQ.refetch} />
+        <Kpi label="Pago no prazo" value={onTime?.pct_no_prazo != null ? pct(onTime.pct_no_prazo) : "—"} tone={(onTime?.pct_no_prazo ?? 100) < 80 ? "text-warning" : "text-success"} erro={onTimeQ.error} tentar={onTimeQ.refetch} />
+        <Kpi label="3-way OK" value={threeWay?.pct_ok != null ? pct(threeWay.pct_ok) : "—"} erro={threeWayQ.error} tentar={threeWayQ.refetch} />
       </div>
 
       {/* Seção Caixa */}
@@ -205,7 +205,7 @@ export function PurchasingDashboard() {
                 <BarChart data={agingData} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={50} />
-                  <YAxis tickFormatter={brlC} />
+                  <YAxis tickFormatter={brlC} width={80} />
                   <Tooltip formatter={(v: number) => brl(v)} />
                   <Bar dataKey="valor" radius={[4, 4, 0, 0]}>
                     {agingData.map((d, i) => <Cell key={i} fill={d.color} />)}
@@ -224,7 +224,7 @@ export function PurchasingDashboard() {
                 <BarChart data={forecastData} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={brlC} />
+                  <YAxis tickFormatter={brlC} width={80} />
                   <Tooltip formatter={(v: number) => brl(v)} labelFormatter={(l) => `Semana de ${l}`} />
                   <Bar dataKey="valor" fill="hsl(207, 77%, 61%)" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -251,7 +251,7 @@ export function PurchasingDashboard() {
               </ResponsiveContainer>
             )}
             {onTime && onTime.pagos > 0 && (
-              <p className="text-[11px] text-muted-foreground mt-1">No período: {onTime.no_prazo} pagas no prazo · {onTime.atrasados} com atraso ({onTime.pct_no_prazo}% em dia).</p>
+              <p className="text-[11px] text-muted-foreground mt-1">No período: {onTime.no_prazo} pagas no prazo · {onTime.atrasados} com atraso ({pct(onTime.pct_no_prazo)} em dia).</p>
             )}
           </CarboCardContent>
         </CarboCard>
@@ -264,7 +264,7 @@ export function PurchasingDashboard() {
                 <AreaChart data={monthlyData} margin={{ left: 10 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
-                  <YAxis tickFormatter={brlC} />
+                  <YAxis tickFormatter={brlC} width={80} />
                   <Tooltip formatter={(v: number) => brl(v)} />
                   <Legend />
                   <Area type="monotone" dataKey="Pago" stackId="1" stroke="hsl(145, 55%, 51%)" fill="hsl(145, 55%, 51%)" fillOpacity={0.5} />
@@ -285,9 +285,9 @@ export function PurchasingDashboard() {
               <ComposedChart data={abcData} margin={{ left: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="nome" tick={{ fontSize: 11 }} interval={0} angle={-15} textAnchor="end" height={60} />
-                <YAxis yAxisId="l" tickFormatter={brlC} />
-                <YAxis yAxisId="r" orientation="right" tickFormatter={(v) => `${v}%`} domain={[0, 100]} />
-                <Tooltip formatter={(v: number, n: string) => n === "% acumulado" ? `${v}%` : brl(v)} />
+                <YAxis yAxisId="l" tickFormatter={brlC} width={80} />
+                <YAxis yAxisId="r" orientation="right" tickFormatter={(v) => pct(v, 0)} domain={[0, 100]} />
+                <Tooltip formatter={(v: number, n: string) => n === "% acumulado" ? pct(v) : brl(v)} />
                 <Bar yAxisId="l" dataKey="valor" name="Gasto" fill="hsl(145, 55%, 51%)" radius={[4, 4, 0, 0]} />
                 <Line yAxisId="r" type="monotone" dataKey="acumulado" name="% acumulado" stroke="hsl(45, 93%, 54%)" strokeWidth={2} dot />
               </ComposedChart>
@@ -307,11 +307,11 @@ export function PurchasingDashboard() {
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={cycleData} layout="vertical" margin={{ left: 20 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis type="number" tickFormatter={(v) => `${v}d`} />
+                  <XAxis type="number" tickFormatter={(v) => `${numero(v, 1)}d`} />
                   <YAxis type="category" dataKey="etapa" width={130} tick={{ fontSize: 11 }} />
-                  <Tooltip formatter={(v: number) => `${v} dias`} />
+                  <Tooltip formatter={(v: number) => `${numero(v, 1)} dias`} />
                   <Bar dataKey="dias" fill="hsl(207, 77%, 61%)" radius={[0, 4, 4, 0]}>
-                    <LabelList dataKey="dias" position="right" formatter={(v: number) => `${v}d`} className="fill-foreground text-xs" />
+                    <LabelList dataKey="dias" position="right" formatter={(v: number) => `${numero(v, 1)}d`} className="fill-foreground text-xs" />
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>

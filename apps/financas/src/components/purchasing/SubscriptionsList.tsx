@@ -3,6 +3,8 @@ import { useParamUrl, confirmar, ErroDeLeitura } from "@carbo/shell";
 import { Plus, Edit2, Trash2, Pause, Play, RefreshCw, CreditCard, CalendarClock, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
+import { lerReais } from "@/lib/baixaDialogo";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -19,7 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { dataBR, diasAte, hojeISO } from "@/lib/datas";
 
 const money = (v: number, cur: string) =>
-  new Intl.NumberFormat(cur === "USD" ? "en-US" : "pt-BR", { style: "currency", currency: cur || "BRL" }).format(v || 0);
+  new Intl.NumberFormat("pt-BR", { style: "currency", currency: cur || "BRL" }).format(v || 0);
 
 const statusVariant: Record<SubscriptionStatus, any> = { ativa: "success", pausada: "warning", cancelada: "cancelled" };
 const VISOES: SubscriptionStatus[] = ["ativa", "pausada", "cancelada"];
@@ -76,7 +78,7 @@ export function SubscriptionsList() {
   const openCreate = () => { setForm(emptyForm); setEditSub(null); setShowForm(true); };
   const openEdit = (s: Subscription) => {
     setForm({
-      nome: s.nome, departamento: s.departamento || "", valor: String(s.valor ?? ""), currency: s.currency || "BRL",
+      nome: s.nome, departamento: s.departamento || "", valor: s.valor != null ? String(s.valor).replace(".", ",") : "", currency: s.currency || "BRL",
       ciclo: s.ciclo, proximo_vencimento: s.proximo_vencimento || "", payment_method_id: s.payment_method_id || "",
       cobranca: s.cobranca, status: s.status, responsavel: s.responsavel || "", url: s.url || "", notes: s.notes || "",
     });
@@ -88,7 +90,7 @@ export function SubscriptionsList() {
     const payload: Partial<Subscription> = {
       nome: form.nome.trim(),
       departamento: form.departamento || null,
-      valor: Number(form.valor) || 0,
+      valor: lerReais(form.valor) || 0,
       currency: form.currency,
       ciclo: form.ciclo,
       proximo_vencimento: form.proximo_vencimento || null,
@@ -275,7 +277,7 @@ export function SubscriptionsList() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <Label>Valor</Label>
-                <Input type="number" min={0} step="0.01" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder="0,00" />
+                <Input inputMode="decimal" className="tabular-nums" value={form.valor} onChange={(e) => setForm({ ...form, valor: e.target.value })} placeholder="0,00" />
               </div>
               <div>
                 <Label>Moeda</Label>
@@ -307,7 +309,7 @@ export function SubscriptionsList() {
               </div>
               <div>
                 <Label>Próximo vencimento</Label>
-                <Input type="date" value={form.proximo_vencimento} onChange={(e) => setForm({ ...form, proximo_vencimento: e.target.value })} />
+                <DatePickerInput value={form.proximo_vencimento} onChange={(v) => setForm({ ...form, proximo_vencimento: v })} className="h-10 w-full" />
               </div>
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

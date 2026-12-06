@@ -1,5 +1,5 @@
 import { CalendarDays, User, Tag, X } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useVendedoresDir } from "@/hooks/useVendedoresDir";
@@ -19,9 +19,9 @@ export function ComercialFilterBar({ filters, onChange, className = "" }: {
   return (
     <div className={`flex flex-wrap items-center gap-2 ${className}`}>
       <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium"><CalendarDays className="h-3.5 w-3.5" /> Período:</div>
-      <Input type="date" className="h-8 w-36 text-xs" title="Data início" value={filters.from} onChange={(e) => set({ from: e.target.value })} />
+      <DatePickerInput className="w-36" placeholder="Data início" value={filters.from} onChange={(v) => set({ from: v })} />
       <span className="text-xs text-muted-foreground">até</span>
-      <Input type="date" className="h-8 w-36 text-xs" title="Data fim" value={filters.to} onChange={(e) => set({ to: e.target.value })} />
+      <DatePickerInput className="w-36" placeholder="Data fim" value={filters.to} onChange={(v) => set({ to: v })} />
 
       <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium ml-2"><User className="h-3.5 w-3.5" /> Vendedor:</div>
       <Select value={filters.vendedor} onValueChange={(v) => set({ vendedor: v })}>

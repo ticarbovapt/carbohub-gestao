@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Truck, AlertCircle, ChevronDown, Info } from "lucide-react";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { JAMEF_FAIXA_LABEL, type JamefQuote } from "@/hooks/useJamefQuote";
+import { pct } from "@carbo/shell";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Linha de resultado da JAMEF — com a quebra do preço aberta a um clique.
@@ -39,7 +40,7 @@ export function JamefQuoteCard({ quote, maisBarato }: { quote: JamefQuote; maisB
     ["TAS", c.tas, c.tas > 0 ? "interestadual" : "não se aplica (mesmo estado)"],
     ["Taxa CTRC", c.taxa_ctrc],
     ["ICMS", c.icms, quote.icms_aliquota != null
-      ? `${(quote.icms_aliquota * 100).toFixed(0)}% por dentro`
+      ? `${pct(quote.icms_aliquota * 100, 0)} por dentro`
       : "sem alíquota cadastrada"],
   ];
 

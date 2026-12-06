@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ptBR } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
+import { dataBr } from "@carbo/shell";
 
 // O painel "Datas" do Trello: calendário, início, entrega com hora, REPETIR e
 // LEMBRETE — e só grava no "Salvar". É o MESMO no cartão aberto e na edição
@@ -90,8 +91,8 @@ export function DatasPainel({ card, onSalvar, onFechar }: {
         <div className="flex items-center gap-2">
           <input type="checkbox" checked={temInicio} onChange={(e) => { setTemInicio(e.target.checked); if (e.target.checked) { setAlvo("inicio"); if (!inicio) setInicio(entrega || diaIso(new Date())); } }}
             className="h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" />
-          <input type="date" value={inicio} disabled={!temInicio} onFocus={() => setAlvo("inicio")} onChange={(e) => setInicio(e.target.value)}
-            className={`${campo} disabled:opacity-40 ${alvo === "inicio" && temInicio ? "ring-1 ring-primary" : ""}`} />
+          <button type="button" disabled={!temInicio} onClick={() => setAlvo("inicio")}
+            className={`${campo} text-left tabular-nums disabled:opacity-40 ${alvo === "inicio" && temInicio ? "ring-1 ring-primary" : ""}`}>{inicio ? dataBr(inicio) : "dd/mm/aaaa"}</button>
         </div>
       </div>
 
@@ -100,8 +101,8 @@ export function DatasPainel({ card, onSalvar, onFechar }: {
         <div className="flex items-center gap-2">
           <input type="checkbox" checked={temEntrega} onChange={(e) => { setTemEntrega(e.target.checked); if (e.target.checked) setAlvo("entrega"); }}
             className="h-4 w-4 shrink-0 accent-[hsl(var(--primary))]" />
-          <input type="date" value={entrega} disabled={!temEntrega} onFocus={() => setAlvo("entrega")} onChange={(e) => setEntrega(e.target.value)}
-            className={`${campo} disabled:opacity-40 ${alvo === "entrega" && temEntrega ? "ring-1 ring-primary" : ""}`} />
+          <button type="button" disabled={!temEntrega} onClick={() => setAlvo("entrega")}
+            className={`${campo} text-left tabular-nums disabled:opacity-40 ${alvo === "entrega" && temEntrega ? "ring-1 ring-primary" : ""}`}>{entrega ? dataBr(entrega) : "dd/mm/aaaa"}</button>
           <input type="time" value={hora} disabled={!temEntrega} onChange={(e) => setHora(e.target.value)}
             className="mkt-field text-sm w-24 shrink-0 disabled:opacity-40" />
         </div>

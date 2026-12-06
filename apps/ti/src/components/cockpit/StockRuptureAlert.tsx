@@ -2,6 +2,7 @@ import { AlertTriangle, TrendingDown } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import { numero } from "@carbo/shell";
 
 // Porte de carbohub-controle/src/components/machines/StockRuptureAlert.tsx —
 // versão SOMENTE LEITURA (o Admin espelha; o botão "Gerar RC" que gravava em
@@ -85,7 +86,7 @@ export function StockRuptureAlert({ machines, consumptionHistory }: StockRupture
                     Ruptura em {risk.daysUntilRupture} dia(s) — Estoque: {stockPercent}%
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Consumo médio: {risk.avgDailyConsumption} un/dia{risk.licensee && ` · ${risk.licensee}`}
+                    Consumo médio: {numero(risk.avgDailyConsumption, 1)} un/dia{risk.licensee && ` · ${risk.licensee}`}
                   </p>
                   <div className="mt-2 h-1.5 rounded-full bg-muted overflow-hidden">
                     <div className={cn("h-full rounded-full transition-all", isCritical ? "bg-destructive" : "bg-warning")} style={{ width: `${Math.max(stockPercent, 2)}%` }} />

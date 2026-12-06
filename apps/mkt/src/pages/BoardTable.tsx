@@ -1,6 +1,7 @@
 import { useCartaoDaUrl } from "@/lib/cartaoNaUrl";
 import { useOrdemTabelaUrl } from "@/lib/estadoNaUrl";
 import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Table2, ArrowUp, ArrowDown, Maximize2, SearchX } from "lucide-react";
@@ -176,12 +177,12 @@ export default function BoardTable() {
                   </div>
                 </td>
                 <td className="px-3 py-1.5">
-                  <input type="date" value={c.start_date ? ymdOfIso(c.start_date) : ""} onChange={(e) => m.setCardDates.mutate({ id: c.id, start_date: e.target.value ? new Date(e.target.value + "T12:00:00").toISOString() : null })}
-                    className={`h-8 text-xs rounded-[var(--input-radius)] border border-transparent bg-transparent px-1.5 transition-colors hover:border-border hover:text-foreground focus:border-border focus:text-foreground ${c.start_date ? "text-foreground" : "text-muted-foreground/50"}`} />
+                  <DatePickerInput value={c.start_date ? ymdOfIso(c.start_date) : ""} onChange={(v) => m.setCardDates.mutate({ id: c.id, start_date: v ? new Date(v + "T12:00:00").toISOString() : null })}
+                    className={`h-8 rounded-[var(--input-radius)] border-transparent bg-transparent shadow-none px-1.5 transition-colors hover:border-border hover:text-foreground ${c.start_date ? "text-foreground" : "text-muted-foreground/50"}`} />
                 </td>
                 <td className="px-3 py-1.5">
-                  <input type="date" value={c.due_date ? ymdOfIso(c.due_date) : ""} onChange={(e) => m.setCardDates.mutate({ id: c.id, due_date: e.target.value ? new Date(e.target.value + "T12:00:00").toISOString() : null })}
-                    className={`h-8 text-xs rounded-[var(--input-radius)] border border-transparent bg-transparent px-1.5 transition-colors hover:border-border hover:text-foreground focus:border-border focus:text-foreground ${c.due_date ? "text-foreground" : "text-muted-foreground/50"}`} />
+                  <DatePickerInput value={c.due_date ? ymdOfIso(c.due_date) : ""} onChange={(v) => m.setCardDates.mutate({ id: c.id, due_date: v ? new Date(v + "T12:00:00").toISOString() : null })}
+                    className={`h-8 rounded-[var(--input-radius)] border-transparent bg-transparent shadow-none px-1.5 transition-colors hover:border-border hover:text-foreground ${c.due_date ? "text-foreground" : "text-muted-foreground/50"}`} />
                 </td>
                 <td className="px-3 py-1.5 whitespace-nowrap text-xs text-muted-foreground">{c.checklistTotal > 0 ? `${c.checklistDone}/${c.checklistTotal}` : "—"}</td>
                 {fields.map((f: CustomField) => (

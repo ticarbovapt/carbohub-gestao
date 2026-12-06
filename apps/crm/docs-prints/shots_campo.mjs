@@ -96,7 +96,7 @@ export const SHOTS = [
       [3, (p) => dlg(p).locator("#name")],
       [4, (p) => dlg(p).locator("#email")],
       [5, (p) => dlg(p).locator("#plate").locator("xpath=ancestor::div[contains(@class,'space-y-3')][1]")],
-      [6, (p) => dlg(p).locator("#sched")],
+      [6, (p) => dlg(p).getByText(/Data prevista/).locator("..")],
       [7, (p) => dlg(p).getByRole("button", { name: "Criar OS" })],
     ] },
   { chave: "os-nova-frota", papel: "colaborador", url: "/os", viewport: { width: 1440, height: 1300 },
@@ -110,7 +110,7 @@ export const SHOTS = [
     marcas: [
       [1, (p) => dlg(p).locator("#cnpj")],
       [2, (p) => dlg(p).locator("#company")],
-      [3, (p) => dlg(p).locator("#sched")],
+      [3, (p) => dlg(p).getByText(/Data prevista/).locator("..")],
       [4, (p) => dlg(p).getByText("Responsáveis pela empresa").locator("..")],
     ] },
 
@@ -118,7 +118,7 @@ export const SHOTS = [
   { chave: "visitas", papel: "colaborador", url: "/rtm/agenda?ver=lista", viewport: { width: 1440, height: 1500 }, marcas: [
     [1, sel('[role="tablist"][aria-label="Visão da agenda"]')],
     [2, (p) => p.getByRole("button", { name: "Agendar", exact: true })],
-    [3, sel('main input[type="date"]')],
+    [3, (p) => p.locator("main button").filter({ hasText: /^\d{2}\/\d{2}\/\d{4}$/ }).first()],
     [4, (p) => p.locator('button[aria-current="date"]').locator("..")],
     [5, (p) => p.getByRole("button", { name: /Atrasadas/ })],
     [6, (p) => p.getByRole("button", { name: "Check-in" }).first()],
@@ -161,7 +161,7 @@ export const SHOTS = [
     },
     clip: (p) => dlg(p), pad: 10,
     marcas: [
-      [1, (p) => dlg(p).locator('input[type="date"]')],
+      [1, (p) => dlg(p).locator("button").filter({ hasText: /^\d{2}\/\d{2}\/\d{4}$/ }).first()],
       [2, (p) => dlg(p).getByRole("combobox")],
       [3, (p) => dlg(p).locator('input[placeholder="Buscar PDV…"]')],
       [4, (p) => dlg(p).locator("div.max-h-52 button").nth(1)],

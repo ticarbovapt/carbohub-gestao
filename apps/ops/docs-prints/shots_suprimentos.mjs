@@ -244,7 +244,7 @@ export const SHOTS = [
       await card.getByRole("combobox").nth(2).click(); await p.getByRole("option", { name: "Produção", exact: true }).click();
       await p.locator('input[placeholder="O que comprar"]').fill("Frasco PET 100ml com tampa");
       const n = card.locator('input[type="number"]');
-      await n.nth(0).fill("5000"); await n.nth(1).fill("0.62");
+      await n.nth(0).fill("5000"); await card.locator('input[placeholder="0,00"]').first().fill("0,62");
       await p.locator("main h1").first().click();
       await p.evaluate(() => document.querySelectorAll("main, main *").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }));
       await p.waitForTimeout(300);

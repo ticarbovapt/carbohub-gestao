@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { brlCompacto, useParamUrl } from "@carbo/shell";
 import { CarboCard, CarboCardContent, CarboCardHeader, CarboCardTitle } from "@/components/ui/carbo-card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -579,7 +579,7 @@ export function OrdersAnalytics({ orders, isLoading }: OrdersAnalyticsProps) {
                 <BarChart data={weeklyTrend}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis dataKey="name" className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} />
-                  <YAxis className="text-xs" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => fmt(v)} />
+                  <YAxis className="text-xs" width={72} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => brlCompacto(v)} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }} formatter={(value: number) => [fmt(value), "Faturamento"]} />
                   <Bar dataKey="faturamento" fill="#3BC770" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -644,7 +644,7 @@ export function OrdersAnalytics({ orders, isLoading }: OrdersAnalyticsProps) {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={vendedorRanking.slice(0, 8)} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => fmt(v)} />
+                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => brlCompacto(v)} />
                   <YAxis type="category" dataKey="name" width={100} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }} formatter={(value: number) => [fmt(value), "Fat. Líquido"]} />
                   <Bar dataKey="revenue" fill="#3BC770" radius={[0, 4, 4, 0]} />
@@ -664,7 +664,7 @@ export function OrdersAnalytics({ orders, isLoading }: OrdersAnalyticsProps) {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={topClients} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => fmt(v)} />
+                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => brlCompacto(v)} />
                   <YAxis type="category" dataKey="name" width={120} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }} formatter={(value: number) => [fmt(value), "Receita"]} />
                   <Bar dataKey="revenue" fill="#4FA4E8" radius={[0, 4, 4, 0]} />
@@ -684,7 +684,7 @@ export function OrdersAnalytics({ orders, isLoading }: OrdersAnalyticsProps) {
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={ticketPerClient} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => fmt(v)} />
+                  <XAxis type="number" tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 11 }} tickFormatter={(v) => brlCompacto(v)} />
                   <YAxis type="category" dataKey="name" width={120} tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px" }} formatter={(value: number) => [fmt(value), "Ticket"]} />
                   <Bar dataKey="ticket" fill="#8B5CF6" radius={[0, 4, 4, 0]} />

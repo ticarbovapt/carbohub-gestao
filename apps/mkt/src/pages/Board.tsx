@@ -39,7 +39,7 @@ import { emptyCriteria, criteriaActive, contarFiltros, matchCard, type SearchCri
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { QuadroRolavel, confirmar, pedirTexto, ErroDeLeitura } from "@carbo/shell";
+import { QuadroRolavel, confirmar, pedirTexto, ErroDeLeitura, numero } from "@carbo/shell";
 import { useModelos, useModeloMutations, type Modelo } from "@/hooks/useModelos";
 
 const fmtDue = (iso: string) => {
@@ -103,6 +103,7 @@ function textoDoCampo(f: CustomField, v: unknown): { texto: string; cor?: string
   }
   if (f.type === "checkbox") return v === true ? { texto: "sim" } : null;
   if (f.type === "date") return { texto: new Date(`${v}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) };
+  if (f.type === "number" && typeof v === "number") return { texto: numero(v, 2) };
   const t = String(v);
   return { texto: t.length > 28 ? `${t.slice(0, 28)}…` : t };
 }

@@ -24,6 +24,8 @@ import {
   type PdvRow, type PdvStatus, type PdvInput,
   type PdvProduto, type PdvOferece, type PdvMixItem,
 } from "@/hooks/usePdvs";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Pontos de Venda (PDVs)
@@ -583,8 +585,8 @@ export default function Pdvs() {
               </div>
               <div className="space-y-1.5">
                 <Label>Abertura</Label>
-                <Input type="date" value={form.opened_at ?? ""}
-                  onChange={(e) => set({ opened_at: e.target.value })} />
+                <DatePickerInput value={form.opened_at ?? ""}
+                  onChange={(v) => set({ opened_at: v })} className="h-10 w-full" />
               </div>
               <div className="space-y-1.5">
                 <Label>Vendedor dono</Label>
@@ -614,9 +616,9 @@ export default function Pdvs() {
                 {form.is_micro && (
                   <div className="pt-1">
                     <Label className="text-xs">Microdistribuidor desde</Label>
-                    <Input type="date" className="mt-1 h-8 max-w-[200px]"
+                    <DatePickerInput className="mt-1 h-8 w-full max-w-[200px]"
                       value={form.micro_desde ?? ""}
-                      onChange={(e) => set({ micro_desde: e.target.value })} />
+                      onChange={(v) => set({ micro_desde: v })} />
                   </div>
                 )}
               </div>
@@ -678,14 +680,14 @@ export default function Pdvs() {
                         <SelectItem value="a_confirmar">A confirmar</SelectItem>
                       </SelectContent>
                     </Select>
-                    <Input className="h-8" type="number" step="0.01" min="0" placeholder="R$"
-                      value={mix[k].preco ?? ""}
-                      onChange={(e) => setMix((m) => m && {
+                    <DecimalInput className="h-8" placeholder="R$"
+                      value={mix[k].preco ?? 0}
+                      onValueChange={(n) => setMix((m) => m && {
                         ...m,
                         // Campo vazio guarda NULO, nunca 0 — zero diria que o
                         // PDV revende de graça, e o "menor preço" da tela iria
                         // para R$ 0,00 sem ninguém entender por quê.
-                        [k]: { ...m[k], preco: e.target.value === "" ? null : Number(e.target.value) },
+                        [k]: { ...m[k], preco: n === 0 ? null : n },
                       })} />
                   </div>
                 ))}

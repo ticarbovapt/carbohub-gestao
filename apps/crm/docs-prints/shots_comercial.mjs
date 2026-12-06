@@ -13,7 +13,7 @@ export const SHOTS = [
   // ── Metas ──
   { chave: "metas", papel: "colaborador", url: "/metas", viewport: ALTO, marcas: [
     [1, (p) => p.getByRole("button", { name: "Mensal" }).locator("..")],
-    [2, (p) => p.locator("main span.capitalize").locator("..")],
+    [2, (p) => p.getByRole("button", { name: "Mês anterior" }).locator("..")],
     [3, (p) => p.getByRole("button", { name: "Todos", exact: true }).locator("..")],
     [4, (p) => p.getByText("Esperado hoje:").locator("..")],
     [5, (p) => p.getByText("Sua meta do mês").locator("xpath=ancestor::div[contains(@class,'rounded')][1]")],

@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { useAuth } from "@/contexts/AuthContext";
-import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, intervaloDoAtalho, type AtalhoPeriodo, CaixaTabela, ErroDeLeitura, numero, pct } from "@carbo/shell";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 import { useAllProfiles } from "@/hooks/useBugReports";
 
@@ -56,9 +56,9 @@ const dur = (min: number | null) => {
   if (min == null) return "—";
   if (min < 60) return `${Math.round(min)}min`;
   const h = min / 60;
-  return h < 24 ? `${h.toFixed(1)}h` : `${(h / 24).toFixed(1)}d`;
+  return h < 24 ? `${numero(h, 1)}h` : `${numero(h / 24, 1)}d`;
 };
-const horas = (h: number | null) => (h == null ? "—" : h < 24 ? `${h.toFixed(1)}h` : `${(h / 24).toFixed(1)}d`);
+const horas = (h: number | null) => (h == null ? "—" : h < 24 ? `${numero(h, 1)}h` : `${numero(h / 24, 1)}d`);
 
 function useRanking(p: Periodo) {
   return useQuery({
@@ -176,7 +176,7 @@ export function RankingTI() {
             <span className="text-muted-foreground">Do pedido à entrega: <strong className="text-foreground">{horas(time.lead_p50_horas)}</strong> <span className="text-[11px]">(90% em {horas(time.lead_p90_horas)})</span></span>
             <span className="text-muted-foreground">Até triar: <strong className="text-foreground">{horas(time.triagem_p50_horas)}</strong></span>
             {time.firmeza_pct != null && (
-              <span className="text-muted-foreground">Firmeza: <strong className="text-foreground">{time.firmeza_pct}%</strong></span>
+              <span className="text-muted-foreground">Firmeza: <strong className="text-foreground">{pct(time.firmeza_pct)}</strong></span>
             )}
             {time.fila_envelhecida > 0 && (
               <span className="text-amber-500">{time.fila_envelhecida} na fila há +14d</span>
@@ -258,7 +258,7 @@ export function RankingTI() {
                         </td>
                         <td className="py-2.5 text-right tabular-nums">
                           {firmeza != null ? (
-                            <span className={firmeza >= 90 ? "text-carbo-green font-medium" : ""}>{firmeza}%</span>
+                            <span className={firmeza >= 90 ? "text-carbo-green font-medium" : ""}>{pct(firmeza)}</span>
                           ) : <span className="text-muted-foreground">—</span>}
                         </td>
                         <td className="py-2.5 text-right tabular-nums whitespace-nowrap">

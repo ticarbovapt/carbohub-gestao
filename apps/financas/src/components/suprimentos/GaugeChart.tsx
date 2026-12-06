@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { numero } from "@carbo/shell";
 import {
   Tooltip,
   TooltipContent,
@@ -184,7 +185,7 @@ export function GaugeChart({ value, max, label, unit = "un", size = 120 }: Gauge
                 fontSize={9}
                 opacity={0.6}
               >
-                {value} {unit}
+                {numero(value)} {unit}
               </text>
             </svg>
             <span className="text-[10px] font-semibold text-muted-foreground -mt-1">{label}</span>
@@ -194,7 +195,7 @@ export function GaugeChart({ value, max, label, unit = "un", size = 120 }: Gauge
           </div>
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          <p className="text-xs">Meta por hub: {max} {unit}</p>
+          <p className="text-xs">Meta por hub: {numero(max)} {unit}</p>
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

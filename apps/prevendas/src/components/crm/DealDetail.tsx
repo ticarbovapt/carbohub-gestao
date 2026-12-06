@@ -31,6 +31,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { StageProgressBar, getStageGroup } from "./StageProgressBar";
 import { playMoveSuccess } from "@/lib/sfx";
 import { USA_SEGMENTO } from "@/lib/funisDoApp";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
 // Data-só vira UTC em new Date("2026-07-30") e volta um dia no fuso do Brasil.
@@ -519,9 +520,8 @@ export function DealDetail({ lead, funnelType, onClose }: DealDetailProps) {
                       <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
                         Até quando (obrigatório)
                       </p>
-                      <input
-                        type="date" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
-                        value={wUntil} min={hojeISO()} onChange={(e) => setWUntil(e.target.value)}
+                      <DatePickerInput
+                        value={wUntil} onChange={setWUntil} disablePast clearable={false} className="h-9 w-full"
                       />
                     </div>
                     <input

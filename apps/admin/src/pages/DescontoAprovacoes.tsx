@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParamUrl, CaixaTabela, pedirTexto } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, pedirTexto, pct } from "@carbo/shell";
 import {
   BadgePercent, AlertTriangle, CheckCircle2, XCircle, Clock, Plus, Trash2, Save, Factory, CalendarClock,
 } from "lucide-react";
@@ -10,6 +10,7 @@ import { CarboButton } from "@/components/ui/carbo-button";
 import { CarboEmptyState } from "@/components/ui/carbo-empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DecimalInput } from "@/components/ui/decimal-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -116,7 +117,7 @@ function Fila() {
                     <td className="px-4 py-2 max-w-[160px] truncate">{r.customer_name || "—"}</td>
                     <td className="px-4 py-2 max-w-[140px] truncate text-muted-foreground">{r.vendedor_name || "—"}</td>
                     <td className="px-4 py-2 text-right tabular-nums">{brl(Number(r.subtotal))}</td>
-                    <td className="px-4 py-2 text-right tabular-nums text-destructive whitespace-nowrap">- {brl(Number(r.discount))}{r.discount_percent > 0 ? ` (${r.discount_percent}%)` : ""}</td>
+                    <td className="px-4 py-2 text-right tabular-nums text-destructive whitespace-nowrap">- {brl(Number(r.discount))}{r.discount_percent > 0 ? ` (${pct(Number(r.discount_percent), 2)})` : ""}</td>
                     <td className="px-4 py-2 text-right tabular-nums font-semibold">{brl(Number(r.total))}</td>
                     <td className="px-4 py-2">{tierBadge(r.discount_approval_tier)}</td>
                     <td className="px-4 py-2">
@@ -171,7 +172,7 @@ function Fila() {
                   <span className="text-muted-foreground">Cliente</span><span className="text-right">{detail.customer_name || "—"}</span>
                   <span className="text-muted-foreground">Vendedor</span><span className="text-right">{detail.vendedor_name || "—"}</span>
                   <span className="text-muted-foreground">Subtotal</span><span className="text-right tabular-nums">{brl(Number(detail.subtotal))}</span>
-                  <span className="text-muted-foreground">Desconto</span><span className="text-right tabular-nums text-destructive">- {brl(Number(detail.discount))}{detail.discount_percent > 0 ? ` (${detail.discount_percent}%)` : ""}</span>
+                  <span className="text-muted-foreground">Desconto</span><span className="text-right tabular-nums text-destructive">- {brl(Number(detail.discount))}{detail.discount_percent > 0 ? ` (${pct(Number(detail.discount_percent), 2)})` : ""}</span>
                   <span className="text-muted-foreground">Total</span><span className="text-right tabular-nums font-semibold">{brl(Number(detail.total))}</span>
                   <span className="text-muted-foreground">Alçada exigida</span><span className="text-right">{AUTHORITY_LABEL[(detail.discount_approval_tier as DiscountAuthority)] ?? "—"}</span>
                   {detail.discount_approver_name && (
@@ -253,13 +254,13 @@ function Config() {
               <div key={i} className="flex flex-wrap items-end gap-2 rounded-lg border p-2">
                 <div className="space-y-1">
                   <Label className="text-[11px]">De (%)</Label>
-                  <Input type="number" min={0} step="0.01" className="w-20" value={t.min_percent}
-                    onChange={(e) => setTier(i, { min_percent: Number(e.target.value) })} />
+                  <DecimalInput min={0} className="w-20" placeholder="0" value={Number(t.min_percent) || 0}
+                    onValueChange={(n) => setTier(i, { min_percent: n })} />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-[11px]">Até (%)</Label>
-                  <Input type="number" min={0} step="0.01" className="w-20" placeholder="∞"
-                    value={t.max_percent ?? ""} onChange={(e) => setTier(i, { max_percent: e.target.value === "" ? null : Number(e.target.value) })} />
+                  <DecimalInput min={0} className="w-20" placeholder="∞"
+                    value={Number(t.max_percent) || 0} onValueChange={(n) => setTier(i, { max_percent: n > 0 ? n : null })} />
                 </div>
                 <div className="space-y-1 flex-1 min-w-[140px]">
                   <Label className="text-[11px]">Aprovado por</Label>

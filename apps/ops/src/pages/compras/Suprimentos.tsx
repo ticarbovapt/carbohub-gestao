@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MlFullPainel } from "@/components/suprimentos/MlFullPainel";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PeriodoFiltro, atalhosDoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
-import { intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo, ErroDeLeitura } from "@carbo/shell";
+import { intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo, ErroDeLeitura, inicialMaiuscula } from "@carbo/shell";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
@@ -568,7 +568,7 @@ export default function Suprimentos() {
                           : "—")}
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground min-w-[260px]">
-                        <span className="capitalize">{ORIGEM_LABEL[m.origem] ?? m.origem}</span>
+                        <span>{inicialMaiuscula(ORIGEM_LABEL[m.origem] ?? m.origem)}</span>
                         {m.observacoes ? <span className="ml-1 text-xs">· {m.observacoes}</span> : ""}
                       </TableCell>
                       {/* Coluna própria pro card de origem. O número já aparecia

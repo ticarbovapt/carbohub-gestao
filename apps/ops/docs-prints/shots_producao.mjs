@@ -125,8 +125,8 @@ export const SHOTS = [
   ] },
   { chave: "op-concluir", papel: "colaborador", url: "/producao/ordens", viewport: LARGO,
     antes: antes(moverPara("OP-2026-0132", "Concluída"), async (p) => {
-      await dlg(p).locator('input[type="number"]').nth(0).fill("292"); await dlg(p).locator('input[type="number"]').nth(1).fill("8");
-      await dlg(p).locator('input[type="number"]').nth(3).fill("300"); await p.waitForTimeout(500);
+      await dlg(p).getByText("Boas (aprovadas)").locator("..").locator("input").fill("292"); await dlg(p).getByText("Refugo (perdas)").locator("..").locator("input").fill("8");
+      await dlg(p).locator('input[type="number"]').nth(1).fill("300"); await p.waitForTimeout(500);
     }), clip: (p) => dlg(p), pad: 4, marcas: [
     [1, (p) => dlg(p).getByText("Boas (aprovadas)").locator("..")],
     [2, (p) => dlg(p).getByText("Refugo (perdas)").locator("..")],

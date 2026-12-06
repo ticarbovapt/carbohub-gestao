@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { DndContext, DragEndEvent, DragStartEvent, MouseSensor, TouchSensor, useSensor, useSensors, closestCorners, pointerWithin, type CollisionDetection } from "@dnd-kit/core";
-import { QuadroRolavel } from "@carbo/shell";
+import { QuadroRolavel, brlCompacto } from "@carbo/shell";
 import { Badge } from "@/components/ui/badge";
 import { Plus } from "lucide-react";
 import { LeadCard, type LeadOwner } from "./LeadCard";
@@ -147,7 +147,7 @@ function KanbanColumn({
   podeMover?: (lead: CRMLead) => boolean;
 }) {
   const totalValor = leads.reduce((s, l) => s + (Number(l.estimated_revenue) || 0), 0);
-  const fmtK = (v: number) => v >= 1000 ? `R$ ${(v / 1000).toFixed(v % 1000 === 0 ? 0 : 1)}k` : `R$ ${v}`;
+  const fmtK = (v: number) => brlCompacto(v);
   return (
     <div className="flex-shrink-0 w-[86vw] max-w-[22rem] snap-start sm:w-72 sm:max-w-none bg-[hsl(var(--kanban-col))] rounded-xl border border-border flex flex-col h-[calc(100vh-260px)]">
       {/* Column header */}

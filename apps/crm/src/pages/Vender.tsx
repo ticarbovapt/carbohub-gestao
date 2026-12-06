@@ -5,7 +5,7 @@ import { Mail, Repeat, Store, Factory } from "lucide-react";
 import { UserCog, Users } from "lucide-react";
 import {
   ShoppingCart, Plus, Trash2, AlertTriangle, Building2, MapPin, Package, Gift, FileText, Search, Target, ChevronDown,
-  Loader2, CheckCircle2, AlertCircle, CreditCard, Percent, Tag, CalendarClock, Sparkles,
+  Loader2, CheckCircle2, AlertCircle, CreditCard, Tag, CalendarClock, Sparkles,
   PackageCheck,
 } from "lucide-react";
 import { CarboCard, CarboCardContent } from "@/components/ui/carbo-card";
@@ -21,7 +21,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { ptBR } from "date-fns/locale";
 import { useAuth } from "@/contexts/AuthContext";
-import { appKeyAtual } from "@carbo/shell";
+import { appKeyAtual, pct, mesCurto } from "@carbo/shell";
+import { DecimalInput } from "@/components/ui/decimal-input";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { generateQuotePdf } from "@/lib/quotePdf";
@@ -173,7 +174,7 @@ export default function Vender() {
     const base = new Date();
     return Array.from({ length: recParcelas }, (_, i) => {
       const d = new Date(base.getFullYear(), base.getMonth() + i * step, 1);
-      return d.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" });
+      return mesCurto(toISO(d));
     });
   }, [recPeriodo, recParcelas]);
   const updateVenda = useUpdateVendaFull();
@@ -1815,7 +1816,7 @@ export default function Vender() {
                       <p className="font-semibold">{brl(line.net)}</p>
                       {line.amount > 0 && (
                         <p className="text-[11px] text-destructive tabular-nums">
-                          − {brl(line.amount)}{r.discType === "percent" ? ` (${line.percent}%)` : ""}
+                          − {brl(line.amount)}{r.discType === "percent" ? ` (${pct(line.percent, 2)})` : ""}
                         </p>
                       )}
                     </div>
@@ -1840,16 +1841,16 @@ export default function Vender() {
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
                     <span className="text-sm flex items-center gap-1"><Tag className="h-3.5 w-3.5 text-carbo-green" /> Desconto</span>
                     <div className="grid grid-cols-2 gap-1 w-[92px] shrink-0">
-                      {([["percent", "%", Percent], ["value", "R$", Tag]] as const).map(([v, label, Ico]) => (
+                      {([["percent", "%"], ["value", "R$"]] as const).map(([v, label]) => (
                         <button key={v} type="button" onClick={() => updateRow(r.id, { discType: v })}
                           className={`rounded-md border px-1.5 py-1 text-xs font-medium flex items-center justify-center gap-0.5 transition-all ${
                             r.discType === v ? "border-carbo-green bg-carbo-green/5 text-foreground" : "bg-card text-muted-foreground hover:bg-muted"}`}>
-                          <Ico className="h-3 w-3" /> {label}
+                          {label}
                         </button>
                       ))}
                     </div>
-                    <Input type="number" min={0} step="0.01" className="min-w-[7rem] flex-1 sm:w-28 sm:min-w-0 sm:flex-none"
-                      value={r.discValue || ""} onChange={(e) => updateRow(r.id, { discValue: Number(e.target.value) })}
+                    <DecimalInput className="min-w-[7rem] flex-1 sm:w-28 sm:min-w-0 sm:flex-none"
+                      value={r.discValue || 0} onValueChange={(n) => updateRow(r.id, { discValue: n })}
                       placeholder={r.discType === "percent" ? "ex.: 5" : "ex.: 100,00"} />
                   </div>
                   </>
@@ -1880,7 +1881,7 @@ export default function Vender() {
             <div className="w-full sm:w-64 space-y-1 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><span className="tabular-nums">{brl(subtotalBruto)}</span></div>
               {descontoTotal > 0 && (
-                <div className="flex justify-between text-destructive"><span>Desconto{percentAgregado > 0 ? ` (${percentAgregado}%)` : ""}</span><span className="tabular-nums">− {brl(descontoTotal)}</span></div>
+                <div className="flex justify-between text-destructive"><span>Desconto{percentAgregado > 0 ? ` (${pct(percentAgregado, 2)})` : ""}</span><span className="tabular-nums">− {brl(descontoTotal)}</span></div>
               )}
               <div className="flex justify-between border-t pt-1 font-bold text-base"><span>Total</span><span className="tabular-nums">{brl(total)}</span></div>
             </div>
@@ -1956,7 +1957,7 @@ export default function Vender() {
                       <p className="font-semibold">{brl(line.net)}</p>
                       {line.amount > 0 && (
                         <p className="text-[11px] text-destructive tabular-nums">
-                          − {brl(line.amount)}{s.discType === "percent" ? ` (${line.percent}%)` : ""}
+                          − {brl(line.amount)}{s.discType === "percent" ? ` (${pct(line.percent, 2)})` : ""}
                         </p>
                       )}
                     </div>
@@ -1987,16 +1988,16 @@ export default function Vender() {
                   <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
                     <span className="text-sm flex items-center gap-1"><Tag className="h-3.5 w-3.5 text-carbo-green" /> Desconto</span>
                     <div className="grid grid-cols-2 gap-1 w-[92px] shrink-0">
-                      {([["percent", "%", Percent], ["value", "R$", Tag]] as const).map(([v, label, Ico]) => (
+                      {([["percent", "%"], ["value", "R$"]] as const).map(([v, label]) => (
                         <button key={v} type="button" onClick={() => updateServiceRow(s.id, { discType: v })}
                           className={`rounded-md border px-1.5 py-1 text-xs font-medium flex items-center justify-center gap-0.5 transition-all ${
                             s.discType === v ? "border-carbo-green bg-carbo-green/5 text-foreground" : "bg-card text-muted-foreground hover:bg-muted"}`}>
-                          <Ico className="h-3 w-3" /> {label}
+                          {label}
                         </button>
                       ))}
                     </div>
-                    <Input type="number" min={0} step="0.01" className="min-w-[7rem] flex-1 sm:w-28 sm:min-w-0 sm:flex-none"
-                      value={s.discValue || ""} onChange={(e) => updateServiceRow(s.id, { discValue: Number(e.target.value) })}
+                    <DecimalInput className="min-w-[7rem] flex-1 sm:w-28 sm:min-w-0 sm:flex-none"
+                      value={s.discValue || 0} onValueChange={(n) => updateServiceRow(s.id, { discValue: n })}
                       placeholder={s.discType === "percent" ? "ex.: 5" : "ex.: 100,00"} />
                   </div>
                 </div>

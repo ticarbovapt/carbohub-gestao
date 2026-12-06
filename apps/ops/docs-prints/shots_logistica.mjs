@@ -34,7 +34,7 @@ const freteFake = async (p) => {
   });
   const card = p.locator("main div.rounded-xl, main div").filter({ has: p.getByText("Calculadora de Frete") }).last();
   await p.locator('input[placeholder="00000-000"]').fill("55000-000");
-  await p.locator('input[placeholder="ex: 12.5"]').fill("31");
+  await p.locator('input[placeholder="ex: 12,5"]').fill("31");
   await p.locator('input[placeholder="valor da NF"]').fill("3600");
   const dims = p.locator('input[placeholder="—"]');
   await dims.nth(0).fill("30"); await dims.nth(1).fill("40"); await dims.nth(2).fill("45");
@@ -193,7 +193,7 @@ export const SHOTS = [
       [3, (p) => p.getByRole("combobox").first()],
       [4, sel('input[placeholder="00000-000"]')],
       [5, (p) => p.getByText(/Caruaru\/PE/).first()],
-      [6, (p) => p.locator('input[placeholder="ex: 12.5"]').locator("../..")],
+      [6, (p) => p.locator('input[placeholder="ex: 12,5"]').locator("../..")],
       [7, (p) => p.getByText("Caixas (cm)").locator("../..")],
       [8, btn(/Outro tamanho/)],
       [9, btn(/Calcular Frete/)],
@@ -250,14 +250,14 @@ export const SHOTS = [
       [2, (p) => dlg(p).locator('input[placeholder="Cidade/UF"]')],
       [3, (p) => dlg(p).getByText("Data de ida").locator("../..")],
       [4, (p) => dlg(p).getByRole("combobox").last()],
-      [5, (p) => dlg(p).locator('input[placeholder="ex: 1500.00"]')],
+      [5, (p) => dlg(p).locator('input[placeholder="ex: 1500,00"]')],
       [6, (p) => dlg(p).locator("textarea")],
       [7, (p) => dlg(p).getByRole("button", { name: "Enviar Solicitação" })],
     ] },
   { chave: "viagens-pc", papel: "colaborador", url: "/viagens", viewport: { width: 1440, height: 900 },
     antes: async (p) => { await linha("Campina Grande")(p).locator('button[title="Prestar contas"]').click(); await p.waitForTimeout(700); },
     clip: dlg, pad: 8, marcas: [
-      [1, (p) => dlg(p).locator('input[type="number"]')],
+      [1, (p) => dlg(p).locator('input[placeholder="0,00"]')],
       [2, (p) => dlg(p).getByRole("combobox")],
       [3, (p) => dlg(p).locator("textarea")],
       [4, (p) => dlg(p).getByRole("button", { name: "Salvar" })],

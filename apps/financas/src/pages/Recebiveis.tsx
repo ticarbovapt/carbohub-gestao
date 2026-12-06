@@ -18,7 +18,7 @@ import {
 } from "@/components/financeiro/ContasUI";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { DialogoBaixa, type ConfirmacaoBaixa } from "@/components/financeiro/DialogoBaixa";
-import { resumoAjustes, salvarAjustes, useEspelhoMatriz } from "@/lib/baixaDialogo";
+import { lerReais, resumoAjustes, salvarAjustes, useEspelhoMatriz } from "@/lib/baixaDialogo";
 import { BaixaNoBling } from "@/components/financeiro/BaixaNoBling";
 import { toast } from "@/hooks/use-toast";
 import { useBaixaBlingConfig, vaiAoBling, enviarAoBling, avisarBaixaNoBling } from "@/lib/blingBaixa";
@@ -250,8 +250,9 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
     }
   };
   const doCreate = async () => {
-    if (!form.amount || !form.due_date) return;
-    await create.mutateAsync({ customer_name: form.customer_name || null, amount: Number(form.amount), due_date: form.due_date, notes: form.notes || null });
+    const valor = lerReais(form.amount);
+    if (!form.amount || !Number.isFinite(valor) || !form.due_date) return;
+    await create.mutateAsync({ customer_name: form.customer_name || null, amount: valor, due_date: form.due_date, notes: form.notes || null });
     setShowNew(false); setForm(formVazio());
   };
   const estornar = async (r: Receivable) => {
@@ -484,7 +485,7 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
           <div className="space-y-3">
             <div className="space-y-1.5"><Label>Cliente</Label><Input value={form.customer_name} onChange={(e) => setForm({ ...form, customer_name: e.target.value })} placeholder="Nome do cliente" /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5"><Label>Valor (R$)</Label><Input type="number" min={0} step="0.01" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
+              <div className="space-y-1.5"><Label>Valor (R$)</Label><Input inputMode="decimal" placeholder="0,00" className="h-9 tabular-nums" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} /></div>
               <div className="space-y-1.5"><Label>Vencimento</Label><DatePickerInput value={form.due_date} onChange={(v) => setForm({ ...form, due_date: v })} clearable={false} className="h-9 w-full hover:bg-muted/60 hover:text-foreground data-[state=open]:bg-muted/60" /></div>
             </div>
             <div className="space-y-1.5"><Label>Observação</Label><Input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></div>
@@ -615,10 +616,9 @@ export function GerarDeVendasDialog({ open, onClose }: { open: boolean; onClose:
                           <span className="inline-flex items-center gap-1 text-[11px] text-warning-foreground">
                             <AlertTriangle className="h-3.5 w-3.5" /> Prazo não reconhecido — informe o vencimento
                           </span>
-                          <Input
-                            type="date" className="w-[150px] h-8" value={due[p.id] ?? ""}
-                            aria-label={`Vencimento do pedido ${p.order_number ?? ""}`}
-                            onChange={(e) => setDue((d) => ({ ...d, [p.id]: e.target.value }))}
+                          <DatePickerInput
+                            className="w-[150px] h-8" value={due[p.id] ?? ""}
+                            onChange={(v) => setDue((d) => ({ ...d, [p.id]: v }))}
                           />
                         </div>
                       )}

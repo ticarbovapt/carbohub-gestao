@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { useParamUrl, pct, numero, numeroCompacto, dataBr } from "@carbo/shell";
 import { motion } from "framer-motion";
 import {
   Boxes, AlertTriangle, PackageSearch, ShieldAlert, ArrowLeftRight, TrendingUp,
@@ -41,7 +41,9 @@ function RestrictedNotice() {
 }
 
 const TOOLTIP_STYLE = { background: "hsl(var(--popover))", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12 };
-const fmtPct = (v: number) => `${v >= 0 ? "" : ""}${v.toFixed(0)}%`;
+const fmtPct = (v: number) => pct(v, 0);
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 // Chip de tendência vs base histórica. `higherIsBetter` decide a cor
 // (ex.: risco subindo = ruim/vermelho; cobertura subindo = bom/verde).
@@ -52,15 +54,15 @@ function TrendChip({ value, unit, higherIsBetter, neutral, baseDate }: {
   if (value === null || !Number.isFinite(value)) return null;
   const rounded = unit === "pct" ? value : value; // pp já em pontos
   if (Math.abs(rounded) < (unit === "pp" ? 0.5 : 1)) {
-    return <span className="mt-1 inline-block text-[10px] text-muted-foreground" title={`desde ${baseDate}`}>estável</span>;
+    return <span className="mt-1 inline-block text-[10px] text-muted-foreground" title={`desde ${dataBr(baseDate)}`}>estável</span>;
   }
   const up = rounded > 0;
   const good = neutral ? null : (up === !!higherIsBetter);
   const color = neutral ? "text-muted-foreground" : good ? "text-emerald-500" : "text-red-500";
   const Icon = up ? ArrowUpRight : ArrowDownRight;
-  const txt = unit === "pct" ? `${up ? "+" : ""}${rounded.toFixed(0)}%` : `${up ? "+" : ""}${rounded.toFixed(0)} p.p.`;
+  const txt = unit === "pct" ? `${up ? "+" : ""}${pct(rounded, 0)}` : `${up ? "+" : ""}${numero(rounded)} p.p.`;
   return (
-    <span className={`mt-1 inline-flex items-center gap-0.5 text-[10px] font-medium ${color}`} title={`vs ${baseDate}`}>
+    <span className={`mt-1 inline-flex items-center gap-0.5 text-[10px] font-medium ${color}`} title={`vs ${dataBr(baseDate)}`}>
       <Icon className="h-3 w-3" /> {txt}
     </span>
   );
@@ -186,11 +188,11 @@ export default function Suprimentos() {
               {[
                 { label: "Capital em estoque", value: fmtBRL(d.valorTotal), sub: `${fmtNum(d.totalProdutosAtivos)} produtos ativos`, accent: "border-l-blue-400", icon: Coins, tone: "blue" as const,
                   delta: d.tendencia && <TrendChip value={d.tendencia.valorTotal} unit="pct" neutral baseDate={d.tendencia.baseDate} /> },
-                { label: "Giro anualizado", value: d.giroAnualizado != null ? `${d.giroAnualizado.toFixed(1)}×/ano` : "—", sub: d.diasCoberturaMedia != null ? `${Math.round(d.diasCoberturaMedia)} dias de cobertura` : "sem consumo no período", accent: "border-l-teal-400", icon: Gauge, tone: "teal" as const },
+                { label: "Giro anualizado", value: d.giroAnualizado != null ? `${numero(d.giroAnualizado, 1)}×/ano` : "—", sub: d.diasCoberturaMedia != null ? `${Math.round(d.diasCoberturaMedia)} dias de cobertura` : "sem consumo no período", accent: "border-l-teal-400", icon: Gauge, tone: "teal" as const },
                 { label: "Capital congelado", value: fmtBRL(d.capitalCongelado), sub: `parado ${fmtBRL(d.valorParado)} · excesso ${fmtBRL(d.valorExcesso)}`, accent: "border-l-amber-400", icon: Snowflake, tone: "amber" as const },
                 { label: "Risco de ruptura (R$)", value: fmtBRL(d.riscoValorTotal), sub: `${fmtNum(d.riscoTotal)} abaixo do mínimo · ${fmtNum(d.riscoCriticoTotal)} zerados`, accent: d.riscoCriticoTotal > 0 ? "border-l-red-500" : "border-l-amber-400", icon: ShieldAlert, tone: d.riscoCriticoTotal > 0 ? "red" as const : "amber" as const,
                   delta: d.tendencia && <TrendChip value={d.tendencia.riscoValor} unit="pct" higherIsBetter={false} baseDate={d.tendencia.baseDate} /> },
-                { label: "Cobertura de custo", value: `${d.coberturaPct.toFixed(0)}%`, sub: d.produtosSemCustoTotal > 0 ? `${fmtNum(d.produtosSemCustoTotal)} com estoque sem custo` : "cadastro completo", accent: d.coberturaPct >= 80 ? "border-l-emerald-400" : "border-l-amber-400", icon: PackageSearch, tone: d.coberturaPct >= 80 ? "green" as const : "amber" as const,
+                { label: "Cobertura de custo", value: pct(d.coberturaPct, 0), sub: d.produtosSemCustoTotal > 0 ? `${fmtNum(d.produtosSemCustoTotal)} com estoque sem custo` : "cadastro completo", accent: d.coberturaPct >= 80 ? "border-l-emerald-400" : "border-l-amber-400", icon: PackageSearch, tone: d.coberturaPct >= 80 ? "green" as const : "amber" as const,
                   delta: d.tendencia && <TrendChip value={d.tendencia.cobertura} unit="pp" higherIsBetter baseDate={d.tendencia.baseDate} /> },
               ].map((t, i) => (
                 <motion.div key={t.label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
@@ -346,7 +348,7 @@ export default function Suprimentos() {
                     <Snowflake className="h-4 w-4 text-amber-500" /> Produtos Parados
                   </CardTitle>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    <strong className="text-foreground">{fmtNum(d.produtosParadosTotal)}</strong> produto(s) · <strong className="text-foreground">{fmtBRL(d.valorParado)}</strong> ({d.valorTotal > 0 ? ((d.valorParado / d.valorTotal) * 100).toFixed(0) : 0}% do capital)
+                    <strong className="text-foreground">{fmtNum(d.produtosParadosTotal)}</strong> produto(s) · <strong className="text-foreground">{fmtBRL(d.valorParado)}</strong> ({pct(d.valorTotal > 0 ? (d.valorParado / d.valorTotal) * 100 : 0, 0)} do capital)
                   </p>
                 </CardHeader>
                 <CardContent className="px-0 pb-2">
@@ -445,7 +447,7 @@ export default function Suprimentos() {
                 <CardContent className="px-5 pb-5 space-y-3">
                   <div className="flex h-3 w-full overflow-hidden rounded-full">
                     {d.abc.map((c) => c.pctValor > 0 && (
-                      <div key={c.classe} style={{ width: `${c.pctValor}%`, background: ABC_COLORS[c.classe] }} title={`${c.classe}: ${c.pctValor.toFixed(0)}%`} />
+                      <div key={c.classe} style={{ width: `${c.pctValor}%`, background: ABC_COLORS[c.classe] }} title={`${c.classe}: ${pct(c.pctValor, 0)}`} />
                     ))}
                   </div>
                   {d.abc.map((c) => (
@@ -453,9 +455,9 @@ export default function Suprimentos() {
                       <span className="flex items-center gap-2">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ background: ABC_COLORS[c.classe] }} />
                         <strong className="text-foreground">Classe {c.classe}</strong>
-                        <span className="text-muted-foreground">{fmtNum(c.count)} itens ({c.pctCount.toFixed(0)}%)</span>
+                        <span className="text-muted-foreground">{fmtNum(c.count)} itens ({pct(c.pctCount, 0)})</span>
                       </span>
-                      <span className="tabular-nums text-foreground font-medium">{fmtBRL(c.valor)} · {c.pctValor.toFixed(0)}%</span>
+                      <span className="tabular-nums text-foreground font-medium">{fmtBRL(c.valor)} · {pct(c.pctValor, 0)}</span>
                     </div>
                   ))}
                 </CardContent>
@@ -468,7 +470,7 @@ export default function Suprimentos() {
                   </CardTitle>
                   {d.topProdutos.length > 0 && (
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      <strong className="text-foreground">{d.topProdutosValorPct.toFixed(0)}%</strong> do capital mobilizado
+                      <strong className="text-foreground">{pct(d.topProdutosValorPct, 0)}</strong> do capital mobilizado
                     </p>
                   )}
                 </CardHeader>
@@ -586,7 +588,7 @@ export default function Suprimentos() {
                                   <div className="flex flex-col items-end gap-0.5">
                                     <span className="text-sm font-semibold tabular-nums text-foreground whitespace-nowrap">{fmtBRL(p.precoExibir!)}</span>
                                     <span className="text-[10px] text-muted-foreground whitespace-nowrap">
-                                      {p.fontePreco === "referencia" ? "referência" : `sugerido ${(p.margemAlvoUsada * 100).toFixed(0)}%`}
+                                      {p.fontePreco === "referencia" ? "referência" : `sugerido ${pct(p.margemAlvoUsada * 100, 0)}`}
                                     </span>
                                   </div>
                                 )}
@@ -594,10 +596,10 @@ export default function Suprimentos() {
                               <CarboTableCell className="text-right">
                                 {p.margemRealPct != null ? (
                                   <CarboBadge variant={p.margemRealPct >= 40 ? "success" : p.margemRealPct >= 15 ? "warning" : "destructive"} className="whitespace-nowrap">
-                                    {p.margemRealPct.toFixed(0)}%
+                                    {pct(p.margemRealPct, 0)}
                                   </CarboBadge>
                                 ) : p.fontePreco === "sugerido" ? (
-                                  <CarboBadge variant="secondary" className="whitespace-nowrap">meta {(p.margemAlvoUsada * 100).toFixed(0)}%</CarboBadge>
+                                  <CarboBadge variant="secondary" className="whitespace-nowrap">meta {pct(p.margemAlvoUsada * 100, 0)}</CarboBadge>
                                 ) : p.fontePreco === "referencia" ? (
                                   <span className="text-[10px] text-amber-500 whitespace-nowrap">custo incompleto</span>
                                 ) : (
@@ -670,8 +672,8 @@ export default function Suprimentos() {
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" vertical={false} />
-                        <XAxis dataKey="date" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v: string) => v.slice(5)} />
-                        <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => (x >= 1000 ? `${Math.round(x / 1000)}k` : String(x))} />
+                        <XAxis dataKey="date" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v: string) => dataBr(v).slice(0, 5)} />
+                        <YAxis tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => semQuebra(numeroCompacto(x))} />
                         <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number, n: string) => [fmtBRL(v), n === "entradas" ? "Entradas" : "Saídas"]} />
                         <Area type="monotone" dataKey="entradas" stroke="#22c55e" strokeWidth={2} fill="url(#fluxoEntradas)" />
                         <Area type="monotone" dataKey="saidas" stroke="#3b82f6" strokeWidth={2} fill="url(#fluxoSaidas)" />
@@ -696,7 +698,7 @@ export default function Suprimentos() {
                     <ResponsiveContainer width="100%" height={Math.max(220, fluxoLiquidoPorCategoria.length * 44)}>
                       <BarChart data={fluxoLiquidoPorCategoria} layout="vertical" margin={{ top: 8, right: 56, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" horizontal={false} />
-                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => (Math.abs(x) >= 1000 ? `${Math.round(x / 1000)}k` : String(x))} />
+                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => semQuebra(numeroCompacto(x))} />
                         <YAxis type="category" dataKey="category" width={110} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                         <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => [fmtBRL(v), "Fluxo líquido"]} />
                         <Bar dataKey="net" radius={[0, 4, 4, 0]}>
@@ -725,7 +727,7 @@ export default function Suprimentos() {
                     <ResponsiveContainer width="100%" height={Math.max(200, d.valorPorCategoria.length * 44)}>
                       <BarChart data={d.valorPorCategoria} layout="vertical" margin={{ top: 8, right: 56, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" horizontal={false} />
-                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => (x >= 1000 ? `${Math.round(x / 1000)}k` : String(x))} />
+                        <XAxis type="number" tick={{ fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(x: number) => semQuebra(numeroCompacto(x))} />
                         <YAxis type="category" dataKey="category" width={110} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                         <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => [fmtBRL(v), "Valor"]} />
                         <Bar dataKey="valor" radius={[0, 4, 4, 0]}>

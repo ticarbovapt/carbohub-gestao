@@ -11,6 +11,7 @@ import { useMrpProducts } from "@/hooks/useMrpProducts";
 import { useBom } from "@/hooks/useBom";
 import { convertUnit, unitLabel, isCountUnit, roundForUnit } from "@/lib/units";
 import type { OpRow, OpStatus, ProductionRoute } from "@/hooks/useProductionOrders";
+import { DecimalInput } from "@/components/ui/decimal-input";
 
 const HUB_RN = "HUB-RN";
 const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
@@ -252,11 +253,11 @@ export function MoveOPDialog({ open, onOpenChange, op, fromLabel, toLabel, toSta
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs">Boas (aprovadas)</Label>
-                  <Input type="number" min={0} step={countProduct ? 1 : "0.001"} value={good} onChange={(e) => setGoodQty(e.target.value)} className="h-9" />
+                  <DecimalInput allowDecimal={!countProduct} value={goodNum} onValueChange={(n) => setGoodQty(String(n))} className="h-9" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs">Refugo (perdas)</Label>
-                  <Input type="number" min={0} step={countProduct ? 1 : "0.001"} value={rejected} onChange={(e) => setRejectedQty(e.target.value)} className="h-9" />
+                  <DecimalInput allowDecimal={!countProduct} value={rejectedNum} onValueChange={(n) => setRejectedQty(String(n))} className="h-9" />
                 </div>
               </div>
               <div className="flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-700 dark:text-emerald-400">

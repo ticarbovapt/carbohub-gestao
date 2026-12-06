@@ -79,7 +79,7 @@ export const SHOTS = [
       await p.getByRole("combobox").first().click();
       await p.getByRole("option", { name: "Equipamento / periférico" }).click();
       await p.locator('input[placeholder="O que comprar"]').fill("Fone de ouvido com microfone");
-      await p.locator('input[type="number"]').nth(1).fill("189.9");
+      await p.locator('input[placeholder="0,00"]').first().fill("189,90");
     },
     marcas: [
       [1, (p) => p.getByText("Categoria *").locator("..")],

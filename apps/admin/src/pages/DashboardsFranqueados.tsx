@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { fmtBRL, fmtBRLc, delta } from "@/lib/dash-format";
 import { PeriodoFiltro } from "@/components/ui/PeriodoFiltro";
-import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
+import { useParamUrl, CaixaTabela, ErroDeLeitura, brlCompacto, numeroCompacto, numero, inicialMaiuscula } from "@carbo/shell";
 import { usePeriodoUrl } from "@/hooks/usePeriodoUrl";
 import {
   useFranqueadosKpis, useFranqueadosKpisPrev,
@@ -37,10 +37,9 @@ const categoriaDoPorte = (p: string | null | undefined) =>
 // Compacto — só para eixos e rótulos DENTRO de gráfico. Valores de card e de
 // lista usam fmtBRL/fmtBRLc, para não perder precisão (um ticket de R$1.480
 // não pode virar "R$1k").
-const fmtK = (v: number) =>
-  v >= 1_000_000 ? `R$${(v / 1_000_000).toFixed(1)}M`
-  : v >= 1000 ? `R$${(v / 1000).toFixed(0)}k`
-  : `R$${Math.round(v)}`;
+const fmtK = (v: number) => brlCompacto(v);
+// Rótulo de gráfico: o Recharts quebra linha no espaço ("6,5" / "mil"), o NBSP segura.
+const semQuebra = (s: string) => s.replace(/ /g, "\u00a0");
 
 // Tooltip do Recharts com as cores do tema (os tokens são tripletes HSL, então
 // precisam do wrapper hsl(); `var(--background)` cru é CSS inválido).
@@ -261,11 +260,9 @@ export default function DashboardsFranqueados() {
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
                     <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
                     <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={48} allowDecimals={false}
-                      tickFormatter={(v: number) => metrica === "receita"
-                        ? (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : String(v))
-                        : String(v)} />
+                      tickFormatter={(v: number) => semQuebra(numeroCompacto(v))} />
                     <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: "rgba(148,163,184,0.08)" }}
-                      formatter={(v: number) => [metrica === "receita" ? fmtBRL(v) : `${v} serviços`, ""]} />
+                      formatter={(v: number) => [metrica === "receita" ? fmtBRL(v) : `${numero(v)} serviços`, ""]} />
                     <Bar dataKey={metrica === "receita" ? "receita" : "servicos"}
                       fill={metrica === "receita" ? "rgba(26,122,74,0.25)" : "rgba(59,110,165,0.6)"}
                       stroke={metrica === "receita" ? "#1a7a4a" : "#3b6ea5"} strokeWidth={1.5}
@@ -365,8 +362,8 @@ export default function DashboardsFranqueados() {
                 <div key={s.service_id} className="flex items-center justify-between px-5 py-2.5 gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{s.loja_name}</p>
-                    <p className="text-xs text-muted-foreground truncate capitalize">
-                      {[s.porte ? categoriaDoPorte(s.porte) : null, s.fuel_type].filter(Boolean).join(" · ") || "—"}
+                    <p className="text-xs text-muted-foreground truncate">
+                      {[s.porte ? categoriaDoPorte(s.porte) : null, s.fuel_type].filter(Boolean).map((t) => inicialMaiuscula(t)).join(" · ") || "—"}
                       {s.performed_at ? ` · ${new Date(s.performed_at).toLocaleDateString("pt-BR")}` : ""}
                     </p>
                   </div>

@@ -31,11 +31,11 @@ export const SHOTS = [
       await card.locator("textarea").nth(0).fill("Estoque de frascos de 100ml abaixo do nível de segurança no Hub Natal.");
       await card.locator("textarea").nth(1).fill("Sem os frascos, o envase do CarboZé 100ml para em cerca de 10 dias.");
       await card.locator('input[placeholder="Descrição do item"]').first().fill("Frasco PET 100ml transparente");
-      const nums = card.locator('input[type="number"]');
-      await nums.nth(0).fill("2000"); await nums.nth(1).fill("0.38");
+      const nums = card.locator('input[type="number"]'), vals = card.locator('input[placeholder="0,00"]');
+      await nums.nth(0).fill("2000"); await vals.nth(0).fill("0,38");
       await card.getByRole("button", { name: /Adicionar Item/ }).click(); await p.waitForTimeout(300);
       await card.locator('input[placeholder="Descrição do item"]').nth(1).fill("Tampa rosqueável 28mm");
-      await nums.nth(2).fill("2000"); await nums.nth(3).fill("0.12");
+      await nums.nth(1).fill("2000"); await vals.nth(1).fill("0,12");
       await p.mouse.click(5, 5);
     },
     clip: (p) => p.locator("main").getByText("Nova Requisição de Compra").locator("xpath=ancestor::div[contains(@class,'rounded')][1]"), marcas: [
@@ -63,7 +63,7 @@ export const SHOTS = [
       await abrirLinha("RC-2026-00040")(p);
       await dlg(p).getByRole("button", { name: /Cotação/ }).first().click(); await p.waitForTimeout(600);
       await dlg(p).locator('input[placeholder="Nome do fornecedor"]').fill("Papelaria Central");
-      await dlg(p).locator('input[type="number"]').fill("29.90");
+      await dlg(p).locator('input[inputmode="decimal"]').fill("29,90");
       await dlg(p).locator('input[placeholder^="Prazo"]').fill("Entrega em 2 dias úteis");
     },
     clip: dlg, marcas: [
@@ -115,7 +115,7 @@ export const SHOTS = [
     [1, (p) => dlg(p).getByText("Já foi paga").locator("xpath=ancestor::button[1]")],
     [2, (p) => dlg(p).getByText("Vou pagar depois").locator("xpath=ancestor::button[1]")],
     [3, (p) => dlg(p).getByText("Como foi pago? *").locator("..").locator("button[role=combobox]")],
-    [4, (p) => dlg(p).locator('input[type="date"]')],
+    [4, (p) => dlg(p).getByText("Pago em *").locator("xpath=following-sibling::button[1]")],
     [5, (p) => dlg(p).getByRole("button", { name: /Confirmar compra/ })],
   ] },
   { chave: "oc-registrar-depois", papel: "colaborador", url: "/compras/ordens", viewport: ALTO,

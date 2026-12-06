@@ -30,7 +30,7 @@ export const SHOTS = [
     [3, (p) => p.locator("select").filter({ hasText: "Membro: todos" })],
     [4, (p) => p.locator("thead th").filter({ hasText: "Título" })],
     [5, (p) => p.locator('button[title="Abrir cartão"]').first()],
-    [6, (p) => p.locator("tbody tr").first().locator('input[type="date"]').nth(1)],
+    [6, (p) => p.locator("tbody tr").first().locator("button:has(svg.lucide-calendar)").nth(1)],
     [7, (p) => p.locator("thead th").filter({ hasText: "Formato" })],
   ] },
   { chave: "visao-dashboard", papel: "colaborador", url: `${Q}/painel`, viewport: { width: 1440, height: 1000 }, marcas: [

@@ -27,6 +27,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import type { Label } from "@/hooks/useBoards";
 import { diceBearUrl } from "@/components/ui/profile-avatar";
 import { confirmar, pedirTexto, ErroDeLeitura } from "@carbo/shell";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { useModeloMutations } from "@/hooks/useModelos";
 import { TextoRico } from "@/lib/textoRico";
 import { EditorDescricao } from "@/components/board/EditorDescricao";
@@ -533,9 +534,9 @@ export function CardModal({ cardId, boardId, labels, onClose, pessoas = [], anex
                                     sempre). Num checklist de 44 itens, 88 campos vazios
                                     escondiam os itens. */}
                                 <div className={`items-center gap-2 pl-6 mt-1 ${it.due_date || it.assignee_id ? "flex" : "hidden group-hover:flex group-focus-within:flex max-sm:flex"}`}>
-                                  <input type="date" value={it.due_date ? it.due_date.slice(0, 10) : ""}
-                                    onChange={(e) => mut.updateItem.mutate({ id: it.id, patch: { due_date: e.target.value ? new Date(e.target.value + "T12:00:00").toISOString() : null } })}
-                                    className={`h-7 text-xs rounded-md border bg-card px-2 ${itemOverdue ? "text-destructive border-destructive/40" : "text-muted-foreground border-border"}`} />
+                                  <DatePickerInput value={it.due_date ? it.due_date.slice(0, 10) : ""}
+                                    onChange={(v) => mut.updateItem.mutate({ id: it.id, patch: { due_date: v ? new Date(v + "T12:00:00").toISOString() : null } })}
+                                    className={`h-7 rounded-md border bg-card px-2 ${itemOverdue ? "text-destructive border-destructive/40" : "text-muted-foreground border-border"}`} />
                                   <select value={it.assignee_id ?? ""} onChange={(e) => mut.updateItem.mutate({ id: it.id, patch: { assignee_id: e.target.value || null } })}
                                     className="h-7 text-xs rounded-md border border-border bg-card px-2 text-muted-foreground max-w-[140px]">
                                     <option value="">Responsável…</option>
