@@ -92,8 +92,8 @@ export const SHOTS = [
       [3, (p) => cartao("Newsletter de outubro")(p).locator("div.flex.flex-wrap.gap-1\\.5 button").first()],
     ] },
   { chave: "quadro-filtro", papel: "colaborador", url: Q, viewport: ALTO,
-    antes: async (p) => { await p.locator('button[title="Filtrar"]').click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Instagram desta semana" }).click(); await p.waitForTimeout(300); },
-    clip: (p) => [p.locator('button[title="Filtrar"]'), p.locator('button[title="Filtrar"]').locator("..").locator("div.absolute").first()], pad: 8, marcas: [
+    antes: async (p) => { await p.locator('button:is([title="Filtrar"],[data-dica="Filtrar"])').click(); await p.waitForTimeout(300); await p.getByRole("button", { name: "Instagram desta semana" }).click(); await p.waitForTimeout(300); },
+    clip: (p) => [p.locator('button:is([title="Filtrar"],[data-dica="Filtrar"])'), p.locator('button:is([title="Filtrar"],[data-dica="Filtrar"])').locator("..").locator("div.absolute").first()], pad: 8, marcas: [
       [1, (p) => p.locator('input[placeholder="Título ou descrição…"]')],
       [2, (p) => p.getByText("Membros", { exact: true }).locator("..")],
       [3, (p) => p.getByText("Status do cartão").locator("..")],
@@ -105,7 +105,7 @@ export const SHOTS = [
       [9, btn("Salvar busca")],
       [10, (p) => p.getByText("Buscas salvas").locator("..")],
       [11, (p) => p.getByText(/cartões no filtro/)],
-      [12, sel('button[title="Filtrar"]')],
+      [12, sel('button:is([title="Filtrar"],[data-dica="Filtrar"])')],
     ] },
   { chave: "quadro-lista", papel: "colaborador", url: Q, viewport: { width: 1440, height: 920 },
     antes: async (p) => { await coluna("Em aprovação")(p).locator('button[title^="Ações da lista"]').click(); await p.getByRole("button", { name: /Ordenar por/ }).click(); },
