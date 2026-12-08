@@ -167,6 +167,12 @@ export function mapNuvemshopOrder(order: any, syncSource = "webhook"): Nuvemshop
   // onde este dado existe antes de virar coluna.
   const cliente = dadosDoCliente(order);
 
+  // Cidade/UF da entrega, para o Mapa ao vivo. A linha de produto guarda só o
+  // item em `raw` — sem isto o endereço do pedido seria descartado de novo.
+  // Vai DENTRO do raw (`_entrega`), não em coluna: nenhuma migração precisa
+  // chegar antes deste deploy.
+  const entrega = entregaDoPedido(order);
+
   // Pedido sem linhas detalhadas — registra ao nível do pedido (sem dedução de estoque).
   if (products.length === 0) {
     return [{
@@ -208,9 +214,20 @@ export function mapNuvemshopOrder(order: any, syncSource = "webhook"): Nuvemshop
       ordered_at:   orderedAt,
       sync_source:  syncSource,
       ...cliente,
-      raw:          p,
+      raw:          entrega ? { ...p, _entrega: entrega } : p,
     };
   });
+}
+
+/** Cidade e UF do envio (ou da cobrança). Nulo quando nenhuma das duas veio. */
+function entregaDoPedido(order: any): { cidade: string | null; uf: string | null } | null {
+  const txt = (v: unknown): string | null => {
+    const s = v == null ? "" : String(v).trim();
+    return s === "" ? null : s;
+  };
+  const cidade = txt(order?.shipping_address?.city) ?? txt(order?.billing_city);
+  const uf = txt(order?.shipping_address?.province) ?? txt(order?.billing_province);
+  return cidade || uf ? { cidade, uf } : null;
 }
 
 /**

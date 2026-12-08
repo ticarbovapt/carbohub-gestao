@@ -326,3 +326,41 @@ export const RPC_FX: Record<string, unknown> = {
   get_global_recent_services: recentes,
   carbo_mapa_vendas: mapaVendas,
 };
+
+// ── Mapa ao vivo (rpc carbo_mapa_ao_vivo) ───────────────────────────────────
+// Vendas FICTÍCIAS do dia, espalhadas pelas horas que já passaram; a cada 15 s
+// (o intervalo da tela) entra mais uma, para a gota cair no harness.
+const CIDADES_AO_VIVO: [string, string, number][] = [
+  ["SAO PAULO", "SP", 14], ["CAMPINAS", "SP", 4], ["SANTOS", "SP", 2], ["RIBEIRAO PRETO", "SP", 2],
+  ["RIO DE JANEIRO", "RJ", 8], ["NITEROI", "RJ", 2], ["BELO HORIZONTE", "MG", 6], ["UBERLANDIA", "MG", 2],
+  ["NATAL", "RN", 9], ["MOSSORO", "RN", 3], ["PARNAMIRIM", "RN", 2], ["RECIFE", "PE", 5], ["FORTALEZA", "CE", 5],
+  ["SALVADOR", "BA", 5], ["JOAO PESSOA", "PB", 3], ["MACEIO", "AL", 2], ["TERESINA", "PI", 1], ["SAO LUIS", "MA", 2],
+  ["CURITIBA", "PR", 5], ["LONDRINA", "PR", 2], ["PORTO ALEGRE", "RS", 4], ["FLORIANOPOLIS", "SC", 3], ["JOINVILLE", "SC", 2],
+  ["GOIANIA", "GO", 4], ["BRASILIA", "DF", 5], ["CUIABA", "MT", 2], ["CAMPO GRANDE", "MS", 2], ["MANAUS", "AM", 2],
+  ["BELEM", "PA", 3], ["PALMAS", "TO", 1], ["PORTO VELHO", "RO", 1], ["VITORIA", "ES", 2], ["ARACAJU", "SE", 1],
+];
+const CANAIS_AO_VIVO = ["nuvemshop", "nuvemshop", "payt", "mercadolivre", "mercadolivre", "mercadolivre_full", "amazon", "shopee", "b2b", "b2b", "carbovapt"];
+const inicioHarness = Date.now();
+function vendaFicticia(i: number, hora: Date) {
+  const peso = CIDADES_AO_VIVO.reduce((s, c) => s + c[2], 0);
+  let r = (i * 7919 + 13) % peso;
+  let c = CIDADES_AO_VIVO[0];
+  for (const x of CIDADES_AO_VIVO) { if (r < x[2]) { c = x; break; } r -= x[2]; }
+  const canal = CANAIS_AO_VIVO[(i * 31 + 3) % CANAIS_AO_VIVO.length];
+  const online = canal !== "b2b" && canal !== "carbovapt";
+  const valor = online ? [149.5, 269.1, 59.9, 119.6, 179.5][i % 5] : canal === "carbovapt" ? 2800 : [1560, 2600, 4480][i % 3];
+  return { id: `fx:${i}`, canal, online, hora: hora.toISOString(), valor, cidade: c[0], chave_cidade: c[0], uf: c[1] };
+}
+function mapaAoVivo() {
+  const agora = new Date();
+  const dia = agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const inicioDia = new Date(`${dia}T00:00:00-03:00`).getTime();
+  const decorrido = Math.max(1, inicioHarness - inicioDia);
+  const base = 92;
+  const vendas = Array.from({ length: base }, (_, i) =>
+    vendaFicticia(i, new Date(inicioDia + decorrido * Math.pow((i + 1) / (base + 1), 0.8))));
+  const extras = Math.floor((Date.now() - inicioHarness) / 14_000);
+  for (let k = 0; k < extras; k++) vendas.push(vendaFicticia(base + k, new Date(inicioHarness + k * 14_000)));
+  return { dia, agora: agora.toISOString(), vendas };
+}
+RPC_FX.carbo_mapa_ao_vivo = mapaAoVivo;

@@ -1,0 +1,341 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { ErroDeLeitura, brl, brlCompacto, numero, useParamUrl } from "@carbo/shell";
+import { MapaAoVivoCanvas, type MapaAoVivoApi } from "@/components/mapa/MapaAoVivoCanvas";
+import { useBrasilPontos, useMapaAoVivo, useMunicipiosCoord } from "@/hooks/useMapaAoVivo";
+import {
+  NOME_TIPO, centrosDasUfs, cidadesDoDia, corCss, haQuanto, horaBr, indiceMunicipios, localizar,
+  nomeDoCanal, porHora, tipoDaVenda, type Local, type TipoVenda, type VendaAoVivo,
+} from "@/lib/mapaAoVivo";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Mapa ao vivo — `/mapa-da-conquista/ao-vivo` (08/12/2026, pedido do dono do
+// processo). O Brasil travado na tela, sem arrastar nem dar zoom: cada venda
+// nova cai como uma gota do CarboZé na cidade, e a cidade pisca até o fim do
+// dia. Feito para ficar aberto numa TV (tela cheia + a tela não apaga).
+//
+//   ?canal=online|b2b    recorte (B2B inclui CarboVAPT)
+//   ?dia=AAAA-MM-DD      rever outro dia (não relê sozinho)
+//
+// ⚠️ "Nova" = id que a tela ainda não tinha visto. Na primeira leitura (e na
+// virada do dia) tudo entra de uma vez, sem gota — senão abrir a tela às 18h
+// seria uma chuva de cem meteoros.
+// ─────────────────────────────────────────────────────────────────────────────
+
+type Canal = "tudo" | "online" | "b2b";
+const INTERVALO_GOTAS = 900;
+
+function usaLargura(min: number) {
+  const q = `(min-width: ${min}px)`;
+  const [ok, setOk] = useState(() => typeof window !== "undefined" && window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const f = () => setOk(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, [q]);
+  return ok;
+}
+
+/** Tela não apaga enquanto o mapa está aberto (TV). Sem suporte, nada acontece. */
+function useTelaAcesa() {
+  useEffect(() => {
+    let trava: any = null;
+    const pedir = async () => {
+      try { trava = await (navigator as any).wakeLock?.request("screen"); } catch { /* sem suporte */ }
+    };
+    const voltar = () => { if (document.visibilityState === "visible") void pedir(); };
+    void pedir();
+    document.addEventListener("visibilitychange", voltar);
+    return () => { document.removeEventListener("visibilitychange", voltar); try { trava?.release?.(); } catch { /* */ } };
+  }, []);
+}
+
+export default function MapaAoVivo() {
+  const [canalUrl, setCanalUrl] = useParamUrl("canal", "");
+  const [diaUrl] = useParamUrl("dia", "");
+  const canal: Canal = canalUrl === "online" || canalUrl === "b2b" ? canalUrl : "tudo";
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(diaUrl) ? diaUrl : null;
+
+  const dados = useMapaAoVivo(dia);
+  const brasil = useBrasilPontos();
+  const municipios = useMunicipiosCoord();
+  const largo = usaLargura(1024);
+  useTelaAcesa();
+
+  const raizRef = useRef<HTMLDivElement>(null);
+  const mapaRef = useRef<MapaAoVivoApi>(null);
+  const [cheia, setCheia] = useState(false);
+  useEffect(() => {
+    const f = () => setCheia(document.fullscreenElement === raizRef.current);
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, []);
+  const alternarTelaCheia = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void raizRef.current?.requestFullscreen?.();
+  };
+
+  // relógio da tela ("há 3 min", hora no topo)
+  const [agora, setAgora] = useState(Date.now());
+  useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 15_000); return () => clearInterval(t); }, []);
+
+  const indice = useMemo(() => (municipios.data ? indiceMunicipios(municipios.data) : null), [municipios.data]);
+  const centros = useMemo(() => (brasil.data ? centrosDasUfs(brasil.data) : null), [brasil.data]);
+  const localDe = useCallback(
+    (v: VendaAoVivo): Local | null => (indice && centros ? localizar(v, indice, centros) : null),
+    [indice, centros],
+  );
+  const pronto = !!indice && !!centros;
+
+  const passa = useCallback((v: VendaAoVivo) =>
+    canal === "tudo" || (canal === "online" ? v.online : !v.online), [canal]);
+
+  // ── o que já caiu no mapa ────────────────────────────────────────────────
+  const vistas = useRef<Set<string> | null>(null);
+  const diaVisto = useRef<string | null>(null);
+  const filaTimers = useRef<number[]>([]);
+  const [caidas, setCaidas] = useState<Set<string>>(new Set());
+  const [revendo, setRevendo] = useState(false);
+
+  const soltar = useCallback((v: VendaAoVivo, atraso: number, rotuloMs?: number) => {
+    const marcar = () => setCaidas((s) => (s.has(v.id) ? s : new Set(s).add(v.id)));
+    const l = localDe(v);
+    const id = window.setTimeout(() => {
+      if (!l || !passa(v) || !mapaRef.current) { marcar(); return; }
+      const titulo = `${l.nome ?? (v.cidade || "Cidade não informada")}${l.uf ? ` · ${l.uf}` : ""}`;
+      mapaRef.current.cair(l, tipoDaVenda(v), { titulo, sub: `${brl(v.valor)} · ${nomeDoCanal(v.canal)}` }, marcar, rotuloMs);
+    }, atraso);
+    filaTimers.current.push(id);
+  }, [localDe, passa]);
+
+  useEffect(() => () => { filaTimers.current.forEach(clearTimeout); }, []);
+
+  useEffect(() => {
+    const d = dados.data;
+    if (!d || !pronto) return;
+    const ids = d.vendas.map((v) => v.id);
+    if (!vistas.current || diaVisto.current !== d.dia) {
+      // primeira leitura, ou o dia virou: tudo de uma vez, sem gota
+      filaTimers.current.forEach(clearTimeout); filaTimers.current = [];
+      vistas.current = new Set(ids);
+      diaVisto.current = d.dia;
+      setCaidas(new Set(ids));
+      return;
+    }
+    const novas = d.vendas.filter((v) => !vistas.current!.has(v.id));
+    novas.forEach((v, i) => { vistas.current!.add(v.id); soltar(v, i * INTERVALO_GOTAS); });
+  }, [dados.data, pronto, soltar]);
+
+  const reverODia = () => {
+    const d = dados.data;
+    if (!d || revendo) return;
+    filaTimers.current.forEach(clearTimeout); filaTimers.current = [];
+    const lista = [...d.vendas].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora));
+    const naTela = lista.filter(passa);
+    setCaidas(new Set(lista.filter((v) => !passa(v)).map((v) => v.id)));
+    setRevendo(true);
+    const passo = naTela.length ? Math.max(180, Math.min(INTERVALO_GOTAS, 30_000 / naTela.length)) : 0;
+    naTela.forEach((v, i) => soltar(v, i * passo, 1800));
+    const fim = window.setTimeout(() => setRevendo(false), naTela.length * passo + 2000);
+    filaTimers.current.push(fim);
+  };
+
+  // ── números do painel (só o que já caiu, no recorte) ─────────────────────
+  const naTela = useMemo(
+    () => (dados.data?.vendas ?? []).filter((v) => caidas.has(v.id) && passa(v)),
+    [dados.data, caidas, passa],
+  );
+  const cidades = useMemo(() => (pronto ? cidadesDoDia(naTela, localDe) : []), [naTela, localDe, pronto]);
+  const total = naTela.reduce((s, v) => s + v.valor, 0);
+  const porTipo = (t: TipoVenda) => naTela.filter((v) => tipoDaVenda(v) === t).length;
+  const estados = new Set(cidades.map((c) => c.local.uf).filter(Boolean)).size;
+  const semLocal = naTela.filter((v) => !localDe(v)).length;
+  const horas = useMemo(() => porHora(naTela), [naTela]);
+  const maxHora = Math.max(1, ...horas);
+  const horaAtual = Number(new Date(agora).toLocaleString("en-US", { hour: "2-digit", hour12: false, timeZone: "America/Sao_Paulo" })) % 24;
+  const ultimas = [...naTela].sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora)).slice(0, 7);
+  const topCidades = [...cidades].filter((c) => !c.local.aproximado)
+    .sort((a, b) => b.vendas - a.vendas || b.valor - a.valor).slice(0, 5);
+
+  const dataTexto = dados.data?.dia
+    ? new Date(`${dados.data.dia}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
+    : "";
+
+  const erroGrave = (dados.error && !dados.data) || brasil.error || municipios.error;
+
+  return (
+    <div ref={raizRef}
+         className="relative flex h-full min-h-[560px] flex-col overflow-y-auto bg-[#040914] text-slate-100 lg:overflow-hidden"
+         style={{ backgroundImage: "radial-gradient(ellipse at 35% 45%, rgba(30,64,120,0.35), transparent 60%), radial-gradient(ellipse at 80% 10%, rgba(16,185,129,0.10), transparent 50%)" }}>
+
+      {/* topo */}
+      <div className="relative z-10 flex flex-wrap items-start justify-between gap-3 p-4 lg:absolute lg:left-0 lg:top-0 lg:right-[380px]">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold tracking-tight">Mapa ao vivo</h1>
+            {!dia && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                Ao vivo
+              </span>
+            )}
+          </div>
+          <p className="mt-0.5 text-sm text-slate-400">
+            {dataTexto ? dataTexto.charAt(0).toUpperCase() + dataTexto.slice(1) : " "}
+            {!dia && <> · {new Date(agora).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</>}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-sm">
+            {(["tudo", "online", "b2b"] as Canal[]).map((c) => (
+              <button key={c} type="button" onClick={() => setCanalUrl(c === "tudo" ? null : c)}
+                      className={`rounded-md px-3 py-1 font-medium transition ${canal === c ? "bg-white/15 text-white" : "text-slate-400 hover:text-slate-200"}`}>
+                {c === "tudo" ? "Tudo" : c === "online" ? "On-line" : "B2B"}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={reverODia} disabled={revendo || !dados.data?.vendas.length}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-white/10 disabled:opacity-40">
+            <RotateCcw className="h-4 w-4" /> {revendo ? "Revendo…" : "Rever o dia"}
+          </button>
+          <button type="button" onClick={alternarTelaCheia} aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"}
+                  className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-2 text-slate-200 hover:bg-white/10">
+            {cheia ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+          {!cheia && (
+            <Link to="/mapa-da-conquista" aria-label="Voltar ao Mapa da Conquista"
+                  className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-2 text-slate-200 hover:bg-white/10">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          )}
+        </div>
+      </div>
+
+      {/* o mapa */}
+      {brasil.data && (
+        <MapaAoVivoCanvas ref={mapaRef} brasil={brasil.data} cidades={cidades}
+                          reservaDireita={largo ? 380 : 0}
+                          className="relative h-[62vh] min-h-[380px] w-full shrink-0 lg:absolute lg:inset-0 lg:h-auto" />
+      )}
+
+      {erroGrave && (
+        <div className="absolute inset-x-4 top-1/3 z-20 mx-auto max-w-lg">
+          <ErroDeLeitura erro={dados.error ?? brasil.error ?? municipios.error} o="o mapa ao vivo"
+                         tentar={() => { void dados.refetch(); void brasil.refetch(); void municipios.refetch(); }} />
+        </div>
+      )}
+
+      {/* legenda */}
+      <div className="pointer-events-none z-10 flex flex-wrap gap-4 px-4 pb-3 text-xs text-slate-400 lg:absolute lg:bottom-4 lg:left-4 lg:p-0">
+        {(["online", "b2b", "carbovapt"] as TipoVenda[]).map((t) => (
+          <span key={t} className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: corCss(t), boxShadow: `0 0 8px ${corCss(t, 0.8)}` }} />
+            {NOME_TIPO[t]}
+          </span>
+        ))}
+      </div>
+
+      {/* painel */}
+      <aside className="z-10 m-4 mt-0 flex flex-col gap-4 rounded-2xl border border-white/10 bg-slate-950/60 p-4 backdrop-blur-md lg:absolute lg:bottom-4 lg:right-4 lg:top-4 lg:m-0 lg:w-[350px] lg:overflow-y-auto [&>*]:shrink-0">
+        {dados.error && dados.data && (
+          <ErroDeLeitura compacto erro={dados.error} o="as vendas mais novas" tentar={() => void dados.refetch()} />
+        )}
+
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">{dia ? "Vendas no dia" : "Vendas hoje"}</p>
+          <div className="mt-1 flex items-baseline gap-3">
+            <span className="text-4xl font-bold tabular-nums">{numero(naTela.length)}</span>
+            <span className="text-lg font-semibold tabular-nums text-emerald-300" title={brl(total)}>{brlCompacto(total)}</span>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
+            {(["online", "b2b", "carbovapt"] as TipoVenda[]).map((t) => (
+              <span key={t} className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full" style={{ background: corCss(t) }} />
+                {NOME_TIPO[t]} <b className="font-semibold text-slate-200 tabular-nums">{porTipo(t)}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <p className="text-xs text-slate-400">Cidades</p>
+            <p className="text-2xl font-bold tabular-nums">{numero(cidades.filter((c) => !c.local.aproximado).length)}</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
+            <p className="text-xs text-slate-400">Estados</p>
+            <p className="text-2xl font-bold tabular-nums">{estados}<span className="text-sm font-medium text-slate-500"> de 27</span></p>
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">Por hora</p>
+          <div className="flex h-16 items-end gap-[3px]">
+            {horas.map((n, h) => (
+              <div key={h} className="flex-1 rounded-t-sm transition-all"
+                   title={`${String(h).padStart(2, "0")}h · ${n} venda${n === 1 ? "" : "s"}`}
+                   style={{
+                     height: `${Math.max(4, (n / maxHora) * 100)}%`,
+                     background: !dia && h === horaAtual ? "rgb(52,211,153)" : n ? "rgba(52,211,153,0.45)" : "rgba(148,163,184,0.15)",
+                   }} />
+            ))}
+          </div>
+          <div className="mt-1 flex justify-between text-[10px] text-slate-500"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
+        </div>
+
+        <div>
+          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">Últimas vendas</p>
+          {ultimas.length === 0 ? (
+            <p className="text-sm text-slate-500">{dados.isLoading || !pronto ? "Carregando…" : "Nenhuma venda ainda."}</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {ultimas.map((v) => {
+                const l = localDe(v);
+                const t = tipoDaVenda(v);
+                return (
+                  <li key={v.id} className="flex items-center gap-2.5 rounded-lg bg-white/[0.03] px-2.5 py-2">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: corCss(t), boxShadow: `0 0 6px ${corCss(t, 0.9)}` }} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {l?.nome ?? v.cidade ?? "Cidade não informada"}{(l?.uf ?? v.uf) ? ` · ${l?.uf ?? v.uf}` : ""}
+                      </p>
+                      <p className="truncate text-xs text-slate-400">{nomeDoCanal(v.canal)} · {horaBr(v.hora)}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-semibold tabular-nums">{brl(v.valor)}</p>
+                      {!dia && <p className="text-[11px] text-slate-500">{haQuanto(v.hora, agora)}</p>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        {topCidades.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">Cidades que mais compraram</p>
+            <ol className="space-y-1">
+              {topCidades.map((c, i) => (
+                <li key={c.chave} className="flex items-center gap-2 text-sm">
+                  <span className="w-4 text-right text-xs text-slate-500 tabular-nums">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate">{c.local.nome} · {c.local.uf}</span>
+                  <span className="text-xs text-slate-400 tabular-nums">{c.vendas} · {brlCompacto(c.valor)}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
+        {semLocal > 0 && (
+          <p className="text-xs text-amber-300/80">{semLocal} venda{semLocal === 1 ? "" : "s"} sem cidade nem estado — fora do mapa.</p>
+        )}
+      </aside>
+    </div>
+  );
+}

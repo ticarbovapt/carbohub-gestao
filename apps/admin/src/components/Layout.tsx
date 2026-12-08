@@ -80,7 +80,8 @@ export function Layout() {
         { to: "/tabela-de-precos", label: "Tabela de preços", icon: Tags },
     ] },
     { label: "Dashboards", items: [
-        { to: "/mapa-da-conquista", label: "Mapa da Conquista", icon: MapIcon },
+        { to: "/mapa-da-conquista", label: "Mapa da Conquista", icon: MapIcon, end: true },
+        { to: "/mapa-da-conquista/ao-vivo", label: "Mapa ao vivo", icon: Radio },
         { to: "/portal-de-vendas", label: "Portal de Vendas", icon: Store },
         { to: "/licenciados", label: "Licenciados", icon: Building2 },
         { to: "/placar-de-metas", label: "Metas (Placar)", icon: Trophy },

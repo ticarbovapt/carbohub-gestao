@@ -44,7 +44,7 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 11, titulo: "Legenda", texto: "Verde = conquistado. Âmbar = conquistado dentro do período escolhido (só aparece com os municípios). Escuro = ainda não." },
           { n: 12, titulo: "Conquistas do período", texto: "As cidades mais recentes, com o dia da primeira compra. Mostra até 12; quando há mais, diz “12 de N”." },
           { n: 13, titulo: "Cidades por estado", texto: "Quantos municípios de cada estado já acenderam, de quantos existem. Clique num estado para abri-lo no mapa." },
-          { n: 14, titulo: "Mapa / Vendas por estado", texto: "Troca o mapa pelo ranking de vendas: quanto cada estado, cada cidade e cada produto vendeu, com B2B e on-line separados. O período e o estado escolhido continuam os mesmos." },
+          { n: 14, titulo: "Mapa / Vendas por estado / Ao vivo", texto: "Troca o mapa pelo ranking de vendas: quanto cada estado, cada cidade e cada produto vendeu, com B2B e on-line separados. O período e o estado escolhido continuam os mesmos. “Ao vivo” abre o Mapa ao vivo, com as vendas de hoje caindo no mapa." },
         ],
       },
       {
@@ -78,6 +78,44 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 1, titulo: "O aviso", texto: "Aparece só quando alguma cidade não foi achada na lista oficial de municípios. Ela conta nos números do topo, mas não tem onde ser pintada." },
           { n: 2, titulo: "As cidades", texto: "Quase sempre é o comprador escrevendo o nome curto, o bairro ou com erro no endereço (ex.: “Jaboatão” em vez de “Jaboatão dos Guararapes”). Corrigir o pedido não adianta — o próximo chega igual. Mande a lista ao TI: ele cadastra o apelido uma vez e a cidade acende dali em diante." },
           { titulo: "Se o mapa não carregar", texto: "O desenho do mapa vem do IBGE. Se a tela disser “Não consegui carregar o mapa”, o IBGE ou o banco estão fora do ar; tente de novo mais tarde." },
+        ],
+      },
+    ],
+  },
+
+  // ── Mapa ao vivo ──────────────────────────────────────────────────────────
+  {
+    id: "mapa-ao-vivo",
+    titulo: "Mapa ao vivo",
+    rota: "/mapa-da-conquista/ao-vivo",
+    resumo:
+      "As vendas de HOJE no mapa do Brasil, na hora em que acontecem. Cada venda nova cai como uma gota do CarboZé na cidade do comprador, e a cidade fica piscando até o fim do dia. Feita para ficar aberta numa TV. " + SO_LEITURA,
+    regras: {
+      colaborador: [
+        "A tela é do Admin: quem entra no Admin vê o mapa inteiro.",
+      ],
+      gestor: [
+        "Vê exatamente a mesma tela.",
+      ],
+    },
+    blocos: [
+      {
+        titulo: "A tela",
+        print: { chave: "mapa-ao-vivo", legenda: "O dia até agora: cada ponto é uma cidade que comprou hoje." },
+        itens: [
+          { n: 1, titulo: "Tudo · On-line · B2B", texto: "Qual canal mostrar. On-line é a venda das lojas e marketplaces (Nuvemshop, PayT, Mercado Livre, Amazon, Shopee); B2B é a venda feita pelo time, CarboVAPT incluído. Os números do painel seguem a escolha." },
+          { n: 2, titulo: "Rever o dia", texto: "Apaga o mapa e faz as vendas de hoje caírem de novo, na ordem em que aconteceram, em uns 30 segundos. Bom para mostrar o dia numa reunião. As vendas novas continuam chegando normalmente." },
+          { n: 3, titulo: "Tela cheia", texto: "O mapa ocupa a tela toda, sem menu. Esc sai. Com o Mapa ao vivo aberto, a tela do computador não apaga sozinha (nos navegadores que permitem)." },
+          { n: 4, titulo: "Voltar", texto: "Volta ao Mapa da Conquista." },
+          { n: 5, titulo: "O mapa", texto: "O Brasil fica parado, sem arrastar nem aproximar. Venda nova cai como gota e abre ondas na cidade; o nome da cidade, o valor e o canal aparecem ao lado por alguns segundos. Cada cidade que comprou hoje fica piscando — mais forte na última hora, e maior quanto mais vendas teve. Estados com venda hoje ficam um pouco mais claros. Venda sem cidade conhecida, mas com o estado, cai no meio do estado e pisca mais fraco." },
+          { n: 6, titulo: "Legenda", texto: "Verde = on-line. Dourado = B2B. Azul-claro = CarboVAPT. A cor da cidade é a da venda mais recente dela." },
+          { n: 7, titulo: "Vendas hoje", texto: "Quantas vendas caíram hoje e quanto somam (passe o mouse no valor para ver o número exato), separadas por tipo. Cada pedido conta uma vez, mesmo com vários produtos; na PayT, o carrinho inteiro é um pedido." },
+          { n: 8, titulo: "Por hora", texto: "Quantas vendas em cada hora do dia, de 0h a 23h. A hora atual fica mais forte." },
+          { n: 9, titulo: "Últimas vendas", texto: "As sete mais recentes: cidade, canal, hora da compra, valor e há quanto tempo." },
+          { n: 10, titulo: "Cidades que mais compraram", texto: "As cinco cidades com mais vendas hoje, com o valor." },
+          { titulo: "O que é “venda” aqui", texto: "On-line: pedido PAGO no dia (o boleto ou Pix ainda não pago só aparece quando pagar). B2B: pedido criado no dia pelo /vender ou importado do Bling, fora orçamentos, cancelados e parcelas agendadas. A tela relê a cada 15 segundos; uma venda do Mercado Livre pode levar até 5 minutos para chegar, que é o tempo da sincronização com o Mercado Livre." },
+          { titulo: "Onde a gota cai", texto: "Na cidade de entrega que a loja mandou. Quando a loja não manda a cidade, ela é procurada na Esteira do On-line. Se só o estado é conhecido, a gota cai no meio do estado. Sem cidade nem estado, a venda entra nos números e na lista, mas fica fora do mapa (o painel diz quantas)." },
+          { titulo: "Ao abrir a tela", texto: "As vendas que já aconteceram hoje acendem de uma vez, sem gota — só o que chega depois cai como gota. À meia-noite o mapa zera e começa o dia novo." },
         ],
       },
     ],

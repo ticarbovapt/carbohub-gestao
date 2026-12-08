@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { useParamUrl, intervaloDoAtalho, detectarAtalho, rotuloDoPeriodo, type AtalhoPeriodo, type Periodo } from "@carbo/shell";
 import { PeriodoFiltro, atalhosDoFiltro } from "@/components/ui/PeriodoFiltro";
 import { MapContainer, GeoJSON, useMap } from "react-leaflet";
@@ -8,7 +9,7 @@ import "leaflet/dist/leaflet.css";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, BarChart3, Loader2, MapPin, Sparkles, Store, Building2, ShoppingCart, AlertTriangle, Grid3x3, Map as MapIcon, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowLeft, BarChart3, Loader2, MapPin, Sparkles, Store, Building2, ShoppingCart, AlertTriangle, Grid3x3, Map as MapIcon, Maximize2, Minimize2, Radio } from "lucide-react";
 import {
   useCidadesConquistadas, useMunicipiosIBGE, useMalha,
   UF_POR_CODIGO, type CidadeConquistada, type FiltroPresenca, type Granularidade,
@@ -415,6 +416,9 @@ export default function MapaConquista() {
             <Button size="sm" variant={verVendas ? "secondary" : "ghost"} className="h-7 gap-1.5"
                     onClick={() => setVerUrl("vendas")}>
               <BarChart3 className="h-4 w-4" /> Vendas por estado
+            </Button>
+            <Button size="sm" variant="ghost" className="h-7 gap-1.5" asChild>
+              <Link to="/mapa-da-conquista/ao-vivo"><Radio className="h-4 w-4" /> Ao vivo</Link>
             </Button>
           </div>
           {uf && !verVendas && (
