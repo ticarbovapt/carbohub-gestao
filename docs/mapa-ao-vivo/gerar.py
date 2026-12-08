@@ -1,4 +1,20 @@
-import json, csv, sys, unicodedata, re, math
+# Gera os arquivos estáticos do Mapa ao vivo (apps/admin/public/mapa/).
+#
+#   municipios.json    [ibge, nome, UF, lat, lon] — onde a gota cai
+#   brasil-malha.json  { pais: [anéis], ufs: {UF: [anéis]}, mun: {codigo: [anéis]} }
+#                      cada anel = lista PLANA de inteiros (lon, lat em milésimos
+#                      de grau), o 1º par absoluto e os seguintes como DIFERENÇA
+#                      do anterior — o arquivo fica ~3× menor.
+#
+# Fontes (públicas, sem chave), baixadas para uma pasta <dl>:
+#   municipios.csv  https://raw.githubusercontent.com/kelvins/municipios-brasileiros/main/csv/municipios.csv
+#   ufs_meta.json   https://servicodados.ibge.gov.br/api/v1/localidades/estados
+#   pais.json       …/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=intermediaria
+#   ufs.json        o mesmo, com &intrarregiao=UF
+#   mun.json        …/api/v3/malhas/paises/BR?formato=application/vnd.geo+json&qualidade=minima&intrarregiao=municipio
+#
+# Uso: python3 docs/mapa-ao-vivo/gerar.py <dl> apps/admin/public/mapa
+import json, csv, sys, unicodedata, re
 dl, out = sys.argv[1], sys.argv[2]
 meta = {str(e["id"]): e["sigla"] for e in json.load(open(f"{dl}/ufs_meta.json"))}
 def norm(s):
@@ -11,53 +27,62 @@ mun = []
 for r in csv.DictReader(open(f"{dl}/municipios.csv", encoding="utf-8")):
     mun.append([int(r["codigo_ibge"]), r["nome"], meta[r["codigo_uf"]], round(float(r["latitude"]), 3), round(float(r["longitude"]), 3)])
 json.dump(mun, open(f"{out}/municipios.json", "w"), ensure_ascii=False, separators=(",", ":"))
-# UFs: polígonos
-def polys(geom):
-    if geom["type"] == "Polygon": return [geom["coordinates"]]
-    return geom["coordinates"]
+
+# ── a malha ──
+
+def dp(pts, tol):
+    if len(pts) < 4: return pts
+    keep = [False] * len(pts); keep[0] = keep[-1] = True
+    pilha = [(0, len(pts) - 1)]
+    while pilha:
+        a, b = pilha.pop()
+        ax, ay = pts[a]; bx, by = pts[b]
+        dx, dy = bx - ax, by - ay; L = (dx * dx + dy * dy) ** 0.5 or 1e-12
+        mx, mi = -1.0, -1
+        for i in range(a + 1, b):
+            px, py = pts[i]
+            d = abs(dy * px - dx * py + bx * ay - by * ax) / L
+            if d > mx: mx, mi = d, i
+        if mx > tol:
+            keep[mi] = True; pilha += [(a, mi), (mi, b)]
+    return [p for p, k in zip(pts, keep) if k]
+
+def anel(r, tol):
+    # anel FECHADO (1º = último): o DP com as pontas iguais não acha reta e
+    # apagaria tudo — simplifica as duas metades separadas.
+    if len(r) > 3 and r[0] == r[-1]: r = r[:-1]
+    m = len(r) // 2
+    s = dp(r[:m + 1], tol)[:-1] + dp(r[m:] + [r[0]], tol)[:-1]
+    if len(s) < 3: return None
+    q = [(round(x * 1000), round(y * 1000)) for x, y in s]
+    flat, px, py = [], 0, 0
+    for i, (x, y) in enumerate(q):
+        if i and x == px and y == py: continue
+        flat += [x - px, y - py] if i else [x, y]
+        px, py = x, y
+    return flat if len(flat) >= 6 else None
+
+def polys(g):
+    return [g["coordinates"]] if g["type"] == "Polygon" else g["coordinates"]
+
+def aneis(g, tol, buracos=False):
+    res = []
+    for p in polys(g):
+        for j, r in enumerate(p):
+            if j and not buracos: continue
+            a = anel(r, tol)
+            if a: res.append(a)
+    return res
+
+pais = []
+for f in json.load(open(f"{dl}/pais.json"))["features"]:
+    pais += aneis(f["geometry"], 0.006)
 ufs = {}
 for f in json.load(open(f"{dl}/ufs.json"))["features"]:
-    uf = meta[str(f["properties"]["codarea"])]
-    ufs[uf] = polys(f["geometry"])
-def dentro(x, y, ring):
-    c = False; n = len(ring); j = n - 1
-    for i in range(n):
-        xi, yi = ring[i]; xj, yj = ring[j]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi: c = not c
-        j = i
-    return c
-def em_poly(x, y, p):
-    if not dentro(x, y, p[0]): return False
-    return not any(dentro(x, y, h) for h in p[1:])
-caixas = {}
-for uf, ps in ufs.items():
-    xs = [pt[0] for p in ps for pt in p[0]]; ys = [pt[1] for p in ps for pt in p[0]]
-    caixas[uf] = (min(xs), min(ys), max(xs), max(ys))
-ordem = sorted(ufs)
-# grade de pontos: espaçamento igual na TELA (equiretangular com cos(-15°))
-passo_lat = float(sys.argv[3]) if len(sys.argv) > 3 else 0.42
-k = math.cos(math.radians(15))
-passo_lon = passo_lat / k
-pts = []
-lat = 5.4
-while lat > -34.0:
-    lon = -74.2
-    linha = round((5.4 - lat) / passo_lat)
-    off = (passo_lon / 2) if linha % 2 else 0.0   # grade em quincôncio
-    lon += off
-    while lon < -32.3:
-        for i, uf in enumerate(ordem):
-            a = caixas[uf]
-            if a[0] <= lon <= a[2] and a[1] <= lat <= a[3] and any(em_poly(lon, lat, p) for p in ufs[uf]):
-                pts.append([round(lon, 2), round(lat, 2), i]); break
-        lon += passo_lon
-    lat -= passo_lat
-# contornos simplificados (para traço fino)
-def simplifica(ring, tol=0.02):
-    outr = [ring[0]]
-    for p in ring[1:]:
-        if abs(p[0]-outr[-1][0]) + abs(p[1]-outr[-1][1]) >= tol: outr.append(p)
-    return [[round(x, 2), round(y, 2)] for x, y in outr]
-contornos = {uf: [simplifica(p[0]) for p in ufs[uf] if len(p[0]) > 8] for uf in ordem}
-json.dump({"ufs": ordem, "pontos": pts, "contornos": contornos}, open(f"{out}/brasil.json", "w"), separators=(",", ":"))
-print("pontos", len(pts), "municipios", len(mun))
+    ufs[meta[str(f["properties"]["codarea"])]] = aneis(f["geometry"], 0.006)
+mun = {}
+for f in json.load(open(f"{dl}/mun.json"))["features"]:
+    a = aneis(f["geometry"], 0.012)
+    if a: mun[f["properties"]["codarea"]] = a
+json.dump({"pais": pais, "ufs": ufs, "mun": mun}, open(f"{out}/brasil-malha.json", "w"), separators=(",", ":"))
+print("municipios", len(mun), "pontos", sum(len(a) // 2 for v in mun.values() for a in v))

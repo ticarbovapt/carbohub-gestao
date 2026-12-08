@@ -54,6 +54,15 @@ const CIDADES: [string, string, number, number, number, number, number | null][]
   // Nome como o comprador escreveu no marketplace — não casa com o IBGE (vai para o aviso do rodapé).
   ["Jaboatão", "PE", 2, 2980, 0, 0, 45],
 ];
+// No Mapa ao vivo o verde é o país inteiro: ~1.100 municípios FICTÍCIOS "que já
+// venderam" (mais densos no Nordeste e no Sudeste), só nessa rota.
+import municipiosIbge from "../public/mapa/municipios.json";
+const UF_PESO: Record<string, number> = { RN: 2, PE: 3, PB: 3, CE: 4, AL: 3, SE: 3, BA: 5, SP: 4, RJ: 3, MG: 6, PR: 6, SC: 6, GO: 6, DF: 1, ES: 4 };
+const conquistaAoVivo = () => (municipiosIbge as [number, string, string, number, number][])
+  .filter(([cod, , uf]) => (cod * 2654435761) % 997 % (UF_PESO[uf] ?? 12) === 0)
+  .map(([, nome, uf]) => ({ cidade: norm(nome), uf, pedidos: 3, valor: 4200, pdvs: 0, licenciados: 0,
+    tem_venda: true, tem_pdv: false, tem_licenciado: false, primeira_venda: null, ultima_venda: null, conquista_recente: false }));
+const mapaConquistaOuAoVivo = () => (location.pathname.endsWith("/ao-vivo") ? conquistaAoVivo() : mapaConquista());
 const mapaConquista = () => CIDADES.map(([c, uf, ped, valor, pdvs, lic, dias]) => ({
   cidade: norm(c), uf, pedidos: ped, valor, pdvs, licenciados: lic,
   tem_venda: ped > 0, tem_pdv: pdvs > 0, tem_licenciado: lic > 0,
@@ -299,7 +308,7 @@ const mapaVendas = (a: Record<string, unknown>) => {
 };
 
 export const FX: Record<string, unknown> = {
-  mapa_conquista: mapaConquista,
+  mapa_conquista: mapaConquistaOuAoVivo,
   warehouse_stock: porRota("warehouse_stock", supEstoque),
   ops_stock_min: porRota("ops_stock_min", supMinimos),
   stock_movements: porRota("stock_movements", supMov),

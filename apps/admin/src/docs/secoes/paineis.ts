@@ -89,7 +89,7 @@ export const SECOES_PAINEIS: Secao[] = [
     titulo: "Mapa ao vivo",
     rota: "/mapa-da-conquista/ao-vivo",
     resumo:
-      "As vendas de HOJE no mapa do Brasil, na hora em que acontecem. Cada venda nova cai como uma gota do CarboZé na cidade do comprador, e a cidade fica piscando até o fim do dia. Feita para ficar aberta numa TV. " + SO_LEITURA,
+      "As vendas de HOJE no mapa do Brasil, na hora em que acontecem. As cidades que já compraram da Carbo ficam verdes; cada venda nova cai como uma gota do CarboZé na cidade do comprador, que fica piscando em amarelo até o fim do dia. Feita para ficar aberta numa TV. " + SO_LEITURA,
     regras: {
       colaborador: [
         "A tela é do Admin: quem entra no Admin vê o mapa inteiro.",
@@ -107,8 +107,8 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 2, titulo: "Rever o dia", texto: "Apaga o mapa e faz as vendas de hoje caírem de novo, na ordem em que aconteceram, em uns 30 segundos. Bom para mostrar o dia numa reunião. As vendas novas continuam chegando normalmente." },
           { n: 3, titulo: "Tela cheia", texto: "O mapa ocupa a tela toda, sem menu. Esc sai. Com o Mapa ao vivo aberto, a tela do computador não apaga sozinha (nos navegadores que permitem)." },
           { n: 4, titulo: "Voltar", texto: "Volta ao Mapa da Conquista." },
-          { n: 5, titulo: "O mapa", texto: "O Brasil fica parado, sem arrastar nem aproximar. Venda nova cai como gota e abre ondas na cidade; o nome da cidade, o valor e o canal aparecem ao lado por alguns segundos. Cada cidade que comprou hoje fica piscando — mais forte na última hora, e maior quanto mais vendas teve. Estados com venda hoje ficam um pouco mais claros. Venda sem cidade conhecida, mas com o estado, cai no meio do estado e pisca mais fraco." },
-          { n: 6, titulo: "Legenda", texto: "Verde = on-line. Dourado = B2B. Azul-claro = CarboVAPT. A cor da cidade é a da venda mais recente dela." },
+          { n: 5, titulo: "O mapa", texto: "O Brasil com os estados e os municípios, parado, sem arrastar nem aproximar. Venda nova cai como gota e abre ondas na cidade; o nome da cidade, o valor e o canal aparecem ao lado por alguns segundos. A cidade que comprou hoje pisca em amarelo até a meia-noite — também quando ela já era verde —, mais forte na última hora e com brilho maior quanto mais vendas teve. Venda sem cidade conhecida, mas com o estado, cai no meio do estado e pisca mais fraco." },
+          { n: 6, titulo: "Legenda", texto: "Verde = município que já comprou da Carbo alguma vez (os mesmos do Mapa da Conquista com venda). Amarelo piscando = venda hoje." },
           { n: 7, titulo: "Vendas hoje", texto: "Quantas vendas caíram hoje e quanto somam (passe o mouse no valor para ver o número exato), separadas por tipo. Cada pedido conta uma vez, mesmo com vários produtos; na PayT, o carrinho inteiro é um pedido." },
           { n: 8, titulo: "Por hora", texto: "Quantas vendas em cada hora do dia, de 0h a 23h. A hora atual fica mais forte." },
           { n: 9, titulo: "Últimas vendas", texto: "As sete mais recentes: cidade, canal, hora da compra, valor e há quanto tempo." },

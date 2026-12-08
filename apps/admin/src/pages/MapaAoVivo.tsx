@@ -3,10 +3,11 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { ErroDeLeitura, brl, brlCompacto, numero, useParamUrl } from "@carbo/shell";
 import { MapaAoVivoCanvas, type MapaAoVivoApi } from "@/components/mapa/MapaAoVivoCanvas";
-import { useBrasilPontos, useMapaAoVivo, useMunicipiosCoord } from "@/hooks/useMapaAoVivo";
+import { useMalhaBrasil, useMapaAoVivo, useMunicipiosCoord } from "@/hooks/useMapaAoVivo";
+import { useCidadesConquistadas } from "@/hooks/useMapaConquista";
 import {
-  NOME_TIPO, centrosDasUfs, cidadesDoDia, corCss, haQuanto, horaBr, indiceMunicipios, localizar,
-  nomeDoCanal, porHora, tipoDaVenda, type Local, type TipoVenda, type VendaAoVivo,
+  AMARELO, NOME_TIPO, VERDE, centrosDasUfs, cidadesDoDia, haQuanto, horaBr, indiceMunicipios, localizar,
+  municipioDe, nomeDoCanal, porHora, rgbaDe, tipoDaVenda, type Local, type TipoVenda, type VendaAoVivo,
 } from "@/lib/mapaAoVivo";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -59,7 +60,8 @@ export default function MapaAoVivo() {
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(diaUrl) ? diaUrl : null;
 
   const dados = useMapaAoVivo(dia);
-  const brasil = useBrasilPontos();
+  const brasil = useMalhaBrasil();
+  const conquista = useCidadesConquistadas();
   const municipios = useMunicipiosCoord();
   const largo = usaLargura(1024);
   useTelaAcesa();
@@ -82,7 +84,7 @@ export default function MapaAoVivo() {
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 15_000); return () => clearInterval(t); }, []);
 
   const indice = useMemo(() => (municipios.data ? indiceMunicipios(municipios.data) : null), [municipios.data]);
-  const centros = useMemo(() => (brasil.data ? centrosDasUfs(brasil.data) : null), [brasil.data]);
+  const centros = useMemo(() => (municipios.data ? centrosDasUfs(municipios.data) : null), [municipios.data]);
   const localDe = useCallback(
     (v: VendaAoVivo): Local | null => (indice && centros ? localizar(v, indice, centros) : null),
     [indice, centros],
@@ -105,7 +107,7 @@ export default function MapaAoVivo() {
     const id = window.setTimeout(() => {
       if (!l || !passa(v) || !mapaRef.current) { marcar(); return; }
       const titulo = `${l.nome ?? (v.cidade || "Cidade não informada")}${l.uf ? ` · ${l.uf}` : ""}`;
-      mapaRef.current.cair(l, tipoDaVenda(v), { titulo, sub: `${brl(v.valor)} · ${nomeDoCanal(v.canal)}` }, marcar, rotuloMs);
+      mapaRef.current.cair(l, { titulo, sub: `${brl(v.valor)} · ${nomeDoCanal(v.canal)}` }, marcar, rotuloMs);
     }, atraso);
     filaTimers.current.push(id);
   }, [localDe, passa]);
@@ -148,6 +150,19 @@ export default function MapaAoVivo() {
     [dados.data, caidas, passa],
   );
   const cidades = useMemo(() => (pronto ? cidadesDoDia(naTela, localDe) : []), [naTela, localDe, pronto]);
+  // Verde = município que já vendeu: o Mapa da Conquista (`tem_venda`) mais as
+  // cidades de hoje que já caíram (a venda de hoje também conquista).
+  const conquistadas = useMemo(() => {
+    const out = new Set<string>();
+    if (!indice) return out;
+    for (const c of conquista.data ?? []) {
+      if (!c.tem_venda) continue;
+      const m = municipioDe(c.cidade, c.uf, indice);
+      if (m) out.add(String(m[0]));
+    }
+    for (const c of cidades) if (c.local.codigo) out.add(c.local.codigo);
+    return out;
+  }, [conquista.data, indice, cidades]);
   const total = naTela.reduce((s, v) => s + v.valor, 0);
   const porTipo = (t: TipoVenda) => naTela.filter((v) => tipoDaVenda(v) === t).length;
   const estados = new Set(cidades.map((c) => c.local.uf).filter(Boolean)).size;
@@ -218,7 +233,7 @@ export default function MapaAoVivo() {
 
       {/* o mapa */}
       {brasil.data && (
-        <MapaAoVivoCanvas ref={mapaRef} brasil={brasil.data} cidades={cidades}
+        <MapaAoVivoCanvas ref={mapaRef} malha={brasil.data} conquistadas={conquistadas} hoje={cidades}
                           reservaDireita={largo ? 380 : 0}
                           className="relative h-[62vh] min-h-[380px] w-full shrink-0 lg:absolute lg:inset-0 lg:h-auto" />
       )}
@@ -232,12 +247,14 @@ export default function MapaAoVivo() {
 
       {/* legenda */}
       <div className="pointer-events-none z-10 flex flex-wrap gap-4 px-4 pb-3 text-xs text-slate-400 lg:absolute lg:bottom-4 lg:left-4 lg:p-0">
-        {(["online", "b2b", "carbovapt"] as TipoVenda[]).map((t) => (
-          <span key={t} className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ background: corCss(t), boxShadow: `0 0 8px ${corCss(t, 0.8)}` }} />
-            {NOME_TIPO[t]}
-          </span>
-        ))}
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: rgbaDe(VERDE, 0.85) }} />
+          Já vendeu
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: rgbaDe(AMARELO), boxShadow: `0 0 8px ${rgbaDe(AMARELO, 0.9)}` }} />
+          {dia ? "Venda no dia" : "Venda hoje"}
+        </span>
       </div>
 
       {/* painel */}
@@ -245,17 +262,19 @@ export default function MapaAoVivo() {
         {dados.error && dados.data && (
           <ErroDeLeitura compacto erro={dados.error} o="as vendas mais novas" tentar={() => void dados.refetch()} />
         )}
+        {conquista.error && (
+          <ErroDeLeitura compacto erro={conquista.error} o="as cidades que já venderam" tentar={() => void conquista.refetch()} />
+        )}
 
         <div>
           <p className="text-xs font-medium uppercase tracking-wider text-slate-400">{dia ? "Vendas no dia" : "Vendas hoje"}</p>
           <div className="mt-1 flex items-baseline gap-3">
             <span className="text-4xl font-bold tabular-nums">{numero(naTela.length)}</span>
-            <span className="text-lg font-semibold tabular-nums text-emerald-300" title={brl(total)}>{brlCompacto(total)}</span>
+            <span className="text-lg font-semibold tabular-nums text-yellow-300" title={brl(total)}>{brlCompacto(total)}</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
             {(["online", "b2b", "carbovapt"] as TipoVenda[]).map((t) => (
-              <span key={t} className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full" style={{ background: corCss(t) }} />
+              <span key={t}>
                 {NOME_TIPO[t]} <b className="font-semibold text-slate-200 tabular-nums">{porTipo(t)}</b>
               </span>
             ))}
@@ -281,7 +300,7 @@ export default function MapaAoVivo() {
                    title={`${String(h).padStart(2, "0")}h · ${n} venda${n === 1 ? "" : "s"}`}
                    style={{
                      height: `${Math.max(4, (n / maxHora) * 100)}%`,
-                     background: !dia && h === horaAtual ? "rgb(52,211,153)" : n ? "rgba(52,211,153,0.45)" : "rgba(148,163,184,0.15)",
+                     background: !dia && h === horaAtual ? rgbaDe(AMARELO) : n ? rgbaDe(AMARELO, 0.45) : "rgba(148,163,184,0.15)",
                    }} />
             ))}
           </div>
@@ -296,10 +315,9 @@ export default function MapaAoVivo() {
             <ul className="space-y-1.5">
               {ultimas.map((v) => {
                 const l = localDe(v);
-                const t = tipoDaVenda(v);
                 return (
                   <li key={v.id} className="flex items-center gap-2.5 rounded-lg bg-white/[0.03] px-2.5 py-2">
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: corCss(t), boxShadow: `0 0 6px ${corCss(t, 0.9)}` }} />
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: rgbaDe(AMARELO), boxShadow: `0 0 6px ${rgbaDe(AMARELO, 0.9)}` }} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
                         {l?.nome ?? v.cidade ?? "Cidade não informada"}{(l?.uf ?? v.uf) ? ` · ${l?.uf ?? v.uf}` : ""}
