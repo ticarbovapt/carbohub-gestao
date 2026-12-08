@@ -245,19 +245,30 @@ export function useSetIsVendedor() {
  * é lá que ele morde — guardar uma cópia aqui criaria o par que diverge: a
  * tela dizendo bloqueado e o login deixando entrar, sem erro nenhum.
  *
- * ⚠️ `auth.users` não é exposta pelo PostgREST, então a view é o ÚNICO caminho.
- * Ela roda como dono e se guarda no próprio `WHERE` (ver `20260999`).
+ * ⚠️ `auth.users` não é exposta pelo PostgREST: a leitura é a função
+ * `carbo_usuarios_bloqueados_lista` (dono, guardada por `carbo_e_time_interno`).
  */
+export async function lerIdsBloqueados(): Promise<Set<string>> {
+  // ⚠️ Desde 08/12/2026 (`20261264`) a view não é mais alcançável pelo
+  // PostgREST (o Security Advisor do Supabase acusa toda view sobre
+  // `auth.users`): a leitura é a função, com a MESMA guarda. A view fica de
+  // reserva só para o front no ar antes do SQL (PGRST202).
+  const sb = supabase as unknown as {
+    rpc: (f: string) => Promise<{ data: unknown; error: { code?: string } | null }>;
+    from: (t: string) => any;
+  };
+  const { data, error } = await sb.rpc("carbo_usuarios_bloqueados_lista");
+  if (!error) return new Set<string>(((data ?? []) as { user_id: string }[]).map((r) => r.user_id));
+  if (error.code !== "PGRST202") throw error;
+  const v = await sb.from("carbo_usuarios_bloqueados").select("user_id");
+  if (v.error) throw v.error;
+  return new Set<string>(((v.data ?? []) as { user_id: string }[]).map((r) => r.user_id));
+}
+
 export function useUsuariosBloqueados() {
   return useQuery({
     queryKey: ["admin", "bloqueados"],
-    queryFn: async (): Promise<Set<string>> => {
-      const { data, error } = await (supabase as unknown as { from: (t: string) => any })
-        .from("carbo_usuarios_bloqueados")
-        .select("user_id");
-      if (error) throw error;
-      return new Set<string>(((data ?? []) as { user_id: string }[]).map((r) => r.user_id));
-    },
+    queryFn: lerIdsBloqueados,
   });
 }
 

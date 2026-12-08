@@ -161,6 +161,7 @@ export const FX: Record<string, unknown> = {
   carbo_departments: porRota(() => departamentos, () => baseDepartments),
   carbo_functions: porRota(() => funcoes, () => baseFunctions),
   carbo_usuarios_bloqueados: porRota(() => [{ user_id: ID.thiago }], () => []),
+  carbo_usuarios_bloqueados_lista: porRota(() => [{ user_id: ID.thiago }], () => []),
 };
 export const RPC_FX: Record<string, unknown> = {
   carbo_aviso_venda_online_lista: listaAviso,

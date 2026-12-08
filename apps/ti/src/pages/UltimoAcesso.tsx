@@ -1,6 +1,7 @@
 import { useParamUrl, CaixaTabela, ErroDeLeitura, inicialMaiuscula } from "@carbo/shell";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { lerIdsBloqueados } from "@/hooks/useAdminUsers";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -611,11 +612,7 @@ export default function UltimoAcesso() {
   });
   const idsBloqueadosQ = useQuery({
     queryKey: ["ultimo-acesso", "ids-bloqueados"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("carbo_usuarios_bloqueados" as never).select("user_id");
-      if (error) throw error;
-      return new Set(((data ?? []) as { user_id: string }[]).map((r) => r.user_id));
-    },
+    queryFn: lerIdsBloqueados,
     refetchInterval: 15_000,
   });
   const ids = new Set<string>([...(idsBloqueadosQ.data ?? []), ...(bloqueadosQ.data ?? []).map((b) => b.user_id)]);
