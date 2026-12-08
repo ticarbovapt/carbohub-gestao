@@ -300,6 +300,36 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 11, titulo: "Pedido", texto: "O pedido de que a conversa trata: número, etapa, valor, data e os itens comprados. Clique para abrir o card completo da Esteira do On-line sem sair da conversa." },
           { n: 12, titulo: "Links de checkout", texto: "Os links de compra dos kits, do preço cheio ao maior desconto. O ícone de copiar põe o link na área de transferência para colar na resposta; a seta abre o checkout numa nova aba. Nada é enviado sozinho." },
           { n: 13, titulo: "Pós-venda", texto: "Os pedidos deste telefone com o caso de pós-venda de cada um. “Abrir caso” começa um caso daqui mesmo; a seta abre o pedido no Pós-venda." },
+          { n: 14, titulo: "Retomar contato", texto: "O dia marcado para voltar a falar com o cliente, ou “Retomar contato em…” para marcar um. Veja “Retomar contato num dia”, abaixo." },
+        ],
+      },
+      {
+        titulo: "Retomar contato num dia",
+        texto: "Quando você combina de voltar a falar com o cliente (ou precisa conferir algo depois), marque o dia no painel do contato. A partir desse dia a conversa fica fixa no topo da lista até alguém do time escrever para a pessoa — a resposta de qualquer um vale, e o aviso automático não conta. Mensagem mandada antes do dia não tira o lembrete. Com a janela de 24 h fechada, use “Retomar atendimento” no campo de resposta.",
+        print: { chave: "conversa-retomar", legenda: "Marcando o dia para retomar o contato com a Luana." },
+        itens: [
+          { n: 1, titulo: "Atalhos", texto: "Amanhã, em 3 dias ou em 7 dias." },
+          { n: 2, titulo: "Data", texto: "Qualquer dia de hoje em diante." },
+          { n: 3, titulo: "Motivo", texto: "Opcional: o que precisa ser feito. Aparece para quem abrir a conversa." },
+          { n: 4, titulo: "Salvar", texto: "Guarda o lembrete. Ele vale para o time todo: quem retoma pode não ser quem marcou." },
+        ],
+      },
+      {
+        titulo: "O lembrete marcado",
+        print: { chave: "conversa-retomar-marcado", legenda: "O Rodrigo, marcado para daqui a três dias." },
+        itens: [
+          { n: 1, titulo: "Quando", texto: "O dia marcado, o motivo e quem marcou. No dia, a caixa fica mais forte e ganha o alfinete." },
+          { n: 2, titulo: "Alterar", texto: "Troca o dia ou o motivo." },
+          { n: 3, titulo: "Tirar", texto: "Apaga o lembrete." },
+          { titulo: "Depois do contato", texto: "Quando alguém escreve ao cliente no dia marcado ou depois, o lembrete sai sozinho e o painel mostra “Contato retomado”." },
+        ],
+      },
+      {
+        titulo: "A conversa fixada na lista",
+        print: { chave: "conversas-fixada", legenda: "Uma conversa que chegou ao dia de retomar o contato." },
+        itens: [
+          { n: 1, titulo: "Alfinete", texto: "A conversa está fixa no topo da lista, em qualquer ordem escolhida, até alguém escrever ao cliente. Ela aparece mesmo que seja mais antiga que os 30 dias da lista." },
+          { n: 2, titulo: "Retomar", texto: "O lembrete. Antes do dia ele aparece mais claro, com a data (“Retomar 11/12”), e a conversa fica no lugar de sempre." },
         ],
       },
       {

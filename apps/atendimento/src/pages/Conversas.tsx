@@ -13,7 +13,7 @@ import {
   BellRing, BellOff, Check, CheckCheck, Inbox, Undo2, Sparkles, UserCheck, Tag as TagIcon, Plus,
   CalendarClock, Trash2, Square, Play, Pause, Download, StickyNote, EyeOff, Copy,
   Maximize2, SlidersHorizontal, ChevronDown, MessageSquarePlus, Link2, Reply, SmilePlus, CornerUpLeft,
-  Mail, MailOpen,
+  Mail, MailOpen, Pin,
 } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -28,6 +28,7 @@ import { CHECKOUTS } from "@/lib/checkouts";
 import PosVendaDoCliente from "@/components/posvenda/PosVendaDoCliente";
 import { useResolverConversa, DialogoMotivo } from "@/components/conversas/ResolverComMotivo";
 import { EtiquetasDaConversa, COR_TAG } from "@/components/conversas/Etiquetas";
+import { RetomarContato } from "@/components/conversas/RetomarContato";
 import { useOpcoesTabulacao, useTabulacaoDaConversa } from "@/hooks/useMotivoAoResolver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,7 +54,7 @@ import {
   useNotas, useAnotar, useApagarNota, type Nota, type AnexoRecado, useUrlDoRecado,
   RECADO_MAX_ANEXOS, RECADO_LIMITE_BYTES, tipoAceitoNoRecado,
   useDefinirStatus, useDefinirResponsavel, useAtendentes,
-  useLeituras, useMarcarLeitura,
+  useLeituras, useMarcarLeitura, useRetomadas,
   useNaoContatar, useMarcarNaoContatar,
   useModelosAtendimento, useEnviarModelo, modeloDoNumero, textoDoModelo,
   type StatusAtendimento, type TagConversa,
@@ -61,7 +62,7 @@ import {
 } from "@/hooks/useConversas";
 import {
   conversaAvulsa, reacoesDoCliente, resumoDaCitada, podeCitar, podeReagir, REACOES,
-  conversasParadas, conversaNaoLida,
+  conversasParadas, conversaNaoLida, retomadaVencida, fixarRetomadas, rotuloDoDiaRetomar, hojeBr,
   avisoParadasPodeVoltar, buscaCasaNumero,
 } from "@/lib/conversas";
 import { prepararImagem, ehImagem } from "@/lib/imagemParaEnvio";
@@ -2100,6 +2101,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 <div className="mt-1.5">
                   <EtiquetasDaConversa c={c} lugar="topo" />
                 </div>
+                <RetomarContato c={c} lugar="topo" />
 
                 {pedidoId != null && !vinculoProvavel && (
                   <div className="mt-1.5">
@@ -3056,7 +3058,7 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                         transition-colors last:border-b-0 ${
               selecionada
                 ? "bg-muted/60 before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-carbo-green before:content-['']"
-                : "hover:bg-muted/30"}`}>
+                : c.retomar_vencida ? "bg-amber-500/[0.06] hover:bg-amber-500/10" : "hover:bg-muted/30"}`}>
       <div className="flex items-start gap-3">
 
         {/* ⚠️ Sem avatar na LISTA (05/12/2026, dono do processo): a Cloud API
@@ -3084,6 +3086,9 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
               O estado mora à DIREITA do nome, como no ChatGuru (05/12/2026,
               dono do processo): é a primeira coisa que o olho procura na fila. */}
           <div className="flex items-center gap-1.5">
+            {c.retomar_vencida && (
+              <Pin className="h-3 w-3 shrink-0 text-amber-500" aria-label="Retomar contato" />
+            )}
             <span className={`min-w-0 truncate text-[13px] leading-tight ${
               naoRespondida ? "font-semibold text-foreground"
                             : "font-medium text-foreground/90"}`}>
@@ -3169,6 +3174,16 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
               passar o mouse. Quem encolhe é a etiqueta, nunca o dono. */}
           <div className="mt-1 flex h-4 min-w-0 items-center gap-1 overflow-hidden">
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+              {c.retomar_dia && (
+                <span title="Retomar contato"
+                      className={`flex shrink-0 items-center gap-0.5 rounded-full border px-1.5 text-[9px] leading-[13px] ${
+                        c.retomar_vencida
+                          ? "border-amber-500/50 bg-amber-500/15 font-semibold text-amber-600 dark:text-amber-400"
+                          : "border-amber-500/30 text-amber-600/80 dark:text-amber-400/80"}`}>
+                  <CalendarClock className="h-2.5 w-2.5" />
+                  {c.retomar_vencida ? "Retomar" : `Retomar ${rotuloDoDiaRetomar(c.retomar_dia)}`}
+                </span>
+              )}
               {c.tags.slice(0, MAX_TAGS_LINHA).map((t) => (
                 <span key={t.id} title={t.nome}
                       className={`min-w-0 max-w-[6rem] shrink truncate rounded-full border
@@ -3229,6 +3244,7 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
   && a.c.status === b.c.status
   && a.c.responsavel_nome === b.c.responsavel_nome
   && a.c.parece_encerrada === b.c.parece_encerrada && a.c.sugestao === b.c.sugestao
+  && a.c.retomar_dia === b.c.retomar_dia && a.c.retomar_vencida === b.c.retomar_vencida
   && a.c.tags.map((t) => t.id).join("\u0000") === b.c.tags.map((t) => t.id).join("\u0000"));
 
 /**
@@ -3830,6 +3846,11 @@ function PainelContato({ c, meuId, onVerPedido }: {
             </div>
           </div>
 
+          {/* ── Retomar contato (20261263): o dia em que alguém precisa voltar
+              a falar com o cliente; a partir dele a conversa fica fixa no topo
+              até alguém escrever. */}
+          <RetomarContato c={c} />
+
           {/* ── Etiquetas: aberta por padrão, recolhe pelo cabeçalho
               (`components/conversas/Etiquetas.tsx`, a mesma do topo). */}
           <EtiquetasDaConversa c={c} />
@@ -3950,9 +3971,20 @@ export default function Conversas() {
   /* Lida/não lida é do TIME (20261256): o negrito da linha sai daqui. */
   const idsDaLista = useMemo(() => listaCrua.map((c) => c.wa_id), [listaCrua]);
   const { data: leituras } = useLeituras(numeroId, idsDaLista);
+  /* Retomar contato (20261263): o dia marcado e se ele já venceu sem ninguém
+     escrever. As vencidas que não estão na caixa (fora dos 30 dias, quietas
+     não carregadas) entram na lista pelo `retomadas.conversas`. */
+  const { data: retomadas } = useRetomadas(numeroId);
+  const hojeRetomar = hojeBr();
+  const marcarRetomada = useCallback(<T extends Conversa>(c: T): T => {
+    const r = retomadas?.porWa[c.wa_id];
+    if (!r) return c.retomar_dia ? { ...c, retomar_dia: null, retomar_vencida: false } : c;
+    return { ...c, retomar_dia: r.dia, retomar_vencida: retomadaVencida(r, c.ultima_resposta_em, hojeRetomar) };
+  }, [retomadas, hojeRetomar]);
   const listaJanela = useMemo(
-    () => (leituras ? listaCrua.map((c) => ({ ...c, nao_lida: conversaNaoLida(c, leituras[c.wa_id]) })) : listaCrua),
-    [listaCrua, leituras],
+    () => (leituras ? listaCrua.map((c) => ({ ...c, nao_lida: conversaNaoLida(c, leituras[c.wa_id]) })) : listaCrua)
+      .map(marcarRetomada),
+    [listaCrua, leituras, marcarRetomada],
   );
 
   /* As conversas de ANTES dos 30 dias (20261261), só quando alguém pede no
@@ -3970,10 +4002,13 @@ export default function Conversas() {
     return (antigasQ.data?.pages ?? []).flatMap((pg) => pg.conversas).filter((c) => !ja.has(c.wa_id));
   }, [pedirAntigas, semBuscaServidor, antigasQ.data, listaJanela]);
   const antigasTotal = antigasQ.data?.pages[0]?.total ?? 0;
-  const lista = useMemo(
-    () => (antigas.length ? [...listaJanela, ...antigas] : listaJanela),
-    [listaJanela, antigas],
-  );
+  const lista = useMemo(() => {
+    const ja = new Set(listaJanela.map((c) => c.wa_id));
+    const extras = [...antigas, ...(retomadas?.conversas ?? [])]
+      .filter((c) => (ja.has(c.wa_id) ? false : (ja.add(c.wa_id), true)))
+      .map(marcarRetomada);
+    return extras.length ? [...listaJanela, ...extras] : listaJanela;
+  }, [listaJanela, antigas, retomadas, marcarRetomada]);
   /* ⚠️ Sem `?de=` NÃO abre conversa nenhuma (05/12/2026, dono do processo): o
      lugar da conversa mostra o RESUMO do número (`ResumoConversas`). Antes
      abria a primeira da lista, fixa nela. */
@@ -4161,8 +4196,10 @@ export default function Conversas() {
      é o recorte dentro dela. Aplicá-los antes faria a contagem das abas — que
      mede a caixa INTEIRA — deixar de bater com o que a lista mostra, e o placar
      viraria decoração. */
+  /* ⚠️ As de RETOMAR CONTATO vencidas vêm no topo, em qualquer ordem escolhida
+     (`fixarRetomadas`, partição estável) — até alguém escrever ao cliente. */
   const visiveis = useMemo(
-    () => aplicarFiltrosDaCaixa(filtradas, filtros), [filtradas, filtros]);
+    () => fixarRetomadas(aplicarFiltrosDaCaixa(filtradas, filtros)), [filtradas, filtros]);
   const { data: achadosFora } = useBuscaOutrosNumeros(
     busca, numeroId, !isLoading && visiveis.length === 0 && busca.trim().length >= 2);
 

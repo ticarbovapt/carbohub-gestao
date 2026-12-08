@@ -591,10 +591,11 @@ boa é a da nota fiscal (`carboze_orders.customer_name`), não a da planilha.
 "existe na planilha e ainda não vende". Marcar de ativo infla a contagem de PDVs
 ativos, que é o número que a diretoria olha.
 
-⚠️ **`pages/Pdvs.tsx` mora SÓ no `crm` desde 20/10/2026** (decisão do dono do
-processo: "já tem no sales onde importa"). A cópia do `admin` saiu com o
-`usePdvs` dela, e `admin…/comercial/pdvs` leva a `sales…/pdvs` com a query.
-Antes eram duas cópias byte a byte idênticas — não recrie a segunda.
+⚠️ **`pages/Pdvs.tsx` mora no `crm` (fonte) e no `atendimento` (espelho desde
+08/12/2026, pedido do Atendimento)**, byte a byte, junto com `hooks/usePdvs.ts`.
+Editou no `crm`, copie. A do `admin` saiu em 20/10/2026 ("já tem no sales onde
+importa") e `admin…/comercial/pdvs` leva a `sales…/pdvs` — não a recrie. O
+mapa de segurança (`carbo_seg_uso`) sabe que o Atendimento lê os PDVs (`20261263`).
 
 ⚠️ **Importar o dado não o coloca na tela.** A `20260941` gravou endereço em 70
 PDVs e a tela continuou mostrando só cidade/UF — a coluna, a busca e a modal
@@ -3400,6 +3401,23 @@ webhook com log cru e reprocessamento.
    dizendo que a conversa espera resposta).
    ⚠️ Ler NÃO tira da fila "Não respondidas" nem do tempo de resposta
    (decisão do dono do processo: a opção que tirava virava forma de burlar).
+13d. **Retomar contato num dia** (`20261263`, 08/12/2026, chamado do
+   Atendimento). No painel do contato (e no topo abaixo do `xl`,
+   `components/conversas/RetomarContato.tsx`) marca-se o dia; a partir dele a
+   conversa fica FIXA no topo da lista (`fixarRetomadas`, partição estável, em
+   qualquer ordem) até alguém do time escrever. `carbo_wa_retomar` (uma linha
+   por número + cliente), `carbo_wa_retomar_definir` (dia nulo = tira; dia
+   passado recusa) e `carbo_wa_retomadas(numero)` (jsonb: os lembretes e as
+   conversas vencidas no formato da caixa — entram na lista mesmo fora dos 30
+   dias). ⚠️ "Feito" NÃO se grava: é `ultima_resposta_em` (resposta de GENTE)
+   a partir do começo do dia em Brasília — mensagem de antes do dia não tira o
+   lembrete; o modelo de retomada (tem autor) tira. Espelho na tela:
+   `retomadaFeita`/`retomadaVencida` (teste `src/test/whatsapp-meta/retomar.test.ts`).
+   ⚠️ Não manda nada sozinho: enviar o modelo de retomada na data
+   automaticamente seria um robô novo (template, "Não contatar", 1×/24 h).
+   ⚠️ **Editar/apagar mensagem enviada NÃO existe na Cloud API** (conferido em
+   08/12/2026): só há o webhook de edição/apagamento do CLIENTE, e só em
+   coexistência. Erro se corrige com nova mensagem (de preferência citando).
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão
    ao lado da barra do `Reprodutor` (`Conversas.tsx`), como no WhatsApp. A
    escolhida vale para os próximos áudios e fica no `localStorage` do navegador

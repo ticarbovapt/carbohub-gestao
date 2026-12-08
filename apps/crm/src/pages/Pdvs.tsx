@@ -30,11 +30,10 @@ import { DecimalInput } from "@/components/ui/decimal-input";
 // ─────────────────────────────────────────────────────────────────────────────
 // Pontos de Venda (PDVs)
 //
-// ⚠️ ARQUIVO IDÊNTICO no admin e no crm. A ponte de auth abaixo é o que
-// permite isso: a flag de gestor chama `canAdmin` no admin e `isGestor` no
-// crm. Mesmo padrão do BugReports, que já é byte a byte igual nos dois.
-// Se mexer aqui, copie no outro — foi a duplicação sem sincronia que fez o
-// /vender divergir em 3 versões.
+// ⚠️ ARQUIVO IDÊNTICO no crm (fonte da verdade) e no atendimento (espelho
+// desde 08/12/2026), junto com o `hooks/usePdvs.ts`. A ponte de auth abaixo
+// aceita `isGestor` ou `canAdmin`. Se mexer aqui, copie no outro — foi a
+// duplicação sem sincronia que fez o /vender divergir em 3 versões.
 //
 // PDV é a fonte do canal "Revenda": venda para CNPJ cadastrado aqui nasce
 // classificada como revenda (trigger carbo_set_segmento_pdv).

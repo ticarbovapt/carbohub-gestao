@@ -309,5 +309,26 @@ export const RPC_FX: Record<string, unknown> = {
     [debora.wa_id]: { lido_ate: min(60), nao_lida_em: min(2) },
   }),
   carbo_wa_marcar_leitura: "lida",
+  // Retomar contato (20261263): uma conversa vencida HOJE e sem resposta de
+  // gente desde a meia-noite (fixa no topo) e o Rodrigo marcado para daqui a
+  // 3 dias. A vencida é escolhida pelo dado, para nunca cair numa conversa
+  // que a tela consideraria já retomada.
+  carbo_wa_retomadas: (a: { p_numero_id?: string }) => {
+    const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const inicio = Date.parse(`${hoje}T00:00:00-03:00`);
+    const em3 = new Date(inicio + 3.5 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    const base = resumoDoNumero(a.p_numero_id);
+    const vencida = base.find((r) => r.wa_id !== "5584991231007" && r.wa_id !== "558488123456" && r.cliente_pedido
+      && (!r.ultima_resposta_em || Date.parse(String(r.ultima_resposta_em)) < inicio));
+    const itens = [
+      ...(vencida ? [{ wa_id: vencida.wa_id, dia: hoje, obs: "Confirmar se o reenvio chegou", definido_em: hrs(72),
+                       definido_por_nome: "Ana Souza", feito: false }] : []),
+      ...(base.some((r) => r.wa_id === "558488123456")
+        ? [{ wa_id: "558488123456", dia: em3, obs: "Perguntar se o produto resolveu o consumo", definido_em: hrs(2),
+             definido_por_nome: "Rafael Costa", feito: false }] : []),
+    ];
+    return { itens, conversas: [] };
+  },
+  carbo_wa_retomar_definir: { dia: null },
 };
 void hrs;
