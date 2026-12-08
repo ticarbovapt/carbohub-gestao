@@ -45,6 +45,7 @@ export function RetomarContato({ c, lugar = "painel" }: {
   const feito = r ? retomadaFeita(r, c.ultima_resposta_em) : false;
   const vencida = r ? retomadaVencida(r, c.ultima_resposta_em, hoje) : false;
   const pendente = !!r && !feito;
+  const topo = lugar === "topo";
 
   const [editando, setEditando] = useState(false);
   const [dia, setDia] = useState("");
@@ -56,9 +57,9 @@ export function RetomarContato({ c, lugar = "painel" }: {
     setEditando(true);
   };
 
-  const salvar = (d: string | null) => {
+  const salvar = (d: string | null, motivo: string | null = d ? obs : null) => {
     if (!c.numero_id) return;
-    definir.mutate({ numero_id: c.numero_id, wa_id: c.wa_id, dia: d, obs: d ? obs : null }, {
+    definir.mutate({ numero_id: c.numero_id, wa_id: c.wa_id, dia: d, obs: d ? motivo : null }, {
       onSuccess: () => {
         setEditando(false);
         toast.success(d ? `Retomar contato ${rotuloDoDiaRetomar(d, hoje)}` : "Lembrete retirado");
@@ -69,21 +70,30 @@ export function RetomarContato({ c, lugar = "painel" }: {
 
   if (!c.numero_id) return null;
 
+  const cabecalho = (
+    <div className="flex items-center gap-1.5">
+      {vencida
+        ? <Pin className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+        : <CalendarClock className={`h-3.5 w-3.5 shrink-0 ${
+            pendente || editando ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground"}`} />}
+      <span className="text-[12px] font-medium">Retomar contato</span>
+    </div>
+  );
+
+  // ── Escolher o dia (e o motivo) ───────────────────────────────────────────
   if (editando) {
     return (
-      <div className={`space-y-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 ${
-        lugar === "topo" ? "mt-1.5 max-w-sm" : ""}`}>
-        <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-          <CalendarClock className="h-3.5 w-3.5" /> Retomar contato em
-        </p>
-        <div className="flex flex-wrap gap-1">
+      <div className={`space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-2.5 ${
+        topo ? "mt-1.5 max-w-sm" : ""}`} data-retomar>
+        {cabecalho}
+        <div className="grid grid-cols-3 gap-1.5">
           {RAPIDOS.map((q) => {
             const d = maisDias(hoje, q.dias);
             return (
               <button key={q.dias} type="button" onClick={() => setDia(d)}
-                      className={`rounded-full border px-2 py-0.5 text-[10px] transition-colors ${
+                      className={`h-8 rounded-md border text-[11px] font-medium transition-colors ${
                         dia === d ? "border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                                  : "border-border text-muted-foreground hover:text-foreground"}`}>
+                                  : "border-border bg-background text-foreground hover:bg-muted"}`}>
                 {q.rotulo}
               </button>
             );
@@ -107,19 +117,24 @@ export function RetomarContato({ c, lugar = "painel" }: {
     );
   }
 
+  // ── Marcado e ainda não feito ─────────────────────────────────────────────
   if (pendente) {
     const rot = rotuloDoDiaRetomar(r!.dia, hoje);
-    const quando = rot.includes("/") ? `em ${rot}` : rot;
-    return (
-      <div className={`rounded-lg border px-3 py-2 ${
-        vencida ? "border-amber-500/50 bg-amber-500/10" : "border-amber-500/25 bg-amber-500/5"} ${
-        lugar === "topo" ? "mt-1.5 max-w-sm" : ""}`}>
-        <div className="flex items-center gap-1.5">
+    const data_ = new Date(inicioDoDiaBr(r!.dia) + 12 * 3_600_000)
+      .toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", day: "2-digit", month: "2-digit" });
+    const titulo = vencida
+      ? (r!.dia < hoje ? `Atrasado · desde ${rot}` : "Hoje")
+      : rot.includes("/") ? data_ : `${rot.charAt(0).toUpperCase()}${rot.slice(1)} · ${data_}`;
+
+    if (topo) {
+      return (
+        <div className={`mt-1.5 flex max-w-sm items-center gap-1.5 rounded-md border px-2 py-1 ${
+          vencida ? "border-amber-500/50 bg-amber-500/10" : "border-amber-500/30 bg-amber-500/5"}`}>
           {vencida
             ? <Pin className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
             : <CalendarClock className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
           <span className="min-w-0 flex-1 truncate text-[11px] font-medium text-amber-700 dark:text-amber-300">
-            {vencida && r!.dia < hoje ? `Retomar · desde ${rot}` : `Retomar ${quando}`}
+            Retomar: {titulo}{r!.obs ? ` · ${r!.obs}` : ""}
           </span>
           <button type="button" onClick={abrir}
                   className="shrink-0 text-[11px] text-muted-foreground hover:text-foreground hover:underline">
@@ -131,23 +146,63 @@ export function RetomarContato({ c, lugar = "painel" }: {
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
-        {r!.obs && <p className="mt-1 text-[11px] leading-snug text-foreground/80">{r!.obs}</p>}
-        <p className="mt-0.5 text-[10px] text-muted-foreground">
-          {r!.definido_por_nome ? `${r!.definido_por_nome.split(" ")[0]} · ` : ""}
-          {new Date(r!.definido_em).toLocaleDateString("pt-BR")}
-        </p>
+      );
+    }
+
+    return (
+      <div className={`space-y-2 rounded-lg border p-2.5 ${
+        vencida ? "border-amber-500/60 bg-amber-500/10" : "border-amber-500/40 bg-amber-500/5"}`} data-retomar>
+        {cabecalho}
+        <div>
+          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">{titulo}</p>
+          {r!.obs && <p className="mt-0.5 text-[12px] leading-snug text-foreground/90">{r!.obs}</p>}
+          <p className="mt-0.5 text-[10px] text-muted-foreground">
+            {r!.definido_por_nome ? `${r!.definido_por_nome.split(" ")[0]} · ` : ""}
+            {new Date(r!.definido_em).toLocaleDateString("pt-BR")}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button size="sm" variant="outline" className="h-8 text-[11px]" onClick={abrir}>
+            Alterar
+          </Button>
+          <Button size="sm" variant="outline" className="h-8 text-[11px]"
+                  disabled={definir.isPending} onClick={() => salvar(null)}>
+            Tirar lembrete
+          </Button>
+        </div>
       </div>
     );
   }
 
+  // ── Sem lembrete: um clique marca ─────────────────────────────────────────
+  if (topo) {
+    return (
+      <Button size="sm" variant="outline" onClick={abrir} className="mt-1.5 h-7 gap-1.5 text-[11px]">
+        <CalendarClock className="h-3.5 w-3.5" /> Retomar contato
+      </Button>
+    );
+  }
+
   return (
-    <button type="button" onClick={abrir}
-            className={`flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground ${
-              lugar === "topo" ? "mt-1.5" : "w-full"}`}>
-      <CalendarClock className="h-3.5 w-3.5 shrink-0" />
-      {r && feito
-        ? <span className="truncate">Contato retomado ({rotuloDoDiaRetomar(r.dia, hoje)}) · marcar outro dia</span>
-        : "Retomar contato em…"}
-    </button>
+    <div className="space-y-2 rounded-lg border border-border p-2.5" data-retomar>
+      {cabecalho}
+      {r && feito && (
+        <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+          Contato retomado ({rotuloDoDiaRetomar(r.dia, hoje)})
+        </p>
+      )}
+      <div className="grid grid-cols-2 gap-1.5">
+        {RAPIDOS.map((q) => (
+          <Button key={q.dias} size="sm" variant="outline" className="h-8 text-[11px]"
+                  disabled={definir.isPending}
+                  onClick={() => salvar(maisDias(hoje, q.dias), null)}>
+            {q.rotulo}
+          </Button>
+        ))}
+        <Button size="sm" variant="outline" className="h-8 text-[11px]" onClick={abrir}>
+          Outro dia…
+        </Button>
+      </div>
+    </div>
   );
 }
