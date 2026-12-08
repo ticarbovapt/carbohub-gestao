@@ -114,6 +114,30 @@ export const SHOTS = [
     [11, (p) => painel(p).locator("button").filter({ hasText: "#9004" })],
     [12, (p) => painel(p).getByText("Links de checkout").locator("..")],
     [13, (p) => painel(p).getByText("Pós-venda", { exact: true }).first()],
+    [14, (p) => painel(p).getByText(/^Retomar (hoje|amanhã|em |·)/)],
+  ] },
+  // ── Retomar contato (20261263) ──
+  { chave: "conversa-retomar", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: ALTA, pad: 6,
+    antes: async (p) => { await painel(p).getByRole("button", { name: /Retomar contato em/ }).click(); },
+    clip: (p) => painel(p).getByText("Retomar contato em", { exact: true }).locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]"),
+    marcas: [
+    [1, (p) => painel(p).getByRole("button", { name: "Amanhã" }).locator("..")],
+    [2, (p) => painel(p).getByRole("button", { name: /\d{2}\/\d{2}\/\d{4}/ })],
+    [3, (p) => painel(p).locator('input[placeholder="Motivo (opcional)"]')],
+    [4, (p) => painel(p).getByRole("button", { name: "Salvar" })],
+  ] },
+  { chave: "conversa-retomar-marcado", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 6,
+    clip: (p) => painel(p).getByText(/^Retomar (hoje|amanhã|em |·)/).locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]"),
+    marcas: [
+    [1, (p) => painel(p).getByText(/^Retomar (hoje|amanhã|em |·)/)],
+    [2, (p) => painel(p).getByRole("button", { name: "Alterar" })],
+    [3, (p) => painel(p).locator('button[aria-label="Tirar o lembrete"]')],
+  ] },
+  { chave: "conversas-fixada", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: ALTA, pad: 4,
+    clip: (p) => lista(p).locator("button").filter({ has: p.locator('svg[aria-label="Retomar contato"]') }).first(),
+    marcas: [
+    [1, (p) => lista(p).locator('svg[aria-label="Retomar contato"]').first()],
+    [2, (p) => lista(p).locator('span[title="Retomar contato"]').first()],
   ] },
   // ── Etiquetas: a lista aberta, em grupos (20261253, 20261255) ──
   { chave: "conversa-etiquetas", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 4,

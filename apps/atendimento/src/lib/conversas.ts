@@ -254,6 +254,12 @@ export interface Conversa {
   /** A última resposta de GENTE (aviso automático não conta). É ela que faz a
    *  conversa marcada "não lida" voltar a lida: quem respondeu leu. */
   ultima_resposta_em?: string | null;
+  /** Dia (AAAA-MM-DD) marcado para RETOMAR CONTATO (20261263). Ausente = sem
+   *  lembrete. */
+  retomar_dia?: string | null;
+  /** O dia chegou e ninguém do time escreveu desde então: a conversa fica FIXA
+   *  no topo (`fixarRetomadas`). */
+  retomar_vencida?: boolean;
   /** Não lida pelo TIME (`conversaNaoLida` + `carbo_wa_leitura`). Ausente =
    *  leitura não carregada: a tela cai na regra antiga (sem resposta = negrito). */
   nao_lida?: boolean;
@@ -1117,4 +1123,68 @@ export function conversaNaoLida(
   if (naoLidaEm > 0 && naoLidaEm > ms(l?.lido_ate) && naoLidaEm > ms(c.ultima_resposta_em)) return true;
   if (c.aguardando === 0) return false;
   return ms(c.ultima_entrada_em) > ms(l?.lido_ate);
+}
+
+// ─── Retomar contato (20261263, chamado do Atendimento de 08/12/2026) ───────
+//
+// Quem atende marca o dia em que precisa voltar a falar com o cliente; a
+// partir dele a conversa fica FIXA no topo até alguém do time escrever.
+// ⚠️ "Feito" = resposta de GENTE (`ultima_resposta_em`, a régua do
+// `ehRespostaDeGente`) a partir do começo do dia, em Brasília — ESPELHO da
+// `carbo_wa_retomadas`. A tela recalcula com a resposta que ELA tem, que pode
+// ser mais nova que a da leitura do lembrete: quem acabou de responder vê o
+// pino sumir na hora.
+
+export interface Retomada {
+  wa_id: string;
+  /** AAAA-MM-DD */
+  dia: string;
+  obs: string | null;
+  definido_em: string;
+  definido_por_nome: string | null;
+  feito: boolean;
+}
+
+/** Hoje em Brasília, AAAA-MM-DD. */
+export function hojeBr(agora: Date = new Date()): string {
+  return agora.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
+/** O começo do dia (Brasília) em ms. Brasília é UTC−3 o ano todo desde 2019. */
+export function inicioDoDiaBr(dia: string): number {
+  return new Date(`${dia}T00:00:00-03:00`).getTime();
+}
+
+export function retomadaFeita(
+  r: Pick<Retomada, "dia" | "feito">, ultimaRespostaEm: string | null | undefined,
+): boolean {
+  if (r.feito) return true;
+  return !!ultimaRespostaEm && new Date(ultimaRespostaEm).getTime() >= inicioDoDiaBr(r.dia);
+}
+
+/** O dia chegou e ninguém escreveu desde o começo dele. */
+export function retomadaVencida(
+  r: Pick<Retomada, "dia" | "feito">, ultimaRespostaEm: string | null | undefined,
+  hoje: string = hojeBr(),
+): boolean {
+  return r.dia <= hoje && !retomadaFeita(r, ultimaRespostaEm);
+}
+
+/** As vencidas no TOPO (o dia mais antigo primeiro); o resto na ordem que veio.
+ *  ⚠️ Partição ESTÁVEL: a ordem escolhida na tela continua valendo abaixo. */
+export function fixarRetomadas<T extends Pick<Conversa, "retomar_vencida" | "retomar_dia">>(lista: T[]): T[] {
+  const fixas = lista.filter((c) => c.retomar_vencida);
+  if (fixas.length === 0) return lista;
+  fixas.sort((a, b) => (a.retomar_dia ?? "").localeCompare(b.retomar_dia ?? ""));
+  return [...fixas, ...lista.filter((c) => !c.retomar_vencida)];
+}
+
+/** "hoje", "amanhã", "ontem" ou "dd/mm". */
+export function rotuloDoDiaRetomar(dia: string, hoje: string = hojeBr()): string {
+  const d = Math.round((inicioDoDiaBr(dia) - inicioDoDiaBr(hoje)) / 86_400_000);
+  if (d === 0) return "hoje";
+  if (d === 1) return "amanhã";
+  if (d === -1) return "ontem";
+  const [, m, dd] = dia.split("-");
+  return `${dd}/${m}`;
 }

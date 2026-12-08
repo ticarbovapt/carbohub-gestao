@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, Handshake, type LucideIcon } from "lucide-react";
+import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, Handshake, MapPin, type LucideIcon } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -120,6 +120,8 @@ export function Layout() {
         { to: "/pos-venda", label: "Pós-venda", icon: PackageX, end: true },
         { to: "/pos-venda/fluxos", label: "Fluxos do pós-venda", icon: GitBranch },
         { to: "/ecommerce/mensagens", label: "Mensagens ao Cliente", icon: Send },
+        // Cópia IDÊNTICA da tela do Sales (pedido do Atendimento, 08/12/2026).
+        { to: "/pdvs", label: "Pontos de Venda", icon: MapPin },
     ] },
     // Para todo mundo que tem o app (decisão do dono do processo, 16/11/2026). Só ALTERAR
     // horário e metas continua do gestor — dentro da tela e no banco.

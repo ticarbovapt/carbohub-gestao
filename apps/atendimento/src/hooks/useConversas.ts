@@ -7,7 +7,7 @@ import { lerTudo } from "@/lib/lerTudo";
 import {
   JANELA_MS, agruparConversas, conversaDoResumo, ordenarConversas, type ResumoConversa,
   type Conversa, type MensagemConversa, type Atendimento,
-  type TagConversa, type StatusAtendimento, type RespostaRapida, type Leitura,
+  type TagConversa, type StatusAtendimento, type RespostaRapida, type Leitura, type Retomada,
 } from "@/lib/conversas";
 
 /**
@@ -570,6 +570,10 @@ export function useConversasAoVivo(numeroId: string | null, waAberto: string | n
       .on("postgres_changes" as never,
           { event: "*", schema: "public", table: "carbo_wa_leitura", filter: doNumero },
           () => qc.invalidateQueries({ queryKey: ["wa-leituras", numeroId] }))
+      // Retomar contato (20261263): a colega marcou, o pino aparece aqui também.
+      .on("postgres_changes" as never,
+          { event: "*", schema: "public", table: "carbo_wa_retomar", filter: doNumero },
+          () => qc.invalidateQueries({ queryKey: ["wa-conversas", "retomadas", numeroId] }))
       .on("postgres_changes" as never,
           { event: "*", schema: "public", table: "carbo_wa_tags" },
           () => { qc.invalidateQueries({ queryKey: ["wa-tags"] }); lista(); })
@@ -1585,6 +1589,60 @@ export function useMarcarLeitura() {
     },
     onSettled: (_d, _e, v) => {
       qc.invalidateQueries({ queryKey: ["wa-leituras", v.numero_id] });
+    },
+  });
+}
+
+// ─── Retomar contato (20261263) ──────────────────────────────────────────────
+export interface RetomadasDoNumero {
+  porWa: Record<string, Retomada>;
+  /** As vencidas e não retomadas, prontas para a lista (mesmo se fora dos 30
+   *  dias ou entre as quietas não carregadas). */
+  conversas: Conversa[];
+}
+
+/**
+ * Os lembretes de retomar contato do número. A chave começa com
+ * `["wa-conversas"]` de propósito: o Realtime do resumo já a recarrega quando
+ * alguém responde, e o pino some sozinho.
+ * ⚠️ Front antes do SQL: sem a função, nada (a lista fica como antes).
+ */
+export function useRetomadas(numeroId: string | null) {
+  return useQuery({
+    queryKey: ["wa-conversas", "retomadas", numeroId],
+    enabled: !!numeroId,
+    queryFn: async (): Promise<RetomadasDoNumero> => {
+      const { data, error } = await (supabase as any).rpc("carbo_wa_retomadas", { p_numero_id: numeroId });
+      if (error) {
+        if (error.code === "PGRST202") return { porWa: {}, conversas: [] };
+        throw error;
+      }
+      const porWa: Record<string, Retomada> = {};
+      for (const r of (data?.itens ?? []) as Retomada[]) porWa[r.wa_id] = r;
+      const conversas = await conversasDoResumo((data?.conversas ?? []) as ResumoConversa[]);
+      return { porWa, conversas };
+    },
+    refetchInterval: 60_000,
+    placeholderData: (antes) => antes,
+  });
+}
+
+/** Marca, troca ou tira (`dia` nulo) o dia de retomar contato. */
+export function useDefinirRetomada() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ numero_id, wa_id, dia, obs }:
+                       { numero_id: string; wa_id: string; dia: string | null; obs?: string | null }) => {
+      const { error } = await (supabase as any).rpc("carbo_wa_retomar_definir", {
+        p_numero_id: numero_id, p_wa_id: wa_id, p_dia: dia, p_obs: obs ?? null,
+      });
+      if (error) {
+        if (error.code === "PGRST202") throw new Error("O banco ainda não tem o lembrete de retomar contato (migração 20261263).");
+        throw new Error(error.message);
+      }
+    },
+    onSettled: (_d, _e, v) => {
+      qc.invalidateQueries({ queryKey: ["wa-conversas", "retomadas", v.numero_id] });
     },
   });
 }
