@@ -4720,6 +4720,14 @@ SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
    dia acendem tudo de uma vez, sem gota (senão abrir às 18h = cem meteoros).
 5. A gota oficial entra por ARQUIVO: `apps/admin/public/mapa/gota.png` (ponta
    para cima, fundo transparente) substitui a gota vetorial, sem código.
+6. **O mês e as plataformas** (`20261265`, pedido do time no mesmo dia): o
+   painel troca "Por hora"/"Últimas vendas" pelo faturamento POR PLATAFORMA
+   (hoje e mês) e mostra o "Mês até aqui"; abaixo da data, "Última venda há X"
+   (laranja depois de 1 h). `carbo_mapa_ao_vivo_mes(p_dia)` (jsonb, guarda
+   `carbo_admin`, relida a cada 1 min) repete a régua da `carbo_mapa_ao_vivo`,
+   que NÃO foi tocada — mudou a régua lá, mude aqui. Regras puras em
+   `lib/mapaAoVivoMes.ts` (teste `src/test/mapa/mapaAoVivo.test.ts`). Sem a
+   função (PGRST202) o mês some da tela, nunca aparece zero.
 
 ### Admin: Visão Geral e Estratégico SAÍRAM (20/10/2026)
 `/dashboards/comercial` e `/dashboards/estrategico` foram apagados, por decisão do

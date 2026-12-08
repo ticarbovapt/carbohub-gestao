@@ -196,3 +196,4 @@ export function haQuanto(iso: string, agora: number): string {
 
 export const horaBr = (iso: string) =>
   new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+

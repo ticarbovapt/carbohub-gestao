@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { decodificarMalha, type Malha, type MalhaCrua, type MapaAoVivoDados, type MunicipioLinha } from "@/lib/mapaAoVivo";
+import type { MapaAoVivoMes } from "@/lib/mapaAoVivoMes";
 
 /**
  * Mapa ao vivo — as vendas do DIA (`carbo_mapa_ao_vivo`, 20261262), relidas a
@@ -24,6 +25,32 @@ export function useMapaAoVivo(dia: string | null) {
     refetchInterval: dia ? false : 15_000,
     refetchIntervalInBackground: true,
     staleTime: 10_000,
+  });
+}
+
+/**
+ * O mês até aqui, por canal (`carbo_mapa_ao_vivo_mes`, 20261265), relido a
+ * cada minuto. ⚠️ Sem a função (front antes do SQL, PGRST202) volta NULO e a
+ * tela esconde o mês — nunca mostra zero. Outro erro SOBE.
+ */
+export function useMapaAoVivoMes(dia: string | null) {
+  return useQuery({
+    queryKey: ["mapa-ao-vivo-mes", dia],
+    queryFn: async (): Promise<MapaAoVivoMes | null> => {
+      const { data, error } = await (supabase as any).rpc("carbo_mapa_ao_vivo_mes", dia ? { p_dia: dia } : {});
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw new Error(error.message);
+      }
+      const canais = ((data?.canais ?? []) as any[]).map((c) => ({
+        canal: String(c.canal), online: !!c.online, pedidos: Number(c.pedidos ?? 0),
+        valor: Number(c.valor ?? 0), ultima: c.ultima ?? null,
+      }));
+      return { de: String(data?.de ?? ""), ate: String(data?.ate ?? ""), canais };
+    },
+    refetchInterval: dia ? false : 60_000,
+    refetchIntervalInBackground: true,
+    staleTime: 30_000,
   });
 }
 

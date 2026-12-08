@@ -3,12 +3,14 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { ErroDeLeitura, brl, brlCompacto, numero, useParamUrl } from "@carbo/shell";
 import { MapaAoVivoCanvas, type MapaAoVivoApi } from "@/components/mapa/MapaAoVivoCanvas";
-import { useMalhaBrasil, useMapaAoVivo, useMunicipiosCoord } from "@/hooks/useMapaAoVivo";
+import { useMalhaBrasil, useMapaAoVivo, useMapaAoVivoMes, useMunicipiosCoord } from "@/hooks/useMapaAoVivo";
 import { useCidadesConquistadas } from "@/hooks/useMapaConquista";
 import {
-  AMARELO, NOME_TIPO, VERDE, centrosDasUfs, cidadesDoDia, haQuanto, horaBr, indiceMunicipios, localizar,
-  municipioDe, nomeDoCanal, porHora, rgbaDe, tipoDaVenda, type Local, type TipoVenda, type VendaAoVivo,
+  AMARELO, NOME_TIPO, VERDE, centrosDasUfs, cidadesDoDia, horaBr, indiceMunicipios,
+  localizar, municipioDe, nomeDoCanal, rgbaDe, tipoDaVenda,
+  type Local, type TipoVenda, type VendaAoVivo,
 } from "@/lib/mapaAoVivo";
+import { faturamentoPorCanal, tempoDesde, ultimaVenda } from "@/lib/mapaAoVivoMes";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Mapa ao vivo — `/mapa-da-conquista/ao-vivo` (08/12/2026, pedido do dono do
@@ -18,6 +20,10 @@ import {
 //
 //   ?canal=online|b2b    recorte (B2B inclui CarboVAPT)
 //   ?dia=AAAA-MM-DD      rever outro dia (não relê sozinho)
+//
+// O painel: vendas e faturamento de hoje, o MÊS até aqui e o faturamento de
+// cada plataforma (hoje e mês, `carbo_mapa_ao_vivo_mes`, 20261265); abaixo da
+// data, quanto tempo desde a última venda.
 //
 // ⚠️ "Nova" = id que a tela ainda não tinha visto. Na primeira leitura (e na
 // virada do dia) tudo entra de uma vez, sem gota — senão abrir a tela às 18h
@@ -60,6 +66,7 @@ export default function MapaAoVivo() {
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(diaUrl) ? diaUrl : null;
 
   const dados = useMapaAoVivo(dia);
+  const mesQ = useMapaAoVivoMes(dia);
   const brasil = useMalhaBrasil();
   const conquista = useCidadesConquistadas();
   const municipios = useMunicipiosCoord();
@@ -167,10 +174,23 @@ export default function MapaAoVivo() {
   const porTipo = (t: TipoVenda) => naTela.filter((v) => tipoDaVenda(v) === t).length;
   const estados = new Set(cidades.map((c) => c.local.uf).filter(Boolean)).size;
   const semLocal = naTela.filter((v) => !localDe(v)).length;
-  const horas = useMemo(() => porHora(naTela), [naTela]);
-  const maxHora = Math.max(1, ...horas);
-  const horaAtual = Number(new Date(agora).toLocaleString("en-US", { hour: "2-digit", hour12: false, timeZone: "America/Sao_Paulo" })) % 24;
-  const ultimas = [...naTela].sort((a, b) => Date.parse(b.hora) - Date.parse(a.hora)).slice(0, 7);
+  // o mês (do banco) no mesmo recorte; nulo = o banco ainda não tem a função
+  const mesCanais = useMemo(
+    () => (mesQ.data ? mesQ.data.canais.filter((c) => canal === "tudo" || (canal === "online" ? c.online : !c.online)) : null),
+    [mesQ.data, canal],
+  );
+  const mesTotal = mesCanais ? mesCanais.reduce((s, c) => s + c.valor, 0) : null;
+  const mesPedidos = mesCanais ? mesCanais.reduce((s, c) => s + c.pedidos, 0) : null;
+  const plataformas = useMemo(() => faturamentoPorCanal(naTela, mesCanais), [naTela, mesCanais]);
+  // a última venda conta TODAS as do recorte (não só as que já caíram)
+  const ultima = useMemo(
+    () => ultimaVenda((dados.data?.vendas ?? []).filter(passa), mesCanais),
+    [dados.data, passa, mesCanais],
+  );
+  const minutosSemVenda = ultima ? (agora - Date.parse(ultima)) / 60_000 : null;
+  const nomeMes = mesQ.data?.de
+    ? new Date(`${mesQ.data.de}T12:00:00`).toLocaleDateString("pt-BR", { month: "long" })
+    : "";
   const topCidades = [...cidades].filter((c) => !c.local.aproximado)
     .sort((a, b) => b.vendas - a.vendas || b.valor - a.valor).slice(0, 5);
 
@@ -204,6 +224,14 @@ export default function MapaAoVivo() {
             {dataTexto ? dataTexto.charAt(0).toUpperCase() + dataTexto.slice(1) : " "}
             {!dia && <> · {new Date(agora).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</>}
           </p>
+          {!dia && ultima && (
+            <p className={`mt-1 inline-flex items-center gap-1.5 text-sm font-medium ${
+              minutosSemVenda != null && minutosSemVenda >= 60 ? "text-amber-300" : "text-slate-200"}`}>
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: rgbaDe(AMARELO) }} />
+              Última venda há {tempoDesde(ultima, agora)}
+              <span className="font-normal text-slate-500">· {horaBr(ultima)}</span>
+            </p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex rounded-lg border border-white/10 bg-white/5 p-0.5 text-sm">
@@ -279,6 +307,17 @@ export default function MapaAoVivo() {
               </span>
             ))}
           </div>
+          {mesTotal != null && (
+            <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-white/10 pt-3">
+              <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                {dia ? "No mês até o dia" : "Mês até aqui"}
+              </span>
+              <span className="text-right">
+                <span className="text-lg font-semibold tabular-nums text-yellow-300" title={brl(mesTotal)}>{brlCompacto(mesTotal)}</span>
+                <span className="ml-2 text-xs text-slate-400 tabular-nums">{numero(mesPedidos ?? 0)} vendas</span>
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-2">
@@ -293,44 +332,46 @@ export default function MapaAoVivo() {
         </div>
 
         <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">Por hora</p>
-          <div className="flex h-16 items-end gap-[3px]">
-            {horas.map((n, h) => (
-              <div key={h} className="flex-1 rounded-t-sm transition-all"
-                   title={`${String(h).padStart(2, "0")}h · ${n} venda${n === 1 ? "" : "s"}`}
-                   style={{
-                     height: `${Math.max(4, (n / maxHora) * 100)}%`,
-                     background: !dia && h === horaAtual ? rgbaDe(AMARELO) : n ? rgbaDe(AMARELO, 0.45) : "rgba(148,163,184,0.15)",
-                   }} />
-            ))}
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Por plataforma</p>
+            <p className="flex gap-2.5 pr-2.5 text-[10px] uppercase tracking-wider text-slate-500">
+              <span className="w-[76px] text-right">{dia ? "No dia" : "Hoje"}</span>
+              {mesCanais && <span className="w-[84px] text-right">{nomeMes || "Mês"}</span>}
+            </p>
           </div>
-          <div className="mt-1 flex justify-between text-[10px] text-slate-500"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>23h</span></div>
-        </div>
-
-        <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">Últimas vendas</p>
-          {ultimas.length === 0 ? (
+          {mesQ.error && (
+            <ErroDeLeitura compacto erro={mesQ.error} o="o faturamento do mês" tentar={() => void mesQ.refetch()} />
+          )}
+          {plataformas.length === 0 ? (
             <p className="text-sm text-slate-500">{dados.isLoading || !pronto ? "Carregando…" : "Nenhuma venda ainda."}</p>
           ) : (
             <ul className="space-y-1.5">
-              {ultimas.map((v) => {
-                const l = localDe(v);
-                return (
-                  <li key={v.id} className="flex items-center gap-2.5 rounded-lg bg-white/[0.03] px-2.5 py-2">
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: rgbaDe(AMARELO), boxShadow: `0 0 6px ${rgbaDe(AMARELO, 0.9)}` }} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {l?.nome ?? v.cidade ?? "Cidade não informada"}{(l?.uf ?? v.uf) ? ` · ${l?.uf ?? v.uf}` : ""}
+              {plataformas.map((p) => (
+                <li key={p.canal} className="flex items-center gap-2.5 rounded-lg bg-white/[0.03] px-2.5 py-2">
+                  <span className="h-2 w-2 shrink-0 rounded-full"
+                        style={p.hojePedidos
+                          ? { background: rgbaDe(AMARELO), boxShadow: `0 0 6px ${rgbaDe(AMARELO, 0.9)}` }
+                          : { background: "rgba(148,163,184,0.35)" }} />
+                  <p className="min-w-0 flex-1 truncate text-sm font-medium">{nomeDoCanal(p.canal)}</p>
+                  <div className="w-[76px] shrink-0 whitespace-nowrap text-right">
+                    <p className={`text-sm font-semibold tabular-nums ${p.hojePedidos ? "text-yellow-300" : "text-slate-500"}`}
+                       title={brl(p.hojeValor)}>
+                      {brlCompacto(p.hojeValor)}
+                    </p>
+                    <p className="text-[11px] text-slate-500 tabular-nums">
+                      {numero(p.hojePedidos)} venda{p.hojePedidos === 1 ? "" : "s"}
+                    </p>
+                  </div>
+                  {mesCanais && (
+                    <div className="w-[84px] shrink-0 whitespace-nowrap text-right">
+                      <p className="text-sm font-semibold tabular-nums" title={brl(p.mesValor ?? 0)}>{brlCompacto(p.mesValor ?? 0)}</p>
+                      <p className="text-[11px] text-slate-500 tabular-nums">
+                        {numero(p.mesPedidos ?? 0)} venda{p.mesPedidos === 1 ? "" : "s"}
                       </p>
-                      <p className="truncate text-xs text-slate-400">{nomeDoCanal(v.canal)} · {horaBr(v.hora)}</p>
                     </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold tabular-nums">{brl(v.valor)}</p>
-                      {!dia && <p className="text-[11px] text-slate-500">{haQuanto(v.hora, agora)}</p>}
-                    </div>
-                  </li>
-                );
-              })}
+                  )}
+                </li>
+              ))}
             </ul>
           )}
         </div>

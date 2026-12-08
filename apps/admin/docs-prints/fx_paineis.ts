@@ -373,3 +373,23 @@ function mapaAoVivo() {
   return { dia, agora: agora.toISOString(), vendas };
 }
 RPC_FX.carbo_mapa_ao_vivo = mapaAoVivo;
+
+// O mês até aqui (rpc carbo_mapa_ao_vivo_mes): os dias anteriores FICTÍCIOS +
+// o dia de hoje do mesmo harness, por canal.
+const MES_ANTES: Record<string, [number, number]> = {
+  payt: [612, 91540.3], mercadolivre_full: [488, 30127.7], shopee: [231, 33810.5],
+  nuvemshop: [94, 15230.6], mercadolivre: [57, 8410.2], amazon: [12, 1794],
+  b2b: [21, 61300], carbovapt: [4, 11200],
+};
+RPC_FX.carbo_mapa_ao_vivo_mes = () => {
+  const d = mapaAoVivo();
+  const m = new Map<string, { canal: string; online: boolean; pedidos: number; valor: number; ultima: string | null }>();
+  for (const [canal, [n, v]] of Object.entries(MES_ANTES))
+    m.set(canal, { canal, online: canal !== "b2b" && canal !== "carbovapt", pedidos: n, valor: v, ultima: null });
+  for (const v of d.vendas) {
+    const l = m.get(v.canal)!;
+    l.pedidos += 1; l.valor += v.valor;
+    if (!l.ultima || v.hora > l.ultima) l.ultima = v.hora;
+  }
+  return { de: `${d.dia.slice(0, 8)}01`, ate: d.dia, canais: [...m.values()].sort((a, b) => b.valor - a.valor) };
+};
