@@ -26,7 +26,7 @@ const TODAS = [...SECOES_BASE, ...SECOES_PAINELCOM, ...SECOES_PAINEIS, ...SECOES
 /** A ordem do índice: a do menu. Seção que não estiver aqui vai para o fim. */
 const ORDEM = ["comece", "navegacao", "chat",
   "dashboard-comercial", "dados-comerciais", "aprovacoes", "precos",
-  "mapa-conquista", "painel-lojas", "painel-licenciados", "painel-metas", "painel-suprimentos",
+  "mapa-conquista", "mapa-ao-vivo", "painel-lojas", "painel-licenciados", "painel-metas", "painel-suprimentos",
   "vendas-online", "esteira", "mensagens", "metas-ecommerce", "anuncios",
   "atendimento-painel", "atendimento-escalados", "atendimento-equipe", "atendimento-monitoria", "atendimento-csat", "atendimento-motivos", "atendimento-feedbacks", "atendimento-dimensionamento",
   "configurar-metas", "vender", "equipe", "bugs", "perfil"];

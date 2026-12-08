@@ -88,6 +88,20 @@ export const SHOTS = [
     [2, (p) => p.locator("main div.rounded-lg, main div.rounded-xl").filter({ has: p.getByText(/não localizada/) }).last().locator("div.flex-wrap")],
   ] },
 
+  // ── Mapa ao vivo ──
+  { chave: "mapa-ao-vivo", papel: "gestor", url: "/mapa-da-conquista/ao-vivo", viewport: { width: 1600, height: 1000 }, espera: 3500, marcas: [
+    [1, (p) => btn("On-line")(p).locator("..")],
+    [2, btn(/Rever o dia/)],
+    [3, btn("Tela cheia")],
+    [4, (p) => p.getByRole("link", { name: "Voltar ao Mapa da Conquista" })],
+    [5, sel("main canvas")],
+    [6, (p) => p.locator("main span", { hasText: "CarboVAPT" }).first().locator("..")],
+    [7, (p) => p.locator("main aside > div").filter({ hasText: "Vendas hoje" }).first()],
+    [8, (p) => p.locator("main aside > div").filter({ hasText: "Por hora" }).first()],
+    [9, (p) => p.locator("main aside > div").filter({ hasText: "Últimas vendas" }).first()],
+    [10, (p) => p.locator("main aside > div").filter({ hasText: "Cidades que mais compraram" }).first()],
+  ] },
+
   // ── Portal de Vendas ──
   { chave: "painel-lojas", papel: "gestor", url: "/portal-de-vendas", viewport: ALTO(1100), marcas: [
     [1, (p) => p.locator("main button[role=combobox]").first().locator("..")],

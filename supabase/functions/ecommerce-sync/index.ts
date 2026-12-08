@@ -168,11 +168,16 @@ async function pullMercadoLivre(conta: ContaML = "mercadolivre"): Promise<Record
   // Três por vez e com respiro: o limite do ML é POR APLICAÇÃO (as duas contas
   // dividem), e rajada aqui é o que dá 429 `local_rate_limited` na outra.
   const envioPorPedido = new Map<string, string | null>();
+  // Cidade/UF do destinatário, que vem na MESMA resposta do /shipments — vai
+  // para `raw._entrega` (Mapa ao vivo). O /orders/search não traz endereço.
+  const entregaPorPedido = new Map<string, { cidade: string | null; uf: string | null }>();
   const fila = [...(json.results ?? [])];
   const operario = async () => {
     for (let order = fila.shift(); order; order = fila.shift()) {
       const shippingId = (order.shipping as Record<string, unknown>)?.id;
-      envioPorPedido.set(String(order.id), await fetchMLShipmentStatus(accessToken, shippingId));
+      const envio = await fetchMLShipmentStatus(accessToken, shippingId);
+      envioPorPedido.set(String(order.id), envio.status);
+      if (envio.entrega) entregaPorPedido.set(String(order.id), envio.entrega);
       await new Promise((r) => setTimeout(r, 150));
     }
   };
@@ -204,7 +209,9 @@ async function pullMercadoLivre(conta: ContaML = "mercadolivre"): Promise<Record
       platform_order_number: numeroDaLoja,
       ordered_at:   String(order.date_created ?? new Date().toISOString()),
       sync_source:  "cron",
-      raw:          order,
+      raw:          entregaPorPedido.has(String(order.id))
+        ? { ...order, _entrega: entregaPorPedido.get(String(order.id)) }
+        : order,
     }));
   });
 
@@ -242,25 +249,39 @@ async function pullMercadoLivre(conta: ContaML = "mercadolivre"): Promise<Record
 // que é o comportamento antigo.
 async function fetchMLShipmentStatus(
   accessToken: string, shippingId: unknown
-): Promise<string | null> {
+): Promise<{ status: string | null; entrega: { cidade: string | null; uf: string | null } | null }> {
+  const nada = { status: null, entrega: null };
   const id = shippingId != null ? String(shippingId) : "";
-  if (!id) return null;
+  if (!id) return nada;
   try {
     const res = await fetch(`https://api.mercadolibre.com/shipments/${id}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    if (!res.ok) { console.error("[mercadolivre] shipment", id, res.status); return null; }
+    if (!res.ok) { console.error("[mercadolivre] shipment", id, res.status); return nada; }
     const s = await res.json() as MLShipment;
 
     // A mesma resposta que já pagávamos traz o rastreio: número e as datas de
     // cada etapa. Antes só o `status` era aproveitado e o resto ia para o lixo.
     await gravarRastreioML(accessToken, s);
 
-    return normalizeMLShipmentStatus(String(s?.status ?? ""));
+    return { status: normalizeMLShipmentStatus(String(s?.status ?? "")), entrega: entregaDoEnvioML(s) };
   } catch (e) {
     console.error("[mercadolivre] shipment", id, "falhou:", e);
-    return null;
+    return nada;
   }
+}
+
+/** Cidade e UF do destinatário (`receiver_address`). O ML manda a UF como
+ *  `BR-RN` no `state.id`; o banco normaliza (carbo_uf_sigla). */
+function entregaDoEnvioML(s: MLShipment): { cidade: string | null; uf: string | null } | null {
+  const ra = s?.receiver_address;
+  const txt = (v: unknown): string | null => {
+    const t = v == null ? "" : String(v).trim();
+    return t === "" ? null : t;
+  };
+  const cidade = txt(ra?.city?.name);
+  const uf = txt(ra?.state?.id) ?? txt(ra?.state?.name);
+  return cidade || uf ? { cidade, uf } : null;
 }
 
 interface MLShipment {
@@ -271,6 +292,10 @@ interface MLShipment {
   tracking_method?: string | null;
   estimated_delivery_time?: { date?: string | null } | null;
   status_history?: Record<string, string | null> | null;
+  receiver_address?: {
+    city?: { name?: string | null } | null;
+    state?: { id?: string | null; name?: string | null } | null;
+  } | null;
 }
 
 /**

@@ -4663,6 +4663,34 @@ em `/mapa-da-conquista` (`components/mapa/VendasPorEstado.tsx`, `?canal=`,
    ⚠️ Kit B2B vendido por `product_id` conta 1 por item (o catálogo não guarda
    o tamanho do kit) — não medido em produção.
 
+### Admin: Mapa ao vivo — a gota que cai na cidade (08/12/2026)
+Pedido do dono do processo: o Brasil travado (sem arrastar nem zoom), cada
+venda nova cai como uma gota do CarboZé na cidade, e a cidade pisca até o fim
+do dia. `admin…/mapa-da-conquista/ao-vivo` (`pages/MapaAoVivo.tsx`,
+`components/mapa/MapaAoVivoCanvas.tsx` = um `<canvas>` só, `lib/mapaAoVivo.ts`
+= regras puras). Dados: `carbo_mapa_ao_vivo(p_dia)` (`20261262`, jsonb,
+SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
+1. **Venda** = on-line PAGO no dia por PEDIDO (`ecommerce_status_e_venda`,
+   `ecommerce_pedido_raiz`, carrinho na PayT — a régua da Vendas Online) +
+   B2B CRIADO no dia (fora quote/cancelled/agendado, `excluir_metricas`, e
+   SEM `segmento = 'online'`, que já entrou pelo e-commerce).
+2. ⚠️ **A cidade do on-line mora no `raw`, em caminho por plataforma**
+   (Amazon `ShippingAddress`, PayT `shipping.address`/`estate`, Shopee
+   `recipient_address`, Nuvemshop `shipping_address`). ML e linha de produto da
+   Nuvemshop não tinham endereço: o sync passou a guardar `raw._entrega`
+   ({cidade, uf}) — dentro do raw, sem coluna, para não haver corrida entre
+   deploy e migração. Sem nada disso, a Esteira (`carbo_esteira_cards.pedido_loja`).
+   UF por extenso/`BR-RN` → `carbo_uf_sigla`.
+3. **Onde cai**: município do IBGE (`public/mapa/municipios.json`, nome
+   normalizado + UF, com a `carbo_cidade_canonica` do banco) ou, só com a UF,
+   o centro do estado (pisca mais fraco). Sem cidade nem UF: só no painel.
+   O desenho (pontos e contornos) é `public/mapa/brasil.json`, gerado por
+   `docs/mapa-ao-vivo/gerar.py` (malha do IBGE + lista de municípios).
+4. ⚠️ **"Nova" = id que a tela ainda não viu.** Primeira leitura e virada do
+   dia acendem tudo de uma vez, sem gota (senão abrir às 18h = cem meteoros).
+5. A gota oficial entra por ARQUIVO: `apps/admin/public/mapa/gota.png` (ponta
+   para cima, fundo transparente) substitui a gota vetorial, sem código.
+
 ### Admin: Visão Geral e Estratégico SAÍRAM (20/10/2026)
 `/dashboards/comercial` e `/dashboards/estrategico` foram apagados, por decisão do
 dono do processo: o Dashboard Comercial (`/comercial/dashboard`) cobre os dois,

@@ -13,6 +13,7 @@ import EsteiraOnline from "./pages/EsteiraOnline";
 import MensagensCliente from "./pages/MensagensCliente";
 import EcommerceAtribuicao from "./pages/EcommerceAtribuicao";
 import MapaConquista from "./pages/MapaConquista";
+import MapaAoVivo from "./pages/MapaAoVivo";
 import MetaConfig from "./pages/MetaConfig";
 import Vender from "./pages/Vender";
 import DashboardsLojas from "./pages/DashboardsLojas";
@@ -110,6 +111,7 @@ export default function App() {
         <Route path="/aprovacoes" element={<DescontoAprovacoes />} />
         <Route path="/tabela-de-precos" element={<ProdutosPrecos />} />
         <Route path="/mapa-da-conquista" element={<MapaConquista />} />
+        <Route path="/mapa-da-conquista/ao-vivo" element={<MapaAoVivo />} />
         <Route path="/portal-de-vendas" element={<DashboardsLojas />} />
         <Route path="/licenciados" element={<DashboardsFranqueados />} />
         <Route path="/placar-de-metas" element={<DashboardsMetas />} />
