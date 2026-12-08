@@ -97,9 +97,10 @@ export const SHOTS = [
     [5, sel("main canvas")],
     [6, (p) => p.locator("main span", { hasText: "CarboVAPT" }).first().locator("..")],
     [7, (p) => p.locator("main aside > div").filter({ hasText: "Vendas hoje" }).first()],
-    [8, (p) => p.locator("main aside > div").filter({ hasText: "Por hora" }).first()],
-    [9, (p) => p.locator("main aside > div").filter({ hasText: "Últimas vendas" }).first()],
+    [8, (p) => p.locator("main aside").getByText("Mês até aqui", { exact: true }).locator("..")],
+    [9, (p) => p.locator("main aside > div").filter({ hasText: "Por plataforma" }).first()],
     [10, (p) => p.locator("main aside > div").filter({ hasText: "Cidades que mais compraram" }).first()],
+    [11, (p) => p.locator("main p", { hasText: /^Última venda há/ }).first()],
   ] },
 
   // ── Portal de Vendas ──
