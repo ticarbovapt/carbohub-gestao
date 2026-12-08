@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { BrasilPontos, MapaAoVivoDados, MunicipioLinha } from "@/lib/mapaAoVivo";
+import { decodificarMalha, type Malha, type MalhaCrua, type MapaAoVivoDados, type MunicipioLinha } from "@/lib/mapaAoVivo";
 
 /**
  * Mapa ao vivo — as vendas do DIA (`carbo_mapa_ao_vivo`, 20261262), relidas a
@@ -27,14 +27,14 @@ export function useMapaAoVivo(dia: string | null) {
   });
 }
 
-/** O desenho do Brasil (pontos e contornos) — arquivo estático do app. */
-export function useBrasilPontos() {
+/** O desenho do Brasil (país, UFs e municípios) — arquivo estático do app. */
+export function useMalhaBrasil() {
   return useQuery({
-    queryKey: ["mapa-ao-vivo-brasil"],
-    queryFn: async (): Promise<BrasilPontos> => {
-      const r = await fetch("/mapa/brasil.json");
+    queryKey: ["mapa-ao-vivo-malha"],
+    queryFn: async (): Promise<Malha> => {
+      const r = await fetch("/mapa/brasil-malha.json");
       if (!r.ok) throw new Error("Não consegui carregar o desenho do Brasil.");
-      return r.json();
+      return decodificarMalha((await r.json()) as MalhaCrua);
     },
     staleTime: Infinity,
   });

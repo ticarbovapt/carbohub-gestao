@@ -4664,9 +4664,10 @@ em `/mapa-da-conquista` (`components/mapa/VendasPorEstado.tsx`, `?canal=`,
    o tamanho do kit) — não medido em produção.
 
 ### Admin: Mapa ao vivo — a gota que cai na cidade (08/12/2026)
-Pedido do dono do processo: o Brasil travado (sem arrastar nem zoom), cada
-venda nova cai como uma gota do CarboZé na cidade, e a cidade pisca até o fim
-do dia. `admin…/mapa-da-conquista/ao-vivo` (`pages/MapaAoVivo.tsx`,
+Pedido do dono do processo: o Brasil travado (sem arrastar nem zoom), as
+cidades que JÁ venderam em VERDE (o `tem_venda` do `mapa_conquista`), cada
+venda nova cai como uma gota do CarboZé na cidade e a cidade pisca em AMARELO
+até o fim do dia — também a que já era verde. `admin…/mapa-da-conquista/ao-vivo` (`pages/MapaAoVivo.tsx`,
 `components/mapa/MapaAoVivoCanvas.tsx` = um `<canvas>` só, `lib/mapaAoVivo.ts`
 = regras puras). Dados: `carbo_mapa_ao_vivo(p_dia)` (`20261262`, jsonb,
 SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
@@ -4684,8 +4685,11 @@ SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
 3. **Onde cai**: município do IBGE (`public/mapa/municipios.json`, nome
    normalizado + UF, com a `carbo_cidade_canonica` do banco) ou, só com a UF,
    o centro do estado (pisca mais fraco). Sem cidade nem UF: só no painel.
-   O desenho (pontos e contornos) é `public/mapa/brasil.json`, gerado por
+   O desenho é `public/mapa/brasil-malha.json` (país, UFs e os 5.570
+   municípios, anéis em inteiros com diferença), gerado por
    `docs/mapa-ao-vivo/gerar.py` (malha do IBGE + lista de municípios).
+   ⚠️ A 1ª versão era de PONTOS e o dono do processo pediu "mais estilo mapa"
+   no mesmo dia.
 4. ⚠️ **"Nova" = id que a tela ainda não viu.** Primeira leitura e virada do
    dia acendem tudo de uma vez, sem gota (senão abrir às 18h = cem meteoros).
 5. A gota oficial entra por ARQUIVO: `apps/admin/public/mapa/gota.png` (ponta

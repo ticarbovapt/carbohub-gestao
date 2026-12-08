@@ -1,13 +1,15 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Mapa ao vivo — as regras PURAS da tela (08/12/2026).
 //
-//   onde cai a gota     cidade do IBGE (nome normalizado + UF) → coordenada;
-//                       sem cidade conhecida mas com UF → o centro do estado
-//                       (a tela DIZ "cidade não informada"); sem UF → só no feed.
-//   a cor               on-line verde · B2B dourado · CarboVAPT ciano
-//   o desenho           pontos do Brasil (grade fixa, gerada por
-//                       docs/mapa-ao-vivo/gerar.py) em projeção equiretangular
-//                       com cos(15°) — o Brasil inteiro sem distorcer o Nordeste.
+//   o desenho    a malha do IBGE (país, UFs e os 5.570 municípios), gerada por
+//                docs/mapa-ao-vivo/gerar.py em `public/mapa/brasil-malha.json`;
+//                projeção equiretangular com cos(15°) — o Brasil inteiro sem
+//                achatar o Nordeste
+//   as cores     VERDE = município que já vendeu (a conquista, de sempre)
+//                AMARELO piscando = venda de HOJE (mesmo em cidade repetida)
+//   onde cai     município do IBGE (nome normalizado + UF) → coordenada da sede;
+//                só com a UF → o centro do estado (a tela diz "cidade não
+//                informada"); sem UF → só no painel
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { normalizaCidade } from "@/hooks/useMapaConquista";
@@ -25,11 +27,19 @@ export interface VendaAoVivo {
 
 export interface MapaAoVivoDados { dia: string; agora: string; vendas: VendaAoVivo[] }
 
-/** `brasil.json`: UFs (ordem do índice), pontos [lon, lat, índiceUF] e contornos por UF. */
-export interface BrasilPontos {
-  ufs: string[];
-  pontos: [number, number, number][];
-  contornos: Record<string, [number, number][][]>;
+/** `brasil-malha.json` cru: anéis em inteiros (milésimos de grau), em diferença. */
+export interface MalhaCrua {
+  pais: number[][];
+  ufs: Record<string, number[][]>;
+  mun: Record<string, number[][]>;
+}
+
+/** Anel decodificado: [lon0, lat0, lon1, lat1, …] em graus. */
+export type Anel = Float64Array;
+export interface Malha {
+  pais: Anel[];
+  ufs: Record<string, Anel[]>;
+  mun: Map<string, Anel[]>;
 }
 
 /** `municipios.json`: [ibge, nome, UF, lat, lon]. */
@@ -38,26 +48,24 @@ export type MunicipioLinha = [number, string, string, number, number];
 export interface Local {
   lon: number;
   lat: number;
+  /** Código IBGE do município; nulo quando caiu no centro do estado. */
+  codigo: string | null;
   /** Nome para mostrar ("Natal"), ou nulo quando caiu no centro do estado. */
   nome: string | null;
   uf: string | null;
-  /** true = caiu no centro do estado porque a cidade não foi achada. */
   aproximado: boolean;
 }
 
 export const K_PROJ = Math.cos((15 * Math.PI) / 180);
 
+/** Verde = já vendeu · amarelo = venda de hoje · a gota é verde CarboZé. */
+export const VERDE: [number, number, number] = [34, 197, 94];
+export const AMARELO: [number, number, number] = [250, 204, 21];
+export const rgbaDe = (c: [number, number, number], a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
 export type TipoVenda = "online" | "b2b" | "carbovapt";
 export const tipoDaVenda = (v: Pick<VendaAoVivo, "online" | "canal">): TipoVenda =>
   v.online ? "online" : v.canal === "carbovapt" ? "carbovapt" : "b2b";
-
-/** Cor base (r, g, b) de cada tipo de venda — o mesmo tom no canvas e no painel. */
-export const COR: Record<TipoVenda, [number, number, number]> = {
-  online: [52, 211, 153],
-  b2b: [251, 191, 36],
-  carbovapt: [34, 211, 238],
-};
-export const corCss = (t: TipoVenda, a = 1) => `rgba(${COR[t].join(",")},${a})`;
 
 export const NOME_TIPO: Record<TipoVenda, string> = {
   online: "On-line",
@@ -78,6 +86,24 @@ const NOME_CANAL: Record<string, string> = {
 };
 export const nomeDoCanal = (c: string) => NOME_CANAL[c] ?? c;
 
+function decodificar(a: number[]): Anel {
+  const out = new Float64Array(a.length);
+  let x = 0, y = 0;
+  for (let i = 0; i < a.length; i += 2) {
+    x += a[i]; y += a[i + 1];
+    out[i] = x / 1000; out[i + 1] = y / 1000;
+  }
+  return out;
+}
+
+export function decodificarMalha(m: MalhaCrua): Malha {
+  const ufs: Record<string, Anel[]> = {};
+  for (const [uf, aneis] of Object.entries(m.ufs)) ufs[uf] = aneis.map(decodificar);
+  const mun = new Map<string, Anel[]>();
+  for (const [cod, aneis] of Object.entries(m.mun)) mun.set(cod, aneis.map(decodificar));
+  return { pais: m.pais.map(decodificar), ufs, mun };
+}
+
 /** Índice "NOME NORMALIZADO|UF" → município. */
 export function indiceMunicipios(linhas: MunicipioLinha[]): Map<string, MunicipioLinha> {
   const m = new Map<string, MunicipioLinha>();
@@ -85,17 +111,25 @@ export function indiceMunicipios(linhas: MunicipioLinha[]): Map<string, Municipi
   return m;
 }
 
-/** Centro de cada UF = média dos pontos dela na grade (fica DENTRO do desenho). */
-export function centrosDasUfs(b: BrasilPontos): Map<string, { lon: number; lat: number }> {
-  const soma = new Map<number, { x: number; y: number; n: number }>();
-  for (const [lon, lat, i] of b.pontos) {
-    const s = soma.get(i) ?? { x: 0, y: 0, n: 0 };
-    s.x += lon; s.y += lat; s.n += 1;
-    soma.set(i, s);
+/** Centro de cada UF = média das sedes dos municípios dela (cai DENTRO do estado). */
+export function centrosDasUfs(linhas: MunicipioLinha[]): Map<string, { lon: number; lat: number }> {
+  const soma = new Map<string, { x: number; y: number; n: number }>();
+  for (const l of linhas) {
+    const s = soma.get(l[2]) ?? { x: 0, y: 0, n: 0 };
+    s.x += l[4]; s.y += l[3]; s.n += 1;
+    soma.set(l[2], s);
   }
   const out = new Map<string, { lon: number; lat: number }>();
-  soma.forEach((s, i) => out.set(b.ufs[i], { lon: s.x / s.n, lat: s.y / s.n }));
+  soma.forEach((s, uf) => out.set(uf, { lon: s.x / s.n, lat: s.y / s.n }));
   return out;
+}
+
+/** Município pelo nome (já normalizado no banco) + UF. */
+export function municipioDe(
+  cidade: string | null | undefined, uf: string | null | undefined, municipios: Map<string, MunicipioLinha>,
+): MunicipioLinha | null {
+  if (!cidade || !uf) return null;
+  return municipios.get(`${normalizaCidade(cidade)}|${uf.toUpperCase()}`) ?? null;
 }
 
 export function localizar(
@@ -104,27 +138,23 @@ export function localizar(
   centros: Map<string, { lon: number; lat: number }>,
 ): Local | null {
   const uf = v.uf?.toUpperCase() ?? null;
-  if (v.chave_cidade && uf) {
-    const m = municipios.get(`${normalizaCidade(v.chave_cidade)}|${uf}`);
-    if (m) return { lon: m[4], lat: m[3], nome: m[1], uf, aproximado: false };
-  }
+  const m = municipioDe(v.chave_cidade, uf, municipios);
+  if (m) return { lon: m[4], lat: m[3], codigo: String(m[0]), nome: m[1], uf, aproximado: false };
   if (uf && centros.has(uf)) {
     const c = centros.get(uf)!;
-    return { lon: c.lon, lat: c.lat, nome: null, uf, aproximado: true };
+    return { lon: c.lon, lat: c.lat, codigo: null, nome: null, uf, aproximado: true };
   }
   return null;
 }
 
-/** Chave do PONTO no mapa: a cidade, ou o estado quando a cidade não foi achada. */
-export const chaveDoLocal = (l: Local) => (l.aproximado ? `UF|${l.uf}` : `${l.nome}|${l.uf}`);
+/** Chave do PONTO no mapa: o município, ou o estado quando a cidade não foi achada. */
+export const chaveDoLocal = (l: Local) => (l.codigo ? l.codigo : `UF|${l.uf}`);
 
 export interface CidadeDoDia {
   chave: string;
   local: Local;
   vendas: number;
   valor: number;
-  /** Tipo da venda mais recente — a cor do ponto. */
-  tipo: TipoVenda;
   ultima: number;
 }
 
@@ -140,13 +170,8 @@ export function cidadesDoDia(
     const k = chaveDoLocal(l);
     const t = Date.parse(v.hora);
     const c = m.get(k);
-    if (!c) {
-      m.set(k, { chave: k, local: l, vendas: 1, valor: v.valor, tipo: tipoDaVenda(v), ultima: t });
-    } else {
-      c.vendas += 1;
-      c.valor += v.valor;
-      if (t >= c.ultima) { c.ultima = t; c.tipo = tipoDaVenda(v); }
-    }
+    if (!c) m.set(k, { chave: k, local: l, vendas: 1, valor: v.valor, ultima: t });
+    else { c.vendas += 1; c.valor += v.valor; if (t > c.ultima) c.ultima = t; }
   }
   return [...m.values()];
 }
