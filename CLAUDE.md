@@ -4479,6 +4479,14 @@ qualquer logado, inclusive para APAGAR). `20261258` trocou as 11 regras por
    `(select public.carbo_e_time_interno())` (ou a flag do app), como nas tabelas.
 3. Para medir "o que essa conta veria": `pg_temp` + `set local role` + claims,
    dentro de `begin … rollback` (o bloco está no histórico do incidente).
+4. **Os avisos do Security Advisor** (e-mail do Supabase, 06/12/2026,
+   `20261264`): `teste_carboze_codigos` (40 linhas, em nenhum repositório)
+   estava SEM RLS e com escrita para `anon` — RLS ligada, grants tirados, NÃO
+   apagada. E a `carbo_usuarios_bloqueados` (view sobre `auth.users`) saiu do
+   PostgREST: o TI lê `carbo_usuarios_bloqueados_lista()` (`lerIdsBloqueados`).
+   ⚠️ View nova sobre `auth.users` dispara o aviso mesmo com guarda: use função.
+   Para achar tabela aberta: `public` com `not relrowsecurity` e
+   `has_table_privilege('anon', …)`.
 
 ### ⭐ Cada um só lê e grava o que o APP DELE usa (30/11/2026, `20261208000001`)
 Pedido do dono do processo ("não tem regras para quem é flegado no admin…
