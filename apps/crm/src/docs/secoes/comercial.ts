@@ -59,6 +59,15 @@ export const SECOES_COMERCIAL: Secao[] = [
         ],
       },
       {
+        titulo: "Faturado ou vendido",
+        print: { chave: "metas-vendido", legenda: "A lista pelo vendido, visão do gestor.", papel: "gestor" },
+        itens: [
+          { n: 1, titulo: "Faturado | Vendido", texto: "Troca a base da lista de vendedores. Faturado conta só a venda com nota fiscal emitida; Vendido soma também as vendas que aguardam a nota. O cartão de cima mostra os dois sempre." },
+          { n: 2, titulo: "Pódio", texto: "No Vendido o pódio e o ranking passam a ser pelo percentual vendido da meta de cada um." },
+          { n: 3, titulo: "Linha do vendedor", texto: "Valor, percentual, quanto falta, quanto precisa por dia, pedidos e a comparação com o mês anterior — tudo pela base escolhida. Quem não é gestor continua vendo em R$ só a própria linha." },
+        ],
+      },
+      {
         titulo: "A semana",
         print: { chave: "metas-semanal", legenda: "Metas da semana." },
         itens: [

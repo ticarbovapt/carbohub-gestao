@@ -42,6 +42,14 @@ const metasVendido = () => ({
   time_meta: G ? tt : null, time_vendido: G ? ta + AGUARDANDO : null,
   time_pct: Math.round(((ta + AGUARDANDO) / tt) * 1000) / 10,
   meu_meta: 40000, meu_vendido: 36800, meu_pct: 92,
+  // por vendedor (20261267): o faturado + o que aguarda a nota
+  vendedores: METAS.map((m, i) => {
+    const extra = [5600, 2100, 9800, 1300, 5000][i] ?? 0;
+    const V = G || m.u.id === U.colab.id;
+    const vendido = m.real + extra;
+    return { vendedor_id: m.u.id, vendido: V ? vendido : null, anterior: V ? m.prev + 900 : null,
+      qtd: V ? m.qtd + 2 : null, pct: Math.round((vendido / m.meta) * 1000) / 10 };
+  }),
 });
 
 // ── Pontos de Venda (carbo_pdvs_painel) ─────────────────────────────────────

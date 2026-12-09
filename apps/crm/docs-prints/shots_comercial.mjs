@@ -30,6 +30,11 @@ export const SHOTS = [
     [5, (p) => linhaMeta("Rafael Costa")(p).getByText(/^Faltam/).locator("..")],
     [6, sel("[data-vendido]")],
   ] },
+  { chave: "metas-vendido", papel: "gestor", url: "/metas?base=vendido", viewport: ALTO, marcas: [
+    [1, sel("[data-base-lista]")],
+    [2, (p) => p.getByText("Top 3 do Mês · vendido").locator("..")],
+    [3, linhaMeta("Rafael Costa")],
+  ] },
   { chave: "metas-semanal", papel: "colaborador", url: "/metas",
     antes: async (p) => { await p.getByRole("button", { name: "Semanal" }).click(); },
     marcas: [

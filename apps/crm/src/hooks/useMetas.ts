@@ -131,6 +131,8 @@ export interface MetasVendido {
   meu_meta: number | null;
   meu_vendido: number | null;
   meu_pct: number | null;
+  /** Por vendedor (20261267): R$ só gestor/própria linha; % sempre. Vazio antes do SQL. */
+  vendedores: { vendedor_id: string; vendido: number | null; anterior: number | null; qtd: number | null; pct: number }[];
 }
 
 export function useMetasVendido(month: Date) {
@@ -153,6 +155,13 @@ export function useMetasVendido(month: Date) {
         meu_meta: opt(d.meu_meta),
         meu_vendido: opt(d.meu_vendido),
         meu_pct: opt(d.meu_pct),
+        vendedores: (Array.isArray(d.vendedores) ? d.vendedores : []).map((v: Record<string, unknown>) => ({
+          vendedor_id: String(v.vendedor_id),
+          vendido: opt(v.vendido),
+          anterior: opt(v.anterior),
+          qtd: opt(v.qtd),
+          pct: num(v.pct),
+        })),
       };
     },
   });

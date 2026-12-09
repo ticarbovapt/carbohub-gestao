@@ -238,21 +238,40 @@ export default function Metas() {
 
   // ── Dados reais ──
   const { data: metas = [], isLoading, error, refetch } = useMetasVendedores(month, weekStart);
-  const targetsData: MetaTarget[] = useMemo(() => metas.map((m) => ({
-    id: m.vendedor_id,
-    vendedor_id: m.vendedor_id,
-    target_amount: m.target_amount,
-    actual_amount: m.actual_amount,
-    pct_amount: m.pct_amount,
-    target_qty: m.target_qty,
-    actual_qty: m.actual_qty,
-    vendedor: {
-      full_name: m.full_name, avatar_url: m.avatar_url,
-      department: m.department ?? undefined, secondary_department: m.secondary_department ?? undefined,
-    },
-  })), [metas]);
-  const prevMap: Record<string, number> = useMemo(
-    () => Object.fromEntries(metas.map((m) => [m.vendedor_id, m.prev_amount])), [metas]);
+  // VENDIDO = faturado + aguardando faturamento (pedido do dono do processo,
+  // 09/12/2026): linha azul no cartão do topo, contra a MESMA meta.
+  const vendidoQ = useMetasVendido(month);
+  const vend = vendidoQ.data ?? null;
+  // A LISTA de vendedores (ranking, pódio, linhas) troca entre faturado e
+  // vendido (`?base=vendido`). O cartão do topo mostra os dois sempre.
+  const [baseUrl, setBaseUrl] = useParamUrl("base", "faturado");
+  const temVendidoPorVendedor = !!vend && vend.vendedores.length > 0;
+  const base: "faturado" | "vendido" = baseUrl === "vendido" && temVendidoPorVendedor ? "vendido" : "faturado";
+  const targetsData: MetaTarget[] = useMemo(() => {
+    const v = base === "vendido" && vend ? new Map(vend.vendedores.map((x) => [x.vendedor_id, x])) : null;
+    return metas.map((m) => {
+      const x = v?.get(m.vendedor_id);
+      return {
+        id: m.vendedor_id,
+        vendedor_id: m.vendedor_id,
+        target_amount: m.target_amount,
+        actual_amount: v ? (x?.vendido ?? 0) : m.actual_amount,
+        pct_amount: v ? (x?.pct ?? 0) : m.pct_amount,
+        target_qty: m.target_qty,
+        actual_qty: v ? (x?.qtd ?? 0) : m.actual_qty,
+        vendedor: {
+          full_name: m.full_name, avatar_url: m.avatar_url,
+          department: m.department ?? undefined, secondary_department: m.secondary_department ?? undefined,
+        },
+      };
+    });
+  }, [metas, base, vend]);
+  // O cartão do topo é SEMPRE o faturado (a linha azul traz o vendido).
+  const faturadoDe = useMemo(() => new Map(metas.map((m) => [m.vendedor_id, m])), [metas]);
+  const prevMap: Record<string, number> = useMemo(() => {
+    if (base === "vendido" && vend) return Object.fromEntries(vend.vendedores.map((x) => [x.vendedor_id, x.anterior ?? 0]));
+    return Object.fromEntries(metas.map((m) => [m.vendedor_id, m.prev_amount]));
+  }, [metas, base, vend]);
   // Ranking semanal por % de meta (nulls por último); R$ só existe para gestor.
   const weeklyData: WeeklyEntry[] = useMemo(() => metas
     .filter((m) => m.pct_week != null || m.week_amount > 0)
@@ -278,22 +297,19 @@ export default function Metas() {
 
   // Colaborador: o cartão do topo é a meta DELE ("Sua meta do mês"); antes
   // mostrava o % do time com esse rótulo.
-  const minha = isGestor ? null : targetsData.find((t) => t.vendedor_id === meuId) ?? null;
+  const minha = isGestor ? null : (meuId ? faturadoDe.get(meuId) ?? null : null);
   const valoresNoTopo = isGestor || !!minha;
-  const totalTarget = minha ? minha.target_amount : targetsData.reduce((s, t) => s + t.target_amount, 0);
-  const totalActual = minha ? (minha.actual_amount || 0) : targetsData.reduce((s, t) => s + (t.actual_amount || 0), 0);
+  const totalTarget = minha ? minha.target_amount : metas.reduce((s, t) => s + t.target_amount, 0);
+  const totalActual = minha ? (minha.actual_amount || 0) : metas.reduce((s, t) => s + (t.actual_amount || 0), 0);
   // % do time vem do servidor — funciona mesmo sem os R$ (não-gestor).
   const teamPct = minha ? (minha.pct_amount || 0) : (metas[0]?.team_pct ?? 0);
-  const hitting = targetsData.filter((t) => (t.pct_amount || 0) >= 100).length;
+  // "na meta" mora no cartão do topo, que é o faturado.
+  const hitting = metas.filter((t) => (t.pct_amount || 0) >= 100).length;
   const totalColor = valoresNoTopo
     ? getProgressColor(totalActual, totalTarget, dayOfMonth, daysInMonth)
     : (teamPct > 0 ? getProgressColor(teamPct, 100, dayOfMonth, daysInMonth) : "gray");
   const totalColors = COLOR_MAP[totalColor];
 
-  // VENDIDO = faturado + aguardando faturamento (pedido do dono do processo,
-  // 09/12/2026): linha azul abaixo da do faturado, contra a MESMA meta.
-  const vendidoQ = useMetasVendido(month);
-  const vend = vendidoQ.data ?? null;
   const vendidoValor = vend ? (isGestor ? vend.time_vendido : vend.meu_vendido) : null;
   const vendidoPct = vend ? (isGestor ? vend.time_pct : (vend.meu_pct ?? (minha ? 0 : vend.time_pct))) : null;
   const aguardando = vendidoValor != null && valoresNoTopo ? Math.max(0, vendidoValor - totalActual) : null;
@@ -353,13 +369,25 @@ export default function Metas() {
         </div>
       </div>
 
-      {/* Department filter */}
-      <div className="flex gap-1">
-        {(["todos", "cgc", "expansao"] as const).map((opt) => (
-          <button key={opt} onClick={() => setTeamFilter(opt)} className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${teamFilter === opt ? "bg-carbo-green text-white" : "bg-muted/40 text-muted-foreground hover:bg-muted"}`}>
-            {opt === "todos" ? "Todos" : opt === "cgc" ? "CGC" : "Expansão"}
-          </button>
-        ))}
+      {/* Department filter + base da lista (faturado × vendido) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-1">
+          {(["todos", "cgc", "expansao"] as const).map((opt) => (
+            <button key={opt} onClick={() => setTeamFilter(opt)} className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${teamFilter === opt ? "bg-carbo-green text-white" : "bg-muted/40 text-muted-foreground hover:bg-muted"}`}>
+              {opt === "todos" ? "Todos" : opt === "cgc" ? "CGC" : "Expansão"}
+            </button>
+          ))}
+        </div>
+        {periodView === "mensal" && temVendidoPorVendedor && (
+          <div data-base-lista className="flex gap-1 bg-muted/40 rounded-lg p-1">
+            {(["faturado", "vendido"] as const).map((b) => (
+              <button key={b} onClick={() => setBaseUrl(b)} aria-pressed={base === b}
+                className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors ${base === b ? (b === "vendido" ? "bg-blue-500 text-white" : "bg-carbo-green text-white") : "text-muted-foreground hover:text-foreground"}`}>
+                {b === "faturado" ? "Faturado" : "Vendido"}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Info bar — mensal */}
@@ -465,7 +493,7 @@ export default function Metas() {
           </CarboCard>
 
           {/* Top 3 do Mês */}
-          <Top3Card entries={monthlyTop3} label="Top 3 do Mês" canSeeValues={canSeeValues} />
+          <Top3Card entries={monthlyTop3} label={base === "vendido" ? "Top 3 do Mês · vendido" : "Top 3 do Mês"} canSeeValues={canSeeValues} />
 
           {/* Lista */}
           {filteredTargets.length === 0 ? (
