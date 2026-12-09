@@ -56,6 +56,7 @@ export const SHOTS = [
     [15, (p) => linha("Luana Ribeiro")(p).getByText("sem dono", { exact: true })],
     [16, (p) => linha("Rodrigo Alves")(p).getByText("Rafael", { exact: true })],
     [17, (p) => linha("Renato Dias")(p).locator("span.rounded-full.bg-amber-500")],
+    [18, btn(/^Não lidas/)],
   ] },
   // ── Sem conversa aberta: o resumo ──
   { chave: "conversas-resumo", papel: "colaborador", url: `/conversas`, viewport: { width: 1440, height: 1100 }, pad: 4,
