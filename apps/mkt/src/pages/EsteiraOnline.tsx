@@ -1168,7 +1168,8 @@ function CardPago({ row }: { row: AguardandoRow }) {
       <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#f59e0b]" />
 
       <div className="flex items-baseline gap-2">
-        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight">
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight"
+              title={row.cliente ?? undefined}>
           {row.cliente ?? `Pedido ${row.pedido_loja}`}
         </span>
         <span className="shrink-0 text-[13px] font-semibold tabular-nums">{brl(row.total)}</span>
@@ -1176,10 +1177,12 @@ function CardPago({ row }: { row: AguardandoRow }) {
 
       <div className="mt-1 flex items-center gap-1.5 text-[11px] leading-4 text-muted-foreground">
         <ChipCanal canal={row.canal} />
-        <span className="min-w-0 flex-1 truncate">#{row.pedido_loja}</span>
+        {/* O número da loja (na PayT, o código do carrinho) se copia daqui: é o
+            que se cola no painel da PayT para achar a venda. */}
+        <BotaoCopiar texto={`#${row.pedido_loja}`} oque="Pedido" truncar className="-ml-1 min-w-0 flex-1" />
         {/* O telefone é a diferença entre poder e não poder avisar o cliente
-            agora. Ausente, vira um ícone discreto (ML e PayT quase nunca
-            mandam) — dito, mas sem uma linha inteira em cada card. */}
+            agora. Ausente, vira um ícone discreto (ML quase nunca manda) —
+            dito, mas sem uma linha inteira em cada card. */}
         {!row.cliente_fone && (
           <span title="sem telefone na plataforma" aria-label="sem telefone na plataforma" className="shrink-0">
             <PhoneOff className="h-3 w-3 text-muted-foreground/70" />
@@ -1188,10 +1191,30 @@ function CardPago({ row }: { row: AguardandoRow }) {
         <span className={`shrink-0 font-medium tabular-nums ${tom}`}>{tempo}</span>
       </div>
 
-      {row.cliente_fone && (
-        <div className="mt-1 flex items-center gap-1 text-[10px] leading-4 text-muted-foreground/70">
-          <Phone className="h-3 w-3 shrink-0" />
-          <span className="truncate">{row.cliente_fone}</span>
+      {row.produtos && (
+        <div className="mt-1 flex items-center gap-1 text-[10px] leading-4 text-muted-foreground"
+             title={row.produtos}>
+          <Package className="h-3 w-3 shrink-0" />
+          <span className="truncate">{row.produtos}</span>
+        </div>
+      )}
+
+      {/* Contato de quem comprou: telefone e e-mail, cada um copiável. A PayT
+          passou a gravá-los em 09/12/2026 (`clienteDaPayt`, 20261269). */}
+      {(row.cliente_fone || row.cliente_email) && (
+        <div className="mt-0.5 flex min-w-0 flex-col text-[10px] leading-4 text-muted-foreground/80">
+          {row.cliente_fone && (
+            <span className="flex min-w-0 items-center gap-0.5">
+              <Phone className="h-3 w-3 shrink-0" />
+              <BotaoCopiar texto={row.cliente_fone} oque="Telefone" truncar className="min-w-0" />
+            </span>
+          )}
+          {row.cliente_email && (
+            <span className="flex min-w-0 items-center gap-0.5">
+              <Mail className="h-3 w-3 shrink-0" />
+              <BotaoCopiar texto={row.cliente_email} oque="E-mail" truncar className="min-w-0" />
+            </span>
+          )}
         </div>
       )}
     </div>

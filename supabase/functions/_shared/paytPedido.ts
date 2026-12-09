@@ -32,7 +32,26 @@ export interface LinhaPayt {
   status: string;
   ordered_at: string;
   platform_order_number: string | null;
+  cliente_nome: string | null;
+  cliente_email: string | null;
+  cliente_fone: string | null;
   raw: unknown;
+}
+
+/** Quem comprou, de `customer`. Sem isto o card da coluna "Pago" mostrava só
+ *  "Pedido BYYWMA2" e a busca da Esteira não achava o cliente da PayT pelo
+ *  e-mail (09/12/2026). ⚠️ `fake_email: true` = e-mail INVENTADO pela PayT
+ *  para quem não informou: fica nulo — é ausência, não contato.
+ *  ⚠️ A MESMA leitura está na `20261269` (o passado, a partir do `raw`):
+ *  mudou aqui, mude lá. */
+export function clienteDaPayt(body: unknown): { nome: string | null; email: string | null; fone: string | null } {
+  const c = ((body ?? {}) as Record<string, unknown>).customer as Record<string, unknown> | undefined;
+  const txt = (v: unknown) => (v != null && String(v).trim() !== "" ? String(v).trim() : null);
+  return {
+    nome: txt(c?.name),
+    email: c?.fake_email === true ? null : txt(c?.email),
+    fone: txt(c?.phone),
+  };
 }
 
 /** Centavos → reais. ⚠️ TODO valor da PayT é inteiro em centavos; usar direto
@@ -192,6 +211,7 @@ export function linhasDaPayt(body: unknown): { linhas: LinhaPayt[]; motivo: stri
 
   if (itens.length === 0) return { linhas: [], motivo: "payload sem produto" };
 
+  const cli = clienteDaPayt(body);
   const linhas = itens.map((it) => ({
     platform: "payt" as const,
     // ⚠️ Uma linha por ITEM, com `<pedido>-<code>` — o mesmo desenho de todos os
@@ -234,6 +254,9 @@ export function linhasDaPayt(body: unknown): { linhas: LinhaPayt[]; motivo: stri
     // É por esta coluna que a `ecommerce_aguardando_bling` agrupa a coluna
     // "Pago", então ela precisa ser a unidade que o Bling também enxerga.
     platform_order_number: carrinho,
+    cliente_nome: cli.nome,
+    cliente_email: cli.email,
+    cliente_fone: cli.fone,
     raw: body,
   }));
 

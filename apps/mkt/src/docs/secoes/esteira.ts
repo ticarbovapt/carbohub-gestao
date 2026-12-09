@@ -85,6 +85,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 4, titulo: "Na fila", texto: "O aviso desta etapa está esperando para sair. Às vezes espera um dado (por exemplo, o código de rastreio da transportadora, que só nasce na coleta)." },
           { n: 5, titulo: "Não anda sozinho", texto: "O pedido não avança sozinho para Em trânsito e Entregue: a loja ainda não foi ligada a ele. Não é atraso da transportadora — esse avanço precisa de alguém." },
           { n: 6, titulo: "Sem NF", texto: "Pedido confirmado que ainda não tem nota fiscal. Em Confirmado é o normal, por isso fica em cinza." },
+          { n: 7, titulo: "Quem comprou", texto: "No card do Pago: o produto, o telefone e o e-mail de quem comprou. Clique no telefone, no e-mail ou no número do pedido (na PayT, o código do carrinho) para copiar." },
         ],
       },
       {

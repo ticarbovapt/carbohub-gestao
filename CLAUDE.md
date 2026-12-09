@@ -1301,6 +1301,13 @@ Três pendências conhecidas, todas medidas:
 3. **A PayT não está em `carbo_canal_estoque`** — venda dela não deduz nada.
    Decisão pendente, não esquecimento.
 
+⚠️ **Quem comprou vem de `customer`** (09/12/2026, `20261269`): o parser
+nunca gravou `cliente_nome`/`cliente_email`/`cliente_fone` — a coluna "Pago" da
+Esteira mostrava só "Pedido BYYWMA2" e a busca não achava cliente da PayT pelo
+e-mail. Hoje `clienteDaPayt()` grava os três (`fake_email: true` ⇒ e-mail nulo)
+e a migração preencheu o passado pelo `raw`. Mudou a leitura, mude nos dois.
+O card do Pago mostra produto, telefone e e-mail (copiáveis) e copia o nº do pedido.
+
 ⚠️ **`total_price` NÃO é faturamento**: inclui os juros do parcelamento (medido:
 296.616 = 12 × 24.718, contra 233.331 de produto). A soma das linhas é que bate
 com o valor dos produtos. E `product.items[]` são os COMPONENTES do kit — contá-
