@@ -317,4 +317,11 @@ export const FX: Record<string, unknown> = {
   carbo_msg_fila: [{ bling_id: 9005 }, { bling_id: 9009 }, { bling_id: 9012 }],
   carbo_entrega_trato: TRATO,
 };
-export const RPC_FX: Record<string, unknown> = {};
+// A busca geral (20261268): procura em TODOS, de qualquer data, sem o período.
+const buscaGeral = (a: Record<string, unknown>) => {
+  const t = String(a.p_busca ?? "").toLowerCase();
+  return [...ESTEIRA, ...TRATADOS, ...ANTIGOS].filter((r: Record<string, unknown>) =>
+    [r.cliente, r.pedido_loja, r.pedido_codigo, r.rastreio, r.nf_numero, r.entrega_cidade]
+      .some((v) => String(v ?? "").toLowerCase().includes(t)));
+};
+export const RPC_FX: Record<string, unknown> = { carbo_esteira_busca: buscaGeral };

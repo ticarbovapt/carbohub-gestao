@@ -1961,6 +1961,18 @@ qualquer um dos cinco, copie para o outro app na mesma tarefa.
 A tela não calcula etapa: quem calcula é a view `public.bling2_esteira`. Regra
 nova entra lá, e as duas telas mudam juntas.
 
+**A BUSCA olha TODOS os pedidos, sem o período** (`20261268`, 09/12/2026, queixa
+do dono do processo: cliente já vendido e tratado "não aparecia" sem trocar para
+12 meses, e e-mail/código da PayT não achavam nada). Com 3+ caracteres quem
+procura é o BANCO, `carbo_esteira_busca(busca, limite)` (jsonb, até 300, mais
+recentes primeiro, só on-line): cartão (nome sem acento, doc, telefone pela
+chave, pedido da loja/Bling, CZ, pedido do sistema, rastreio, NF, cidade) +
+`ecommerce_orders` (e-mail, nome, telefone, nº/carrinho, transação da PayT),
+ligado ao cartão pela régua da esteira. Na tela (`useEsteiraBusca`): o período
+fica apagado, os tratados aparecem, o bloco "travados de antes" some e o filtro
+de texto local NÃO roda de novo (esconderia quem casou por e-mail). ⚠️ Sem a
+função (PGRST202) volta à busca na janela, como antes.
+
 ### A Esteira enxerga DUAS contas Bling desde 21/09/2026
 `bling2_esteira` virou UNIÃO: o ramo do Bling 2 (filial) mais o que é **on-line
 no Bling 1** (matriz). Existe porque o **ML Full fatura na matriz** — confirmado
