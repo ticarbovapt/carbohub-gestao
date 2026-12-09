@@ -7678,6 +7678,9 @@ Mesmo molde da do Pré-Vendas (seção acima), com o motor COPIADO para `apps/cr
    `crm_metas_board`, que NÃO foi tocada. ⚠️ O vendido exclui o pedido cuja
    nota principal é de bonificação (como o Placar) — assim todo faturado está
    dentro dele e ele nunca fica abaixo; parcela `agendado` fica fora.
+   A LISTA (pódio, ranking, linhas) troca entre Faturado e Vendido
+   (`?base=vendido`, `20261267`: `vendedores` no jsonb, mesma privacidade); o
+   cartão do topo e o "na meta" seguem o faturado. A semana é só faturado.
    Achados na leitura, NÃO corrigidos: o rodapé das Metas diz "status pedido" e
    a RPC conta só faturado sem serviço; o vendedor cria PDV e não edita.
 
