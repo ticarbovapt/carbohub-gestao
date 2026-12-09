@@ -3458,6 +3458,12 @@ webhook com log cru e reprocessamento.
    ("Achei em: CarboZé SAC · 1 conversa", link com a busca).
    ⚠️ A troca é no NÚCLEO quando a segurança embrulhou a função
    (`__nucleo`); `create or replace` na original apagaria a casca.
+16. **Aba "Não lidas" e a busca em TODAS as abas** (09/12/2026, dono do
+   processo: "não acho alguns"). A aba é o negrito da lista (`c.nao_lida`,
+   `conversaNaoLida`) e divide a última linha com "Todas". Com 2+ letras
+   (`BUSCA_MINIMA`, a régua do `semBuscaServidor`) a lista é a de "Todas"
+   (`abaLista`): o banco já buscava no histórico inteiro do número e a aba
+   escondia o que voltava. As abas ficam apagadas; clicar numa apaga a busca.
 
 ### O número dos DISPAROS manda o cliente para o SAC (30/11/2026, `20261214`)
 Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé

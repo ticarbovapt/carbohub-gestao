@@ -232,14 +232,20 @@ const normalizar = (s: string) =>
  * inclusive resolvidas — a queixa clássica dessas ferramentas é a conversa que
  * some até da aba que promete mostrar tudo.
  */
-type FiltroConversa = "pendentes" | "minhas" | "sem_dono" | "aberta" | "todas";
+type FiltroConversa = "pendentes" | "minhas" | "sem_dono" | "aberta" | "nao_lidas" | "todas";
 // Na URL a aba vai com hífen (`sem-dono`), como as rotas.
 const abaNaUrl = (f: FiltroConversa) => f.replace("_", "-");
+/** Com busca de 2+ letras a lista procura em TODAS as abas (09/12/2026, dono
+ *  do processo: "não acho alguns"): a busca ia ao banco no histórico inteiro e
+ *  a aba escolhida escondia o que voltava. A mesma régua do `semBuscaServidor`. */
+const BUSCA_MINIMA = 2;
 const FILTROS: { id: FiltroConversa; rotulo: string }[] = [
   { id: "pendentes", rotulo: "Não respondidas" },
   { id: "minhas", rotulo: "Minhas" },
   { id: "sem_dono", rotulo: "Sem responsável" },
   { id: "aberta", rotulo: "Janela aberta" },
+  // Lida/não lida do TIME (`conversaNaoLida`, 20261256) — o negrito da lista.
+  { id: "nao_lidas", rotulo: "Não lidas" },
   { id: "todas", rotulo: "Todas" },
 ];
 
@@ -4101,6 +4107,7 @@ export default function Conversas() {
     minhas: listaJanela.filter((c) => c.responsavel && c.responsavel === meuId).length,
     sem_dono: listaJanela.filter(semDonoDeVerdade).length,
     aberta: listaJanela.filter((c) => janelaAberta(c.janela_ate)).length,
+    nao_lidas: listaJanela.filter((c) => !!c.nao_lida).length,
   }), [listaJanela, meuId, caixa?.total]);
 
   /* A bolinha do menu (`usePendentesPorNumero`) recebe a contagem que esta
@@ -4168,10 +4175,15 @@ export default function Conversas() {
   };
 
   const aba: FiltroConversa = filtroDaUrl ?? "todas";
+  /* ⚠️ Buscando, a aba NÃO recorta: a lista é a de "Todas". A aba escolhida
+     fica guardada (e acesa, apagada) e volta quando a busca é apagada. */
+  const buscando = busca.trim().length >= BUSCA_MINIMA;
+  const abaLista: FiltroConversa = buscando ? "todas" : aba;
 
   const filtradas = useMemo(() => {
     const termo = busca.trim();
     const alvoTexto = normalizar(termo);
+    const aba = abaLista;
     return (aba === "todas" ? lista : listaJanela).filter((c) => {
       if (aba === "pendentes" && c.status !== "aberto") return false;
       if (aba === "minhas" && c.responsavel !== meuId) return false;
@@ -4179,6 +4191,7 @@ export default function Conversas() {
       // pegou" e encheria a aba de conversa encerrada.
       if (aba === "sem_dono" && !semDonoDeVerdade(c)) return false;
       if (aba === "aberta" && !janelaAberta(c.janela_ate)) return false;
+      if (aba === "nao_lidas" && !c.nao_lida) return false;
       if (!termo) return true;
       // ⚠️ Os DOIS nomes: quem procura pelo que viu no WhatsApp tem de achar,
       // e quem procura pelo do cadastro também.
@@ -4189,7 +4202,7 @@ export default function Conversas() {
       if (buscaCasaNumero(termo, c.wa_id)) return true;
       return false;
     });
-  }, [lista, listaJanela, busca, aba, meuId]);
+  }, [lista, listaJanela, busca, abaLista, meuId]);
 
   /* ⚠️ Os filtros entram DEPOIS da aba e da busca, e a ordem importa: a aba diz
      DE QUE FILA a pessoa está tratando, a busca é a pergunta pontual, o filtro
@@ -4517,7 +4530,9 @@ export default function Conversas() {
                     esta linha isso parece defeito. */}
                 {busca.trim() && (
                   <p className="px-0.5 text-[10px] leading-none text-muted-foreground">
-                    {filtradas.length} de {lista.length} com “{busca.trim()}”
+                    {buscando
+                      ? <>{filtradas.length} com “{busca.trim()}” em todas as abas</>
+                      : <>{filtradas.length} de {lista.length} com “{busca.trim()}”</>}
                   </p>
                 )}
 
@@ -4528,10 +4543,11 @@ export default function Conversas() {
                     atrás de menu — filtro escondido fica ligado sem a pessoa
                     perceber, e aí "a conversa sumiu do sistema".
 
-                    "Todas" ocupa a linha inteira por SIGNIFICADO, não por sobra:
-                    ela não é a quinta irmã, é a saída — mostra tudo, inclusive
-                    resolvidas. */}
-                <div className="grid grid-cols-2 gap-1">
+                    "Não lidas" divide a última linha com "Todas" (09/12/2026, dono
+                    do processo). Buscando, as abas ficam apagadas: a busca
+                    procura em todas. */}
+                <div className={`grid grid-cols-2 gap-1 transition-opacity ${buscando ? "opacity-50" : ""}`}
+                     data-dica={buscando ? "A busca procura em todas as abas" : undefined}>
                   {FILTROS.map((f) => {
                     const ativo = aba === f.id;
                     const n = contagens[f.id];
@@ -4540,10 +4556,11 @@ export default function Conversas() {
                     const alerta = f.id === "pendentes" && n > 0 && !ativo;
                     return (
                       <button key={f.id} type="button" aria-pressed={ativo}
-                              onClick={() => setFiltro(f.id)}
+                              // Buscando, clicar numa aba é voltar a ela: a busca sai.
+                              onClick={() => { if (buscando) setBusca(""); setFiltro(f.id); }}
                               className={`flex items-center justify-between gap-1.5 rounded-md border
                                           px-2 py-1.5 text-[11px] font-medium leading-none
-                                          transition-colors ${f.id === "todas" ? "col-span-2" : ""} ${
+                                          transition-colors ${
                                 ativo
                                   ? "border-carbo-green/40 bg-carbo-green/10 text-foreground"
                                   : "border-border/60 bg-muted/40 hover:bg-muted/70 hover:text-foreground " +
@@ -4735,7 +4752,7 @@ export default function Conversas() {
                 )}
                 {/* ⚠️ (fase 3b) As quietas — resolvidas e as que só receberam
                     aviso — vêm em página. Elas só aparecem em "Todas". */}
-                {aba === "todas" && (caixa?.quietasTotal ?? 0) > (caixa?.quietasCarregadas ?? 0) && (
+                {abaLista === "todas" && (caixa?.quietasTotal ?? 0) > (caixa?.quietasCarregadas ?? 0) && (
                   <button type="button" onClick={() => setLimiteQuietas((n) => n + 300)}
                           className="w-full px-3 py-2.5 text-center text-[11px] font-medium
                                      text-muted-foreground hover:bg-muted/40 hover:text-foreground">
@@ -4744,7 +4761,7 @@ export default function Conversas() {
                 )}
                 {/* ⚠️ Depois das quietas dos 30 dias, o histórico de ANTES
                     (20261261) — só se alguém pedir, de 300 em 300. */}
-                {aba === "todas" && semBuscaServidor && caixa
+                {abaLista === "todas" && semBuscaServidor && caixa
                   && (caixa.quietasTotal ?? 0) <= (caixa.quietasCarregadas ?? 0) && (
                   antigasQ.error ? (
                     <p className="flex items-start gap-1.5 px-3 py-2.5 text-[11px] text-red-500">
