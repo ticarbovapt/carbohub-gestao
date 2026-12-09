@@ -41,7 +41,8 @@ export const SECOES_COMERCIAL: Secao[] = [
           { n: 6, titulo: "Top 3 do Mês", texto: "O pódio de quem está mais perto (ou acima) da própria meta." },
           { n: 7, titulo: "Linha do vendedor", texto: "Posição no ranking, nome, barra de progresso e o percentual cumprido. O ranking é por percentual da meta de cada um, não por valor vendido. Na sua linha aparecem também os valores: quanto falta, quanto precisa por dia e a comparação com o mês anterior." },
           { n: 8, titulo: "Projeção", texto: "Com quanto da meta a pessoa termina o mês se mantiver o ritmo de agora." },
-          { titulo: "O que conta como realizado", texto: "Conta a venda faturada (com nota fiscal emitida), na data da venda. Orçamento e pedido cancelado não contam, e a parte de serviço de descarbonização fica de fora. Venda que ainda espera a nota entra quando a nota sai." },
+          { n: 9, titulo: "Vendido (linha azul)", texto: "Tudo o que foi vendido no mês contra a mesma meta: o faturado mais as vendas que ainda aguardam a nota fiscal. Ao lado aparece quanto está aguardando faturamento. A barra de cima continua sendo só o faturado." },
+          { titulo: "O que conta como realizado", texto: "Na barra de Faturado conta a venda faturada (com nota fiscal emitida), na data da venda. Orçamento e pedido cancelado não contam, e a parte de serviço de descarbonização fica de fora. Venda que ainda espera a nota entra na linha azul de Vendido e passa para o Faturado quando a nota sai. Parcela de recorrência agendada para outro mês não conta em nenhuma das duas." },
         ],
       },
       {
@@ -54,6 +55,7 @@ export const SECOES_COMERCIAL: Secao[] = [
           { n: 3, titulo: "Na meta", texto: "Quantos vendedores já passaram de 100% da própria meta." },
           { n: 4, titulo: "Projeção em R$", texto: "O valor com que o mês fecha se o ritmo continuar." },
           { n: 5, titulo: "Detalhe do vendedor", texto: "Quanto falta, quanto ele precisa vender por dia, a projeção, o número de pedidos e a comparação com o mês anterior." },
+          { n: 6, titulo: "Vendido do time", texto: "O faturado do time mais o que aguarda faturamento, em R$ e em percentual da soma das metas." },
         ],
       },
       {

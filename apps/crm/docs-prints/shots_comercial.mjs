@@ -20,6 +20,7 @@ export const SHOTS = [
     [6, (p) => p.getByText("Top 3 do Mês").locator("..")],
     [7, linhaMeta("Rafael Costa")],
     [8, (p) => linhaMeta("Rafael Costa")(p).getByText(/^proj\./)],
+    [9, sel("[data-vendido]")],
   ] },
   { chave: "metas-gestor", papel: "gestor", url: "/metas", viewport: ALTO, marcas: [
     [1, (p) => p.getByText("Total do Time").locator("..")],
@@ -27,6 +28,7 @@ export const SHOTS = [
     [3, (p) => p.getByText("na meta", { exact: true }).locator("..")],
     [4, (p) => p.getByText(/Projeção do time/).locator("..")],
     [5, (p) => linhaMeta("Rafael Costa")(p).getByText(/^Faltam/).locator("..")],
+    [6, sel("[data-vendido]")],
   ] },
   { chave: "metas-semanal", papel: "colaborador", url: "/metas",
     antes: async (p) => { await p.getByRole("button", { name: "Semanal" }).click(); },

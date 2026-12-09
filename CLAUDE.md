@@ -7670,7 +7670,15 @@ Mesmo molde da do Pré-Vendas (seção acima), com o motor COPIADO para `apps/cr
 5. ✅ **Metas (01/12/2026, `20261235`)**: o vendedor vê os R$ da PRÓPRIA linha
    (meta, falta, R$/dia, mês anterior) e o cartão "Sua meta do mês" é a meta
    dele; dos colegas, só o %. A `crm_metas_board` libera os valores da linha
-   `r.id = auth.uid()`. Achados na leitura, NÃO corrigidos: o rodapé das Metas diz "status pedido" e
+   `r.id = auth.uid()`.
+   **Vendido (09/12/2026, `20261266`)**: o cartão do topo ganhou a linha AZUL
+   "Vendido" = faturado + aguardando faturamento, contra a mesma meta
+   (`crm_metas_vendido(ano, mes)`, jsonb; R$ do time só gestor, R$ da própria
+   linha para a pessoa, % sempre). A barra de cima continua o faturado da
+   `crm_metas_board`, que NÃO foi tocada. ⚠️ O vendido exclui o pedido cuja
+   nota principal é de bonificação (como o Placar) — assim todo faturado está
+   dentro dele e ele nunca fica abaixo; parcela `agendado` fica fora.
+   Achados na leitura, NÃO corrigidos: o rodapé das Metas diz "status pedido" e
    a RPC conta só faturado sem serviço; o vendedor cria PDV e não edita.
 
 ### Documentação do Ops — `/documentacao` (26/10/2026)
