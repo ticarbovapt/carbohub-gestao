@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
-  useEsteiraOnline,
+  useEsteiraOnline, useEsteiraBusca, BUSCA_MINIMA,
   useEsteiraParados, useRastreios, useEcommerceAguardando, useFontesSaude,
   useAvisosDoPedido, useRecompraPipeline, useRecompraConfig, useRecompraFluxos, FLUXO_RECOMPRA, useEnviosRecompra, colunaRecompraNaTela, useEnviosCarrinho, colunaCarrinhoNaTela, useCarrinhoRespostas, type RespostaCarrinho, useNaoContatarLista, useEsteiraTravadosAntigos, useTratadosNaPendencia,
   useCarrinhoPipeline, useCarrinhoConfig,
@@ -1613,7 +1613,15 @@ export default function EsteiraOnline() {
   // Mandar o caminho ATUAL na URL faz o botão "voltar" da outra tela acertar
   // sozinho, sem o arquivo precisar saber em qual app está rodando.
   const { pathname } = useLocation();
-  const { data, isLoading, error, refetch } = useEsteiraOnline(de, ate);
+  const janela = useEsteiraOnline(de, ate);
+  // Com 3+ caracteres a busca é do BANCO, em todos os pedidos e sem o período
+  // (ver useEsteiraBusca). `null` = função ainda não existe: volta à janela.
+  const buscaGeral = busca.trim().length >= BUSCA_MINIMA;
+  const buscaQ = useEsteiraBusca(buscaGeral ? busca : "");
+  const buscaNoBanco = buscaGeral && buscaQ.data !== null;
+  const { data, isLoading, error, refetch } = buscaNoBanco
+    ? { data: buscaQ.data ?? undefined, isLoading: buscaQ.isLoading, error: buscaQ.error, refetch: buscaQ.refetch }
+    : janela;
   const { data: aguardando, error: erroAguardando, refetch: refetchAguardando } = useEcommerceAguardando();
   const { data: parados = new Map<number, ParadoRow>(), error: erroParados, refetch: refetchParados } = useEsteiraParados();
   // Pedido travado ANTES do período escolhido. Ver useEsteiraTravadosAntigos.
@@ -1623,11 +1631,13 @@ export default function EsteiraOnline() {
   const { data: tratados } = useTratadosNaPendencia();
   const [tratadosUrl, setTratadosUrl] = useParamUrl("tratados", "", { replace: true });
   const mostrarTratados = tratadosUrl === "1";
+  // Quem BUSCA quer achar o pedido, inclusive o já tratado.
+  const verTratados = mostrarTratados || buscaGeral;
   const ehTratado = (r: EsteiraRow) => r.etapa !== "entregue" && !!tratados?.has(r.bling_id);
   const travadosAntigos = useMemo(
-    () => (mostrarTratados ? travadosTodos : travadosTodos.filter((r) => !ehTratado(r))),
+    () => (buscaNoBanco ? [] : verTratados ? travadosTodos : travadosTodos.filter((r) => !ehTratado(r))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [travadosTodos, tratados, mostrarTratados],
+    [travadosTodos, tratados, verTratados, buscaNoBanco],
   );
   const { data: recompra = [], error: erroRecompra, refetch: refetchRecompra } = useRecompraPipeline();
   const { data: enviosRecompra } = useEnviosRecompra();
@@ -1686,7 +1696,9 @@ export default function EsteiraOnline() {
     let r = data ?? [];
     if (canal !== "all") r = r.filter((x) => x.canal === canal);
     const t = busca.trim().toLowerCase();
-    if (t) {
+    // Busca no banco já escolheu as linhas (por e-mail e PayT inclusive, que
+    // não estão no cartão): filtrar de novo aqui as esconderia.
+    if (t && !buscaNoBanco) {
       r = r.filter((x) =>
         casaFone(t, x.cliente_fone) ||
         (x.cliente ?? "").toLowerCase().includes(t) ||
@@ -1719,7 +1731,7 @@ export default function EsteiraOnline() {
       });
     }
     return r;
-  }, [data, canal, busca, filtroAviso, avisos]);
+  }, [data, canal, busca, buscaNoBanco, filtroAviso, avisos]);
 
   // Contado com os OUTROS filtros aplicados: o número do botão é o que ele
   // devolveria ao quadro.
@@ -1729,9 +1741,9 @@ export default function EsteiraOnline() {
     [filtradas, tratados],
   );
   const linhas = useMemo(
-    () => (mostrarTratados ? filtradas : filtradas.filter((r) => !ehTratado(r))),
+    () => (verTratados ? filtradas : filtradas.filter((r) => !ehTratado(r))),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtradas, tratados, mostrarTratados],
+    [filtradas, tratados, verTratados],
   );
 
   // Os mesmos filtros da tela valem para a coluna "Pago" — uma busca que
@@ -1804,6 +1816,7 @@ export default function EsteiraOnline() {
       r = r.filter((x) =>
         casaFone(t, x.cliente_fone) ||
         (x.cliente ?? "").toLowerCase().includes(t) ||
+        (x.cliente_email ?? "").toLowerCase().includes(t) ||
         (x.pedido_loja ?? "").toLowerCase().includes(t));
     }
     return r;
@@ -2006,7 +2019,7 @@ export default function EsteiraOnline() {
         <div className="relative max-w-xs flex-1">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <BuscaAdiada valor={busca} onChange={setBusca}
-                       placeholder="Cliente, telefone, nº CZ, rastreio, NF, cidade…" />
+                       placeholder="Cliente, e-mail, telefone, pedido, CZ, rastreio, NF…" />
         </div>
         <Select value={canal} onValueChange={setCanal}>
           <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
@@ -2015,7 +2028,12 @@ export default function EsteiraOnline() {
             {canais.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
-        <PeriodoFiltro value={{ from: de, to: ate }} onChange={trocarPeriodo} longos disableFuture />
+        {/* Buscando, o período não vale (a busca olha todos os pedidos). */}
+        <div className={buscaNoBanco ? "pointer-events-none opacity-40" : undefined}
+             aria-disabled={buscaNoBanco || undefined}
+             data-dica={buscaNoBanco ? "A busca olha todo o período" : undefined}>
+          <PeriodoFiltro value={{ from: de, to: ate }} onChange={trocarPeriodo} longos disableFuture />
+        </div>
         {/* Filtro de aviso. Fica ao lado do de atraso porque responde a mesma
             pergunta — "o que está fora do trilho?" — só que do lado do cliente
             em vez do lado da entrega. */}
@@ -2036,7 +2054,7 @@ export default function EsteiraOnline() {
             <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{problemas}</span>
           )}
         </Button>
-        {(tratadosOcultos > 0 || mostrarTratados) && (
+        {!buscaGeral && (tratadosOcultos > 0 || mostrarTratados) && (
           <Button size="sm" variant={mostrarTratados ? "default" : "outline"}
                   className="h-9 gap-1.5" onClick={() => setTratadosUrl(mostrarTratados ? null : "1")}>
             <ClipboardCheck className="h-3.5 w-3.5" />
@@ -2322,7 +2340,7 @@ export default function EsteiraOnline() {
 
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2">
                   <Cortada itens={cards} render={(r) => (
-                    <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} tratado={mostrarTratados && ehTratado(r)}
+                    <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} tratado={verTratados && ehTratado(r)}
                           cor={etapa.color} sinal={sinalDe(r)} onClick={() => abrirCard(r)} />
                   )} />
                   {cards.length === 0 && (
@@ -2368,7 +2386,7 @@ export default function EsteiraOnline() {
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-4">
             {travadosAntigos.slice(0, 40).map((r) => (
-              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} tratado={mostrarTratados && ehTratado(r)}
+              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} tratado={verTratados && ehTratado(r)}
                     cor={ETAPAS.find((e) => e.key === r.etapa)?.color ?? "#64748b"}
                     sinal={null} onClick={() => abrirCard(r)} />
             ))}
@@ -2392,7 +2410,7 @@ export default function EsteiraOnline() {
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-5">
             {cancelados.map((r) => (
-              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} tratado={mostrarTratados && ehTratado(r)}
+              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} tratado={verTratados && ehTratado(r)}
                     cor="#ef4444" sinal={null} onClick={() => abrirCard(r)} />
             ))}
           </div>

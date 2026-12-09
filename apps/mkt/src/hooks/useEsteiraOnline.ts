@@ -210,6 +210,37 @@ export function useEsteiraOnline(de: string, ate: string) {
   });
 }
 
+/* ─── A BUSCA olha todos os pedidos, sem o período (09/12/2026) ──────────────
+ *
+ * Queixa do dono do processo: o campo de busca só filtrava o que já estava na
+ * tela (30 dias por padrão) e não achava por e-mail nem pelo código da PayT.
+ * Com 3+ caracteres, quem procura é o BANCO (`carbo_esteira_busca`, 20261268):
+ * cartão + plataforma (e-mail, nome, telefone, carrinho e transação da PayT),
+ * de qualquer data, só on-line, as 300 mais recentes. A linha é a MESMA da
+ * `bling2_esteira`. ⚠️ Sem a função (front antes do SQL) devolve null e a tela
+ * volta a filtrar o que tem na janela, como antes.
+ */
+export const BUSCA_MINIMA = 3;
+
+export function useEsteiraBusca(termo: string) {
+  const t = termo.trim();
+  return useQuery({
+    queryKey: ["esteira-busca", t],
+    enabled: t.length >= BUSCA_MINIMA,
+    queryFn: async (): Promise<EsteiraRow[] | null> => {
+      const { data, error } = await (supabase as any)
+        .rpc("carbo_esteira_busca", { p_busca: t, p_limite: 300 });
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw error;
+      }
+      return (Array.isArray(data) ? data : []) as EsteiraRow[];
+    },
+    refetchInterval: RECARGA_MS,
+    refetchOnWindowFocus: true,
+  });
+}
+
 /* ─── O ponto cego da janela ────────────────────────────────────────────────
  *
  * ⚠️ A esteira filtra por período, e isso esconde exatamente o que mais importa.

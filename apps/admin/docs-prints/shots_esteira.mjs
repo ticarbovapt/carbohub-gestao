@@ -17,7 +17,7 @@ export const SHOTS = [
     [1, combo(0)],
     [2, (p) => p.getByRole("link", { name: /Mensagens ao cliente/ })],
     [3, (p) => p.locator("main").getByText("em andamento", { exact: true }).locator("..").locator("..")],
-    [4, sel('input[placeholder^="Cliente, telefone"]')],
+    [4, sel('input[placeholder^="Cliente, e-mail"]')],
     [5, combo(1)],
     [6, combo(2)],
     [7, combo(3)],
