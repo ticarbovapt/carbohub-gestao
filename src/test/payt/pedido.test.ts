@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  linhasDaPayt, statusDaPayt, reais, dataDeBrasilia,
+  linhasDaPayt, statusDaPayt, reais, dataDeBrasilia, clienteDaPayt,
 } from "../../../supabase/functions/_shared/paytPedido.ts";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -295,5 +295,26 @@ describe("PayT · os 15 payloads reais, em bloco", () => {
       expect(l.total).toBeGreaterThanOrEqual(0);
       expect(l.platform).toBe("payt");
     }
+  });
+});
+
+describe("PayT · quem comprou", () => {
+  it("leva nome, e-mail e telefone do customer a cada linha", () => {
+    const { linhas } = linhasDaPayt(fx("pix"));
+    expect(linhas.length).toBeGreaterThan(0);
+    for (const l of linhas) {
+      expect(l.cliente_nome).toBe("Solaire of Astora");
+      expect(l.cliente_email).toBe("solaire@payt.com.br");
+      expect(l.cliente_fone).toBe("11999999999");
+    }
+  });
+
+  it("e-mail inventado pela PayT (fake_email) fica nulo", () => {
+    const c = clienteDaPayt({ customer: { name: "Ana", email: "x@fake.payt", fake_email: true, phone: "" } });
+    expect(c).toEqual({ nome: "Ana", email: null, fone: null });
+  });
+
+  it("sem customer, tudo nulo — nunca texto vazio", () => {
+    expect(clienteDaPayt({})).toEqual({ nome: null, email: null, fone: null });
   });
 });

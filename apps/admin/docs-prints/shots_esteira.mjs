@@ -58,6 +58,7 @@ export const SHOTS = [
     [4, (p) => card("Fernanda Rocha")(p).getByText("na fila")],
     [5, (p) => card("Marcos Teixeira")(p).getByText("não anda sozinho")],
     [6, (p) => card("Juliana Prado")(p).getByText(/sem NF/)],
+    [7, (p) => p.locator("main div.rounded-lg.border").filter({ hasText: "Vanessa Moura" }).first().locator('button[title="Copiar e-mail"]')],
   ] },
   // O card aberto
   { chave: "esteira-detalhe", papel: "colaborador", url: "/ecommerce/esteira?pedido=9007", viewport: { width: 1440, height: 1500 },
