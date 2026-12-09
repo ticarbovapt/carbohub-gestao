@@ -10,7 +10,7 @@ import {
   Calendar, Zap,
 } from "lucide-react";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
-import { useMetasVendedores } from "@/hooks/useMetas";
+import { useMetasVendedores, useMetasVendido } from "@/hooks/useMetas";
 import { useAuth } from "@/contexts/AuthContext";
 
 // Visual 1:1 com o Controle (/dashboards/metas/vendedores); lógica nova.
@@ -290,6 +290,14 @@ export default function Metas() {
     : (teamPct > 0 ? getProgressColor(teamPct, 100, dayOfMonth, daysInMonth) : "gray");
   const totalColors = COLOR_MAP[totalColor];
 
+  // VENDIDO = faturado + aguardando faturamento (pedido do dono do processo,
+  // 09/12/2026): linha azul abaixo da do faturado, contra a MESMA meta.
+  const vendidoQ = useMetasVendido(month);
+  const vend = vendidoQ.data ?? null;
+  const vendidoValor = vend ? (isGestor ? vend.time_vendido : vend.meu_vendido) : null;
+  const vendidoPct = vend ? (isGestor ? vend.time_pct : (vend.meu_pct ?? (minha ? 0 : vend.time_pct))) : null;
+  const aguardando = vendidoValor != null && valoresNoTopo ? Math.max(0, vendidoValor - totalActual) : null;
+
   const teamRemaining = Math.max(0, totalTarget - totalActual);
   const teamDailyNeeded = isCurrentMonth && remainingDays > 0 && teamRemaining > 0 ? Math.ceil(teamRemaining / remainingDays) : 0;
   const teamProjPct = isCurrentMonth && dayOfMonth > 2 && teamPct > 0 ? (teamPct * daysInMonth) / dayOfMonth : null;
@@ -412,10 +420,39 @@ export default function Metas() {
                   <CarboBadge variant={totalColors.badge}>{fmtPct(teamPct)}</CarboBadge>
                 </div>
               </div>
+              <div className="flex items-baseline justify-between gap-2 text-[11px] mb-1">
+                <span className="font-semibold uppercase tracking-wider text-muted-foreground">Faturado</span>
+                <span className={`font-bold tabular-nums ${totalColors.text}`}>{fmtPct(teamPct)}</span>
+              </div>
               <div className="relative h-2.5 bg-muted rounded-full overflow-hidden">
                 <div className="h-full rounded-full transition-all duration-700" style={{ width: `${Math.min(100, teamPct)}%`, backgroundColor: totalColors.bar }} />
                 {expectedPct > 0 && expectedPct < 100 && <div className="absolute top-0 bottom-0 w-0.5 bg-foreground/40" style={{ left: `${expectedPct}%` }} />}
               </div>
+              {vendidoQ.error ? (
+                <p className="text-[11px] text-muted-foreground mt-2.5">Vendido: —</p>
+              ) : vendidoPct != null && (
+                <div data-vendido className="mt-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[11px] mb-1">
+                    <span className="flex flex-wrap items-baseline gap-x-2">
+                      <span className="font-semibold uppercase tracking-wider text-blue-500">Vendido</span>
+                      {valoresNoTopo && vendidoValor != null && (
+                        <span className="tabular-nums">
+                          <strong className="text-sm text-blue-500">{fmtBRL(vendidoValor)}</strong>
+                          <span className="text-muted-foreground"> / {fmtBRL(totalTarget)}</span>
+                        </span>
+                      )}
+                      {aguardando != null && aguardando > 0 && (
+                        <span className="text-muted-foreground tabular-nums">{fmtBRL(aguardando)} aguardando faturamento</span>
+                      )}
+                    </span>
+                    <span className="font-bold tabular-nums text-blue-500">{fmtPct(vendidoPct)}</span>
+                  </div>
+                  <div className="relative h-2.5 bg-muted rounded-full overflow-hidden">
+                    <div className="h-full rounded-full bg-blue-500 transition-all duration-700" style={{ width: `${Math.min(100, vendidoPct)}%` }} />
+                    {expectedPct > 0 && expectedPct < 100 && <div className="absolute top-0 bottom-0 w-0.5 bg-foreground/40" style={{ left: `${expectedPct}%` }} />}
+                  </div>
+                </div>
+              )}
               {teamProjPct !== null && (
                 <div className="flex items-center gap-1.5 text-xs mt-2 pt-2 border-t border-border/50">
                   <TrendingUp className="h-3 w-3 text-muted-foreground shrink-0" />

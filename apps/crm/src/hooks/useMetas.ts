@@ -119,3 +119,41 @@ export function useMetasAno(ano: number) {
     },
   });
 }
+
+/** VENDIDO do mês = faturado + aguardando faturamento (`crm_metas_vendido`).
+ *  R$ do time só para gestor; R$ da própria linha para a própria pessoa; o %
+ *  sempre. Sem a função no banco (front antes do SQL) devolve null e a linha
+ *  azul não aparece. */
+export interface MetasVendido {
+  time_meta: number | null;
+  time_vendido: number | null;
+  time_pct: number;
+  meu_meta: number | null;
+  meu_vendido: number | null;
+  meu_pct: number | null;
+}
+
+export function useMetasVendido(month: Date) {
+  const ano = month.getFullYear();
+  const mes = month.getMonth() + 1;
+  return useQuery({
+    queryKey: ["crm_metas_vendido", ano, mes],
+    queryFn: async (): Promise<MetasVendido | null> => {
+      const { data, error } = await db.rpc("crm_metas_vendido", { p_ano: ano, p_mes: mes });
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw error;
+      }
+      const d = (data ?? {}) as Record<string, unknown>;
+      const opt = (v: unknown) => (v == null ? null : Number(v) || 0);
+      return {
+        time_meta: opt(d.time_meta),
+        time_vendido: opt(d.time_vendido),
+        time_pct: num(d.time_pct),
+        meu_meta: opt(d.meu_meta),
+        meu_vendido: opt(d.meu_vendido),
+        meu_pct: opt(d.meu_pct),
+      };
+    },
+  });
+}

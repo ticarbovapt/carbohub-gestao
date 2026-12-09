@@ -36,6 +36,14 @@ const metasBoard = () => METAS.map((m) => { const V = G || m.u.id === U.colab.id
   team_target: G ? tt : null, team_actual: G ? ta : null, team_pct: Math.round((ta / tt) * 1000) / 10,
 }; });
 
+// VENDIDO = faturado + aguardando faturamento (crm_metas_vendido, 20261266).
+const AGUARDANDO = 23800;
+const metasVendido = () => ({
+  time_meta: G ? tt : null, time_vendido: G ? ta + AGUARDANDO : null,
+  time_pct: Math.round(((ta + AGUARDANDO) / tt) * 1000) / 10,
+  meu_meta: 40000, meu_vendido: 36800, meu_pct: 92,
+});
+
 // ── Pontos de Venda (carbo_pdvs_painel) ─────────────────────────────────────
 const mix = (a: string, b: string, c: string, pa: number | null = null, pb: number | null = null, pc: number | null = null) => ({
   "10ml": { oferece: a, preco: pa }, "100ml": { oferece: b, preco: pb }, "1l": { oferece: c, preco: pc },
@@ -119,6 +127,7 @@ export const FX: Record<string, unknown> = {
 };
 export const RPC_FX: Record<string, unknown> = {
   crm_metas_board: metasBoard,
+  crm_metas_vendido: metasVendido,
   carbo_pdv_pedidos: () => pedidosPdv,
   carbo_team_members: equipe,
   chat_conversations: conversas,
