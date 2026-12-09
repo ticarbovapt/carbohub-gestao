@@ -3768,6 +3768,14 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ⚠️ Decisão da devolução da Shopee (aceitar = reembolso, propor, aceitar
    proposta, contestar) só para gestor, no banco
    (`carbo_shopee_posvenda_preparar_acao`) e na tela; log em `shopee_posvenda_acoes`.
+   **Retorno ao atendente** (`20261270`, 09/12/2026, chamado do TI): o
+   `atendimento…/escalados` voltou a ser TELA — "Meus escalados" (menu
+   Atendimento), SÓ o que a pessoa escalou, gestor inclusive
+   (`carbo_atend_escalados_meus`, `?aba=abertos|retorno&escalado=`); o aviso
+   "resolvido" abre nela com o item no topo. A gestão de todos segue no Admin.
+   Escalado de CONVERSA vira recado interno (`carbo_wa_notas`) ao escalar,
+   resolver (o retorno) e desfazer — gatilho `trg_escalado_recado`, que nunca
+   derruba a escalada. ML e Shopee não têm recado: o retorno mora só na tela.
 
 ### ⚠️ Conversas e Esteira a 500 vendas/semana: o teto e o índice (19/10/2026)
 Queixa do dono do processo: *"demora para abrir"* e *"diz que foi enviada

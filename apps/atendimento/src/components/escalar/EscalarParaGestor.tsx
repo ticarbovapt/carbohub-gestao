@@ -69,7 +69,7 @@ export function EscalarParaGestor({ origem, refItem, compacto, cabecalho }: {
             onClick={async () => {
               const nota = await pedirTexto({
                 titulo: "Marcar como resolvido",
-                rotulo: "O que foi decidido (opcional)",
+                rotulo: "Retorno para quem escalou (opcional)",
                 multilinha: true, confirmar: "Resolver",
               });
               if (nota === null) return;

@@ -54,7 +54,7 @@ export default function Escalados() {
   ] as const;
 
   const resolverItem = async (e: Escalado) => {
-    const nota = await pedirTexto({ titulo: "Marcar como resolvido", rotulo: "O que foi decidido (opcional)", multilinha: true, confirmar: "Resolver" });
+    const nota = await pedirTexto({ titulo: "Marcar como resolvido", rotulo: "Retorno para quem escalou (opcional)", multilinha: true, confirmar: "Resolver" });
     if (nota === null) return;
     resolver.mutate({ id: e.id, nota }, { onSuccess: () => toast.success("Resolvido."), onError: erro });
   };
@@ -111,7 +111,7 @@ export default function Escalados() {
                       {meu ? "Você" : e.escalado_por_nome ?? "—"} escalou {aba === "aguardando" ? haQuanto(e.escalado_em) : `em ${quando(e.escalado_em)}`}
                       {e.status !== "aberto" && ` · ${e.status === "resolvido" ? "resolvido" : "desfeito"} por ${e.fechado_por_nome ?? "—"} em ${quando(e.fechado_em)}`}
                     </p>
-                    {e.nota && <p className="rounded-md bg-muted/50 px-2.5 py-1.5 text-sm"><span className="text-muted-foreground">Decisão: </span>{e.nota}</p>}
+                    {e.nota && <p className="rounded-md bg-muted/50 px-2.5 py-1.5 text-sm"><span className="text-muted-foreground">Retorno: </span>{e.nota}</p>}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
                     <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
