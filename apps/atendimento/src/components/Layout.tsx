@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, Handshake, MapPin, type LucideIcon } from "lucide-react";
+import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, Handshake, MapPin, ArrowUpCircle, type LucideIcon } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -100,7 +100,8 @@ export function Layout() {
         { to: "/chat", label: "Carbo Chat", icon: MessagesSquare, badge: <ChatBadge /> },
     ] },
     // Os CANAIS de atendimento (decisão do dono do processo, 01/12/2026): cada
-    // um com a bolinha do que espera resposta. Escalados saiu (mora no Admin).
+    // um com a bolinha do que espera resposta. A GESTÃO dos escalados mora no
+    // Admin; aqui cada um vê os SEUS e o retorno do gestor (20261270).
     { label: "Atendimento", items: [
         { to: "/minha-fila", label: "Minha fila", icon: ListTodo },
         // A tela de Conversas do WhatsApp, portada do admin/ops em 28/08/2026.
@@ -114,6 +115,7 @@ export function Layout() {
           sub: subConversas.length > 1 ? subConversas : undefined },
         { to: "/mercado-livre", label: "Mercado Livre", icon: Store, badge: <BolinhaPendentes n={canais?.mercado_livre} /> },
         { to: "/shopee", label: "Shopee", icon: ShoppingBag, badge: <BolinhaPendentes n={canais?.shopee} /> },
+        { to: "/escalados", label: "Meus escalados", icon: ArrowUpCircle },
     ] },
     { label: "Pedidos e pós-venda", items: [
         { to: "/ecommerce/esteira", label: "Esteira do On-line", icon: PackageSearch },
