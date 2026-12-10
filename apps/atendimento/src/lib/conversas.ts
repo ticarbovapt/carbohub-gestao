@@ -125,8 +125,8 @@ export interface TagConversa {
   cor: string;
   /** Etiqueta do sistema (pós-venda). Ausente = criada pelo time. */
   padrao?: boolean;
-  /** problema · andamento · resolucao (20261255). Nulo = criada pelo time. */
-  grupo?: "problema" | "andamento" | "resolucao" | null;
+  /** problema · andamento · resolucao (20261255) · venda (20261271). Nulo = criada pelo time. */
+  grupo?: "problema" | "andamento" | "resolucao" | "venda" | null;
   /** Na de resolução: a pendente que ela fecha ("Reembolso feito" → "Reembolso pendente"). */
   encerra?: string | null;
 }

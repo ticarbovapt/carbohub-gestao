@@ -147,15 +147,16 @@ export const SHOTS = [
     [2, (p) => lista(p).locator('span[title="Retomar contato"]').first()],
   ] },
   // ── Etiquetas: a lista aberta, em grupos (20261253, 20261255) ──
-  { chave: "conversa-etiquetas", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 4,
+  { chave: "conversa-etiquetas", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 1800 }, pad: 4,
     clip: (p) => painel(p).locator("[data-etiquetas]"), marcas: [
     [1, (p) => painel(p).locator('button[title="Tirar esta etiqueta"]').first()],
     [2, (p) => painel(p).locator('input[placeholder="Procurar ou criar"]')],
     [3, (p) => painel(p).getByText("Problema", { exact: true })],
     [4, (p) => painel(p).getByText("Em andamento", { exact: true })],
     [5, (p) => painel(p).getByText("Resolução", { exact: true })],
-    [6, (p) => painel(p).getByText("Do time", { exact: true })],
-    [7, (p) => painel(p).getByText("Recolher", { exact: true })],
+    [6, (p) => painel(p).getByText("Venda", { exact: true })],
+    [7, (p) => painel(p).getByText("Do time", { exact: true })],
+    [8, (p) => painel(p).getByText("Recolher", { exact: true })],
   ] },
   // ── Resolver com motivo e desfecho (20261244) ──
   { chave: "conversa-resolver-motivo", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: ALTA, pad: 0,
