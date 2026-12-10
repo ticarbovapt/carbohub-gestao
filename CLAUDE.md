@@ -3403,6 +3403,14 @@ webhook com log cru e reprocessamento.
    pelo cabeçalho que diz "Recolher"/"Mostrar N" (a escolha fica no
    `localStorage`), com busca e os grupos, e a etiqueta aparece no CLIQUE
    (volta se o banco recusar). A lista mostra até 2.
+   **Grupo VENDA (azul) e 13 etiquetas novas** (`20261271`, 10/12/2026, pedido
+   do Atendimento): problema — Não coletado (LogHouse), Entrega não reconhecida,
+   Endereço incorreto, Embalagem violada, Compra adicional sem querer; andamento
+   — Aguardando cliente, Aguardando decisão (Lucas), Devolução pendente, Chamado
+   ME aberto; resolução — Devolução recebida (`encerra` a pendente); venda —
+   Comercial – Anderson, PDV indicado, Brinde/compensação. Grupo novo entra no
+   CHECK `carbo_wa_tags_grupo_valido`, no tipo `TagConversa.grupo` e no `GRUPOS`
+   de `Etiquetas.tsx`. Etiqueta do time com o mesmo nome é PROMOVIDA (mesmo id).
    ⚠️ Conversa em Aguardando NÃO conta como "não respondida" em lugar nenhum
    da tela (aba, placar do cabeçalho, negrito da linha); o contador de
    mensagens novas aparece em VIOLETA. O placar "N esperando resposta" é a

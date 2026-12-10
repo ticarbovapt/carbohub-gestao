@@ -4,8 +4,8 @@
  * ⚠️ Duas origens, um lugar: as do SISTEMA (`padrao`, o pós-venda, 20261253)
  * e as criadas pelo time. As duas valem para todo mundo; a lista só as separa
  * para achar rápido. As do sistema vêm em TRÊS grupos (20261255): o PROBLEMA
- * (vermelho), o que está EM ANDAMENTO (âmbar) e a RESOLUÇÃO (verde). As de ação
- * são pares — marcar "Reembolso feito" tira "Reembolso pendente" (`encerra`).
+ * (vermelho), o que está EM ANDAMENTO (âmbar) e a RESOLUÇÃO (verde), mais
+ * VENDA (azul, 20261271: comercial, PDV, brinde). As de ação são pares — marcar "Reembolso feito" tira "Reembolso pendente" (`encerra`).
  *
  * ⚠️ A etiqueta aparece NO CLIQUE: a conversa inteira só relê depois que o
  * banco grava, e esperar por isso fazia parecer que o clique não pegou. Errou
@@ -44,11 +44,12 @@ const lerAberta = (lugar: string, padrao: boolean) => {
 };
 
 /** A ordem dos grupos é a da história do caso: o que aconteceu, o que falta,
- *  como terminou. As do time por último. */
+ *  como terminou. Depois as de venda (20261271) e as do time por último. */
 const GRUPOS: { id: TagConversa["grupo"] | "time"; titulo: string }[] = [
   { id: "problema",  titulo: "Problema" },
   { id: "andamento", titulo: "Em andamento" },
   { id: "resolucao", titulo: "Resolução" },
+  { id: "venda",     titulo: "Venda" },
   { id: "time",      titulo: "Do time" },
 ];
 const grupoDe = (t: TagConversa) => (t.padrao && t.grupo) ? t.grupo : "time";
