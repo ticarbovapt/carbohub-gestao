@@ -24,10 +24,10 @@ export { ATALHOS, ATALHOS_DO_PASSO, atalhosDoPasso, type Atalho } from "./posven
 
 export type TipoCaso =
   | "faltante" | "avaria" | "defeito" | "errado" | "arrependimento"
-  | "nao_recebido" | "atraso" | "devolvido" | "outro";
+  | "nao_recebido" | "atraso" | "devolvido" | "compensacao" | "outro";
 
 export type Desfecho =
-  | "troca" | "reenvio" | "reembolso_integral" | "reembolso_parcial"
+  | "troca" | "reenvio" | "reembolso_integral" | "reembolso_parcial" | "reembolso_fora"
   | "resolvido" | "recusado" | "sem_retorno" | "sem_solucao" | "cancelado";
 
 export const DESFECHOS: Record<Desfecho, { rotulo: string; cor: string }> = {
@@ -35,6 +35,10 @@ export const DESFECHOS: Record<Desfecho, { rotulo: string; cor: string }> = {
   reenvio:            { rotulo: "Reenviado",             cor: "#059669" },
   reembolso_integral: { rotulo: "Reembolso integral",    cor: "#0d9488" },
   reembolso_parcial:  { rotulo: "Reembolso parcial",     cor: "#0d9488" },
+  // Reembolso que alguém JÁ FEZ por fora do Financeiro (12/12/2026): só se
+  // registra. Desfecho próprio, para não se passar por reembolso pago pelo
+  // Financeiro (esses saem só do passo do comprovante).
+  reembolso_fora:     { rotulo: "Reembolso feito por fora", cor: "#0d9488" },
   resolvido:          { rotulo: "Resolvido",             cor: "#059669" },
   recusado:           { rotulo: "Recusado com justificativa", cor: "#b45309" },
   sem_retorno:        { rotulo: "Cliente não respondeu", cor: "#64748b" },
@@ -511,6 +515,38 @@ export const FLUXOS: Fluxo[] = [
         ] },
       enviar("reenvio", "Reenviar para o endereço confirmado", "reenvio"),
       ...reembolso("integral"),
+    ],
+  },
+  {
+    // Pedido do dono do processo (12/12/2026): reembolso que não nasce de
+    // problema no pedido — comprou pelo link sem o desconto, cupom que não
+    // entrou, cobrança a mais, compensação por transtorno — e o que já foi
+    // devolvido por fora, que precisa ser ANOTADO.
+    tipo: "compensacao", rotulo: "Compensação / reembolso avulso", resumo: "Sem desconto, cobrança a mais, cortesia",
+    cdc: "", cor: "#0f766e",
+    inicio: "motivo",
+    passos: [
+      { id: "motivo", titulo: "Por que o cliente vai receber de volta?",
+        campos: [{ id: "detalhe", rotulo: "O que aconteceu (link, cupom, valor combinado)", tipo: "longo", obrigatorio: true }],
+        opcoes: [
+          { id: "sem_desconto", rotulo: "Comprou sem o desconto ou o cupom", proximo: "feito" },
+          { id: "cobrado_a_mais", rotulo: "Cobrado a mais (valor ou frete)", proximo: "feito" },
+          { id: "cortesia", rotulo: "Compensação por transtorno", proximo: "feito" },
+          { id: "outro", rotulo: "Outro motivo", proximo: "feito" },
+        ] },
+      { id: "feito", titulo: "O reembolso já foi feito?",
+        opcoes: [
+          { id: "nao", rotulo: "Ainda não: pedir ao Financeiro", proximo: "reembolso_parcial", tom: "sim" },
+          { id: "sim", rotulo: "Já foi feito, fora do fluxo", proximo: "registrar" },
+        ] },
+      { id: "registrar", titulo: "Registrar o reembolso feito por fora",
+        campos: [
+          { id: "valor", rotulo: "Valor devolvido (R$)", tipo: "valor", obrigatorio: true },
+          { id: "forma", rotulo: "Como foi devolvido", tipo: "escolha", obrigatorio: true, escolhas: FORMAS_REEMBOLSO },
+          { id: "quem", rotulo: "Quem fez e quando", tipo: "texto", obrigatorio: true },
+        ],
+        opcoes: [{ id: "registrado", rotulo: "Registrar e encerrar", desfecho: "reembolso_fora", tom: "sim" }] },
+      ...reembolso("parcial", undefined, "A diferença ou o valor combinado com o cliente. Quem paga é o Financeiro."),
     ],
   },
   {

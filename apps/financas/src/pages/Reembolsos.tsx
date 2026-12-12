@@ -52,7 +52,7 @@ const FORMA: Record<string, string> = { pix: "Pix", estorno: "Estorno na platafo
 const TIPO_CASO: Record<string, string> = {
   faltante: "Produto faltante", avaria: "Avaria / vazamento", defeito: "Defeito", errado: "Produto errado",
   arrependimento: "Arrependimento", nao_recebido: "Entregue e não recebido", atraso: "Atraso / extravio",
-  devolvido: "Devolvido ao remetente", outro: "Outro assunto",
+  devolvido: "Devolvido ao remetente", compensacao: "Compensação / reembolso avulso", outro: "Outro assunto",
 };
 const TIPOS_ACEITOS = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
 const LIMITE = 10 * 1024 * 1024;

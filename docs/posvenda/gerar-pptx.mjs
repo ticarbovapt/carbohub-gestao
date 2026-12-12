@@ -561,7 +561,7 @@ function cabecalho(slide, titulo, sub, num, cor) {
   const DICA = {
     faltante: "Chegou incompleto", avaria: "Chegou quebrado, amassado, vazando", defeito: "Não funcionou / defeito",
     errado: "Veio outro produto", arrependimento: "Desistiu / quer devolver", nao_recebido: "Rastreio diz entregue, não recebeu",
-    atraso: "Ainda não chegou", devolvido: "Voltou para nós", outro: "Dúvida, NF, cadastro…",
+    atraso: "Ainda não chegou", devolvido: "Voltou para nós", compensacao: "Sem desconto, cobrança a mais, cortesia", outro: "Dúvida, NF, cadastro…",
   };
   const nos = [
     { id: "inicio", tipo: "inicio", titulo: "Cliente reclama", sub: ["WhatsApp, e-mail, loja"] },

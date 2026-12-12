@@ -202,7 +202,7 @@ function visaoGeral() {
     faltante: "Chegou incompleto", avaria: "Chegou quebrado, amassado, vazando",
     defeito: "Não funcionou / defeito", errado: "Veio outro produto",
     arrependimento: "Desistiu da compra / quer devolver", nao_recebido: "Rastreio diz entregue, não recebeu",
-    atraso: "Ainda não chegou", devolvido: "Voltou para nós", outro: "Dúvida, NF, cadastro…",
+    atraso: "Ainda não chegou", devolvido: "Voltou para nós", compensacao: "Sem desconto, cobrança a mais, cortesia", outro: "Dúvida, NF, cadastro…",
   };
   FLUXOS.forEach((f) => {
     const n = ORDEM.indexOf(f.tipo) + 1;
