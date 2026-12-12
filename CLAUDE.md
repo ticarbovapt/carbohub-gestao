@@ -3074,6 +3074,14 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    ⚠️ O Finanças é **finance**.carbohub.com.br (não "financas").
    Teste ponta a ponta: `supabase/consultas/posvenda_teste_reembolso.sql` (pedido e reclamação
    FICTÍCIOS, bling_id -9900000000001, telefone com DDD 00; BLOCO 1 cria/reseta, BLOCO 2 apaga).
+8b. **Compensação / reembolso avulso** (`20261272`, 12/12/2026, pedido do dono do processo: o
+   cliente comprou pelo link sem o desconto e o reembolso foi feito por fora, sem onde anotar).
+   Tipo `compensacao`: motivo (sem desconto/cupom, cobrado a mais, compensação, outro) → "já foi
+   feito?" → NÃO segue o reembolso do Financeiro (os 3 passos); SIM registra valor, forma e quem
+   fez e encerra com o desfecho PRÓPRIO `reembolso_fora` ("Reembolso feito por fora"), que vira
+   `reembolsado` na tratativa e soma no "reembolsado" do painel. ⚠️ Nunca `reembolso_parcial`
+   fora do passo do comprovante (o teste garante): reembolso que o Financeiro não pagou não se
+   passa por um que pagou. ⚠️ Não entra na fila do Financeiro (`carbo_posvenda_reembolsos`).
 
 9. **Fluxogramas** (`docs/posvenda/fluxos/*.png`, 17/11/2026, pedido do dono do processo): um por
    tipo de caso + visão geral + reembolso, GERADOS do `posvendaCasos.ts` por

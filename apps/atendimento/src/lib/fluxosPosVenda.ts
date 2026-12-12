@@ -19,7 +19,7 @@ export interface MensagemPadrao { titulo: string; texto: string }
 export const FLUXOS_SLIDES = {
  "largura": 13.333,
  "altura": 7.5,
- "reembolso": 14,
+ "reembolso": 15,
  "mensagens": {
   "fotos_embalagem": {
    "titulo": "Fotos da embalagem",
@@ -158,7 +158,8 @@ export const FLUXOS_SLIDES = {
   "arrependimento": 8,
   "nao_recebido": 11,
   "atraso": 12,
-  "devolvido": 13
+  "devolvido": 13,
+  "compensacao": 14
  },
  "passos": {
   "faltante": {
@@ -169,12 +170,12 @@ export const FLUXOS_SLIDES = {
    "explicar": 3,
    "escolha": 3,
    "reenvio": 3,
-   "reembolso_parcial": 14,
-   "reembolso_parcial_financeiro": 14,
-   "reembolso_parcial_comprovante": 14,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14
+   "reembolso_parcial": 15,
+   "reembolso_parcial_financeiro": 15,
+   "reembolso_parcial_comprovante": 15,
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15
   },
   "avaria": {
    "fotos": 4,
@@ -182,12 +183,12 @@ export const FLUXOS_SLIDES = {
    "transportadora": 4,
    "escolha": 4,
    "troca": 4,
-   "reembolso_parcial": 14,
-   "reembolso_parcial_financeiro": 14,
-   "reembolso_parcial_comprovante": 14,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14
+   "reembolso_parcial": 15,
+   "reembolso_parcial_financeiro": 15,
+   "reembolso_parcial_comprovante": 15,
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15
   },
   "defeito": {
    "relato": 5,
@@ -199,12 +200,12 @@ export const FLUXOS_SLIDES = {
    "conferir": 6,
    "escolha": 5,
    "troca": 5,
-   "reembolso_parcial": 14,
-   "reembolso_parcial_financeiro": 14,
-   "reembolso_parcial_comprovante": 14,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14,
+   "reembolso_parcial": 15,
+   "reembolso_parcial_financeiro": 15,
+   "reembolso_parcial_comprovante": 15,
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15,
    "recusa": 5
   },
   "errado": {
@@ -213,9 +214,9 @@ export const FLUXOS_SLIDES = {
    "escolha": 7,
    "troca": 7,
    "recolher": 7,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14,
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15,
    "recusa": 7
   },
   "arrependimento": {
@@ -236,12 +237,12 @@ export const FLUXOS_SLIDES = {
    "escolha": 10,
    "troca": 10,
    "recusa_conferencia": 10,
-   "reembolso_parcial": 14,
-   "reembolso_parcial_financeiro": 14,
-   "reembolso_parcial_comprovante": 14,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14
+   "reembolso_parcial": 15,
+   "reembolso_parcial_financeiro": 15,
+   "reembolso_parcial_comprovante": 15,
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15
   },
   "nao_recebido": {
    "comprovante": 11,
@@ -252,9 +253,9 @@ export const FLUXOS_SLIDES = {
    "comprovada": 11,
    "escolha": 11,
    "reenvio": 11,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15
   },
   "atraso": {
    "rastreio": 12,
@@ -264,18 +265,26 @@ export const FLUXOS_SLIDES = {
    "resultado": 12,
    "escolha": 12,
    "reenvio": 12,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15
   },
   "devolvido": {
    "motivo": 13,
    "endereco": 13,
    "quer": 13,
    "reenvio": 13,
-   "reembolso_integral": 14,
-   "reembolso_integral_financeiro": 14,
-   "reembolso_integral_comprovante": 14
+   "reembolso_integral": 15,
+   "reembolso_integral_financeiro": 15,
+   "reembolso_integral_comprovante": 15
+  },
+  "compensacao": {
+   "motivo": 14,
+   "feito": 14,
+   "registrar": 14,
+   "reembolso_parcial": 15,
+   "reembolso_parcial_financeiro": 15,
+   "reembolso_parcial_comprovante": 15
   },
   "outro": {
    "registro": 2
@@ -376,6 +385,13 @@ export const FLUXOS_SLIDES = {
      "w": 4.05,
      "h": 0.64,
      "slide": 14
+    },
+    {
+     "x": 4.8,
+     "y": 6.01,
+     "w": 4.05,
+     "h": 0.64,
+     "slide": 15
     }
    ],
    "sub": "Um slide por tipo de caso. Clique no nome para ir à página; nos fluxos, o conector “→ pág. N” leva ao trecho seguinte."
@@ -385,89 +401,96 @@ export const FLUXOS_SLIDES = {
    "titulo": "Qual fluxo seguir",
    "links": [
     {
-     "x": 0.512,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 0.506,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 3
     },
     {
-     "x": 1.928,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 1.776,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 4
     },
     {
-     "x": 3.343,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 3.047,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 5
     },
     {
-     "x": 4.759,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 4.318,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 7
     },
     {
-     "x": 6.174,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 5.589,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 8
     },
     {
-     "x": 7.59,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 6.86,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 11
     },
     {
-     "x": 9.005,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 8.131,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 12
     },
     {
-     "x": 10.421,
-     "y": 4.639,
-     "w": 1.266,
-     "h": 0.352,
+     "x": 9.401,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
      "slide": 13
+    },
+    {
+     "x": 10.672,
+     "y": 4.609,
+     "w": 1.136,
+     "h": 0.316,
+     "slide": 14
     }
    ],
    "sub": "O sistema lê a reclamação no WhatsApp e sugere o tipo; quem atende confirma ao abrir o caso.",
    "caixas": {
     "1": {
-     "x": 6.138,
-     "y": 3.65,
-     "w": 1.343,
-     "h": 0.276
+     "x": 5.612,
+     "y": 3.675,
+     "w": 1.206,
+     "h": 0.248
     },
     "2": {
-     "x": 6.174,
-     "y": 4.081,
-     "w": 1.266,
-     "h": 0.258
+     "x": 5.645,
+     "y": 4.062,
+     "w": 1.136,
+     "h": 0.232
     }
    },
    "passos": {
     "abrir": {
-     "x": 6.138,
-     "y": 3.65,
-     "w": 1.343,
-     "h": 0.276
+     "x": 5.612,
+     "y": 3.675,
+     "w": 1.206,
+     "h": 0.248
     },
     "qual": {
-     "x": 6.174,
-     "y": 4.081,
-     "w": 1.266,
-     "h": 0.258
+     "x": 5.645,
+     "y": 4.062,
+     "w": 1.136,
+     "h": 0.232
     }
    }
   },
@@ -480,14 +503,14 @@ export const FLUXOS_SLIDES = {
      "y": 4.529,
      "w": 2.004,
      "h": 0.589,
-     "slide": 14
+     "slide": 15
     },
     {
      "x": 10.703,
      "y": 4.529,
      "w": 2.004,
      "h": 0.589,
-     "slide": 14
+     "slide": 15
     }
    ],
    "sub": "Chegou incompleto · CDC Art. 19 · resolver em até 30 dias (Art. 18, § 1º)",
@@ -656,14 +679,14 @@ export const FLUXOS_SLIDES = {
      "y": 4.664,
      "w": 2.196,
      "h": 0.646,
-     "slide": 14
+     "slide": 15
     },
     {
      "x": 10.577,
      "y": 4.664,
      "w": 2.196,
      "h": 0.646,
-     "slide": 14
+     "slide": 15
     }
    ],
    "sub": "Chegou danificado · CDC Art. 18 · resolver em até 30 dias (Art. 18, § 1º)",
@@ -808,14 +831,14 @@ export const FLUXOS_SLIDES = {
      "y": 4.347,
      "w": 1.486,
      "h": 0.437,
-     "slide": 14
+     "slide": 15
     },
     {
      "x": 9.569,
      "y": 4.347,
      "w": 1.486,
      "h": 0.437,
-     "slide": 14
+     "slide": 15
     },
     {
      "x": 8.781,
@@ -1075,7 +1098,7 @@ export const FLUXOS_SLIDES = {
      "y": 4.212,
      "w": 2.245,
      "h": 0.66,
-     "slide": 14
+     "slide": 15
     }
    ],
    "sub": "Veio outro produto · CDC Art. 18 · resolver em até 30 dias (Art. 18, § 1º)",
@@ -1211,7 +1234,7 @@ export const FLUXOS_SLIDES = {
      "y": 4.747,
      "w": 2.082,
      "h": 0.612,
-     "slide": 14
+     "slide": 15
     },
     {
      "x": 2.498,
@@ -1478,14 +1501,14 @@ export const FLUXOS_SLIDES = {
      "y": 4.491,
      "w": 2.083,
      "h": 0.612,
-     "slide": 14
+     "slide": 15
     },
     {
      "x": 3.46,
      "y": 4.491,
      "w": 2.083,
      "h": 0.612,
-     "slide": 14
+     "slide": 15
     },
     {
      "x": 0.612,
@@ -1614,7 +1637,7 @@ export const FLUXOS_SLIDES = {
      "y": 5.189,
      "w": 1.854,
      "h": 0.545,
-     "slide": 14
+     "slide": 15
     }
    ],
    "sub": "Rastreio diz entregue · CDC Art. 35",
@@ -1781,7 +1804,7 @@ export const FLUXOS_SLIDES = {
      "y": 4.175,
      "w": 1.897,
      "h": 0.558,
-     "slide": 14
+     "slide": 15
     }
    ],
    "sub": "Ainda não chegou · CDC Art. 35",
@@ -1936,7 +1959,7 @@ export const FLUXOS_SLIDES = {
      "y": 3.456,
      "w": 2.387,
      "h": 0.702,
-     "slide": 14
+     "slide": 15
     }
    ],
    "sub": "Voltou para nós · CDC Art. 35",
@@ -2020,6 +2043,60 @@ export const FLUXOS_SLIDES = {
   },
   {
    "n": 14,
+   "titulo": "9. Compensação / reembolso avulso",
+   "links": [
+    {
+     "x": 4.182,
+     "y": 5.065,
+     "w": 2.175,
+     "h": 0.639,
+     "slide": 15
+    }
+   ],
+   "sub": "Sem desconto, cobrança a mais, cortesia",
+   "caixas": {
+    "1": {
+     "x": 6.321,
+     "y": 2.212,
+     "w": 2.175,
+     "h": 0.532
+    },
+    "2": {
+     "x": 6.321,
+     "y": 3.753,
+     "w": 2.175,
+     "h": 0.444
+    },
+    "3": {
+     "x": 6.614,
+     "y": 5.065,
+     "w": 2.308,
+     "h": 0.77
+    }
+   },
+   "passos": {
+    "motivo": {
+     "x": 6.321,
+     "y": 2.212,
+     "w": 2.175,
+     "h": 0.532
+    },
+    "feito": {
+     "x": 6.321,
+     "y": 3.753,
+     "w": 2.175,
+     "h": 0.444
+    },
+    "registrar": {
+     "x": 6.614,
+     "y": 5.065,
+     "w": 2.308,
+     "h": 0.77
+    }
+   }
+  },
+  {
+   "n": 15,
    "titulo": "Reembolso pelo Financeiro",
    "links": [],
    "sub": "Quem atende não faz reembolso: pede ao Financeiro, que paga com comprovante; o caso volta para avisar o cliente.",

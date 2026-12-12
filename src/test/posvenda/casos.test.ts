@@ -5,7 +5,7 @@ import {
 
 // Os desfechos que o banco aceita (CHECK de carbo_posvenda_casos, 20261173).
 const DESFECHOS_DO_BANCO = [
-  "troca", "reenvio", "reembolso_integral", "reembolso_parcial",
+  "troca", "reenvio", "reembolso_integral", "reembolso_parcial", "reembolso_fora",
   "resolvido", "recusado", "sem_retorno", "sem_solucao", "cancelado",
 ];
 
@@ -109,6 +109,17 @@ describe("reembolso pelo Financeiro (20261175)", () => {
         expect(p.comprovante, `${f.tipo}.${p.id}`).toBe(true);
       }
     }
+  });
+
+  it("reembolso feito por fora só se registra na compensação, com valor, forma e quem fez", () => {
+    for (const f of FLUXOS) for (const p of f.passos) for (const o of p.opcoes) {
+      if (o.desfecho === "reembolso_fora") expect(`${f.tipo}.${p.id}`).toBe("compensacao.registrar");
+    }
+    const p = passoDe("compensacao", "registrar")!;
+    expect(faltando(p, {})).toEqual(["Valor devolvido (R$)", "Como foi devolvido", "Quem fez e quando"]);
+    expect(faltando(p, { valor: "20", forma: "pix", quem: "Lucas, 12/12" })).toEqual([]);
+    // Ainda não feito: vai ao Financeiro como qualquer reembolso.
+    expect(passoDe("compensacao", "feito")!.opcoes.map((o) => o.proximo)).toEqual(["reembolso_parcial", "registrar"]);
   });
 
   it("os campos do pedido de reembolso", () => {

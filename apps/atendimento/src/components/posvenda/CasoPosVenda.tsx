@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Banknote, Check, ChevronDown, ChevronRight, Clock, Copy, CornerUpLeft, ExternalLink, FileQuestion, GitBranch, Hourglass,
+  Banknote, Check, ChevronDown, ChevronRight, Clock, Copy, CornerUpLeft, ExternalLink, FileQuestion, GitBranch, HandCoins, Hourglass,
   Loader2, MessageSquarePlus, MoreHorizontal, PackageMinus, PackageSearch, PackageX, Replace, RotateCcw, Send, Undo2,
   UserX, Wrench, XCircle, type LucideIcon,
 } from "lucide-react";
@@ -46,7 +46,7 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 
 export const ICONE_TIPO: Record<TipoCaso, LucideIcon> = {
   faltante: PackageMinus, avaria: PackageX, defeito: Wrench, errado: Replace, arrependimento: RotateCcw,
-  nao_recebido: PackageSearch, atraso: Clock, devolvido: CornerUpLeft, outro: FileQuestion,
+  nao_recebido: PackageSearch, atraso: Clock, devolvido: CornerUpLeft, compensacao: HandCoins, outro: FileQuestion,
 };
 
 /** O ícone do tipo num quadrado da cor dele. */
