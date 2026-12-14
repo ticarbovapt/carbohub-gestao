@@ -68,9 +68,10 @@ export async function chamarCaixas<T = Record<string, unknown>>(
   }
 }
 
-export function useContasFinanceiras(conta: ContaBling) {
+export function useContasFinanceiras(conta: ContaBling, ligado = true) {
   return useQuery({
     queryKey: ["caixas-contas", conta],
+    enabled: ligado,
     staleTime: 10 * 60_000,
     queryFn: async (): Promise<ContaFinanceira[]> => {
       const r = await chamarCaixas<{ contas: ContaFinanceira[] }>("contas", conta);
@@ -224,6 +225,8 @@ export function useSaldoDaConta(conta: ContaBling, cf: number | null) {
 
 export interface TransferenciaNova {
   origemId: number; destinoId: number; valor: number; data: string; floatDias: number; historico: string;
+  /** Empresa do destino; ausente = a mesma da origem. Matriz ↔ filial: saída num Bling, entrada no outro. */
+  contaDestino?: ContaBling;
 }
 export function useTransferir(conta: ContaBling) {
   const qc = useQueryClient();

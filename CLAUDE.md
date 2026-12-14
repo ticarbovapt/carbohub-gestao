@@ -5267,9 +5267,15 @@ medir/ligar em `supabase/consultas/caixas_e_bancos.sql`.
    ⚠️ Os dois ou nenhum: entrada recusada ⇒ a saída é apagada no Bling. Excluir
    um lado exclui os dois; editar um lado é recusado (a lista marca
    `par_transferencia`). As duas contas são conferidas na lista de contas DAQUELA
-   empresa: id de conta é cadastro de cada Bling, e matriz → filial não é
-   transferência (é saída num Bling e entrada no outro). No Bling aparecem sem o
+   empresa: id de conta é cadastro de cada Bling. No Bling aparecem sem o
    selo nem a categoria automática de transferência — o limite da API.
+   **Matriz ↔ Filial no MESMO botão** (`20261277`, pedido do dono do processo):
+   "Empresa de destino" no diálogo; na outra, a saída vai ao Bling da empresa
+   aberta e a entrada ao Bling da outra (`contaDestino`), juntas, e a tela DIZ
+   isso. "Lançar separado" abre só a saída daqui, já preenchida. O par guarda
+   `conta_entrada` (nula = a mesma empresa); ⚠️ a unicidade da entrada é por
+   (`coalesce(conta_entrada, conta)`, id) — os dois Blings numeram do zero.
+   Excluir um lado exclui os dois, cada um com o token do Bling dele.
 
 ### Boleto Bradesco (híbrido: boleto + Pix) no contas a receber — SANDBOX (06/11/2026)
 Pedido do dono do processo: emitir boleto pelo sistema (matriz e filial, cada

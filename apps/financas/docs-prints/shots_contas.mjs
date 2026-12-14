@@ -244,6 +244,18 @@ export const SHOTS = [
     [3, (p) => dlg(p).getByText(/^Float bancário/).locator("..")],
     [4, (p) => dlg(p).getByText(/^Observação/).locator("..")],
   ] },
+  { chave: "caixas-transf-empresas", papel: "gestor", url: "/caixas-e-bancos", viewport: { width: 1440, height: 1100 }, espera: 1200,
+    antes: async (p) => {
+      await p.getByRole("button", { name: "Transferência entre contas" }).click(); await esperar(p, 700);
+      await dlg(p).getByRole("button", { name: "Filial SP" }).click(); await esperar(p, 700);
+      await dlg(p).locator('[aria-label="Conta destino"]').click(); await esperar(p, 300);
+      await p.getByRole("option").first().click(); await esperar(p, 700);
+    },
+    clip: dlg, pad: 4, marcas: [
+    [1, sel('[role="dialog"] [aria-label="Empresa de destino"]')],
+    [2, (p) => dlg(p).getByText(/^Juntas:/)],
+    [3, (p) => dlg(p).getByRole("button", { name: "Lançar separado" })],
+  ] },
   { chave: "caixas-novo", papel: "gestor", url: "/caixas-e-bancos", viewport: { width: 1440, height: 1100 }, espera: 1200,
     antes: async (p) => { await p.getByRole("button", { name: "Incluir lançamento" }).click(); await esperar(p, 900); },
     clip: dlg, pad: 4, marcas: [
