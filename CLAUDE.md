@@ -5225,6 +5225,32 @@ criar · excluir · ensaio), `lib/contaPagarBling.ts`,
    ⚠️ `receivables` tem índice único PARCIAL em `bling_id`: o título nasce por
    INSERT, nunca upsert por ele.
 
+### Caixas e Bancos — a tela do Bling, ao vivo (14/12/2026, `20261274`)
+Pedido do dono do processo: "incluir essa tela com o mesmo nome, caixas e
+bancos, refletindo no bling ao vivo". `finance…/caixas-e-bancos`
+(`pages/CaixasBancos.tsx`, `hooks/useCaixas.ts`), função `fin-caixas`, regras
+puras em `_shared/blingCaixas.ts` (teste `src/test/bling/caixas.test.ts`),
+medir/ligar em `supabase/consultas/caixas_e_bancos.sql`.
+1. **A API v3 do Bling tem `/caixas`** (listar por período/conta, detalhe,
+   incluir, editar, excluir) e **NÃO tem** saldo de conta, transferência entre
+   contas, ajuste de saldo nem conciliação (SDK `bling-erp-api` 6.0.0). Esses
+   ficam no Bling, e a Documentação diz.
+2. **"Ao vivo" = a tela pede `sincronizar`** (ao abrir, a cada 2 min, no foco e
+   no botão): a função relê no Bling o período e a conta que a tela mostra e
+   grava no espelho `fin_caixas_lancamentos`; a lista lê `fin_caixas_lista`
+   (jsonb, com o saldo de cada linha). Janela lida INTEIRA ⇒ o que sumiu foi
+   excluído lá (`excluido_em`, nunca apaga); leitura incompleta não marca nada.
+3. ⚠️ **O saldo é a SOMA do espelho** (entradas − saídas desde o primeiro
+   lançamento) e só vale com o histórico lido (`fin_caixas_estado.terminou`,
+   o cron `fin-caixas-espelho-20min` volta 60 dias por rodada); a tela diz
+   "saldo parcial" antes. ⚠️ Confira com o Bling (BLOCO 4 da consulta): conta
+   com saldo inicial que não é lançamento não fecha.
+4. A lista do Bling não traz a CATEGORIA: o cron a completa pelo detalhe, 60
+   por rodada; vazio da lista nunca apaga a do detalhe (`fin_caixas_gravar`).
+5. ⚠️ **Incluir/Excluir vão PRIMEIRO ao Bling** e só existem com
+   `fin_caixas_config.escrita_ativa` (nasce DESLIGADO, por empresa). Excluir só
+   lançamento de origem `caixa` e que não é transferência. NUNCA renova token.
+
 ### Boleto Bradesco (híbrido: boleto + Pix) no contas a receber — SANDBOX (06/11/2026)
 Pedido do dono do processo: emitir boleto pelo sistema (matriz e filial, cada
 uma com a sua carteira), multa 2% e juros 1% a.m., e enviar por e-mail; hoje

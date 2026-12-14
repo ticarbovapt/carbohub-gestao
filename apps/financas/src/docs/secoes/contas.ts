@@ -328,6 +328,50 @@ export const SECOES_CONTAS: Secao[] = [
     ],
   },
 
+  // ── Caixas e Bancos ─────────────────────────────────────────────────────────
+  {
+    id: "caixas-e-bancos",
+    titulo: "Caixas e Bancos",
+    rota: "/caixas-e-bancos",
+    resumo:
+      "A mesma tela do Bling: os lançamentos de cada conta financeira (banco, caixa, carteira), dia a dia, com o saldo. Lida do Bling ao vivo — ao abrir, a cada 2 minutos e no botão de atualizar.",
+    regras: {
+      colaborador: ["Vê as contas da matriz e da filial.", "Inclui e exclui lançamento quando o lançamento no Bling está ligado para a empresa."],
+      gestor: ["O mesmo que o colaborador."],
+    },
+    blocos: [
+      {
+        print: { chave: "caixas", legenda: "Os lançamentos do mês, conta a conta." },
+        itens: [
+          { n: 1, titulo: "Empresa", texto: "Matriz (Bling 1) ou Filial SP (Bling 2). Trocar zera os filtros." },
+          { n: 2, titulo: "Conta financeira", texto: "O banco, caixa ou carteira cadastrado no Bling daquela empresa. A tela lembra a última que você abriu." },
+          { n: 3, titulo: "Pesquisa", texto: "No histórico, na categoria e no cliente/fornecedor." },
+          { n: 4, titulo: "Data", texto: "Um mês ou um intervalo. Sem escolher, abre no mês atual." },
+          { n: 5, titulo: "Atualizar do Bling", texto: "Relê o período no Bling na hora; ao lado, a hora da última leitura. “Leitura parcial” = o período tem mais lançamentos do que coube numa leitura." },
+          { n: 6, titulo: "Movimentações, Entradas e Saídas", texto: "Tudo, só o que entrou ou só o que saiu." },
+          { n: 7, titulo: "Saldo do dia", texto: "Depois do último lançamento de cada dia, o saldo da conta naquele dia (só em Movimentações e sem pesquisa)." },
+          { n: 8, titulo: "Informações", texto: "Quantos lançamentos, o saldo atual da conta e, no período, saldo inicial, entradas, saídas e saldo final. Enquanto o histórico ainda está sendo lido, o saldo aparece como parcial." },
+          { n: 9, titulo: "Incluir lançamento", texto: "Abre o lançamento de caixa do Bling (abaixo). Só aparece com o lançamento no Bling ligado para a empresa." },
+        ],
+      },
+      {
+        print: { chave: "caixas-novo", legenda: "Lançamento caixa." },
+        itens: [
+          { n: 1, titulo: "Categoria", texto: "As categorias de receita e despesa do Bling da empresa." },
+          { n: 2, titulo: "Data, valor e tipo", texto: "Entrada soma, saída tira. A data não pode ser futura." },
+          { n: 3, titulo: "Competência e conta", texto: "A competência é o mês a que o lançamento pertence; a conta já vem a que está aberta." },
+          { n: 4, titulo: "Histórico", texto: "O texto que aparece na lista, aqui e no Bling (até 2.000 caracteres)." },
+          { n: 5, titulo: "Cliente ou fornecedor", texto: "Busca no cadastro de contatos do Bling daquela empresa (nome, fantasia ou CNPJ)." },
+        ],
+      },
+      {
+        titulo: "O que fica no Bling",
+        texto:
+          "Transferência entre contas, ajustar saldo e conciliação não existem na integração do Bling: faça lá. Excluir só vale para lançamento feito direto no caixa — o que veio de conta a pagar ou a receber, de borderô ou de transferência se desfaz pela origem, no Bling.",
+      },
+    ],
+  },
+
   // ── Painel financeiro ───────────────────────────────────────────────────────
   {
     id: "painel-financeiro",

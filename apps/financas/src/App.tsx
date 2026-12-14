@@ -8,6 +8,7 @@ import Recebiveis from "./pages/Recebiveis";
 import Reembolsos from "./pages/Reembolsos";
 import FluxosPosVenda from "./pages/FluxosPosVenda";
 import FluxoCaixa from "./pages/FluxoCaixa";
+import CaixasBancos from "./pages/CaixasBancos";
 import { ContasPagar, Assinaturas, Fornecedores, FormasPagamento, PainelFinanceiro } from "./pages/TelasFinanceiras";
 import Suprimentos from "./pages/Suprimentos";
 import Orders from "./pages/Orders";
@@ -67,6 +68,7 @@ export default function App() {
         <Route path="/pagar/assinaturas" element={<Assinaturas />} />
         <Route path="/receber" element={<Recebiveis />} />
         <Route path="/fluxo-caixa" element={<FluxoCaixa />} />
+        <Route path="/caixas-e-bancos" element={<CaixasBancos />} />
         <Route path="/reembolsos" element={<Reembolsos />} />
         <Route path="/reembolsos/fluxos" element={<FluxosPosVenda voltar={{ para: "/reembolsos", rotulo: "Reembolsos" }} />} />
         {/* Slug = nome do menu (29/10/2026): o prefixo `/cadastros` era o nome do
