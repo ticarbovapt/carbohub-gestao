@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -148,6 +149,13 @@ function ItemTrilha({ h, ultimo }: { h: HistCaso; ultimo?: boolean }) {
   const campos = h.acao === "atribuiu" || h.acao === "estado" ? []
     : Object.entries(h.campos ?? {}).filter(([, v]) => String(v ?? "").trim());
   const rotuloCampo = (id: string) => passo?.campos?.find((c) => c.id === id)?.rotulo ?? ROTULO_CAMPO[id] ?? id;
+  // Escolha guarda o id e data guarda AAAA-MM-DD: na trilha sai o que a pessoa leu.
+  const valorCampo = (id: string, v: unknown) => {
+    const c = passo?.campos?.find((x) => x.id === id);
+    if (c?.tipo === "escolha") return c.escolhas?.find((e) => e.id === v)?.rotulo ?? String(v);
+    if (c?.tipo === "data") return dia(String(v)) ?? String(v);
+    return String(v);
+  };
 
   let titulo: React.ReactNode;
   let resposta: React.ReactNode = null;
@@ -183,7 +191,7 @@ function ItemTrilha({ h, ultimo }: { h: HistCaso; ultimo?: boolean }) {
       {(campos.length > 0 || (h.valor != null && h.acao !== "abriu")) && (
         <dl className="mt-1 space-y-0.5 text-xs">
           {campos.map(([k, v]) => (
-            <div key={k}><dt className="inline text-muted-foreground">{rotuloCampo(k)}: </dt><dd className="inline break-words">{String(v)}</dd></div>
+            <div key={k}><dt className="inline text-muted-foreground">{rotuloCampo(k)}: </dt><dd className="inline break-words">{valorCampo(k, v)}</dd></div>
           ))}
           {h.valor != null && h.acao !== "abriu" && (
             <div><dt className="inline text-muted-foreground">Valor: </dt><dd className="inline tabular-nums">{brl(Number(h.valor))}</dd></div>
@@ -344,7 +352,7 @@ function PassoAtual({ caso, passo, p }: { caso: Caso; passo: Passo; p: Pendencia
           {(passo.campos ?? []).map((c) => {
             // ⚠️ Escolha é GRUPO, nunca <label>: o label rotula o primeiro botão de
             // dentro, e clicar no rótulo marcava a primeira opção.
-            const Envolve = c.tipo === "escolha" ? "div" : "label";
+            const Envolve = c.tipo === "escolha" || c.tipo === "data" ? "div" : "label";
             const idRotulo = `campo-${passo.id}-${c.id}`;
             return (
             <Envolve key={c.id} className={cn("block space-y-1.5", (c.tipo === "longo" || c.tipo === "escolha") && "sm:col-span-2")}
@@ -363,6 +371,9 @@ function PassoAtual({ caso, passo, p }: { caso: Caso; passo: Passo; p: Pendencia
                     </button>
                   ))}
                 </div>
+              ) : c.tipo === "data" ? (
+                <DatePickerInput value={valores[c.id] ?? ""} disableFuture clearable={false} className="w-full"
+                  onChange={(d) => setValores((v) => ({ ...v, [c.id]: d }))} />
               ) : c.tipo === "longo" ? (
                 <Textarea rows={2} maxLength={2000} value={valores[c.id] ?? ""}
                   onChange={(e) => setValores((v) => ({ ...v, [c.id]: e.target.value }))} />

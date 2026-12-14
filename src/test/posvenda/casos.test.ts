@@ -116,8 +116,10 @@ describe("reembolso pelo Financeiro (20261175)", () => {
       if (o.desfecho === "reembolso_fora") expect(`${f.tipo}.${p.id}`).toBe("compensacao.registrar");
     }
     const p = passoDe("compensacao", "registrar")!;
-    expect(faltando(p, {})).toEqual(["Valor devolvido (R$)", "Como foi devolvido", "Quem fez e quando"]);
-    expect(faltando(p, { valor: "20", forma: "pix", quem: "Lucas, 12/12" })).toEqual([]);
+    expect(faltando(p, {})).toEqual(["Valor devolvido (R$)", "Como foi devolvido", "Quem fez", "Data do reembolso"]);
+    expect(faltando(p, { valor: "20", forma: "pix", quem: "Lucas", quando: "2026-12-12" })).toEqual([]);
+    // Os ids são CONTRATO com o gatilho da 20261273 (lê campos->>'forma'/'quem'/'quando').
+    expect(p.campos!.map((c) => c.id)).toEqual(["valor", "forma", "quem", "quando"]);
     // Ainda não feito: vai ao Financeiro como qualquer reembolso.
     expect(passoDe("compensacao", "feito")!.opcoes.map((o) => o.proximo)).toEqual(["reembolso_parcial", "registrar"]);
   });

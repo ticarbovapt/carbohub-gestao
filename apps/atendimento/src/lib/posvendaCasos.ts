@@ -35,9 +35,10 @@ export const DESFECHOS: Record<Desfecho, { rotulo: string; cor: string }> = {
   reenvio:            { rotulo: "Reenviado",             cor: "#059669" },
   reembolso_integral: { rotulo: "Reembolso integral",    cor: "#0d9488" },
   reembolso_parcial:  { rotulo: "Reembolso parcial",     cor: "#0d9488" },
-  // Reembolso que alguém JÁ FEZ por fora do Financeiro (12/12/2026): só se
-  // registra. Desfecho próprio, para não se passar por reembolso pago pelo
-  // Financeiro (esses saem só do passo do comprovante).
+  // Reembolso que alguém JÁ FEZ por fora do Financeiro (12/12/2026): registra-se
+  // e vai à fila do Financeiro para CONFERIR (20261273, gatilho no caso). Desfecho
+  // próprio, para não se passar por reembolso pago pelo Financeiro (esses saem só
+  // do passo do comprovante).
   reembolso_fora:     { rotulo: "Reembolso feito por fora", cor: "#0d9488" },
   resolvido:          { rotulo: "Resolvido",             cor: "#059669" },
   recusado:           { rotulo: "Recusado com justificativa", cor: "#b45309" },
@@ -49,7 +50,7 @@ export const DESFECHOS: Record<Desfecho, { rotulo: string; cor: string }> = {
 export interface Campo {
   id: string;
   rotulo: string;
-  tipo: "texto" | "longo" | "valor" | "escolha";
+  tipo: "texto" | "longo" | "valor" | "escolha" | "data";
   obrigatorio?: boolean;
   /** `escolha`: as opções (o valor gravado é o id). */
   escolhas?: { id: string; rotulo: string }[];
@@ -543,7 +544,8 @@ export const FLUXOS: Fluxo[] = [
         campos: [
           { id: "valor", rotulo: "Valor devolvido (R$)", tipo: "valor", obrigatorio: true },
           { id: "forma", rotulo: "Como foi devolvido", tipo: "escolha", obrigatorio: true, escolhas: FORMAS_REEMBOLSO },
-          { id: "quem", rotulo: "Quem fez e quando", tipo: "texto", obrigatorio: true },
+          { id: "quem", rotulo: "Quem fez", tipo: "texto", obrigatorio: true },
+          { id: "quando", rotulo: "Data do reembolso", tipo: "data", obrigatorio: true },
         ],
         opcoes: [{ id: "registrado", rotulo: "Registrar e encerrar", desfecho: "reembolso_fora", tom: "sim" }] },
       ...reembolso("parcial", undefined, "A diferença ou o valor combinado com o cliente. Quem paga é o Financeiro."),

@@ -17,7 +17,7 @@ import { CampoBusca, Paginacao, brl } from "@/components/financeiro/ContasUI";
 import { dataBR, dataHoraBR, hojeISO } from "@/lib/datas";
 import { FLUXOS_SLIDES } from "@/lib/fluxosPosVenda";
 import {
-  linkDoComprovante, mensagemDoErro, useDevolverReembolso, usePagarReembolso, useReembolso, useReembolsos,
+  linkDoComprovante, mensagemDoErro, useConferirReembolso, useDevolverReembolso, usePagarReembolso, useReembolso, useReembolsos,
   type ReembolsoFin, type StatusReembolso,
 } from "@/hooks/useReembolsos";
 
@@ -31,11 +31,16 @@ import {
 // cliente / pedido / caso ao lado. `?reembolso=<id>` abre ESSE reembolso em
 // qualquer aba (é o link do sininho e do "Ver no Finanças" do caso).
 //
+// 14/12/2026 (20261273): aba "Feitos por fora" — reembolso que alguém já fez
+// fora do fluxo e o Atendimento registrou no caso de compensação. O Financeiro
+// confere; não paga.
+//
 // Estado na URL: ?situacao= · ?pagina= · ?busca= · ?reembolso=
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ABAS: { id: StatusReembolso; rotulo: string }[] = [
   { id: "solicitado", rotulo: "A pagar" },
+  { id: "fora_do_fluxo", rotulo: "Feitos por fora" },
   { id: "pago", rotulo: "Pagos" },
   { id: "devolvido", rotulo: "Devolvidos" },
   { id: "cancelado", rotulo: "Cancelados" },
@@ -46,6 +51,7 @@ const SITUACAO: Record<StatusReembolso, { rotulo: string; classe: string }> = {
   pago:       { rotulo: "Pago", classe: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" },
   devolvido:  { rotulo: "Devolvido", classe: "bg-red-500/15 text-red-700 dark:text-red-400" },
   cancelado:  { rotulo: "Cancelado", classe: "bg-muted text-muted-foreground" },
+  fora_do_fluxo: { rotulo: "Feito por fora", classe: "bg-sky-500/15 text-sky-700 dark:text-sky-400" },
 };
 
 const FORMA: Record<string, string> = { pix: "Pix", estorno: "Estorno na plataforma (cartão)", transferencia: "Transferência bancária" };
@@ -81,8 +87,11 @@ function haDias(iso: string) {
 /** O caso no Atendimento, já aberto no pedido. */
 const noAtendimento = (r: ReembolsoFin) => `https://atendimento.carbohub.com.br/pos-venda?pedido=${r.bling_id}`;
 
-function ChipSituacao({ s }: { s: StatusReembolso }) {
-  const c = SITUACAO[s];
+function ChipSituacao({ s, conferido }: { s: StatusReembolso; conferido?: boolean }) {
+  const c = s === "fora_do_fluxo" && !conferido
+    ? { rotulo: "A conferir", classe: "bg-amber-500/15 text-amber-800 dark:text-amber-300" }
+    : s === "fora_do_fluxo" ? { rotulo: "Conferido", classe: SITUACAO.fora_do_fluxo.classe }
+    : SITUACAO[s] ?? { rotulo: s, classe: "bg-muted text-muted-foreground" };
   return <span className={cn("inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", c.classe)}>{c.rotulo}</span>;
 }
 
@@ -258,8 +267,64 @@ function Pagar({ r }: { r: ReembolsoFin }) {
   );
 }
 
+/** Feito por fora: o Financeiro só confere (bateu com o extrato, com a plataforma). */
+function Conferir({ r }: { r: ReembolsoFin }) {
+  const conferir = useConferirReembolso();
+  const [nota, setNota] = useState("");
+  return (
+    <div className="overflow-hidden rounded-xl border border-primary/40 bg-card shadow-sm ring-1 ring-primary/15">
+      <div className="border-b bg-primary/[0.04] px-4 py-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Passo atual</p>
+        <p className="mt-0.5 font-semibold leading-snug">Conferir o reembolso feito por fora</p>
+      </div>
+      <div className="space-y-4 px-4 py-4">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1.5 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm">
+          <dt className="text-muted-foreground">Valor</dt><dd className="font-semibold tabular-nums">{brl(Number(r.valor))}</dd>
+          <dt className="text-muted-foreground">Como</dt><dd>{FORMA[r.forma] ?? r.forma}</dd>
+          <dt className="text-muted-foreground">Feito por</dt><dd>{r.feito_por_texto ?? "—"}</dd>
+          <dt className="text-muted-foreground">Em</dt><dd>{r.feito_em ? dataBR(r.feito_em) : "—"}</dd>
+        </dl>
+        <label className="block space-y-1.5">
+          <span className="text-sm font-medium">Observação <span className="font-normal text-muted-foreground">(opcional)</span></span>
+          <Textarea rows={2} maxLength={2000} value={nota} onChange={(e) => setNota(e.target.value)} />
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 border-t bg-muted/30 px-4 py-3">
+        <Button disabled={conferir.isPending} onClick={() => conferir.mutate({ id: r.id, nota: nota.trim() || null }, {
+          onSuccess: () => toast.success("Reembolso conferido"),
+          onError: (e) => toast.error("Não foi possível conferir", { description: mensagemDoErro(e) }),
+        })}>
+          {conferir.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Check className="mr-1.5 h-4 w-4" />}Marcar como conferido
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function LinhaDoTempo({ r }: { r: ReembolsoFin }) {
   const encerrado = r.caso_status === "encerrado";
+  if (r.status === "fora_do_fluxo") {
+    return (
+      <ol>
+        <Marco ponto={<Ponto />}>
+          <Evento titulo="Registrado pelo atendimento · feito por fora do fluxo" quando={dataHoraBR(r.solicitado_em)} por={r.solicitado_por}>
+            <p><span className="text-foreground">{brl(Number(r.valor))}</span> · {FORMA[r.forma] ?? r.forma}
+              {r.feito_por_texto ? ` · por ${r.feito_por_texto}` : ""}{r.feito_em ? ` em ${dataBR(r.feito_em)}` : ""}</p>
+            {r.nota && <Nota texto={r.nota} />}
+          </Evento>
+        </Marco>
+        {r.conferido_em ? (
+          <Marco ultimo ponto={<Ponto />}>
+            <Evento titulo="Conferido pelo Financeiro" quando={dataHoraBR(r.conferido_em)} por={r.conferido_por}>
+              {r.nota_conferencia && <Nota texto={r.nota_conferencia} />}
+            </Evento>
+          </Marco>
+        ) : (
+          <Marco ultimo ponto={<Ponto tom="agora" />}><Conferir key={r.id} r={r} /></Marco>
+        )}
+      </ol>
+    );
+  }
   return (
     <ol>
       <Marco ponto={<Ponto />}>
@@ -369,11 +434,12 @@ function DialogoReembolso({ id, inicial, onFechar }: { id: string; inicial: Reem
       <DialogContent className="flex flex-col gap-0 overflow-hidden p-0 outline-none sm:max-w-5xl lg:h-[min(860px,calc(100dvh-2rem))]">
         <DialogHeader className="shrink-0 space-y-1 border-b px-5 py-4 pr-12 text-left sm:px-6">
           <DialogTitle className="flex flex-wrap items-center gap-2 text-lg">
-            {r ? <>Reembolso {brl(valorDe(r))} <ChipSituacao s={r.status} /></> : "Reembolso"}
+            {r ? <>Reembolso {brl(valorDe(r))} <ChipSituacao s={r.status} conferido={!!r.conferido_em} /></> : "Reembolso"}
           </DialogTitle>
           {r && (
             <p className="text-sm text-muted-foreground">
-              {[r.cliente, pedidoDe(r), TIPO_CASO[r.caso_tipo] ?? r.caso_tipo, `reembolso ${r.tipo}`].filter(Boolean).join(" · ")}
+              {[r.cliente, pedidoDe(r), TIPO_CASO[r.caso_tipo] ?? r.caso_tipo,
+                r.status === "fora_do_fluxo" ? "feito por fora" : `reembolso ${r.tipo}`].filter(Boolean).join(" · ")}
             </p>
           )}
         </DialogHeader>
@@ -409,7 +475,7 @@ function LinhaReembolso({ r, onAbrir }: { r: ReembolsoFin; onAbrir: () => void }
       </span>
       <span className="hidden min-w-0 lg:order-2 lg:block">
         <span className="block truncate text-sm">{TIPO_CASO[r.caso_tipo] ?? r.caso_tipo}</span>
-        <span className="block text-xs text-muted-foreground">Reembolso {r.tipo}</span>
+        <span className="block text-xs text-muted-foreground">{r.status === "fora_do_fluxo" ? "Feito por fora" : `Reembolso ${r.tipo}`}</span>
       </span>
       <span className="hidden truncate text-sm lg:order-3 lg:block">{FORMA[r.forma] ?? r.forma}</span>
       <span className="hidden lg:order-4 lg:block">
@@ -418,7 +484,7 @@ function LinhaReembolso({ r, onAbrir }: { r: ReembolsoFin; onAbrir: () => void }
       </span>
       <span className="col-span-2 flex items-center justify-between gap-2 lg:order-6 lg:col-span-1 lg:justify-end">
         <span className="truncate text-xs text-muted-foreground lg:hidden">{TIPO_CASO[r.caso_tipo] ?? r.caso_tipo} · {haDias(r.solicitado_em)}</span>
-        <span className="flex shrink-0 items-center gap-2"><ChipSituacao s={r.status} /><ChevronRight className="h-4 w-4 text-muted-foreground" /></span>
+        <span className="flex shrink-0 items-center gap-2"><ChipSituacao s={r.status} conferido={!!r.conferido_em} /><ChevronRight className="h-4 w-4 text-muted-foreground" /></span>
       </span>
     </button>
   );
@@ -490,7 +556,8 @@ export default function Reembolsos() {
           <p className="px-4 py-10 text-center text-sm text-destructive">{mensagemDoErro(q.error)}</p>
         ) : itens.length === 0 ? (
           <p className="px-4 py-14 text-center text-sm text-muted-foreground">
-            {busca ? "Nada encontrado." : status === "solicitado" ? "Nenhum reembolso a pagar." : "Nada aqui."}
+            {busca ? "Nada encontrado." : status === "solicitado" ? "Nenhum reembolso a pagar."
+              : status === "fora_do_fluxo" ? "Nenhum reembolso feito por fora." : "Nada aqui."}
           </p>
         ) : (
           <div className="divide-y">

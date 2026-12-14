@@ -8,11 +8,16 @@ import { supabase } from "@/integrations/supabase/client";
 //
 // A fila vem de `carbo_posvenda_reembolsos_lista` (jsonb, paginada). Escrita só
 // pelas funções `carbo_posvenda_reembolso_pagar/_devolver`.
+//
+// `fora_do_fluxo` (20261273): reembolso que alguém JÁ fez por fora e o
+// Atendimento registrou no caso de compensação. Aqui o Financeiro só CONFERE
+// (`carbo_posvenda_reembolso_conferir`) — não vira "pago", porque quem pagou
+// não foi o Financeiro.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const db = supabase as unknown as { rpc: (fn: string, args?: any) => any; storage: any };
 
-export type StatusReembolso = "solicitado" | "pago" | "devolvido" | "cancelado";
+export type StatusReembolso = "solicitado" | "pago" | "devolvido" | "cancelado" | "fora_do_fluxo";
 
 export interface ReembolsoFin {
   id: string;
@@ -36,6 +41,12 @@ export interface ReembolsoFin {
   motivo_devolucao: string | null;
   devolvido_por: string | null;
   cancelado_em: string | null;
+  // 20261273 — só no feito por fora; sem a migração vêm ausentes.
+  feito_em?: string | null;
+  feito_por_texto?: string | null;
+  conferido_em?: string | null;
+  conferido_por?: string | null;
+  nota_conferencia?: string | null;
   caso_tipo: string;
   caso_status: "aberto" | "encerrado";
   caso_desfecho: string | null;
@@ -130,6 +141,17 @@ export function useDevolverReembolso() {
   return useMutation({
     mutationFn: async (v: { id: string; motivo: string }) => {
       const { error } = await db.rpc("carbo_posvenda_reembolso_devolver", { p_id: v.id, p_motivo: v.motivo });
+      if (error) throw error;
+    },
+    onSettled: () => invalidar(qc),
+  });
+}
+
+export function useConferirReembolso() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { id: string; nota: string | null }) => {
+      const { error } = await db.rpc("carbo_posvenda_reembolso_conferir", { p_id: v.id, p_nota: v.nota });
       if (error) throw error;
     },
     onSettled: () => invalidar(qc),
