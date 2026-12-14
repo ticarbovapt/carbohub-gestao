@@ -29,8 +29,10 @@ import {
 // e só aparecem com a escrita ligada para a empresa (`fin_caixas_config`, ligada
 // nas duas pela 20261275). Editar/Excluir só em lançamento manual (origem caixa).
 // ⚠️ Transferência entre contas (20261276): a API do Bling não a tem, então são
-// DOIS lançamentos (saída na origem, entrada no destino) da MESMA empresa, e o
-// par mora em fin_caixas_transferencias — excluir um lado exclui os dois.
+// DOIS lançamentos (saída na origem, entrada no destino), e o par mora em
+// fin_caixas_transferencias — excluir um lado exclui os dois. O destino pode ser
+// a OUTRA empresa (matriz ↔ filial, 20261277): a saída vai a um Bling e a
+// entrada ao outro, juntas; "Lançar separado" abre só a saída daqui.
 // Ajustar saldo e conciliação NÃO existem na API: ficam no Bling.
 // Estado na URL: ?empresa= · ?conta= · ?mes= · ?de= · ?ate= · ?aba= · ?busca= · ?pagina=
 // ─────────────────────────────────────────────────────────────────────────────
@@ -69,9 +71,13 @@ function SeletorConta({ contas, valor, onChange, carregando }: {
 }
 
 // ── Incluir lançamento (o formulário do Bling) ──────────────────────────────
-function NovoLancamento({ conta, contas, contaPadrao, editando, onFechar }: {
+export interface LancamentoInicial {
+  tipo: "entrada" | "saida"; historico: string; valor: number; data: string; contaFinanceiraId: number | null;
+}
+
+function NovoLancamento({ conta, contas, contaPadrao, editando, inicial, onFechar }: {
   conta: ContaBling; contas: ContaFinanceira[]; contaPadrao: number | null;
-  editando?: Lancamento | null; onFechar: () => void;
+  editando?: Lancamento | null; inicial?: LancamentoInicial | null; onFechar: () => void;
 }) {
   const incluir = useIncluirLancamento(conta);
   const editar = useEditarLancamento(conta);
@@ -80,12 +86,13 @@ function NovoLancamento({ conta, contas, contaPadrao, editando, onFechar }: {
   const hoje = hojeISO();
   const e = editando ?? null;
   const [categoria, setCategoria] = useState<string>(e?.categoria_id ? String(e.categoria_id) : "");
-  const [data, setData] = useState(e?.data ?? hoje);
-  const [competencia, setCompetencia] = useState(e?.competencia ?? e?.data ?? hoje);
-  const [valor, setValor] = useState(e ? Number(e.valor) : 0);
-  const [tipo, setTipo] = useState<"entrada" | "saida">(e ? (e.deb_cred === "C" ? "entrada" : "saida") : "saida");
-  const [cf, setCf] = useState<string>(e?.conta_financeira_id ? String(e.conta_financeira_id) : contaPadrao ? String(contaPadrao) : "");
-  const [historico, setHistorico] = useState(e?.historico ?? "");
+  const [data, setData] = useState(e?.data ?? inicial?.data ?? hoje);
+  const [competencia, setCompetencia] = useState(e?.competencia ?? e?.data ?? inicial?.data ?? hoje);
+  const [valor, setValor] = useState(e ? Number(e.valor) : inicial?.valor ?? 0);
+  const [tipo, setTipo] = useState<"entrada" | "saida">(e ? (e.deb_cred === "C" ? "entrada" : "saida") : inicial?.tipo ?? "saida");
+  const cfInicial = e?.conta_financeira_id ?? inicial?.contaFinanceiraId ?? contaPadrao;
+  const [cf, setCf] = useState<string>(cfInicial ? String(cfInicial) : "");
+  const [historico, setHistorico] = useState(e?.historico ?? inicial?.historico ?? "");
   const [busca, setBusca] = useState("");
   const [achados, setAchados] = useState<ContatoBling[]>([]);
   const [contato, setContato] = useState<ContatoBling | null>(
@@ -217,10 +224,18 @@ function SaldoDe({ conta, cf }: { conta: ContaBling; cf: number | null }) {
   );
 }
 
-function Transferencia({ conta, contas, contaPadrao, onFechar }: {
+const ROTULO_EMPRESA: Record<ContaBling, string> = { 1: "Matriz", 2: "Filial SP" };
+
+function Transferencia({ conta, contas, contaPadrao, onFechar, onSeparado }: {
   conta: ContaBling; contas: ContaFinanceira[]; contaPadrao: number | null; onFechar: () => void;
+  onSeparado: (l: LancamentoInicial) => void;
 }) {
   const transferir = useTransferir(conta);
+  const outra: ContaBling = conta === 1 ? 2 : 1;
+  const [contaDest, setContaDest] = useState<ContaBling>(conta);
+  const entreEmpresas = contaDest !== conta;
+  const contasOutra = useContasFinanceiras(outra, entreEmpresas);
+  const contasDest = entreEmpresas ? contasOutra.data ?? [] : contas;
   const [origem, setOrigem] = useState<string>(contaPadrao ? String(contaPadrao) : "");
   const [destino, setDestino] = useState<string>("");
   const [valor, setValor] = useState(0);
@@ -230,39 +245,75 @@ function Transferencia({ conta, contas, contaPadrao, onFechar }: {
 
   const salvar = () => {
     if (!origem || !destino) { toast.error("Escolha a conta de origem e a de destino"); return; }
-    if (origem === destino) { toast.error("Origem e destino são a mesma conta"); return; }
+    if (!entreEmpresas && origem === destino) { toast.error("Origem e destino são a mesma conta"); return; }
     if (!(valor > 0)) { toast.error("Informe o valor"); return; }
     const floatDias = Number(floatTxt || 0);
     if (!Number.isInteger(floatDias) || floatDias < 0 || floatDias > 30) { toast.error("Float bancário: de 0 a 30 dias"); return; }
-    transferir.mutate({ origemId: Number(origem), destinoId: Number(destino), valor, data, floatDias, historico: historico.trim() }, {
+    transferir.mutate({ origemId: Number(origem), destinoId: Number(destino), valor, data, floatDias, historico: historico.trim(),
+      ...(entreEmpresas ? { contaDestino: contaDest } : {}) }, {
       onSuccess: () => { toast.success("Transferência feita no Bling"); onFechar(); },
       onError: (x) => toast.error("Não foi possível transferir", { description: x instanceof Error ? x.message : String(x) }),
     });
   };
 
-  const opcoes = (fora: string) => contas.filter((c) => String(c.id) !== fora);
+  const opcoesOrigem = entreEmpresas ? contas : contas.filter((c) => String(c.id) !== destino);
+  const opcoesDestino = entreEmpresas ? contasDest : contas.filter((c) => String(c.id) !== origem);
+  const nomeDestino = contasDest.find((c) => String(c.id) === destino)?.nome ?? "";
+  const trocarDestino = (c: ContaBling) => { setContaDest(c); setDestino(""); };
+  const separado = () => {
+    const nota = historico.trim();
+    const para = `Transferência para ${ROTULO_EMPRESA[outra]}${nomeDestino ? ` · ${nomeDestino}` : ""}`;
+    onSeparado({ tipo: "saida", valor, data, historico: nota ? `${para} · ${nota}` : para,
+      contaFinanceiraId: origem ? Number(origem) : null });
+  };
   return (
     <Dialog open onOpenChange={(o) => !o && onFechar()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader><DialogTitle>Transferência entre contas</DialogTitle></DialogHeader>
         <div className="space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium">Empresa de destino</span>
+            <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label="Empresa de destino">
+              {([conta, outra] as ContaBling[]).map((c) => (
+                <button key={c} type="button" aria-pressed={contaDest === c} onClick={() => contaDest !== c && trocarDestino(c)}
+                  className={cn("rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+                    contaDest === c ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                  {c === conta ? `${ROTULO_EMPRESA[c]} (a mesma)` : ROTULO_EMPRESA[c]}
+                </button>
+              ))}
+            </div>
+            {entreEmpresas && (
+              <p className="rounded-md border border-sky-300/60 bg-sky-50 px-3 py-2 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
+                Juntas: saída no Bling da {ROTULO_EMPRESA[conta]} e entrada no Bling da {ROTULO_EMPRESA[outra]}.{" "}
+                <button type="button" className="font-medium underline underline-offset-2" onClick={separado}>Lançar separado</button>
+              </p>
+            )}
+          </div>
           <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
             <div className="space-y-1.5">
-              <span className="block text-sm font-medium">Conta origem <span className="text-red-600">*</span></span>
+              <span className="block text-sm font-medium">
+                Conta origem{entreEmpresas ? ` · ${ROTULO_EMPRESA[conta]}` : ""} <span className="text-red-600">*</span>
+              </span>
               <Select value={origem || undefined} onValueChange={setOrigem}>
                 <SelectTrigger aria-label="Conta origem"><SelectValue placeholder="Escolha" /></SelectTrigger>
-                <SelectContent>{opcoes(destino).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}</SelectContent>
+                <SelectContent>{opcoesOrigem.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}</SelectContent>
               </Select>
               <SaldoDe conta={conta} cf={origem ? Number(origem) : null} />
             </div>
             <ArrowRight className="mt-9 hidden h-4 w-4 text-muted-foreground sm:block" />
             <div className="space-y-1.5">
-              <span className="block text-sm font-medium">Conta destino <span className="text-red-600">*</span></span>
+              <span className="block text-sm font-medium">
+                Conta destino{entreEmpresas ? ` · ${ROTULO_EMPRESA[contaDest]}` : ""} <span className="text-red-600">*</span>
+              </span>
               <Select value={destino || undefined} onValueChange={setDestino}>
-                <SelectTrigger aria-label="Conta destino"><SelectValue placeholder="Escolha" /></SelectTrigger>
-                <SelectContent>{opcoes(origem).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}</SelectContent>
+                <SelectTrigger aria-label="Conta destino">
+                  <SelectValue placeholder={entreEmpresas && contasOutra.isLoading ? "Carregando…" : "Escolha"} />
+                </SelectTrigger>
+                <SelectContent>{opcoesDestino.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}</SelectContent>
               </Select>
-              <SaldoDe conta={conta} cf={destino ? Number(destino) : null} />
+              {entreEmpresas && contasOutra.error
+                ? <p className="text-xs text-destructive">{(contasOutra.error as Error).message}</p>
+                : <SaldoDe conta={contaDest} cf={destino ? Number(destino) : null} />}
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -313,6 +364,7 @@ export default function CaixasBancos() {
   const [novo, setNovo] = useState(false);
   const [editando, setEditando] = useState<Lancamento | null>(null);
   const [transf, setTransf] = useState(false);
+  const [inicial, setInicial] = useState<LancamentoInicial | null>(null);
 
   const aba = (ABAS.some((a) => a.id === abaTxt) ? abaTxt : "todos") as TipoMov;
   const pagina = Math.max(0, (Number(paginaTxt) || 1) - 1);
@@ -521,8 +573,14 @@ export default function CaixasBancos() {
         </aside>
       </div>
 
-      {novo && <NovoLancamento conta={conta} contas={contas.data ?? []} contaPadrao={cf} onFechar={() => setNovo(false)} />}
-      {transf && <Transferencia conta={conta} contas={contas.data ?? []} contaPadrao={cf} onFechar={() => setTransf(false)} />}
+      {novo && (
+        <NovoLancamento conta={conta} contas={contas.data ?? []} contaPadrao={cf} inicial={inicial}
+          onFechar={() => { setNovo(false); setInicial(null); }} />
+      )}
+      {transf && (
+        <Transferencia conta={conta} contas={contas.data ?? []} contaPadrao={cf} onFechar={() => setTransf(false)}
+          onSeparado={(l) => { setTransf(false); setInicial(l); setNovo(true); }} />
+      )}
       {editando && (
         <NovoLancamento key={editando.bling_id} conta={conta} contas={contas.data ?? []} contaPadrao={cf}
           editando={editando} onFechar={() => setEditando(null)} />

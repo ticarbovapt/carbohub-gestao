@@ -163,6 +163,9 @@ export interface TransferenciaNova {
   data: string;            // a saída
   floatDias?: number;      // a entrada cai `floatDias` depois
   historico?: string | null;
+  /** Origem e destino no MESMO Bling (padrão). Entre matriz e filial os ids são de
+   *  cadastros diferentes e podem coincidir: aí "mesma conta" não se aplica. */
+  mesmaEmpresa?: boolean;
 }
 
 const somaDias = (dia: string, n: number) =>
@@ -175,7 +178,9 @@ export function lancamentosDaTransferencia(t: TransferenciaNova, hoje: string):
   const float = Number(t.floatDias ?? 0);
   if (!(Number(t.origemId) > 0)) erros.push("Escolha a conta de origem.");
   if (!(Number(t.destinoId) > 0)) erros.push("Escolha a conta de destino.");
-  if (Number(t.origemId) > 0 && Number(t.origemId) === Number(t.destinoId)) erros.push("Origem e destino são a mesma conta.");
+  if ((t.mesmaEmpresa ?? true) && Number(t.origemId) > 0 && Number(t.origemId) === Number(t.destinoId)) {
+    erros.push("Origem e destino são a mesma conta.");
+  }
   if (!(Number(t.valor) > 0)) erros.push("Informe o valor (maior que zero).");
   if (!DIA.test(t.data ?? "")) erros.push("Informe a data da transferência.");
   if (!Number.isInteger(float) || float < 0 || float > 30) erros.push("Float bancário: de 0 a 30 dias.");

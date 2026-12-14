@@ -86,6 +86,13 @@ describe("Caixas e Bancos — transferência entre contas", () => {
     expect(lancamentosDaTransferencia({ ...base, valor: 0 }, "2026-12-14").erros.length).toBe(1);
     expect(lancamentosDaTransferencia({ ...base, data: "2026-12-20" }, "2026-12-14").erros).toContain("A data não pode ser futura.");
   });
+  it("entre matriz e filial o mesmo id não é a mesma conta", () => {
+    const r = lancamentosDaTransferencia({ ...base, destinoId: 10, mesmaEmpresa: false,
+      origemNome: "Matriz · BRADESCO", destinoNome: "Filial SP · BRADESCO" }, "2026-12-14");
+    expect(r.erros).toEqual([]);
+    expect(r.saida!.historico).toBe("Transferência para Filial SP · BRADESCO");
+    expect(r.entrada!.historico).toBe("Transferência de Matriz · BRADESCO");
+  });
   it("a observação acompanha os dois lados", () => {
     const r = lancamentosDaTransferencia({ ...base, historico: "aplicação" }, "2026-12-14");
     expect(r.saida!.historico).toBe("Transferência para CAIXA · aplicação");
