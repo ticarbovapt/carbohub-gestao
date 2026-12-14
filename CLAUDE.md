@@ -3081,7 +3081,15 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    fez e encerra com o desfecho PRÓPRIO `reembolso_fora` ("Reembolso feito por fora"), que vira
    `reembolsado` na tratativa e soma no "reembolsado" do painel. ⚠️ Nunca `reembolso_parcial`
    fora do passo do comprovante (o teste garante): reembolso que o Financeiro não pagou não se
-   passa por um que pagou. ⚠️ Não entra na fila do Financeiro (`carbo_posvenda_reembolsos`).
+   passa por um que pagou.
+   **E entra na fila do Financeiro** (`20261273`, 14/12/2026): gatilho
+   `trg_posvenda_reembolso_fora` no caso cria a linha `status = 'fora_do_fluxo'`
+   em `carbo_posvenda_reembolsos` (valor do caso; `forma`/`quem`/`quando` dos campos
+   do passo `registrar` — ids são CONTRATO, o teste confere) e avisa o Financeiro
+   (`posvenda_reembolso_fora`); "Voltar passo" a cancela. Finanças → Reembolsos →
+   aba "Feitos por fora": o Financeiro só CONFERE (`carbo_posvenda_reembolso_conferir`),
+   nunca vira 'pago' (o CHECK `pago_coerente` exige comprovante do Financeiro). ⚠️ Erro
+   ao criar a linha DERRUBA o registro do caso; só o aviso é melhor-esforço.
 
 9. **Fluxogramas** (`docs/posvenda/fluxos/*.png`, 17/11/2026, pedido do dono do processo): um por
    tipo de caso + visão geral + reembolso, GERADOS do `posvendaCasos.ts` por
