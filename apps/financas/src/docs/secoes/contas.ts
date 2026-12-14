@@ -352,6 +352,7 @@ export const SECOES_CONTAS: Secao[] = [
           { n: 7, titulo: "Saldo do dia", texto: "Depois do último lançamento de cada dia, o saldo da conta naquele dia (só em Movimentações e sem pesquisa)." },
           { n: 8, titulo: "Informações", texto: "Quantos lançamentos, o saldo atual da conta e, no período, saldo inicial, entradas, saídas e saldo final. Enquanto o histórico ainda está sendo lido, o saldo aparece como parcial." },
           { n: 9, titulo: "Incluir lançamento", texto: "Abre o lançamento de caixa do Bling (abaixo). Ele é gravado no Bling primeiro e entra na lista na hora." },
+          { n: 10, titulo: "Transferência entre contas", texto: "Passa dinheiro de uma conta para outra da MESMA empresa (abaixo)." },
         ],
       },
       {
@@ -365,6 +366,20 @@ export const SECOES_CONTAS: Secao[] = [
         ],
       },
       {
+        print: { chave: "caixas-transf", legenda: "Transferência entre contas." },
+        itens: [
+          { n: 1, titulo: "Conta origem", texto: "De onde o dinheiro sai, com o saldo dela embaixo." },
+          { n: 2, titulo: "Conta destino", texto: "Para onde ele vai. As duas são da empresa aberta (matriz ou filial): para mandar da matriz para a filial, faça uma saída numa e uma entrada na outra." },
+          { n: 3, titulo: "Valor, data e float bancário", texto: "O float é em quantos dias o dinheiro cai no destino (de 0 a 30); a entrada não pode cair no futuro." },
+          { n: 4, titulo: "Observação", texto: "Vai junto no histórico dos dois lados." },
+        ],
+      },
+      {
+        titulo: "Como a transferência aparece",
+        texto:
+          "São dois lançamentos no Bling: “Transferência para …” (saída na origem) e “Transferência de …” (entrada no destino), com o mesmo valor. Se o Bling recusar o segundo, o primeiro é desfeito. No ⋯ de qualquer um dos dois, Excluir transferência tira os dois; para mudar, exclua e faça de novo.",
+      },
+      {
         titulo: "Editar e excluir",
         texto:
           "No ⋯ da linha de um lançamento feito direto no caixa: Editar abre o mesmo formulário já preenchido, e a alteração vai para o Bling; Excluir no Bling pede confirmação e some dos dois lugares.",
@@ -372,7 +387,7 @@ export const SECOES_CONTAS: Secao[] = [
       {
         titulo: "O que fica no Bling",
         texto:
-          "Transferência entre contas, ajustar saldo e conciliação não existem na integração do Bling: faça lá. Excluir só vale para lançamento feito direto no caixa — o que veio de conta a pagar ou a receber, de borderô ou de transferência se desfaz pela origem, no Bling.",
+          "Ajustar saldo e conciliação não existem na integração do Bling: faça lá. Excluir só vale para lançamento feito direto no caixa — o que veio de conta a pagar ou a receber, de borderô ou de transferência feita no Bling se desfaz pela origem, no Bling.",
       },
     ],
   },

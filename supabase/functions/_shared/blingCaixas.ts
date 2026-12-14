@@ -150,3 +150,49 @@ export function janelas(de: string, ate: string, dias: number): [string, string]
   }
   return out;
 }
+
+// ── Transferência entre contas (20261276) ───────────────────────────────────
+// A API não tem transferência: são DOIS lançamentos — saída na origem, entrada
+// no destino — e o par fica em fin_caixas_transferencias.
+export interface TransferenciaNova {
+  origemId: number;
+  destinoId: number;
+  origemNome?: string | null;
+  destinoNome?: string | null;
+  valor: number;
+  data: string;            // a saída
+  floatDias?: number;      // a entrada cai `floatDias` depois
+  historico?: string | null;
+}
+
+const somaDias = (dia: string, n: number) =>
+  new Date(new Date(`${dia}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+
+/** Os dois lançamentos da transferência, ou os erros (vazio = pode mandar). */
+export function lancamentosDaTransferencia(t: TransferenciaNova, hoje: string):
+  { erros: string[]; saida?: LancamentoNovo; entrada?: LancamentoNovo; dataEntrada?: string } {
+  const erros: string[] = [];
+  const float = Number(t.floatDias ?? 0);
+  if (!(Number(t.origemId) > 0)) erros.push("Escolha a conta de origem.");
+  if (!(Number(t.destinoId) > 0)) erros.push("Escolha a conta de destino.");
+  if (Number(t.origemId) > 0 && Number(t.origemId) === Number(t.destinoId)) erros.push("Origem e destino são a mesma conta.");
+  if (!(Number(t.valor) > 0)) erros.push("Informe o valor (maior que zero).");
+  if (!DIA.test(t.data ?? "")) erros.push("Informe a data da transferência.");
+  if (!Number.isInteger(float) || float < 0 || float > 30) erros.push("Float bancário: de 0 a 30 dias.");
+  if (erros.length) return { erros };
+  const dataEntrada = somaDias(t.data, float);
+  if (t.data > hoje) erros.push("A data não pode ser futura.");
+  else if (dataEntrada > hoje) erros.push("Com o float, a entrada no destino cairia no futuro: lance quando o dinheiro entrar.");
+  if (erros.length) return { erros };
+  const nota = (t.historico ?? "").trim();
+  const texto = (lado: string) => (nota ? `${lado} · ${nota}` : lado).slice(0, MAX_HISTORICO);
+  const comum = { valor: Math.round(Number(t.valor) * 100) / 100, categoriaId: null, contatoId: null };
+  return {
+    erros,
+    dataEntrada,
+    saida: { ...comum, data: t.data, competencia: t.data, tipo: "saida", contaFinanceiraId: Number(t.origemId),
+      historico: texto(`Transferência para ${t.destinoNome?.trim() || `conta ${t.destinoId}`}`) },
+    entrada: { ...comum, data: dataEntrada, competencia: dataEntrada, tipo: "entrada", contaFinanceiraId: Number(t.destinoId),
+      historico: texto(`Transferência de ${t.origemNome?.trim() || `conta ${t.origemId}`}`) },
+  };
+}

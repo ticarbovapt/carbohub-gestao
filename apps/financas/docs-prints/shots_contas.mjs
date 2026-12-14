@@ -230,6 +230,19 @@ export const SHOTS = [
     [7, (p) => p.locator("main").getByText(/^Saldo em /).nth(1)],
     [8, (p) => p.locator("main aside").first()],
     [9, btn("Incluir lançamento")],
+    [10, btn("Transferência entre contas")],
+  ] },
+  { chave: "caixas-transf", papel: "gestor", url: "/caixas-e-bancos", viewport: { width: 1440, height: 1100 }, espera: 1200,
+    antes: async (p) => {
+      await p.getByRole("button", { name: "Transferência entre contas" }).click(); await esperar(p, 700);
+      await dlg(p).locator('[aria-label="Conta destino"]').click(); await esperar(p, 300);
+      await p.getByRole("option", { name: "Caixa" }).click(); await esperar(p, 700);
+    },
+    clip: dlg, pad: 4, marcas: [
+    [1, (p) => dlg(p).getByText(/^Conta origem/).locator("..")],
+    [2, (p) => dlg(p).getByText(/^Conta destino/).locator("..")],
+    [3, (p) => dlg(p).getByText(/^Float bancário/).locator("..")],
+    [4, (p) => dlg(p).getByText(/^Observação/).locator("..")],
   ] },
   { chave: "caixas-novo", papel: "gestor", url: "/caixas-e-bancos", viewport: { width: 1440, height: 1100 }, espera: 1200,
     antes: async (p) => { await p.getByRole("button", { name: "Incluir lançamento" }).click(); await esperar(p, 900); },

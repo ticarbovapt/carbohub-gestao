@@ -9,6 +9,8 @@
 //   acao "contatos"     cliente/fornecedor no cadastro de contatos daquela conta
 //   acao "incluir"      lançamento novo NO BLING, e no espelho na hora
 //   acao "editar"       PUT no Bling (só lançamento manual), e no espelho na hora
+//   acao "transferir"   transferência entre contas DA MESMA empresa: saída na
+//                       origem + entrada no destino, os dois ou nenhum (20261276)
 //   acao "excluir"      só lançamento manual (origem caixa), nunca o que veio de
 //                       conta a pagar/receber, borderô ou transferência
 //   Máquina (X-Cron-Secret):
@@ -25,7 +27,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { bling, BlingRecusou, dormir } from "../_shared/blingApi.ts";
 import {
-  corpoLancamento, errosDoLancamento, janelas, lancamentoDoBling, type LancamentoCaixa, type LancamentoNovo,
+  corpoLancamento, errosDoLancamento, janelas, lancamentoDoBling, lancamentosDaTransferencia,
+  type LancamentoCaixa, type LancamentoNovo, type TransferenciaNova,
 } from "../_shared/blingCaixas.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
@@ -345,7 +348,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ ok: true, lidos, completa, excluidos, em: new Date().toISOString() });
     }
 
-    if (acao === "incluir" || acao === "editar" || acao === "excluir") {
+    if (acao === "incluir" || acao === "editar" || acao === "excluir" || acao === "transferir") {
       const { data: cfg, error: eCfg } = await db.from("fin_caixas_config").select("escrita_ativa").eq("conta", conta).maybeSingle();
       if (eCfg) return json({ ok: false, mensagem: `Configuração ilegível: ${eCfg.message}` }, 500);
       if (!cfg?.escrita_ativa) {
@@ -382,8 +385,70 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return json({ ok: true, bling_id: id || null, gravado });
       }
 
+      // Relê do Bling e põe no espelho (o que o Bling guardou, não o que mandamos).
+      const reler = async (id: number) => {
+        try {
+          const d2 = await detalhe(token, id);
+          const l = lancamentoDoBling({ id }, d2);
+          if (l) { await gravar(db, conta, [{ ...l, com_detalhe: true }]); return true; }
+        } catch { /* o sincronizar seguinte o traz */ }
+        return false;
+      };
+
+      if (acao === "transferir") {
+        const t = (b.transferencia ?? {}) as TransferenciaNova;
+        // As duas contas TÊM de ser desta empresa: id de conta é cadastro de cada Bling.
+        const contas = await contasFinanceiras(token);
+        const origem = contas.find((c) => c.id === Number(t.origemId));
+        const destino = contas.find((c) => c.id === Number(t.destinoId));
+        if (!origem || !destino) {
+          return json({ ok: false, mensagem: `As duas contas têm de ser do Bling da ${NOME_EMPRESA[conta]}.` }, 400);
+        }
+        const plano = lancamentosDaTransferencia({ ...t, origemNome: origem.nome, destinoNome: destino.nome }, hojeBr());
+        if (plano.erros.length) return json({ ok: false, mensagem: plano.erros.join(" ") }, 400);
+        const corpoSaida = corpoLancamento(plano.saida!);
+        const corpoEntrada = corpoLancamento(plano.entrada!);
+        let saidaId = 0, entradaId = 0;
+        try {
+          const r = await bling(token, "POST", "/caixas", corpoSaida);
+          saidaId = Number(r?.data?.id ?? r?.id);
+          if (!(saidaId > 0)) throw new Error("O Bling não devolveu o id da saída.");
+        } catch (e) {
+          await log({ acao, ok: false, corpo: { saida: corpoSaida }, resposta: motivo(e).slice(0, 1000) });
+          return json({ ok: false, mensagem: motivo(e) });
+        }
+        await dormir(PAUSA_MS);
+        try {
+          const r = await bling(token, "POST", "/caixas", corpoEntrada);
+          entradaId = Number(r?.data?.id ?? r?.id);
+          if (!(entradaId > 0)) throw new Error("O Bling não devolveu o id da entrada.");
+        } catch (e) {
+          // Os dois ou nenhum: a saída já criada é desfeita.
+          let desfeito = false;
+          try { await bling(token, "DELETE", `/caixas/${saidaId}`); desfeito = true; } catch { /* fica no log */ }
+          await log({ acao, ok: false, bling_id: saidaId, corpo: { saida: corpoSaida, entrada: corpoEntrada, saida_desfeita: desfeito },
+                      resposta: motivo(e).slice(0, 1000) });
+          return json({ ok: false, mensagem: desfeito
+            ? `O Bling recusou a entrada no destino, e a saída foi desfeita: ${motivo(e)}`
+            : `O Bling recusou a entrada no destino e a saída (${saidaId}) NÃO pôde ser desfeita — exclua-a no Bling: ${motivo(e)}` });
+        }
+        const { error: eT } = await db.from("fin_caixas_transferencias").insert({
+          conta, saida_id: saidaId, entrada_id: entradaId, cf_origem: origem.id, cf_destino: destino.id,
+          valor: plano.saida!.valor, data: plano.saida!.data, data_entrada: plano.dataEntrada,
+          criado_por: u.user.id, criado_por_nome: quem,
+        });
+        await log({ acao, ok: true, bling_id: saidaId, corpo: { saida: corpoSaida, entrada: corpoEntrada, entrada_id: entradaId,
+                    par_gravado: !eT, erro_par: eT?.message ?? null } });
+        await reler(saidaId);
+        await dormir(PAUSA_MS);
+        await reler(entradaId);
+        return json({ ok: true, saida_id: saidaId, entrada_id: entradaId });
+      }
+
       const id = Number(b.bling_id);
       if (!(id > 0)) return json({ ok: false, mensagem: "Diga qual lançamento." }, 400);
+      const { data: par } = await db.from("fin_caixas_transferencias").select("id, saida_id, entrada_id")
+        .eq("conta", conta).is("excluido_em", null).or(`saida_id.eq.${id},entrada_id.eq.${id}`).maybeSingle();
       let d: any;
       try { d = await detalhe(token, id); }
       catch (e) {
@@ -399,6 +464,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
 
       if (acao === "editar") {
+        if (par) return json({ ok: false, mensagem: "É metade de uma transferência: exclua a transferência e faça de novo." }, 409);
         const n = b.lancamento as LancamentoNovo;
         const erros = errosDoLancamento(n ?? ({} as LancamentoNovo), hojeBr());
         if (erros.length) return json({ ok: false, mensagem: erros.join(" ") }, 400);
@@ -409,23 +475,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
           return json({ ok: false, mensagem: motivo(e) });
         }
         await log({ acao, ok: true, bling_id: id, corpo });
-        let gravado = false;
-        try {
-          const d2 = await detalhe(token, id);
-          const l = lancamentoDoBling({ id }, d2);
-          if (l) { await gravar(db, conta, [{ ...l, com_detalhe: true }]); gravado = true; }
-        } catch { /* o sincronizar seguinte o traz */ }
-        return json({ ok: true, bling_id: id, gravado });
+        return json({ ok: true, bling_id: id, gravado: await reler(id) });
       }
 
-      try { await bling(token, "DELETE", `/caixas/${id}`); }
-      catch (e) {
-        await log({ acao, ok: false, bling_id: id, resposta: motivo(e).slice(0, 1000) });
-        return json({ ok: false, mensagem: motivo(e) });
+      // Metade de uma transferência: os dois lados saem juntos.
+      const alvos = par ? [Number(par.saida_id), Number(par.entrada_id)] : [id];
+      for (const alvo of alvos) {
+        try { await bling(token, "DELETE", `/caixas/${alvo}`); }
+        catch (e) {
+          if (!(e instanceof BlingRecusou && e.status === 404)) {
+            await log({ acao, ok: false, bling_id: alvo, resposta: motivo(e).slice(0, 1000) });
+            const resto = alvos.length > 1 && alvo !== alvos[0] ? " A saída já foi excluída; exclua a entrada no Bling." : "";
+            return json({ ok: false, mensagem: motivo(e) + resto });
+          }
+        }
+        await db.from("fin_caixas_lancamentos").update({ excluido_em: new Date().toISOString() }).eq("conta", conta).eq("bling_id", alvo);
+        await log({ acao, ok: true, bling_id: alvo, corpo: par ? { transferencia: par.id } : null });
+        if (alvos.length > 1) await dormir(PAUSA_MS);
       }
-      await db.from("fin_caixas_lancamentos").update({ excluido_em: new Date().toISOString() }).eq("conta", conta).eq("bling_id", id);
-      await log({ acao, ok: true, bling_id: id });
-      return json({ ok: true });
+      if (par) await db.from("fin_caixas_transferencias").update({ excluido_em: new Date().toISOString() }).eq("id", par.id);
+      return json({ ok: true, excluidos: alvos });
     }
 
     return json({ ok: false, mensagem: "Ação desconhecida." }, 400);

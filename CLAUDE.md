@@ -5233,8 +5233,8 @@ puras em `_shared/blingCaixas.ts` (teste `src/test/bling/caixas.test.ts`),
 medir/ligar em `supabase/consultas/caixas_e_bancos.sql`.
 1. **A API v3 do Bling tem `/caixas`** (listar por período/conta, detalhe,
    incluir, editar, excluir) e **NÃO tem** saldo de conta, transferência entre
-   contas, ajuste de saldo nem conciliação (SDK `bling-erp-api` 6.0.0). Esses
-   ficam no Bling, e a Documentação diz.
+   contas, ajuste de saldo nem conciliação (SDK `bling-erp-api` 6.0.0). Ajuste e
+   conciliação ficam no Bling; a transferência é montada aqui (item 7).
 2. **"Ao vivo" = a tela pede `sincronizar`** (ao abrir, a cada 30 s, no foco e
    no botão): a função relê no Bling o período e a conta que a tela mostra e
    grava no espelho `fin_caixas_lancamentos`; a lista lê `fin_caixas_lista`
@@ -5259,6 +5259,17 @@ medir/ligar em `supabase/consultas/caixas_e_bancos.sql`.
    saiu com 62 entradas e zero saídas (frete pago como entrada, saldo inflado);
    a `20261275` apagou o espelho para ser relido certo. ⚠️ O cru não é guardado:
    regra de parse errada se corrige apagando e relendo, nunca linha a linha.
+7. **Transferência entre contas** (`20261276`, `acao: "transferir"`): a API NÃO
+   tem transferência (o `transferencia` do `/caixas` é só leitura), então são
+   DOIS lançamentos de caixa no Bling da MESMA empresa — saída "Transferência
+   para X" na origem, entrada "Transferência de Y" no destino (data + float
+   bancário, nunca no futuro) — e o PAR mora em `fin_caixas_transferencias`.
+   ⚠️ Os dois ou nenhum: entrada recusada ⇒ a saída é apagada no Bling. Excluir
+   um lado exclui os dois; editar um lado é recusado (a lista marca
+   `par_transferencia`). As duas contas são conferidas na lista de contas DAQUELA
+   empresa: id de conta é cadastro de cada Bling, e matriz → filial não é
+   transferência (é saída num Bling e entrada no outro). No Bling aparecem sem o
+   selo nem a categoria automática de transferência — o limite da API.
 
 ### Boleto Bradesco (híbrido: boleto + Pix) no contas a receber — SANDBOX (06/11/2026)
 Pedido do dono do processo: emitir boleto pelo sistema (matriz e filial, cada

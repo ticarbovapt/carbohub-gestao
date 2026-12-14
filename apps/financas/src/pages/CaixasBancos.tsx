@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Landmark, Loader2, Plus, RefreshCw } from "lucide-react";
+import { ArrowRight, ArrowRightLeft, Landmark, Loader2, Plus, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { confirmar, useParamUrl } from "@carbo/shell";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ import { SeletorEmpresa, useEmpresaUrl } from "@/components/financeiro/FilialBli
 import { dataBR, hojeISO, limitesDoMes, mesAtualISO, somarDias } from "@/lib/datas";
 import {
   buscarContatos, useCaixasConfig, useCategoriasCaixa, useContasFinanceiras, useEditarLancamento, useExcluirLancamento,
-  useIncluirLancamento, useListaCaixas, useSincronizarCaixas,
+  useIncluirLancamento, useListaCaixas, useSaldoDaConta, useSincronizarCaixas, useTransferir,
   type ContaBling, type ContaFinanceira, type ContatoBling, type Lancamento, type TipoMov,
 } from "@/hooks/useCaixas";
 
@@ -28,8 +28,10 @@ import {
 // ⚠️ "Incluir lançamento", "Editar" e "Excluir" vão PRIMEIRO ao Bling (fin-caixas)
 // e só aparecem com a escrita ligada para a empresa (`fin_caixas_config`, ligada
 // nas duas pela 20261275). Editar/Excluir só em lançamento manual (origem caixa).
-// ⚠️ Transferência entre contas, ajustar saldo e conciliação NÃO existem na API
-// do Bling: ficam no Bling.
+// ⚠️ Transferência entre contas (20261276): a API do Bling não a tem, então são
+// DOIS lançamentos (saída na origem, entrada no destino) da MESMA empresa, e o
+// par mora em fin_caixas_transferencias — excluir um lado exclui os dois.
+// Ajustar saldo e conciliação NÃO existem na API: ficam no Bling.
 // Estado na URL: ?empresa= · ?conta= · ?mes= · ?de= · ?ate= · ?aba= · ?busca= · ?pagina=
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -203,6 +205,96 @@ function NovoLancamento({ conta, contas, contaPadrao, editando, onFechar }: {
   );
 }
 
+// ── Transferência entre contas (o painel do Bling) ──────────────────────────
+function SaldoDe({ conta, cf }: { conta: ContaBling; cf: number | null }) {
+  const q = useSaldoDaConta(conta, cf);
+  if (!cf) return <p className="text-xs text-muted-foreground">Saldo: —</p>;
+  return (
+    <p className="text-xs text-muted-foreground">
+      Saldo: {q.data ? <span className="font-medium text-foreground">{brl(q.data.saldo)}</span> : "…"}
+      {q.data && !q.data.completo && " (parcial)"}
+    </p>
+  );
+}
+
+function Transferencia({ conta, contas, contaPadrao, onFechar }: {
+  conta: ContaBling; contas: ContaFinanceira[]; contaPadrao: number | null; onFechar: () => void;
+}) {
+  const transferir = useTransferir(conta);
+  const [origem, setOrigem] = useState<string>(contaPadrao ? String(contaPadrao) : "");
+  const [destino, setDestino] = useState<string>("");
+  const [valor, setValor] = useState(0);
+  const [data, setData] = useState(hojeISO());
+  const [floatTxt, setFloatTxt] = useState("0");
+  const [historico, setHistorico] = useState("");
+
+  const salvar = () => {
+    if (!origem || !destino) { toast.error("Escolha a conta de origem e a de destino"); return; }
+    if (origem === destino) { toast.error("Origem e destino são a mesma conta"); return; }
+    if (!(valor > 0)) { toast.error("Informe o valor"); return; }
+    const floatDias = Number(floatTxt || 0);
+    if (!Number.isInteger(floatDias) || floatDias < 0 || floatDias > 30) { toast.error("Float bancário: de 0 a 30 dias"); return; }
+    transferir.mutate({ origemId: Number(origem), destinoId: Number(destino), valor, data, floatDias, historico: historico.trim() }, {
+      onSuccess: () => { toast.success("Transferência feita no Bling"); onFechar(); },
+      onError: (x) => toast.error("Não foi possível transferir", { description: x instanceof Error ? x.message : String(x) }),
+    });
+  };
+
+  const opcoes = (fora: string) => contas.filter((c) => String(c.id) !== fora);
+  return (
+    <Dialog open onOpenChange={(o) => !o && onFechar()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader><DialogTitle>Transferência entre contas</DialogTitle></DialogHeader>
+        <div className="space-y-4">
+          <div className="grid items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Conta origem <span className="text-red-600">*</span></span>
+              <Select value={origem || undefined} onValueChange={setOrigem}>
+                <SelectTrigger aria-label="Conta origem"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                <SelectContent>{opcoes(destino).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}</SelectContent>
+              </Select>
+              <SaldoDe conta={conta} cf={origem ? Number(origem) : null} />
+            </div>
+            <ArrowRight className="mt-9 hidden h-4 w-4 text-muted-foreground sm:block" />
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Conta destino <span className="text-red-600">*</span></span>
+              <Select value={destino || undefined} onValueChange={setDestino}>
+                <SelectTrigger aria-label="Conta destino"><SelectValue placeholder="Escolha" /></SelectTrigger>
+                <SelectContent>{opcoes(origem).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}</SelectContent>
+              </Select>
+              <SaldoDe conta={conta} cf={destino ? Number(destino) : null} />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Valor (R$) <span className="text-red-600">*</span></span>
+              <DecimalInput value={valor} onValueChange={setValor} placeholder="0,00" />
+            </label>
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Data da transferência <span className="text-red-600">*</span></span>
+              <DatePickerInput value={data} onChange={setData} disableFuture clearable={false} className="w-full" />
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Float bancário (dias)</span>
+              <Input inputMode="numeric" value={floatTxt} onChange={(e) => setFloatTxt(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+            </label>
+          </div>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Observação <span className="font-normal text-muted-foreground">(opcional)</span></span>
+            <Textarea rows={2} maxLength={1800} value={historico} onChange={(e) => setHistorico(e.target.value)} />
+          </label>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={onFechar} disabled={transferir.isPending}>Cancelar</Button>
+          <Button onClick={salvar} disabled={transferir.isPending}>
+            {transferir.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Transferir
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 // ── A tela ──────────────────────────────────────────────────────────────────
 const GRADE = "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,2fr)_minmax(0,1.3fr)_8.5rem_2.5rem]";
 
@@ -220,6 +312,7 @@ export default function CaixasBancos() {
   const [porPagina, setPorPagina] = useState(100);
   const [novo, setNovo] = useState(false);
   const [editando, setEditando] = useState<Lancamento | null>(null);
+  const [transf, setTransf] = useState(false);
 
   const aba = (ABAS.some((a) => a.id === abaTxt) ? abaTxt : "todos") as TipoMov;
   const pagina = Math.max(0, (Number(paginaTxt) || 1) - 1);
@@ -265,8 +358,10 @@ export default function CaixasBancos() {
 
   const fazerExcluir = async (l: Lancamento) => {
     const ok = await confirmar({
-      titulo: "Excluir lançamento no Bling?",
-      mensagem: `${l.historico ?? "Sem histórico"} · ${brl(Number(l.valor))} em ${dataBR(l.data)}. Some também do Bling.`,
+      titulo: l.par_transferencia ? "Excluir a transferência no Bling?" : "Excluir lançamento no Bling?",
+      mensagem: l.par_transferencia
+        ? `${brl(Number(l.valor))} em ${dataBR(l.data)}. Saem a saída da origem e a entrada do destino, aqui e no Bling.`
+        : `${l.historico ?? "Sem histórico"} · ${brl(Number(l.valor))} em ${dataBR(l.data)}. Some também do Bling.`,
       confirmar: "Excluir", perigo: true,
     });
     if (!ok) return;
@@ -283,9 +378,14 @@ export default function CaixasBancos() {
           <div className="flex flex-wrap items-center gap-2">
             <SeletorEmpresa valor={empresa} onChange={trocarEmpresa} />
             {escrita && (
-              <Button onClick={() => setNovo(true)} disabled={!contas.data?.length}>
-                <Plus className="mr-1.5 h-4 w-4" />Incluir lançamento
-              </Button>
+              <>
+                <Button variant="outline" onClick={() => setTransf(true)} disabled={(contas.data?.length ?? 0) < 2}>
+                  <ArrowRightLeft className="mr-1.5 h-4 w-4" />Transferência entre contas
+                </Button>
+                <Button onClick={() => setNovo(true)} disabled={!contas.data?.length}>
+                  <Plus className="mr-1.5 h-4 w-4" />Incluir lançamento
+                </Button>
+              </>
             )}
           </div>
         )} />
@@ -362,10 +462,12 @@ export default function CaixasBancos() {
                         <span className="text-right"><Dinheiro v={valorComSinal(l)} /></span>
                         <span className="hidden justify-end lg:flex">
                           {escrita && manual
-                            ? <MenuAcoes itens={[
-                                { l: "Editar", onClick: () => setEditando(l) },
-                                { l: "Excluir no Bling", perigo: true, onClick: () => fazerExcluir(l), disabled: excluir.isPending },
-                              ]} />
+                            ? <MenuAcoes itens={l.par_transferencia
+                                ? [{ l: "Excluir transferência", perigo: true, onClick: () => fazerExcluir(l), disabled: excluir.isPending }]
+                                : [
+                                  { l: "Editar", onClick: () => setEditando(l) },
+                                  { l: "Excluir no Bling", perigo: true, onClick: () => fazerExcluir(l), disabled: excluir.isPending },
+                                ]} />
                             : <span className="h-8 w-8" />}
                         </span>
                       </div>
@@ -420,6 +522,7 @@ export default function CaixasBancos() {
       </div>
 
       {novo && <NovoLancamento conta={conta} contas={contas.data ?? []} contaPadrao={cf} onFechar={() => setNovo(false)} />}
+      {transf && <Transferencia conta={conta} contas={contas.data ?? []} contaPadrao={cf} onFechar={() => setTransf(false)} />}
       {editando && (
         <NovoLancamento key={editando.bling_id} conta={conta} contas={contas.data ?? []} contaPadrao={cf}
           editando={editando} onFechar={() => setEditando(null)} />

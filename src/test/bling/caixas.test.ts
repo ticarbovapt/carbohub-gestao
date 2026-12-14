@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  lancamentoDoBling, corpoLancamento, errosDoLancamento, janelas, diaDe,
+  lancamentoDoBling, corpoLancamento, errosDoLancamento, janelas, diaDe, lancamentosDaTransferencia,
 } from "../../../supabase/functions/_shared/blingCaixas";
 
 describe("Caixas e Bancos — lançamento do Bling", () => {
@@ -66,5 +66,29 @@ describe("janelas de leitura", () => {
   it("do fim para o começo, sem buraco nem sobreposição", () => {
     expect(janelas("2026-11-01", "2026-12-14", 31)).toEqual([["2026-11-14", "2026-12-14"], ["2026-11-01", "2026-11-13"]]);
     expect(janelas("2026-12-14", "2026-12-14", 31)).toEqual([["2026-12-14", "2026-12-14"]]);
+  });
+});
+
+describe("Caixas e Bancos — transferência entre contas", () => {
+  const base = { origemId: 10, destinoId: 20, origemNome: "BRADESCO", destinoNome: "CAIXA", valor: 100, data: "2026-12-10" };
+  it("vira saída na origem e entrada no destino, mesmo valor", () => {
+    const r = lancamentosDaTransferencia(base, "2026-12-14");
+    expect(r.erros).toEqual([]);
+    expect(corpoLancamento(r.saida!)).toMatchObject({ debCred: "D", valor: 100, contaFinanceira: { id: 10 }, observacoes: "Transferência para CAIXA" });
+    expect(corpoLancamento(r.entrada!)).toMatchObject({ debCred: "C", valor: 100, contaFinanceira: { id: 20 }, observacoes: "Transferência de BRADESCO", data: "2026-12-10" });
+  });
+  it("float bancário empurra a entrada, nunca para o futuro", () => {
+    expect(lancamentosDaTransferencia({ ...base, floatDias: 2 }, "2026-12-14").entrada!.data).toBe("2026-12-12");
+    expect(lancamentosDaTransferencia({ ...base, floatDias: 5 }, "2026-12-14").erros[0]).toMatch(/futuro/);
+  });
+  it("recusa mesma conta, valor zero e data futura", () => {
+    expect(lancamentosDaTransferencia({ ...base, destinoId: 10 }, "2026-12-14").erros).toContain("Origem e destino são a mesma conta.");
+    expect(lancamentosDaTransferencia({ ...base, valor: 0 }, "2026-12-14").erros.length).toBe(1);
+    expect(lancamentosDaTransferencia({ ...base, data: "2026-12-20" }, "2026-12-14").erros).toContain("A data não pode ser futura.");
+  });
+  it("a observação acompanha os dois lados", () => {
+    const r = lancamentosDaTransferencia({ ...base, historico: "aplicação" }, "2026-12-14");
+    expect(r.saida!.historico).toBe("Transferência para CAIXA · aplicação");
+    expect(r.entrada!.historico).toBe("Transferência de BRADESCO · aplicação");
   });
 });
