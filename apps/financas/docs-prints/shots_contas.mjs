@@ -218,6 +218,29 @@ export const SHOTS = [
     [7, (p) => p.locator("main").getByText("Aging de fornecedores (a pagar)").first()],
   ] },
 
+  // ── Caixas e Bancos ──
+  { chave: "caixas", papel: "gestor", url: "/caixas-e-bancos", viewport: { width: 1440, height: 1200 }, espera: 1200,
+    clip: (p) => p.locator("main > div").first(), pad: 4, marcas: [
+    [1, sel('main [aria-label="Empresa"]')],
+    [2, sel('main [aria-label="Conta financeira"]')],
+    [3, (p) => p.locator("main input").first()],
+    [4, (p) => p.locator("main button").filter({ hasText: "Data:" }).first()],
+    [5, sel('main [aria-label="Atualizar do Bling"]')],
+    [6, (p) => p.locator("main button").filter({ hasText: "Movimentações" }).first()],
+    [7, (p) => p.locator("main").getByText(/^Saldo em /).nth(1)],
+    [8, (p) => p.locator("main aside").first()],
+    [9, btn("Incluir lançamento")],
+  ] },
+  { chave: "caixas-novo", papel: "gestor", url: "/caixas-e-bancos", viewport: { width: 1440, height: 1100 }, espera: 1200,
+    antes: async (p) => { await p.getByRole("button", { name: "Incluir lançamento" }).click(); await esperar(p, 900); },
+    clip: dlg, pad: 4, marcas: [
+    [1, (p) => dlg(p).getByText("Categoria", { exact: true }).locator("..")],
+    [2, (p) => dlg(p).getByText("Tipo", { exact: true }).locator("..")],
+    [3, (p) => dlg(p).getByText(/^Conta financeira/).locator("..")],
+    [4, campo("Histórico")],
+    [5, (p) => dlg(p).getByText(/^Cliente ou fornecedor/).locator("..")],
+  ] },
+
   // ── Painel financeiro (gestor) ──
   { chave: "painelfin", papel: "gestor", url: "/painel-financeiro", viewport: { width: 1440, height: 2800 }, espera: 1500,
     clip: (p) => p.locator("main > div").first(), pad: 4, marcas: [

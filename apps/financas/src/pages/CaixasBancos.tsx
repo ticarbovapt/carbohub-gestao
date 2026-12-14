@@ -1,0 +1,412 @@
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { Landmark, Loader2, Plus, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import { confirmar, useParamUrl } from "@carbo/shell";
+import { cn } from "@/lib/utils";
+import { CarboPageHeader } from "@/components/ui/carbo-page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
+import { DecimalInput } from "@/components/ui/decimal-input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { CampoBusca, FiltroPeriodo, MenuAcoes, Paginacao, brl } from "@/components/financeiro/ContasUI";
+import { SeletorEmpresa, useEmpresaUrl } from "@/components/financeiro/FilialBling2";
+import { dataBR, hojeISO, limitesDoMes, mesAtualISO, somarDias } from "@/lib/datas";
+import {
+  buscarContatos, useCaixasConfig, useCategoriasCaixa, useContasFinanceiras, useExcluirLancamento,
+  useIncluirLancamento, useListaCaixas, useSincronizarCaixas,
+  type ContaBling, type ContaFinanceira, type ContatoBling, type Lancamento, type TipoMov,
+} from "@/hooks/useCaixas";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// /caixas-e-bancos — a tela "Caixas e Bancos" do Bling, ao vivo (20261274).
+// Movimentações · Entradas · Saídas de UMA conta financeira, no período, com o
+// saldo de cada dia; à direita, os números do período e o saldo atual.
+// ⚠️ "Incluir lançamento" e "Excluir" vão PRIMEIRO ao Bling (fin-caixas) e só
+// aparecem com a escrita ligada para a empresa (`fin_caixas_config`).
+// ⚠️ Transferência entre contas, ajustar saldo e conciliação NÃO existem na API
+// do Bling: ficam no Bling.
+// Estado na URL: ?empresa= · ?conta= · ?mes= · ?de= · ?ate= · ?aba= · ?busca= · ?pagina=
+// ─────────────────────────────────────────────────────────────────────────────
+
+const ABAS: { id: TipoMov; rotulo: string }[] = [
+  { id: "todos", rotulo: "Movimentações" },
+  { id: "entradas", rotulo: "Entradas" },
+  { id: "saidas", rotulo: "Saídas" },
+];
+
+const valorComSinal = (l: Lancamento) => (l.deb_cred === "C" ? Number(l.valor) : -Number(l.valor));
+const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+function Dinheiro({ v, forte }: { v: number; forte?: boolean }) {
+  return (
+    <span className={cn("tabular-nums", forte && "font-semibold", v < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400")}>
+      {v < 0 ? `- ${brl(-v)}` : brl(v)}
+    </span>
+  );
+}
+
+function SeletorConta({ contas, valor, onChange, carregando }: {
+  contas: ContaFinanceira[]; valor: number | null; onChange: (id: number) => void; carregando: boolean;
+}) {
+  if (carregando) return <Skeleton className="h-9 w-56" />;
+  return (
+    <Select value={valor ? String(valor) : undefined} onValueChange={(v) => onChange(Number(v))}>
+      <SelectTrigger className="h-9 w-[min(18rem,80vw)] font-semibold text-carbo-green" aria-label="Conta financeira">
+        <SelectValue placeholder="Escolha a conta" />
+      </SelectTrigger>
+      <SelectContent>
+        {contas.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
+// ── Incluir lançamento (o formulário do Bling) ──────────────────────────────
+function NovoLancamento({ conta, contas, contaPadrao, onFechar }: {
+  conta: ContaBling; contas: ContaFinanceira[]; contaPadrao: number | null; onFechar: () => void;
+}) {
+  const incluir = useIncluirLancamento(conta);
+  const cats = useCategoriasCaixa(conta, true);
+  const hoje = hojeISO();
+  const [categoria, setCategoria] = useState<string>("");
+  const [data, setData] = useState(hoje);
+  const [competencia, setCompetencia] = useState(hoje);
+  const [valor, setValor] = useState(0);
+  const [tipo, setTipo] = useState<"entrada" | "saida">("saida");
+  const [cf, setCf] = useState<string>(contaPadrao ? String(contaPadrao) : "");
+  const [historico, setHistorico] = useState("");
+  const [busca, setBusca] = useState("");
+  const [achados, setAchados] = useState<ContatoBling[]>([]);
+  const [contato, setContato] = useState<ContatoBling | null>(null);
+
+  useEffect(() => {
+    if (contato || busca.trim().length < 2) { setAchados([]); return; }
+    const t = setTimeout(async () => setAchados(await buscarContatos(conta, busca)), 300);
+    return () => clearTimeout(t);
+  }, [busca, contato, conta]);
+
+  const salvar = () => {
+    if (!data || !competencia) { toast.error("Informe a data e a competência"); return; }
+    if (!(valor > 0)) { toast.error("Informe o valor"); return; }
+    if (!cf) { toast.error("Escolha a conta financeira"); return; }
+    if (!historico.trim()) { toast.error("Informe o histórico"); return; }
+    incluir.mutate({
+      data, competencia, valor, tipo, historico: historico.trim(), contaFinanceiraId: Number(cf),
+      categoriaId: categoria ? Number(categoria) : null, contatoId: contato?.bling_id ?? null,
+    }, {
+      onSuccess: () => { toast.success("Lançamento incluído no Bling"); onFechar(); },
+      onError: (e) => toast.error("O Bling recusou", { description: e instanceof Error ? e.message : String(e) }),
+    });
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onFechar()}>
+      <DialogContent className="sm:max-w-xl">
+        <DialogHeader><DialogTitle>Lançamento caixa</DialogTitle></DialogHeader>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium">Categoria</span>
+            <Select value={categoria || "nenhuma"} onValueChange={(v) => setCategoria(v === "nenhuma" ? "" : v)}>
+              <SelectTrigger><SelectValue placeholder={cats.isLoading ? "Carregando…" : "Sem categoria"} /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="nenhuma">Sem categoria</SelectItem>
+                {(cats.data ?? []).map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {cats.error && <p className="text-xs text-destructive">{(cats.error as Error).message}</p>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Data <span className="text-red-600">*</span></span>
+              <DatePickerInput value={data} onChange={setData} disableFuture clearable={false} className="w-full" />
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">Valor (R$) <span className="text-red-600">*</span></span>
+              <DecimalInput value={valor} onValueChange={setValor} placeholder="0,00" />
+            </label>
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Tipo</span>
+              <Select value={tipo} onValueChange={(v) => setTipo(v as "entrada" | "saida")}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="entrada">Entrada</SelectItem>
+                  <SelectItem value="saida">Saída</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Competência <span className="text-red-600">*</span></span>
+              <DatePickerInput value={competencia} onChange={setCompetencia} clearable={false} className="w-full" />
+            </div>
+            <div className="space-y-1.5">
+              <span className="block text-sm font-medium">Conta financeira <span className="text-red-600">*</span></span>
+              <Select value={cf || undefined} onValueChange={setCf}>
+                <SelectTrigger><SelectValue placeholder="Escolha" /></SelectTrigger>
+                <SelectContent>
+                  {contas.map((c) => <SelectItem key={c.id} value={String(c.id)}>{c.nome}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <label className="block space-y-1.5">
+            <span className="text-sm font-medium">Histórico <span className="text-red-600">*</span></span>
+            <Textarea rows={3} maxLength={2000} value={historico} onChange={(e) => setHistorico(e.target.value)} />
+          </label>
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium">Cliente ou fornecedor <span className="font-normal text-muted-foreground">(opcional)</span></span>
+            {contato ? (
+              <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm">
+                <span className="min-w-0 truncate">{contato.nome ?? contato.fantasia}{contato.cpf_cnpj ? ` · ${contato.cpf_cnpj}` : ""}</span>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => { setContato(null); setBusca(""); }}>Trocar</Button>
+              </div>
+            ) : (
+              <div className="relative">
+                <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nome, fantasia ou CNPJ" />
+                {achados.length > 0 && (
+                  <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-md border bg-popover shadow-md">
+                    {achados.map((c) => (
+                      <button key={c.bling_id} type="button" className="block w-full px-3 py-2 text-left text-sm hover:bg-muted"
+                        onClick={() => { setContato(c); setAchados([]); }}>
+                        <span className="block truncate">{c.nome ?? c.fantasia}</span>
+                        {c.cpf_cnpj && <span className="block text-xs text-muted-foreground">{c.cpf_cnpj}</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={onFechar} disabled={incluir.isPending}>Cancelar</Button>
+          <Button onClick={salvar} disabled={incluir.isPending}>
+            {incluir.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Salvar
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── A tela ──────────────────────────────────────────────────────────────────
+const GRADE = "grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[6.5rem_minmax(0,1fr)_minmax(0,2fr)_minmax(0,1.3fr)_8.5rem_2.5rem]";
+
+export default function CaixasBancos() {
+  const [empresa, trocarEmpresa] = useEmpresaUrl();
+  const conta: ContaBling = empresa === "filial" ? 2 : 1;
+  const [contaTxt, setContaTxt] = useParamUrl("conta", "");
+  const [mesUrl, setMes] = useParamUrl("mes", "");
+  const [deUrl, setDe] = useParamUrl("de", "");
+  const [ateUrl, setAte] = useParamUrl("ate", "");
+  const [abaTxt, setAba] = useParamUrl("aba", "todos");
+  const [busca, setBusca] = useParamUrl("busca", "", { replace: true });
+  const [paginaTxt, setPagina] = useParamUrl("pagina", "1");
+  const [buscaLocal, setBuscaLocal] = useState(busca);
+  const [porPagina, setPorPagina] = useState(100);
+  const [novo, setNovo] = useState(false);
+
+  const aba = (ABAS.some((a) => a.id === abaTxt) ? abaTxt : "todos") as TipoMov;
+  const pagina = Math.max(0, (Number(paginaTxt) || 1) - 1);
+  // Sem período na URL = o mês corrente (como o Bling abre).
+  const mes = !mesUrl && !deUrl && !ateUrl ? mesAtualISO() : mesUrl;
+  const { de, ate } = mes ? limitesDoMes(mes) : { de: deUrl || "2018-01-01", ate: ateUrl || hojeISO() };
+
+  const contas = useContasFinanceiras(conta);
+  const memoria = `carbo:caixas:conta:${conta}`;
+  const cf = useMemo(() => {
+    const lista = contas.data ?? [];
+    const daUrl = Number(contaTxt);
+    if (daUrl > 0) return daUrl;
+    let guardada = 0;
+    try { guardada = Number(localStorage.getItem(memoria)); } catch { /* sem armazenamento */ }
+    if (guardada > 0 && lista.some((c) => c.id === guardada)) return guardada;
+    return lista[0]?.id ?? null;
+  }, [contaTxt, contas.data, memoria]);
+  const escolherConta = (id: number) => {
+    try { localStorage.setItem(memoria, String(id)); } catch { /* sem armazenamento */ }
+    setContaTxt(String(id)); setPagina("1");
+  };
+
+  const sinc = useSincronizarCaixas(conta, cf, de, ate);
+  const q = useListaCaixas(conta, cf, de, ate, aba, busca, pagina, porPagina);
+  const cfg = useCaixasConfig();
+  const excluir = useExcluirLancamento(conta);
+  const escrita = !!cfg.data?.[conta];
+  const itens = q.data?.itens ?? [];
+  const r = q.data?.resumo;
+  const hist = q.data?.historico;
+  const nomeConta = (contas.data ?? []).find((c) => c.id === cf)?.nome ?? "";
+
+  useEffect(() => { setBuscaLocal(busca); }, [busca]);
+  useEffect(() => {
+    if (buscaLocal === busca) return;
+    const t = setTimeout(() => { setBusca(buscaLocal); setPagina("1"); }, 300);
+    return () => clearTimeout(t);
+  }, [buscaLocal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // O saldo do dia só se mostra na visão inteira (filtro de tipo/busca o falsearia).
+  const comSaldoDoDia = aba === "todos" && !busca;
+
+  const fazerExcluir = async (l: Lancamento) => {
+    const ok = await confirmar({
+      titulo: "Excluir lançamento no Bling?",
+      mensagem: `${l.historico ?? "Sem histórico"} · ${brl(Number(l.valor))} em ${dataBR(l.data)}. Some também do Bling.`,
+      confirmar: "Excluir", perigo: true,
+    });
+    if (!ok) return;
+    excluir.mutate(l.bling_id, {
+      onSuccess: () => toast.success("Lançamento excluído no Bling"),
+      onError: (e) => toast.error("Não foi possível excluir", { description: e instanceof Error ? e.message : String(e) }),
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <CarboPageHeader title="Caixas e Bancos" icon={Landmark}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            <SeletorEmpresa valor={empresa} onChange={trocarEmpresa} />
+            {escrita && (
+              <Button onClick={() => setNovo(true)} disabled={!contas.data?.length}>
+                <Plus className="mr-1.5 h-4 w-4" />Incluir lançamento
+              </Button>
+            )}
+          </div>
+        )} />
+
+      {contas.error ? (
+        <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{(contas.error as Error).message}</p>
+      ) : (
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+          <SeletorConta contas={contas.data ?? []} valor={cf} onChange={escolherConta} carregando={contas.isLoading} />
+          <CampoBusca valor={buscaLocal} onChange={setBuscaLocal} placeholder="Histórico, categoria ou cliente/fornecedor" />
+          <FiltroPeriodo rotulo="Data" mes={mes} de={mes ? "" : deUrl} ate={mes ? "" : ateUrl}
+            onMes={(m) => { setMes(m); setDe(null); setAte(null); setPagina("1"); }}
+            onIntervalo={(d, a) => { setMes(null); setDe(d); setAte(a); setPagina("1"); }}
+            onLimpar={() => { setMes(null); setDe(null); setAte(null); setPagina("1"); }} />
+          <div className="flex items-center gap-2 text-xs text-muted-foreground lg:ml-auto">
+            {sinc.error ? (
+              <span className="text-destructive">{(sinc.error as Error).message}</span>
+            ) : sinc.data ? (
+              <span>Bling · {hora(sinc.data.em)}{sinc.data.completa ? "" : " · leitura parcial"}</span>
+            ) : sinc.isFetching ? <span>Lendo o Bling…</span> : null}
+            <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Atualizar do Bling"
+              disabled={sinc.isFetching || !cf} onClick={() => sinc.refetch()}>
+              <RefreshCw className={cn("h-4 w-4", sinc.isFetching && "animate-spin")} />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="min-w-0 space-y-3">
+          <div className="flex flex-wrap gap-1 border-b">
+            {ABAS.map((a) => (
+              <button key={a.id} type="button" onClick={() => { setAba(a.id); setPagina("1"); }}
+                className={cn("-mb-px border-b-2 px-3 py-2 text-sm transition-colors",
+                  aba === a.id ? "border-carbo-green font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>
+                {a.rotulo}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-hidden rounded-xl border bg-card">
+            <div className={cn("hidden gap-x-4 border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground lg:grid", GRADE)}>
+              <span>Data</span><span>Categoria</span><span>Histórico</span><span>Cliente/Fornecedor</span><span className="text-right">Valor</span><span />
+            </div>
+            {q.isLoading || (!q.data && sinc.isFetching) ? (
+              <div className="space-y-2 p-4"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div>
+            ) : q.error ? (
+              <p className="px-4 py-10 text-center text-sm text-destructive">{(q.error as Error).message}</p>
+            ) : !cf ? (
+              <p className="px-4 py-14 text-center text-sm text-muted-foreground">Escolha a conta.</p>
+            ) : itens.length === 0 ? (
+              <p className="px-4 py-14 text-center text-sm text-muted-foreground">{busca ? "Nada encontrado." : "Nenhum lançamento no período."}</p>
+            ) : (
+              <div className="divide-y">
+                {comSaldoDoDia && pagina === 0 && r && (
+                  <div className="flex justify-end gap-6 bg-muted/30 px-4 py-2 text-sm">
+                    <span className="font-medium">Saldo em {dataBR(somarDias(de, -1))}</span>
+                    <Dinheiro v={Number(r.saldo_inicial)} forte />
+                  </div>
+                )}
+                {itens.map((l, i) => {
+                  const fimDoDia = comSaldoDoDia && (i === itens.length - 1 || itens[i + 1].data !== l.data);
+                  const manual = (!l.origem_tipo || l.origem_tipo === "caixa") && !l.transferencia;
+                  return (
+                    <Fragment key={l.bling_id}>
+                      <div className={cn("grid items-center gap-x-4 gap-y-0.5 px-4 py-2.5 text-sm", GRADE)}>
+                        <span className="tabular-nums text-muted-foreground lg:text-foreground">
+                          {dataBR(l.data)}
+                          <span className="block truncate text-xs text-muted-foreground lg:hidden">{l.historico ?? "—"}</span>
+                        </span>
+                        <span className="hidden min-w-0 break-words text-muted-foreground lg:block">{l.categoria ?? ""}</span>
+                        <span className="hidden min-w-0 break-words lg:block">{l.historico ?? "—"}</span>
+                        <span className="hidden min-w-0 break-words lg:block">{l.contato_nome ?? ""}</span>
+                        <span className="text-right"><Dinheiro v={valorComSinal(l)} /></span>
+                        <span className="hidden justify-end lg:flex">
+                          {escrita && manual
+                            ? <MenuAcoes itens={[{ l: "Excluir no Bling", perigo: true, onClick: () => fazerExcluir(l), disabled: excluir.isPending }]} />
+                            : <span className="h-8 w-8" />}
+                        </span>
+                      </div>
+                      {fimDoDia && (
+                        <div className="flex justify-end gap-6 bg-muted/30 px-4 py-2 text-sm">
+                          <span className="font-medium">Saldo em {dataBR(l.data)}</span>
+                          <Dinheiro v={Number(l.saldo_apos)} forte />
+                        </div>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {(q.data?.total ?? 0) > porPagina && (
+            <Paginacao page={pagina} pageSize={porPagina} total={q.data?.total ?? 0}
+              onPage={(p) => setPagina(String(p + 1))} onPageSize={(n) => { setPorPagina(n); setPagina("1"); }} />
+          )}
+        </div>
+
+        <aside className="space-y-4 rounded-xl border bg-card p-4 xl:self-start">
+          <div>
+            <p className="text-sm text-muted-foreground">Quantidade de registros</p>
+            <p className="text-xl font-semibold tabular-nums text-carbo-green">{r ? r.quantidade : "—"}</p>
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">Saldo atual da conta</p>
+            <p className="text-xl font-semibold">{r ? <Dinheiro v={Number(r.saldo_atual)} /> : "—"}</p>
+            {hist && !hist.completo && (
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
+                Saldo parcial: histórico lido {hist.lido_desde ? `desde ${dataBR(hist.lido_desde)}` : "só do período"}.
+              </p>
+            )}
+          </div>
+          <div className="space-y-2 border-t pt-3">
+            <p className="font-semibold">Informações{nomeConta ? ` · ${nomeConta}` : ""}</p>
+            {[
+              ["Saldo inicial", r?.saldo_inicial],
+              ["Entradas", r?.entradas],
+              ["Saídas", r == null ? undefined : -Number(r.saidas)],
+              ["Saldo final", r?.saldo_final],
+            ].map(([rot, v]) => (
+              <div key={String(rot)}>
+                <p className="text-sm text-muted-foreground">{rot}</p>
+                <p className="text-lg font-semibold">{v == null ? "—" : <Dinheiro v={Number(v)} />}</p>
+              </div>
+            ))}
+          </div>
+        </aside>
+      </div>
+
+      {novo && <NovoLancamento conta={conta} contas={contas.data ?? []} contaPadrao={cf} onFechar={() => setNovo(false)} />}
+    </div>
+  );
+}
