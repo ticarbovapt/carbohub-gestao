@@ -334,9 +334,9 @@ export const SECOES_CONTAS: Secao[] = [
     titulo: "Caixas e Bancos",
     rota: "/caixas-e-bancos",
     resumo:
-      "A mesma tela do Bling: os lançamentos de cada conta financeira (banco, caixa, carteira), dia a dia, com o saldo. Lida do Bling ao vivo — ao abrir, a cada 2 minutos e no botão de atualizar.",
+      "A mesma tela do Bling: os lançamentos de cada conta financeira (banco, caixa, carteira), dia a dia, com o saldo. Ao vivo nos dois sentidos: o que se lança aqui vai para o Bling, e o que se lança no Bling aparece aqui — ao abrir, a cada 30 segundos, ao voltar à aba e no botão de atualizar.",
     regras: {
-      colaborador: ["Vê as contas da matriz e da filial.", "Inclui e exclui lançamento quando o lançamento no Bling está ligado para a empresa."],
+      colaborador: ["Vê as contas da matriz e da filial.", "Inclui, edita e exclui lançamento — sempre direto no Bling."],
       gestor: ["O mesmo que o colaborador."],
     },
     blocos: [
@@ -351,7 +351,7 @@ export const SECOES_CONTAS: Secao[] = [
           { n: 6, titulo: "Movimentações, Entradas e Saídas", texto: "Tudo, só o que entrou ou só o que saiu." },
           { n: 7, titulo: "Saldo do dia", texto: "Depois do último lançamento de cada dia, o saldo da conta naquele dia (só em Movimentações e sem pesquisa)." },
           { n: 8, titulo: "Informações", texto: "Quantos lançamentos, o saldo atual da conta e, no período, saldo inicial, entradas, saídas e saldo final. Enquanto o histórico ainda está sendo lido, o saldo aparece como parcial." },
-          { n: 9, titulo: "Incluir lançamento", texto: "Abre o lançamento de caixa do Bling (abaixo). Só aparece com o lançamento no Bling ligado para a empresa." },
+          { n: 9, titulo: "Incluir lançamento", texto: "Abre o lançamento de caixa do Bling (abaixo). Ele é gravado no Bling primeiro e entra na lista na hora." },
         ],
       },
       {
@@ -363,6 +363,11 @@ export const SECOES_CONTAS: Secao[] = [
           { n: 4, titulo: "Histórico", texto: "O texto que aparece na lista, aqui e no Bling (até 2.000 caracteres)." },
           { n: 5, titulo: "Cliente ou fornecedor", texto: "Busca no cadastro de contatos do Bling daquela empresa (nome, fantasia ou CNPJ)." },
         ],
+      },
+      {
+        titulo: "Editar e excluir",
+        texto:
+          "No ⋯ da linha de um lançamento feito direto no caixa: Editar abre o mesmo formulário já preenchido, e a alteração vai para o Bling; Excluir no Bling pede confirmação e some dos dois lugares.",
       },
       {
         titulo: "O que fica no Bling",
