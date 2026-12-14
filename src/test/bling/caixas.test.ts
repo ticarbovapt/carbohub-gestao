@@ -33,8 +33,11 @@ describe("Caixas e Bancos — lançamento do Bling", () => {
     expect(lancamentoDoBling({ debCred: "C", valor: 1, data: "2026-11-03" })).toBeNull();
   });
 
-  it("valor negativo vira o lado oposto, nunca soma errado", () => {
+  it("valor negativo é sempre saída (com D ou com C)", () => {
     expect(lancamentoDoBling({ id: 1, debCred: "C", valor: -10, data: "2026-11-03" })).toMatchObject({ deb_cred: "D", valor: 10 });
+    expect(lancamentoDoBling({ id: 1, debCred: "D", valor: -10, data: "2026-11-03" })).toMatchObject({ deb_cred: "D", valor: 10 });
+    expect(lancamentoDoBling({ id: 1, debCred: "D", valor: 10, data: "2026-11-03" })).toMatchObject({ deb_cred: "D", valor: 10 });
+    expect(lancamentoDoBling({ id: 1, debCred: "C", valor: 10, data: "2026-11-03" })).toMatchObject({ deb_cred: "C", valor: 10 });
   });
 
   it("dia com hora", () => { expect(diaDe("2026-11-03 10:00:00")).toBe("2026-11-03"); });

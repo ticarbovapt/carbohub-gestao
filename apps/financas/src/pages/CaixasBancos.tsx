@@ -16,7 +16,7 @@ import { CampoBusca, FiltroPeriodo, MenuAcoes, Paginacao, brl } from "@/componen
 import { SeletorEmpresa, useEmpresaUrl } from "@/components/financeiro/FilialBling2";
 import { dataBR, hojeISO, limitesDoMes, mesAtualISO, somarDias } from "@/lib/datas";
 import {
-  buscarContatos, useCaixasConfig, useCategoriasCaixa, useContasFinanceiras, useExcluirLancamento,
+  buscarContatos, useCaixasConfig, useCategoriasCaixa, useContasFinanceiras, useEditarLancamento, useExcluirLancamento,
   useIncluirLancamento, useListaCaixas, useSincronizarCaixas,
   type ContaBling, type ContaFinanceira, type ContatoBling, type Lancamento, type TipoMov,
 } from "@/hooks/useCaixas";
@@ -25,8 +25,9 @@ import {
 // /caixas-e-bancos — a tela "Caixas e Bancos" do Bling, ao vivo (20261274).
 // Movimentações · Entradas · Saídas de UMA conta financeira, no período, com o
 // saldo de cada dia; à direita, os números do período e o saldo atual.
-// ⚠️ "Incluir lançamento" e "Excluir" vão PRIMEIRO ao Bling (fin-caixas) e só
-// aparecem com a escrita ligada para a empresa (`fin_caixas_config`).
+// ⚠️ "Incluir lançamento", "Editar" e "Excluir" vão PRIMEIRO ao Bling (fin-caixas)
+// e só aparecem com a escrita ligada para a empresa (`fin_caixas_config`, ligada
+// nas duas pela 20261275). Editar/Excluir só em lançamento manual (origem caixa).
 // ⚠️ Transferência entre contas, ajustar saldo e conciliação NÃO existem na API
 // do Bling: ficam no Bling.
 // Estado na URL: ?empresa= · ?conta= · ?mes= · ?de= · ?ate= · ?aba= · ?busca= · ?pagina=
@@ -66,22 +67,27 @@ function SeletorConta({ contas, valor, onChange, carregando }: {
 }
 
 // ── Incluir lançamento (o formulário do Bling) ──────────────────────────────
-function NovoLancamento({ conta, contas, contaPadrao, onFechar }: {
-  conta: ContaBling; contas: ContaFinanceira[]; contaPadrao: number | null; onFechar: () => void;
+function NovoLancamento({ conta, contas, contaPadrao, editando, onFechar }: {
+  conta: ContaBling; contas: ContaFinanceira[]; contaPadrao: number | null;
+  editando?: Lancamento | null; onFechar: () => void;
 }) {
   const incluir = useIncluirLancamento(conta);
+  const editar = useEditarLancamento(conta);
+  const salvando = incluir.isPending || editar.isPending;
   const cats = useCategoriasCaixa(conta, true);
   const hoje = hojeISO();
-  const [categoria, setCategoria] = useState<string>("");
-  const [data, setData] = useState(hoje);
-  const [competencia, setCompetencia] = useState(hoje);
-  const [valor, setValor] = useState(0);
-  const [tipo, setTipo] = useState<"entrada" | "saida">("saida");
-  const [cf, setCf] = useState<string>(contaPadrao ? String(contaPadrao) : "");
-  const [historico, setHistorico] = useState("");
+  const e = editando ?? null;
+  const [categoria, setCategoria] = useState<string>(e?.categoria_id ? String(e.categoria_id) : "");
+  const [data, setData] = useState(e?.data ?? hoje);
+  const [competencia, setCompetencia] = useState(e?.competencia ?? e?.data ?? hoje);
+  const [valor, setValor] = useState(e ? Number(e.valor) : 0);
+  const [tipo, setTipo] = useState<"entrada" | "saida">(e ? (e.deb_cred === "C" ? "entrada" : "saida") : "saida");
+  const [cf, setCf] = useState<string>(e?.conta_financeira_id ? String(e.conta_financeira_id) : contaPadrao ? String(contaPadrao) : "");
+  const [historico, setHistorico] = useState(e?.historico ?? "");
   const [busca, setBusca] = useState("");
   const [achados, setAchados] = useState<ContatoBling[]>([]);
-  const [contato, setContato] = useState<ContatoBling | null>(null);
+  const [contato, setContato] = useState<ContatoBling | null>(
+    e?.contato_id ? { bling_id: e.contato_id, nome: e.contato_nome, fantasia: null, cpf_cnpj: e.contato_doc } : null);
 
   useEffect(() => {
     if (contato || busca.trim().length < 2) { setAchados([]); return; }
@@ -94,19 +100,22 @@ function NovoLancamento({ conta, contas, contaPadrao, onFechar }: {
     if (!(valor > 0)) { toast.error("Informe o valor"); return; }
     if (!cf) { toast.error("Escolha a conta financeira"); return; }
     if (!historico.trim()) { toast.error("Informe o histórico"); return; }
-    incluir.mutate({
+    const lancamento = {
       data, competencia, valor, tipo, historico: historico.trim(), contaFinanceiraId: Number(cf),
       categoriaId: categoria ? Number(categoria) : null, contatoId: contato?.bling_id ?? null,
-    }, {
-      onSuccess: () => { toast.success("Lançamento incluído no Bling"); onFechar(); },
-      onError: (e) => toast.error("O Bling recusou", { description: e instanceof Error ? e.message : String(e) }),
-    });
+    };
+    const fim = {
+      onSuccess: () => { toast.success(e ? "Lançamento alterado no Bling" : "Lançamento incluído no Bling"); onFechar(); },
+      onError: (x: unknown) => toast.error("O Bling recusou", { description: x instanceof Error ? x.message : String(x) }),
+    };
+    if (e) editar.mutate({ blingId: e.bling_id, lancamento }, fim);
+    else incluir.mutate(lancamento, fim);
   };
 
   return (
     <Dialog open onOpenChange={(o) => !o && onFechar()}>
       <DialogContent className="sm:max-w-xl">
-        <DialogHeader><DialogTitle>Lançamento caixa</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{e ? "Editar lançamento" : "Lançamento caixa"}</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <div className="space-y-1.5">
             <span className="block text-sm font-medium">Categoria</span>
@@ -184,9 +193,9 @@ function NovoLancamento({ conta, contas, contaPadrao, onFechar }: {
           </div>
         </div>
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" onClick={onFechar} disabled={incluir.isPending}>Cancelar</Button>
-          <Button onClick={salvar} disabled={incluir.isPending}>
-            {incluir.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Salvar
+          <Button variant="outline" onClick={onFechar} disabled={salvando}>Cancelar</Button>
+          <Button onClick={salvar} disabled={salvando}>
+            {salvando && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Salvar
           </Button>
         </div>
       </DialogContent>
@@ -210,6 +219,7 @@ export default function CaixasBancos() {
   const [buscaLocal, setBuscaLocal] = useState(busca);
   const [porPagina, setPorPagina] = useState(100);
   const [novo, setNovo] = useState(false);
+  const [editando, setEditando] = useState<Lancamento | null>(null);
 
   const aba = (ABAS.some((a) => a.id === abaTxt) ? abaTxt : "todos") as TipoMov;
   const pagina = Math.max(0, (Number(paginaTxt) || 1) - 1);
@@ -352,7 +362,10 @@ export default function CaixasBancos() {
                         <span className="text-right"><Dinheiro v={valorComSinal(l)} /></span>
                         <span className="hidden justify-end lg:flex">
                           {escrita && manual
-                            ? <MenuAcoes itens={[{ l: "Excluir no Bling", perigo: true, onClick: () => fazerExcluir(l), disabled: excluir.isPending }]} />
+                            ? <MenuAcoes itens={[
+                                { l: "Editar", onClick: () => setEditando(l) },
+                                { l: "Excluir no Bling", perigo: true, onClick: () => fazerExcluir(l), disabled: excluir.isPending },
+                              ]} />
                             : <span className="h-8 w-8" />}
                         </span>
                       </div>
@@ -407,6 +420,10 @@ export default function CaixasBancos() {
       </div>
 
       {novo && <NovoLancamento conta={conta} contas={contas.data ?? []} contaPadrao={cf} onFechar={() => setNovo(false)} />}
+      {editando && (
+        <NovoLancamento key={editando.bling_id} conta={conta} contas={contas.data ?? []} contaPadrao={cf}
+          editando={editando} onFechar={() => setEditando(null)} />
+      )}
     </div>
   );
 }

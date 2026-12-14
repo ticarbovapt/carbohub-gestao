@@ -8,6 +8,7 @@
 //   acao "cadastros"    as categorias de receita e despesa
 //   acao "contatos"     cliente/fornecedor no cadastro de contatos daquela conta
 //   acao "incluir"      lançamento novo NO BLING, e no espelho na hora
+//   acao "editar"       PUT no Bling (só lançamento manual), e no espelho na hora
 //   acao "excluir"      só lançamento manual (origem caixa), nunca o que veio de
 //                       conta a pagar/receber, borderô ou transferência
 //   Máquina (X-Cron-Secret):
@@ -15,7 +16,8 @@
 //   { ensaio: true }    só LÊ: o cru do Bling, para medir antes de confiar
 //
 // ⚠️ O BLING PRIMEIRO: lançamento só existe aqui depois de o Bling aceitar, com
-// o id dele. A escrita nasce DESLIGADA por empresa (`fin_caixas_config`).
+// o id dele. A escrita é ligada por empresa (`fin_caixas_config`, ligada nas
+// duas pela 20261275 a pedido do dono do processo).
 // ⚠️ NUNCA renova token (a regra de `fin-contas-pagar`): matriz perto de vencer
 // pede ao `bling-sync`; filial pede para tentar em 1 minuto.
 // ⚠️ A API não tem saldo: o saldo é a soma do espelho (ver a migração).
@@ -36,6 +38,7 @@ const ORCAMENTO_MS = 100_000;
 const MAX_PAGINAS = 60;          // 6.000 lançamentos numa janela; passou disso, a leitura é incompleta
 const RECENTES_DIAS = 35;
 const JANELA_PASSADO_DIAS = 60;
+const DETALHES_POR_RODADA = 200;
 const PISO_HISTORICO = "2018-01-01";
 const VAZIOS_PARA_TERMINAR = 6;  // ~1 ano sem lançamento nenhum antes do que já foi lido
 
@@ -192,23 +195,28 @@ async function rodadaEspelho(db: Db, conta: Conta, prazo: number) {
   let recuado = (est?.recuado_ate as string | null) ?? ini;
   let vazios = Number(est?.vazios ?? 0);
   let terminou = !!est?.terminou;
-  if (!terminou && Date.now() < prazo - 15_000) {
+  // Quantas janelas couberem no tempo: o saldo só vale com o histórico inteiro.
+  const passado: unknown[] = [];
+  while (!terminou && Date.now() < prazo - 15_000) {
     const ate = menosDias(recuado, 1);
     const de = menosDias(ate, JANELA_PASSADO_DIAS - 1);
     const p = await lerJanela(token, de, ate, null, prazo);
-    if (p.completa) {
-      await gravar(db, conta, p.linhas, { de, ate, cf: null, completa: true });
-      recuado = de;
-      vazios = p.linhas.length === 0 ? vazios + 1 : 0;
-      if (vazios >= VAZIOS_PARA_TERMINAR || de <= PISO_HISTORICO) terminou = true;
-    }
-    res.passado = { de, ate, lidos: p.lidos, completa: p.completa, vazios, terminou };
+    passado.push({ de, ate, lidos: p.lidos, completa: p.completa });
+    if (!p.completa) break;
+    await gravar(db, conta, p.linhas, { de, ate, cf: null, completa: true });
+    recuado = de;
+    vazios = p.linhas.length === 0 ? vazios + 1 : 0;
+    if (vazios >= VAZIOS_PARA_TERMINAR || de <= PISO_HISTORICO) terminou = true;
+    // O estado anda a cada janela: rodada cortada no meio não relê o que já leu.
+    await db.from("fin_caixas_estado").update({ recuado_ate: recuado, vazios, terminou }).eq("conta", conta);
+    await dormir(PAUSA_MS);
   }
+  res.passado = { janelas: passado, recuado_ate: recuado, vazios, terminou };
 
   // 3. A categoria (só o detalhe a traz), os mais recentes primeiro.
   let detalhados = 0;
   const { data: sem } = await db.from("fin_caixas_lancamentos").select("bling_id")
-    .eq("conta", conta).is("detalhe_em", null).is("excluido_em", null).order("data", { ascending: false }).limit(60);
+    .eq("conta", conta).is("detalhe_em", null).is("excluido_em", null).order("data", { ascending: false }).limit(DETALHES_POR_RODADA);
   for (const s of (sem ?? []) as any[]) {
     if (Date.now() > prazo) break;
     try {
@@ -282,8 +290,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (b.acao === "espelho") {
       const saida: Record<string, unknown> = { marcador: "fin-caixas-espelho" };
       for (const conta of [1, 2] as Conta[]) {
+        // Metade do tempo para cada empresa: a matriz não come a rodada da filial.
+        const prazoConta = conta === 1 ? Math.min(prazo, inicio + ORCAMENTO_MS / 2) : prazo;
         try {
-          saida[NOME_EMPRESA[conta]] = await rodadaEspelho(db, conta, prazo);
+          saida[NOME_EMPRESA[conta]] = await rodadaEspelho(db, conta, prazoConta);
         } catch (e) {
           saida[NOME_EMPRESA[conta]] = { erro: motivo(e) };
           await db.from("fin_caixas_estado").update({ ultima_rodada: new Date().toISOString(), ultimo_erro: motivo(e).slice(0, 500) })
@@ -335,7 +345,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return json({ ok: true, lidos, completa, excluidos, em: new Date().toISOString() });
     }
 
-    if (acao === "incluir" || acao === "excluir") {
+    if (acao === "incluir" || acao === "editar" || acao === "excluir") {
       const { data: cfg, error: eCfg } = await db.from("fin_caixas_config").select("escrita_ativa").eq("conta", conta).maybeSingle();
       if (eCfg) return json({ ok: false, mensagem: `Configuração ilegível: ${eCfg.message}` }, 500);
       if (!cfg?.escrita_ativa) {
@@ -372,7 +382,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return json({ ok: true, bling_id: id || null, gravado });
       }
 
-      // excluir
       const id = Number(b.bling_id);
       if (!(id > 0)) return json({ ok: false, mensagem: "Diga qual lançamento." }, 400);
       let d: any;
@@ -386,8 +395,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
       const tipoOrigem = String(d?.origem?.tipo ?? "").toLowerCase();
       if ((tipoOrigem && tipoOrigem !== "caixa") || String(d?.transferencia ?? "").toUpperCase() === "S") {
-        return json({ ok: false, mensagem: "Este lançamento veio de uma conta, borderô ou transferência: desfaça pela origem, no Bling." }, 409);
+        return json({ ok: false, mensagem: "Este lançamento veio de uma conta, borderô ou transferência: mude pela origem, no Bling." }, 409);
       }
+
+      if (acao === "editar") {
+        const n = b.lancamento as LancamentoNovo;
+        const erros = errosDoLancamento(n ?? ({} as LancamentoNovo), hojeBr());
+        if (erros.length) return json({ ok: false, mensagem: erros.join(" ") }, 400);
+        const corpo = corpoLancamento(n);
+        try { await bling(token, "PUT", `/caixas/${id}`, corpo); }
+        catch (e) {
+          await log({ acao, ok: false, bling_id: id, corpo, resposta: motivo(e).slice(0, 1000) });
+          return json({ ok: false, mensagem: motivo(e) });
+        }
+        await log({ acao, ok: true, bling_id: id, corpo });
+        let gravado = false;
+        try {
+          const d2 = await detalhe(token, id);
+          const l = lancamentoDoBling({ id }, d2);
+          if (l) { await gravar(db, conta, [{ ...l, com_detalhe: true }]); gravado = true; }
+        } catch { /* o sincronizar seguinte o traz */ }
+        return json({ ok: true, bling_id: id, gravado });
+      }
+
       try { await bling(token, "DELETE", `/caixas/${id}`); }
       catch (e) {
         await log({ acao, ok: false, bling_id: id, resposta: motivo(e).slice(0, 1000) });

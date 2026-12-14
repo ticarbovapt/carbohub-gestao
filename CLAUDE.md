@@ -5235,21 +5235,30 @@ medir/ligar em `supabase/consultas/caixas_e_bancos.sql`.
    incluir, editar, excluir) e **NÃO tem** saldo de conta, transferência entre
    contas, ajuste de saldo nem conciliação (SDK `bling-erp-api` 6.0.0). Esses
    ficam no Bling, e a Documentação diz.
-2. **"Ao vivo" = a tela pede `sincronizar`** (ao abrir, a cada 2 min, no foco e
+2. **"Ao vivo" = a tela pede `sincronizar`** (ao abrir, a cada 30 s, no foco e
    no botão): a função relê no Bling o período e a conta que a tela mostra e
    grava no espelho `fin_caixas_lancamentos`; a lista lê `fin_caixas_lista`
    (jsonb, com o saldo de cada linha). Janela lida INTEIRA ⇒ o que sumiu foi
    excluído lá (`excluido_em`, nunca apaga); leitura incompleta não marca nada.
 3. ⚠️ **O saldo é a SOMA do espelho** (entradas − saídas desde o primeiro
    lançamento) e só vale com o histórico lido (`fin_caixas_estado.terminou`,
-   o cron `fin-caixas-espelho-20min` volta 60 dias por rodada); a tela diz
+   o cron `fin-caixas-espelho-20min` volta de 60 em 60 dias enquanto couber no
+   tempo, metade para cada empresa); a tela diz
    "saldo parcial" antes. ⚠️ Confira com o Bling (BLOCO 4 da consulta): conta
    com saldo inicial que não é lançamento não fecha.
-4. A lista do Bling não traz a CATEGORIA: o cron a completa pelo detalhe, 60
+4. A lista do Bling não traz a CATEGORIA: o cron a completa pelo detalhe, 200
    por rodada; vazio da lista nunca apaga a do detalhe (`fin_caixas_gravar`).
-5. ⚠️ **Incluir/Excluir vão PRIMEIRO ao Bling** e só existem com
-   `fin_caixas_config.escrita_ativa` (nasce DESLIGADO, por empresa). Excluir só
-   lançamento de origem `caixa` e que não é transferência. NUNCA renova token.
+5. ⚠️ **Incluir/Editar/Excluir vão PRIMEIRO ao Bling** (POST/PUT/DELETE) e só
+   existem com `fin_caixas_config.escrita_ativa` — LIGADA nas duas empresas pela
+   `20261275`, a pedido do dono do processo ("os lançamentos devem ser feitos
+   pelo sistema e espelhar no Bling"). Editar/Excluir só lançamento de origem
+   `caixa` e que não é transferência; depois de gravar, relê o detalhe para o
+   espelho. NUNCA renova token.
+6. ⚠️ **Valor NEGATIVO é SAÍDA** (`lancamentoDoBling`), qualquer que seja o
+   `debCred`. A 1ª versão "virava o lado" do negativo e o Bradesco de dezembro
+   saiu com 62 entradas e zero saídas (frete pago como entrada, saldo inflado);
+   a `20261275` apagou o espelho para ser relido certo. ⚠️ O cru não é guardado:
+   regra de parse errada se corrige apagando e relendo, nunca linha a linha.
 
 ### Boleto Bradesco (híbrido: boleto + Pix) no contas a receber — SANDBOX (06/11/2026)
 Pedido do dono do processo: emitir boleto pelo sistema (matriz e filial, cada

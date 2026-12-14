@@ -25,6 +25,7 @@ export interface Lancamento {
   historico: string | null;
   categoria: string | null;
   categoria_id: number | null;
+  contato_id?: number | null;
   contato_nome: string | null;
   contato_doc: string | null;
   conta_financeira: string | null;
@@ -103,9 +104,9 @@ export function useSincronizarCaixas(conta: ContaBling, cf: number | null, de: s
   const q = useQuery({
     queryKey: ["caixas-sincronizar", conta, cf, de, ate],
     enabled: !!cf && !!de && !!ate,
-    refetchInterval: 120_000,
+    refetchInterval: 30_000,
     refetchOnWindowFocus: true,
-    staleTime: 30_000,
+    staleTime: 15_000,
     retry: false,
     queryFn: async () => {
       const r = await chamarCaixas<{ lidos: number; completa: boolean; em: string }>("sincronizar", conta,
@@ -173,6 +174,18 @@ export function useIncluirLancamento(conta: ContaBling) {
     mutationFn: async (l: LancamentoNovo) => {
       const r = await chamarCaixas<{ bling_id: number }>("incluir", conta, { lancamento: l });
       if (!r.ok) throw new Error(r.mensagem ?? "O Bling recusou o lançamento.");
+      return r;
+    },
+    onSettled: () => invalidar(qc),
+  });
+}
+
+export function useEditarLancamento(conta: ContaBling) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ blingId, lancamento }: { blingId: number; lancamento: LancamentoNovo }) => {
+      const r = await chamarCaixas("editar", conta, { bling_id: blingId, lancamento });
+      if (!r.ok) throw new Error(r.mensagem ?? "O Bling recusou a alteração.");
       return r;
     },
     onSettled: () => invalidar(qc),

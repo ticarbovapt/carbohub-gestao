@@ -7,6 +7,7 @@
 //   GET    /caixas/{id}       detalhe: + categoria, competencia, transferencia, saldo
 //   POST   /caixas            { data, valor, debCred, competencia, observacoes,
 //                               contaFinanceira:{id}, categoria:{id}, contato:{id} }
+//   PUT    /caixas/{id}       o mesmo corpo do POST
 //   DELETE /caixas/{id}
 // ⚠️ NÃO tem: saldo da conta, transferência entre contas, ajuste de saldo e
 // conciliação. O saldo daqui é a SOMA do espelho (fin_caixas_lancamentos), e o
@@ -53,8 +54,7 @@ export function diaDe(x: unknown): string | null {
  * Um lançamento da LISTA (ou do DETALHE) do Bling no formato do espelho.
  * Nulo quando falta o que faz dele um lançamento (id, data, valor, débito/crédito)
  * — linha que não se entende não entra, para não virar saldo inventado.
- * ⚠️ O valor vem positivo e o débito/crédito diz o lado; valor negativo (se o
- * Bling um dia mandar) vira o lado oposto, nunca soma errado.
+ * ⚠️ Valor negativo é SAÍDA, qualquer que seja o debCred (ver abaixo).
  */
 export function lancamentoDoBling(item: any, detalhe?: any): LancamentoCaixa | null {
   const d = detalhe ?? {};
@@ -63,7 +63,11 @@ export function lancamentoDoBling(item: any, detalhe?: any): LancamentoCaixa | n
   const bruto = Number(d?.valor ?? item?.valor);
   let dc = String(d?.debCred ?? item?.debCred ?? "").toUpperCase();
   if (!id || !data || !Number.isFinite(bruto) || (dc !== "D" && dc !== "C")) return null;
-  if (bruto < 0) dc = dc === "D" ? "C" : "D";
+  // Valor NEGATIVO é sempre saída. Medido em produção (14/12/2026): a 1ª versão
+  // "virava o lado" de valor negativo e o Bradesco do mês saiu só com entradas
+  // (o frete pago à transportadora como entrada, saldo inflado). Negativo com "D"
+  // e negativo com "C" dão saída; positivo segue o debCred.
+  if (bruto < 0) dc = "D";
   const conta = d?.contaFinanceira ?? item?.contaFinanceira ?? {};
   const contato = d?.contato ?? item?.contato ?? {};
   const origem = d?.origem ?? item?.origem ?? {};
