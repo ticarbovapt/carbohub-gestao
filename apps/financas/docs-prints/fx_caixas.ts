@@ -14,7 +14,7 @@ const L = [
 const INI = 4326.29;
 
 export const FX: Record<string, unknown> = {
-  fin_caixas_config: [{ conta: 1, escrita_ativa: true }, { conta: 2, escrita_ativa: false }],
+  fin_caixas_config: [{ conta: 1, escrita_ativa: true }, { conta: 2, escrita_ativa: true }],
   "fn:fin-caixas": (b: Record<string, unknown>) => {
     if (b.acao === "contas") return { ok: true, contas: [{ id: 55, nome: "BRADESCO", tipo: null }, { id: 56, nome: "Caixa", tipo: null }, { id: 57, nome: "Mercado Pago", tipo: null }] };
     if (b.acao === "sincronizar") return { ok: true, lidos: L.length, completa: true, em: new Date().toISOString() };

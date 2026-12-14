@@ -34,6 +34,7 @@ export interface Lancamento {
   transferencia: boolean | null;
   saldo_apos: number;
   com_detalhe: boolean;
+  par_transferencia?: boolean;
 }
 export interface ListaCaixas {
   itens: Lancamento[];
@@ -198,6 +199,38 @@ export function useExcluirLancamento(conta: ContaBling) {
     mutationFn: async (blingId: number) => {
       const r = await chamarCaixas("excluir", conta, { bling_id: blingId });
       if (!r.ok) throw new Error(r.mensagem ?? "O Bling recusou a exclusão.");
+      return r;
+    },
+    onSettled: () => invalidar(qc),
+  });
+}
+
+/** O saldo atual de UMA conta (a soma do espelho), para a transferência. */
+export function useSaldoDaConta(conta: ContaBling, cf: number | null) {
+  return useQuery({
+    queryKey: ["caixas-lista", conta, "saldo", cf],
+    enabled: !!cf,
+    queryFn: async () => {
+      const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+      const { data, error } = await db.rpc("fin_caixas_lista", {
+        p_conta: conta, p_cf: cf, p_de: hoje, p_ate: hoje, p_tipo: "todos", p_busca: null, p_limite: 1, p_offset: 0,
+      });
+      if (error) throw error;
+      const l = data as ListaCaixas;
+      return { saldo: Number(l.resumo?.saldo_atual ?? 0), completo: !!l.historico?.completo };
+    },
+  });
+}
+
+export interface TransferenciaNova {
+  origemId: number; destinoId: number; valor: number; data: string; floatDias: number; historico: string;
+}
+export function useTransferir(conta: ContaBling) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (t: TransferenciaNova) => {
+      const r = await chamarCaixas("transferir", conta, { transferencia: t });
+      if (!r.ok) throw new Error(r.mensagem ?? "O Bling recusou a transferência.");
       return r;
     },
     onSettled: () => invalidar(qc),
