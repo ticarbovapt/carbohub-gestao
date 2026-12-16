@@ -197,3 +197,53 @@ export function useMetasFilial(month: Date) {
     },
   });
 }
+
+/** Venda B2B de quem NÃO tem meta (vendedor não marcado ou sem vendedor):
+ *  entra no TOTAL DO TIME, nunca na linha de alguém (`crm_metas_sem_meta`,
+ *  20261282). R$ e a lista só para gestor; o % que soma ao time, sempre.
+ *  Sem a função (front antes do SQL) devolve null e nada muda. */
+export interface MetasSemMeta {
+  faturado: number | null;
+  vendido: number | null;
+  pct_faturado: number;
+  pct_vendido: number;
+  pedidos: { pedido: string | null; cliente: string | null; vendedor: string | null; valor: number; faturado: boolean }[];
+}
+
+export function useMetasSemMeta(month: Date) {
+  const ano = month.getFullYear();
+  const mes = month.getMonth() + 1;
+  return useQuery({
+    queryKey: ["crm_metas_sem_meta", ano, mes],
+    queryFn: async (): Promise<MetasSemMeta | null> => {
+      const { data, error } = await db.rpc("crm_metas_sem_meta", { p_ano: ano, p_mes: mes });
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw error;
+      }
+      const d = (data ?? {}) as Record<string, unknown>;
+      return {
+        faturado: d.faturado == null ? null : Number(d.faturado) || 0,
+        vendido: d.vendido == null ? null : Number(d.vendido) || 0,
+        pct_faturado: num(d.pct_faturado),
+        pct_vendido: num(d.pct_vendido),
+        pedidos: (Array.isArray(d.pedidos) ? (d.pedidos as Record<string, unknown>[]) : []).map((p) => ({
+          pedido: (p.pedido as string) ?? null,
+          cliente: (p.cliente as string) ?? null,
+          vendedor: (p.vendedor as string) ?? null,
+          valor: num(p.valor),
+          faturado: !!p.faturado,
+        })),
+      };
+    },
+  });
+}
+
+/** Texto da dica com os pedidos sem meta individual. */
+export function dicaSemMeta(pedidos: MetasSemMeta["pedidos"], soFaturado: boolean): string {
+  return pedidos
+    .filter((p) => !soFaturado || p.faturado)
+    .map((p) => [p.pedido, p.cliente, p.vendedor ?? "sem vendedor",
+      p.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })].filter(Boolean).join(" · "))
+    .join("\n");
+}
