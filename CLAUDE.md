@@ -4949,6 +4949,12 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    válida, sem bonificação nem remessa), troca no texto vivo. Quanto veio da
    filial: `crm_metas_filial` (jsonb), em roxo "da Filial SP" no Metas do
    Sales e no Placar do Admin. ⚠️ A COMISSÃO continua só com a matriz.
+   ✅ **Venda de quem NÃO tem meta soma no TIME** (`20261282`, dono do
+   processo: "foi vendido e faturado, só não vai contar como meta de
+   alguém"): `crm_metas_sem_meta` (jsonb) = B2B de vendedor não marcado ou
+   sem vendedor, com as regras do Placar e do Vendido; a tela soma ao total
+   e ao % do time (Sales e Admin) e diz "sem meta individual". A
+   `crm_metas_board` e as linhas de vendedor não mudam.
 
 ### Contas a receber NASCE da NF — e o banco dá baixa por IDENTIDADE (21/10/2026)
 Decisão do dono do processo: *"quando é faturado (emitido a NF) já gera o contas

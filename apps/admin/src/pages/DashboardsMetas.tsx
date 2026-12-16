@@ -11,7 +11,7 @@ import {
   Calendar, Zap, Lock,
 } from "lucide-react";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
-import { useMetasFilial, useMetasVendedores } from "@/hooks/useMetasVendedores";
+import { dicaSemMeta, useMetasFilial, useMetasSemMeta, useMetasVendedores } from "@/hooks/useMetasVendedores";
 import { useAuth } from "@/contexts/AuthContext";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -249,6 +249,7 @@ export default function DashboardsMetas() {
   // ── Dados reais (RPC crm_metas_board — mesma base do Carbo Sales) ──
   const { data: metas = [], isLoading, error, refetch } = useMetasVendedores(month, weekStart);
   const filial = useMetasFilial(month).data ?? null;
+  const semMeta = useMetasSemMeta(month).data ?? null;
   const targetsData: MetaTarget[] = useMemo(() => metas.map((m) => ({
     id: m.vendedor_id,
     vendedor_id: m.vendedor_id,
@@ -287,9 +288,11 @@ export default function DashboardsMetas() {
   const sorted = [...targetsData].sort((a, b) => (b.pct_amount || 0) - (a.pct_amount || 0));
 
   const totalTarget = targetsData.reduce((s, t) => s + t.target_amount, 0);
-  const totalActual = targetsData.reduce((s, t) => s + (t.actual_amount || 0), 0);
+  // Venda de quem não tem meta individual soma no TIME, nunca na linha de alguém.
+  const semMetaFat = semMeta?.faturado ?? 0;
+  const totalActual = targetsData.reduce((s, t) => s + (t.actual_amount || 0), 0) + semMetaFat;
   // % do time vem do servidor — funciona mesmo sem os R$ (não-gestor).
-  const teamPct = metas[0]?.team_pct ?? 0;
+  const teamPct = (metas[0]?.team_pct ?? 0) + (semMeta?.pct_faturado ?? 0);
   const hitting = targetsData.filter((t) => (t.pct_amount || 0) >= 100).length;
   const totalColor = canSeeValues
     ? getProgressColor(totalActual, totalTarget, dayOfMonth, daysInMonth)
@@ -389,6 +392,9 @@ export default function DashboardsMetas() {
                       <p className="text-muted-foreground mb-0.5">/ {fmtBRL(totalTarget)}</p>
                       {filial?.time != null && filial.time > 0 && (
                         <p data-filial className="mb-0.5 text-xs font-medium text-violet-600 dark:text-violet-400">inclui {fmtBRL(filial.time)} da Filial SP</p>
+                      )}
+                      {semMetaFat > 0 && semMeta && (
+                        <p data-sem-meta title={dicaSemMeta(semMeta.pedidos, true)} className="mb-0.5 text-xs font-medium text-sky-600 dark:text-sky-400">inclui {fmtBRL(semMetaFat)} sem meta individual</p>
                       )}
                     </div>
                   ) : (

@@ -10,7 +10,7 @@ import {
   Calendar, Zap,
 } from "lucide-react";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
-import { useMetasFilial, useMetasVendedores, useMetasVendido } from "@/hooks/useMetas";
+import { dicaSemMeta, useMetasFilial, useMetasSemMeta, useMetasVendedores, useMetasVendido } from "@/hooks/useMetas";
 import { useAuth } from "@/contexts/AuthContext";
 
 // Visual 1:1 com o Controle (/dashboards/metas/vendedores); lógica nova.
@@ -242,6 +242,7 @@ export default function Metas() {
   // 09/12/2026): linha azul no cartão do topo, contra a MESMA meta.
   const vendidoQ = useMetasVendido(month);
   const filial = useMetasFilial(month).data ?? null;
+  const semMeta = useMetasSemMeta(month).data ?? null;
   const vend = vendidoQ.data ?? null;
   // A LISTA de vendedores (ranking, pódio, linhas) troca entre faturado e
   // vendido (`?base=vendido`). O cartão do topo mostra os dois sempre.
@@ -301,9 +302,11 @@ export default function Metas() {
   const minha = isGestor ? null : (meuId ? faturadoDe.get(meuId) ?? null : null);
   const valoresNoTopo = isGestor || !!minha;
   const totalTarget = minha ? minha.target_amount : metas.reduce((s, t) => s + t.target_amount, 0);
-  const totalActual = minha ? (minha.actual_amount || 0) : metas.reduce((s, t) => s + (t.actual_amount || 0), 0);
+  // Venda de quem não tem meta individual soma no TIME, nunca na linha de alguém.
+  const semMetaFat = !minha ? (semMeta?.faturado ?? 0) : 0;
+  const totalActual = minha ? (minha.actual_amount || 0) : metas.reduce((s, t) => s + (t.actual_amount || 0), 0) + semMetaFat;
   // % do time vem do servidor — funciona mesmo sem os R$ (não-gestor).
-  const teamPct = minha ? (minha.pct_amount || 0) : (metas[0]?.team_pct ?? 0);
+  const teamPct = minha ? (minha.pct_amount || 0) : (metas[0]?.team_pct ?? 0) + (semMeta?.pct_faturado ?? 0);
   // "na meta" mora no cartão do topo, que é o faturado.
   const hitting = metas.filter((t) => (t.pct_amount || 0) >= 100).length;
   const totalColor = valoresNoTopo
@@ -311,8 +314,11 @@ export default function Metas() {
     : (teamPct > 0 ? getProgressColor(teamPct, 100, dayOfMonth, daysInMonth) : "gray");
   const totalColors = COLOR_MAP[totalColor];
 
-  const vendidoValor = vend ? (isGestor ? vend.time_vendido : vend.meu_vendido) : null;
-  const vendidoPct = vend ? (isGestor ? vend.time_pct : (vend.meu_pct ?? (minha ? 0 : vend.time_pct))) : null;
+  const vendidoValor = vend ? (isGestor ? (vend.time_vendido == null ? null : vend.time_vendido + (semMeta?.vendido ?? 0)) : vend.meu_vendido) : null;
+  const vendidoPct = vend
+    ? (isGestor ? vend.time_pct + (semMeta?.pct_vendido ?? 0)
+      : (vend.meu_pct ?? (minha ? 0 : vend.time_pct + (semMeta?.pct_vendido ?? 0))))
+    : null;
   const aguardando = vendidoValor != null && valoresNoTopo ? Math.max(0, vendidoValor - totalActual) : null;
 
   const teamRemaining = Math.max(0, totalTarget - totalActual);
@@ -457,6 +463,9 @@ export default function Metas() {
                       ? <span data-filial className="ml-1.5 normal-case tracking-normal font-medium text-violet-600 dark:text-violet-400">inclui {fmtBRL(v)} da Filial SP</span>
                       : null;
                   })()}
+                  {!minha && semMetaFat > 0 && semMeta && (
+                    <span data-sem-meta title={dicaSemMeta(semMeta.pedidos, true)} className="ml-1.5 normal-case tracking-normal font-medium text-sky-600 dark:text-sky-400">inclui {fmtBRL(semMetaFat)} sem meta individual</span>
+                  )}
                 </span>
                 <span className={`font-bold tabular-nums ${totalColors.text}`}>{fmtPct(teamPct)}</span>
               </div>
