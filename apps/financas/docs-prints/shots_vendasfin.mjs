@@ -21,6 +21,27 @@ const clicar = (loc, ms = 900) => async (p) => { await loc(p).first().click(); a
 const F = "/faturamento";
 
 export const SHOTS = [
+  // ── NFs do mês ──
+  { chave: "nfsmes-lista", papel: "colaborador", url: "/nfs-do-mes", viewport: MEDIO, espera: 1200,
+    clip: (p) => [p.locator("main h1").first(), cartao(p)], marcas: [
+    [1, btn(/Planilha/)],
+    [2, (p) => p.locator("main").getByText("Faturamento", { exact: true }).first().locator("xpath=ancestor::div[contains(@class,'rounded')][1]")],
+    [3, (p) => p.locator("main").getByText("Bonificação (não soma)", { exact: true }).first().locator("xpath=ancestor::div[contains(@class,'rounded')][1]")],
+    [4, sel('main input[placeholder="Buscar cliente, CNPJ, pedido ou NF"]')],
+    [5, (p) => p.locator("main button").filter({ hasText: "Faturado em:" }).first()],
+    [6, (p) => p.locator("main button").filter({ hasText: "Vendedor:" }).first()],
+    [7, (p) => linha("Posto Horizonte Azul")(p).locator("td").nth(1)],
+    [8, (p) => linha("Posto Horizonte Azul")(p).locator("td").nth(2)],
+    [9, (p) => linha("Rede Litoral")(p).getByRole("button", { name: /Bonif\./ })],
+    [10, (p) => linha("Posto Caminho do Sol")(p).locator("td").nth(6)],
+  ] },
+  { chave: "nfsmes-detalhe", papel: "colaborador", url: "/nfs-do-mes", viewport: ALTO, espera: 1200,
+    antes: clicar(linha("Rede Litoral")),
+    clip: (p) => [linha("Rede Litoral")(p), p.locator("tbody tr").filter({ hasText: "Razão social" }).first()], marcas: [
+    [1, (p) => p.locator("tbody").getByText("Razão social:").first().locator("xpath=..")],
+    [2, (p) => p.locator("tbody").getByText("NF de bonificação:").first().locator("xpath=..")],
+    [3, (p) => p.locator("tbody").getByText("Subtotal").first().locator("xpath=../..")],
+  ] },
   // ── Faturamento: a fila ──
   { chave: "fat-lista", papel: "colaborador", url: F, viewport: MEDIO, espera: 1200,
     clip: (p) => [p.locator("main h1").first(), cartao(p)], marcas: [

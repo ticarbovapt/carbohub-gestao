@@ -7,7 +7,7 @@ import { PAPEL, U } from "./pessoas";
 import { vendas } from "./fx_vendas";
 import { pedidosEdit } from "./fx_vender";
 
-const naNossa = () => /^\/(faturamento|comissionamento|pedidos)/.test(location.pathname);
+const naNossa = () => /^\/(faturamento|comissionamento|pedidos|nfs-do-mes)/.test(location.pathname);
 const porRota = (meu: () => unknown, padrao: () => unknown = () => []) => () => (naNossa() ? meu() : padrao());
 
 const hoje = new Date();
@@ -259,7 +259,31 @@ export const FX: Record<string, unknown> = {
   "fn:bling-sync": blingSync,
 };
 
+
+// ── NFs do mês (`carbo_nfs_do_mes`) ─────────────────────────────────────────
+const nf = (o: Record<string, unknown>) => ({
+  conta: 1, serie: "1", chave_acesso: null, situacao: "Autorizada", pdf_url: "https://exemplo.invalid/danfe.pdf", xml_url: null,
+  contato_cnpj: null, papel: "venda", motivo: null, segmento: "revenda", ...o,
+});
+const doPedido = (id: string) => {
+  const p = pedidosFat.find((x) => x.id === id)!;
+  return { pedido_id: p.id, order_number: p.order_number, customer_name: p.customer_name, customer_trade_name: (p as any).customer_trade_name ?? null,
+    vendedor_id: p.vendedor_id, vendedor_name: p.vendedor_name, pedido_total: p.total, contato_nome: p.customer_name, contato_cnpj: p.cnpj };
+};
+const nfsDoMes = () => [
+  nf({ ...doPedido("f1"), bling_id: 9201, numero: "000512", data_emissao: `${MES}-15`, valor: 1560, pedido_em: dia(MES_ANT, 10) }),
+  nf({ ...doPedido("f2"), bling_id: 9202, numero: "000510", data_emissao: `${MES}-12`, valor: 2600, pedido_em: dia(MES, 3) }),
+  nf({ ...doPedido("f2"), bling_id: 9203, numero: "000511", data_emissao: `${MES}-12`, valor: 312, pedido_em: dia(MES, 3), papel: "bonificacao", motivo: "bonificacao" }),
+  nf({ ...doPedido("f4"), bling_id: 9101, numero: "000431", data_emissao: `${MES}-09`, valor: 780, pedido_em: dia(MES, 2) }),
+  nf({ ...doPedido("f8"), conta: 2, serie: "2", bling_id: 5512, numero: "000087", data_emissao: `${MES}-07`, valor: 1950, pedido_em: dia(MES, 1), pedido_total: 1950 }),
+  nf({ ...doPedido("f3"), bling_id: 9204, numero: "000505", data_emissao: `${MES}-05`, valor: 2157.6, pedido_em: dia(MES, 1), motivo: "cancelado" }),
+  nf({ pedido_id: "f9x", order_number: "BLING-1795", customer_name: "Carlos Miguel Bueno Favero", vendedor_name: null, pedido_total: 72.89,
+    bling_id: 9205, numero: "000503", data_emissao: `${MES}-04`, valor: 72.89, pedido_em: dia(MES, 4), segmento: "online", contato_nome: "Carlos Miguel Bueno Favero" }),
+  nf({ pedido_id: null, bling_id: 9206, numero: "000499", data_emissao: `${MES}-02`, valor: 450, contato_nome: "Oficina Boa Vista", motivo: "sem_pedido" }),
+];
+
 export const RPC_FX: Record<string, unknown> = {
+  carbo_nfs_do_mes: () => ({ notas: nfsDoMes() }),
   carbo_nfse_emissao_preparar: (a: { p_order?: string }) => preparo(String(a.p_order)),
   carbo_faturamento_busca: () => pedidosFat,
   crm_comissao_agregado: () => [

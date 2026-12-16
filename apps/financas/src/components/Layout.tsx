@@ -64,7 +64,7 @@ export function Layout() {
         item("/pagar", true), item("/pagar/assinaturas"), item("/receber"), item("/caixas-e-bancos"), item("/fluxo-caixa"), item("/reembolsos"),
         ...(gestor ? [item("/painel-financeiro")] : []),
     ] },
-    { label: "Vendas", items: [item("/faturamento"), item("/comissionamento"), item("/pedidos")] },
+    { label: "Vendas", items: [item("/faturamento"), item("/nfs-do-mes"), item("/comissionamento"), item("/pedidos")] },
     { label: "Suprimentos", items: [item("/compras"), item("/suprimentos")] },
     { label: "Cadastros", items: [item("/fornecedores"), item("/formas-pagamento")] },
     // ⚠️ O MENU TEM DOIS LUGARES e esquecer este deixa a tela invisível sem erro

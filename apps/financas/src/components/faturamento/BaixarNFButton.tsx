@@ -19,6 +19,7 @@ export function BaixarNFButton({
   conta = 1,
   pdfUrl,
   xmlUrl,
+  className,
 }: {
   blingNfId: number;
   numero?: string | null;
@@ -27,6 +28,7 @@ export function BaixarNFButton({
   conta?: 1 | 2;
   pdfUrl?: string | null;
   xmlUrl?: string | null;
+  className?: string;
 }) {
   const links = useNfeLinks();
   const handle = () => {
@@ -48,7 +50,7 @@ export function BaixarNFButton({
   };
 
   return (
-    <CarboButton variant="outline" size={size} onClick={handle} disabled={links.isPending}>
+    <CarboButton variant="outline" size={size} onClick={handle} disabled={links.isPending} className={className}>
       {links.isPending
         ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
         : <Download className="h-3.5 w-3.5 mr-1" />}

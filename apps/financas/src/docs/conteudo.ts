@@ -25,7 +25,7 @@ const TODAS = [...SECOES_BASE, ...SECOES_CONTAS, ...SECOES_VENDAS, ...SECOES_COM
 /** A ordem do índice: a do menu. Seção que não estiver aqui vai para o fim. */
 const ORDEM = ["comece", "navegacao", "inicio-fin", "chat",
   "pagar", "nova-conta", "baixa", "assinaturas", "receber", "caixas-e-bancos", "fluxo-caixa", "painel-financeiro",
-  "faturamento", "criar-no-bling", "nfse-emitir", "comissionamento", "pedidos",
+  "faturamento", "nfs-do-mes", "criar-no-bling", "nfse-emitir", "comissionamento", "pedidos",
   "compras", "suprimentos", "fornecedores", "formas-pagamento",
   "funcionarios", "bling-conexao", "bling1", "bling2", "nfse",
   "vender", "equipe", "bugs", "perfil"];
