@@ -4936,6 +4936,14 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    do processo: "são faturamentos diferentes"). On-line = `segmento = 'online'`;
    nota SEM pedido no sistema vai para o On-line (venda B2B nasce sempre no
    sistema). Pedido cancelado deixa a linha VERMELHA.
+   Na aba On-line o CANAL é FILTRO, não aba (`?loja=`, `20261280`: a função
+   devolve `canal` = loja do Bling da conta do pedido; `PAYT_…` ⇒ PayT).
+6. ⚠️ **Não bate com o Faturado das Metas, e não é para bater**: as Metas
+   contam pela data da VENDA, só a nota da MATRIZ (`bling_nf_id`), só quem é
+   vendedor, e o total do pedido sem serviço. A conta que separa a diferença
+   por motivo: `supabase/consultas/nfs_do_mes_x_metas.sql`.
+   ⚠️ **PENDENTE, decisão do dono do processo:** venda B2B faturada pela FILIAL
+   não conta nas Metas (nem na comissão) — as duas leem só `bling_nf_id`.
 
 ### Contas a receber NASCE da NF — e o banco dá baixa por IDENTIDADE (21/10/2026)
 Decisão do dono do processo: *"quando é faturado (emitido a NF) já gera o contas
