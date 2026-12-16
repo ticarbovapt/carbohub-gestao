@@ -19,7 +19,7 @@ import {
 } from "@/hooks/useBling2Contas";
 import { hojeISO, dataBR, dataHoraBR, diasAte, limitesDoMes } from "@/lib/datas";
 import {
-  BarraFiltros, CabecalhoOrdem, CampoBusca, CelulaVencimento, FiltroOrdem, FiltroPeriodo, FiltroSelect, Kpi, KpiGrade,
+  BarraFiltros, CabecalhoOrdem, CampoBusca, CelulaVencimento, FiltroBanco, FiltroOrdem, FiltroPeriodo, FiltroSelect, FiltrosDaBusca, Kpi, KpiGrade,
   LimparFiltros, LinhaEstado, MenuAcoes, Paginacao, SituacaoBadge, Valor, brl, useOrdemUrl, type Situacao,
 } from "@/components/financeiro/ContasUI";
 import { DialogoBaixa, type ConfirmacaoBaixa } from "@/components/financeiro/DialogoBaixa";
@@ -126,6 +126,7 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
   }, [abrirBaixa]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [filtroUrl, setFiltroUrl] = useParamUrl("situacao", "fila");
   const [buscaUrl, setBuscaUrl] = useParamUrl("busca", "", { replace: true });
+  const [banco, setBancoUrl] = useParamUrl("banco", "");
   const [paginaUrl, setPaginaUrl] = useParamUrl("pagina", "1");
   const [mesUrl, setMesUrl] = useParamUrl("mes", "");
   const [deUrl, setDeUrl] = useParamUrl("de", "");
@@ -155,7 +156,7 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
 
   const resumo = useBling2Resumo(tipo);
   const { data: paged, isLoading, isError, error } = useBling2ContasPaged({
-    tipo, filtro, busca: buscaUrl, page, pageSize, ordem, de: periodo.de, ate: periodo.ate,
+    tipo, filtro, busca: buscaUrl, page, pageSize, ordem, de: periodo.de, ate: periodo.ate, banco,
   });
   const rows = paged?.rows ?? [];
   // Boleto Bradesco: só a RECEBER (a pagar não tem). Ids = bling_id da filial.
@@ -170,10 +171,11 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
   // qualquer mês futuro sem explicar por quê — então o período passa a "Todos".
   const sairDaFila = () => { if (filtro === "fila") setFiltroUrl("todos"); };
   const limparPeriodo = () => { setMesUrl(null); setDeUrl(null); setAteUrl(null); setPaginaUrl(null); };
-  const filtrado = filtro !== "fila" || !!buscaUrl || !!periodo.de || !!periodo.ate || !!ordem;
+  const filtrado = filtro !== "fila" || !!buscaUrl || !!periodo.de || !!periodo.ate || !!ordem || !!banco;
   const limparTudo = () => {
-    setBusca(""); setBuscaUrl(null); limparPeriodo(); definirOrdem(null); aplicar("fila");
+    setBusca(""); setBuscaUrl(null); limparPeriodo(); definirOrdem(null); setBancoUrl(null); aplicar("fila");
   };
+  const sairDaBusca = () => { setBusca(""); setBuscaUrl(null); setPaginaUrl(null); };
 
   const meta = (
     <>
@@ -196,23 +198,26 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
       ) : (
         <KpiGrade colunas={3}>
           <Kpi titulo="Em aberto" valor={resumo.data?.aberto.valor ?? 0} qtd={resumo.data?.aberto.qtd ?? 0}
-            ativo={filtro === "aberto" && !buscaUrl && !periodo.de && !periodo.ate}
-            onClick={() => { setBusca(""); setBuscaUrl(null); limparPeriodo(); aplicar("aberto"); }} />
+            ativo={filtro === "aberto" && !buscaUrl && !periodo.de && !periodo.ate && !banco}
+            onClick={() => { setBusca(""); setBuscaUrl(null); setBancoUrl(null); limparPeriodo(); aplicar("aberto"); }} />
           <Kpi titulo="Vencido" tom="perigo" valor={resumo.data?.vencido.valor ?? 0} qtd={resumo.data?.vencido.qtd ?? 0} />
           <Kpi titulo="Hoje e próximos 7 dias" tom="alerta" valor={resumo.data?.semana.valor ?? 0} qtd={resumo.data?.semana.qtd ?? 0} />
         </KpiGrade>
       )}
 
       <BarraFiltros>
-        <CampoBusca valor={busca} onChange={setBusca} placeholder={`Buscar ${quem.toLowerCase()} ou nº`} />
-        <FiltroSelect rotulo="Situação" valor={filtro} opcoes={FILTROS}
-          onChange={(v) => { if (v === "fila") limparPeriodo(); aplicar(v as FiltroBling2); }} />
-        <FiltroPeriodo
-          mes={de || ate ? "" : mes} de={de} ate={ate}
-          onMes={(ym) => { setMesUrl(ym); setDeUrl(null); setAteUrl(null); setPaginaUrl(null); if (ym) sairDaFila(); }}
-          onIntervalo={(d, a) => { setDeUrl(d || null); setAteUrl(a || null); setMesUrl(null); setPaginaUrl(null); if (d || a) sairDaFila(); }}
-          onLimpar={limparPeriodo}
-        />
+        <CampoBusca valor={busca} onChange={setBusca} placeholder={tipo === "receber" ? "Buscar cliente, pedido ou nº" : "Buscar fornecedor ou nº"} />
+        <FiltrosDaBusca apagado={!!buscaUrl} onSair={sairDaBusca}>
+          <FiltroSelect rotulo="Situação" valor={filtro} opcoes={FILTROS}
+            onChange={(v) => { if (v === "fila") limparPeriodo(); aplicar(v as FiltroBling2); }} />
+          <FiltroBanco conta={2} valor={banco} onChange={(v) => { setBancoUrl(v || null); setPaginaUrl(null); }} />
+          <FiltroPeriodo
+            mes={de || ate ? "" : mes} de={de} ate={ate}
+            onMes={(ym) => { setMesUrl(ym); setDeUrl(null); setAteUrl(null); setPaginaUrl(null); if (ym) sairDaFila(); }}
+            onIntervalo={(d, a) => { setDeUrl(d || null); setAteUrl(a || null); setMesUrl(null); setPaginaUrl(null); if (d || a) sairDaFila(); }}
+            onLimpar={limparPeriodo}
+          />
+        </FiltrosDaBusca>
         <FiltroOrdem ordem={ordem} onChange={definirOrdem} quitado={tipo === "receber" ? "Recebimento" : "Pagamento"} />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
       </BarraFiltros>

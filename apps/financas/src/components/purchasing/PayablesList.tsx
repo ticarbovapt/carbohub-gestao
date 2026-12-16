@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { usePurchasePayablesOpen, usePurchasePayablesPaged, useUpdatePayableStatus, invalidarContasAPagar, type FiltroPagar } from "@/hooks/usePurchasing";
 import { FilialBling2, LinhaEmpresa, SeletorEmpresa, useEmpresaUrl } from "@/components/financeiro/FilialBling2";
 import {
-  BarraFiltros, CabecalhoOrdem, CampoBusca, CelulaVencimento, FiltroOrdem, FiltroPeriodo, FiltroSelect, Kpi, KpiGrade,
+  BarraFiltros, CabecalhoOrdem, CampoBusca, CelulaVencimento, FiltroBanco, FiltroOrdem, FiltroPeriodo, FiltroSelect, FiltrosDaBusca, Kpi, KpiGrade,
   LimparFiltros, LinhaEstado, MenuAcoes, Paginacao, SituacaoBadge, Valor, useOrdemUrl,
 } from "@/components/financeiro/ContasUI";
 import { DialogoBaixa, type ConfirmacaoBaixa } from "@/components/financeiro/DialogoBaixa";
@@ -132,6 +132,7 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
   const [deUrl, setDe] = useParamUrl("de", "");
   const [ateUrl, setAte] = useParamUrl("ate", "");
   const [busca, setBusca] = useParamUrl("busca", "", { replace: true });
+  const [banco, setBanco] = useParamUrl("banco", "");
   const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
   // Tamanho de página é preferência da pessoa, não pergunta: fica no navegador.
   const [pageSize, setPageSize] = usePersistedState<number>("compras.pagar.pageSize", 20);
@@ -182,9 +183,10 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
 
   /** Atalho dos cartões: exatamente o filtro que reproduz o número. */
   const aplicarCartao = (f: FiltroPagar) => {
-    setStatus(f); setMes(null); setDe(null); setAte(null); setBusca(null); setPagina(null);
+    setStatus(f); setMes(null); setDe(null); setAte(null); setBusca(null); setPagina(null); setBanco(null);
     setBuscaTxt("");
   };
+  const sairDaBusca = () => { setBuscaTxt(""); setBusca(null); setPagina(null); };
 
   const updateStatus = useUpdatePayableStatus();
   const qc = useQueryClient();
@@ -192,7 +194,7 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
   const [estornando, setEstornando] = useState<string | null>(null);
   const { data: openRows, error: erroAbertas, refetch: relerAbertas } = usePurchasePayablesOpen(source);
   const { data: paged, isLoading, isError, error } = usePurchasePayablesPaged({
-    source, status, from: periodo.de, to: periodo.ate, page, pageSize, busca, ordem,
+    source, status, from: periodo.de, to: periodo.ate, page, pageSize, busca, ordem, banco,
   });
   const rows = paged?.rows ?? [];
   const total = paged?.count ?? 0;
@@ -219,7 +221,7 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
       r: resumo(abertas.filter((p) => { const d = diasAte(p.due_date, hoje); return d !== null && d >= 1 && d <= 7; })),
     },
   ];
-  const semRecorte = !periodo.de && !periodo.ate && !busca;
+  const semRecorte = !periodo.de && !periodo.ate && !busca && !banco;
 
   const payingPayable = rows.find((p) => p.id === payingId) ?? (externa?.id === payingId ? externa : undefined);
   const handlePay = async ({ dia, ajustes, parcial }: ConfirmacaoBaixa) => {
@@ -326,10 +328,10 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
 
   const irParaPagina = (n: number) => setPagina(n <= 0 ? null : String(n + 1));
 
-  const filtrado = status !== "fila" || source !== "all" || !!periodo.de || !!periodo.ate || !!busca || !!ordem;
+  const filtrado = status !== "fila" || source !== "all" || !!periodo.de || !!periodo.ate || !!busca || !!ordem || !!banco;
   const limparTudo = () => {
     setStatus(null); setSource(null); setMes(null); setDe(null); setAte(null); setBusca(null); setPagina(null);
-    definirOrdem(null);
+    definirOrdem(null); setBanco(null);
     setBuscaTxt("");
   };
 
@@ -356,18 +358,21 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
 
       <BarraFiltros>
         <CampoBusca valor={buscaTxt} onChange={setBuscaTxt} placeholder="Buscar fornecedor ou nº" />
-        <FiltroSelect rotulo="Status" valor={status} opcoes={FILTROS.map((f) => ({ v: f.valor, l: f.rotulo }))} onChange={comPagina1(setStatus)} />
-        <FiltroSelect rotulo="Origem" valor={source} onChange={comPagina1(setSource)}
-          opcoes={[{ v: "all", l: "Todas" }, { v: "bling", l: "Bling" }, { v: "interno", l: "Sistema" }]} />
-        <FiltroPeriodo
-          mes={usaIntervalo ? "" : mes} de={de} ate={ate}
-          onMes={escolherMes}
-          onIntervalo={(d, a) => {
-            setDe(d || null); setAte(a || null); setMes(null); setPagina(null);
-            if ((d || a) && status === "fila") setStatus("all");
-          }}
-          onLimpar={limparPeriodo}
-        />
+        <FiltrosDaBusca apagado={!!busca} onSair={sairDaBusca}>
+          <FiltroSelect rotulo="Status" valor={status} opcoes={FILTROS.map((f) => ({ v: f.valor, l: f.rotulo }))} onChange={comPagina1(setStatus)} />
+          <FiltroSelect rotulo="Origem" valor={source} onChange={comPagina1(setSource)}
+            opcoes={[{ v: "all", l: "Todas" }, { v: "bling", l: "Bling" }, { v: "interno", l: "Sistema" }]} />
+          <FiltroBanco conta={1} valor={banco} onChange={(v) => { setBanco(v || null); setPagina(null); }} />
+          <FiltroPeriodo
+            mes={usaIntervalo ? "" : mes} de={de} ate={ate}
+            onMes={escolherMes}
+            onIntervalo={(d, a) => {
+              setDe(d || null); setAte(a || null); setMes(null); setPagina(null);
+              if ((d || a) && status === "fila") setStatus("all");
+            }}
+            onLimpar={limparPeriodo}
+          />
+        </FiltrosDaBusca>
         <FiltroOrdem ordem={ordem} onChange={definirOrdem} quitado="Pagamento" />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
       </BarraFiltros>

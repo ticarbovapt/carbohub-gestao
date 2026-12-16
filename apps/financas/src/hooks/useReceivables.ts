@@ -5,6 +5,7 @@ import { lerSemTeto } from "@carbo/shell";
 import { diaBrasilia, hojeISO, instanteDoDia, somarDias } from "@/lib/datas";
 import { COLUNAS_BAIXA_BLING, faltaColunaDaBaixa } from "@/lib/blingBaixa";
 import type { ColunaOrdem, Ordem } from "@/components/financeiro/ContasUI";
+import { titulosReceberDoPedido } from "@/lib/buscaPedido";
 
 const db = supabase as unknown as { from: (t: string) => any; rpc: (fn: string, args?: any) => any };
 
@@ -115,20 +116,28 @@ const limparBusca = (s: string) => s.replace(/[,()*%\\]/g, " ").trim();
  * `fila` = em aberto vencendo até hoje + 7 dias (inclui todo o vencido) — a
  * visão padrão, sem recorte de mês.
  */
-export function useReceivablesPaged(params: {
+export function useReceivablesPaged(paramsTela: {
   source: string; status: FiltroStatusReceber; de: string; ate: string; busca: string; page: number; pageSize: number;
   ordem?: Ordem;
+  /** Portador (banco) do Bling: id, "sem" ou vazio = todos. */
+  banco?: string;
 }) {
   return useQuery({
-    queryKey: ["receivables-paged", params, hojeISO()],
+    queryKey: ["receivables-paged", paramsTela, hojeISO()],
     queryFn: async () => {
+      // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
+      const params = limparBusca(paramsTela.busca)
+        ? { ...paramsTela, source: "all", status: "all" as FiltroStatusReceber, de: "", ate: "", banco: "" }
+        : paramsTela;
+      // O número do pedido leva aos títulos do cliente dele (`lib/buscaPedido.ts`).
+      const doPedido = await titulosReceberDoPedido(limparBusca(params.busca), 1);
       // ⚠️ A busca passou a olhar pedido, NF e documento — colunas da migração
       // de 21/10. Antes dela o PostgREST recusa o filtro com 42703; aí a
       // consulta é refeita só com as colunas antigas, em vez de a lista sumir.
-      const comNovas = await montarPaginaReceber(params, true);
+      const comNovas = await montarPaginaReceber(params, true, doPedido);
       if (!comNovas.error) return comNovas.resultado;
       if (!ehColunaAusente(comNovas.error) || !limparBusca(params.busca)) throw comNovas.error;
-      const semNovas = await montarPaginaReceber(params, false);
+      const semNovas = await montarPaginaReceber(params, false, doPedido);
       if (semNovas.error) throw semNovas.error;
       return semNovas.resultado;
     },
@@ -141,8 +150,8 @@ const COLUNA_ORDEM_RECEBER: Record<ColunaOrdem, string> = {
 
 async function montarPaginaReceber(params: {
   source: string; status: FiltroStatusReceber; de: string; ate: string; busca: string; page: number; pageSize: number;
-  ordem?: Ordem;
-}, colunasNovas: boolean): Promise<{ error: any; resultado: { rows: Receivable[]; count: number } }> {
+  ordem?: Ordem; banco?: string;
+}, colunasNovas: boolean, doPedido: number[] = []): Promise<{ error: any; resultado: { rows: Receivable[]; count: number } }> {
   const hoje = hojeISO();
   let q = db.from("receivables").select("*", { count: "exact" });
   if (params.source !== "all") q = q.eq("source", params.source);
@@ -164,6 +173,8 @@ async function montarPaginaReceber(params: {
     if (params.de) q = q.gte("due_date", params.de);
     if (params.ate) q = q.lte("due_date", params.ate);
   }
+  if (params.banco === "sem") q = q.is("portador_id", null);
+  else if (params.banco && /^\d+$/.test(params.banco)) q = q.eq("portador_id", Number(params.banco));
   const b = limparBusca(params.busca);
   if (b) {
     const campos = ["customer_name", "notes", "bling_numero"];
@@ -172,11 +183,13 @@ async function montarPaginaReceber(params: {
     const digitos = b.replace(/\D/g, "");
     const termos = campos.map((c) => `${c}.ilike.%${b}%`);
     if (colunasNovas && digitos.length >= 5 && digitos !== b) termos.push(`documento.ilike.%${digitos}%`);
+    if (doPedido.length) termos.push(`bling_id.in.(${doPedido.join(",")})`);
     q = q.or(termos.join(","));
   }
   const fromIdx = params.page * params.pageSize;
-  // Ordem escolhida na tela; nula = vencimento mais antigo primeiro (a de sempre).
-  const asc = params.ordem ? params.ordem.asc : true;
+  // Ordem escolhida na tela; nula = vencimento mais antigo primeiro (a de
+  // sempre) — e, buscando em tudo, o mais recente primeiro.
+  const asc = params.ordem ? params.ordem.asc : !b;
   const coluna = params.ordem ? COLUNA_ORDEM_RECEBER[params.ordem.col] : "due_date";
   q = q.order(coluna, { ascending: asc, nullsFirst: false }).order("id", { ascending: asc }).range(fromIdx, fromIdx + params.pageSize - 1);
   const { data, error, count } = await q;
