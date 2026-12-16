@@ -4942,8 +4942,13 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    contam pela data da VENDA, só a nota da MATRIZ (`bling_nf_id`), só quem é
    vendedor, e o total do pedido sem serviço. A conta que separa a diferença
    por motivo: `supabase/consultas/nfs_do_mes_x_metas.sql`.
-   ⚠️ **PENDENTE, decisão do dono do processo:** venda B2B faturada pela FILIAL
-   não conta nas Metas (nem na comissão) — as duas leem só `bling_nf_id`.
+   ✅ **A nota de venda da FILIAL conta nas Metas** (`20261281`, dono do
+   processo: "entra para o faturamento… deixar claro que é da filial"):
+   `crm_metas_board` aceita matriz OU `carbo_pedido_nf_filial_de_venda`
+   (coluna `bling2_nf_id` ou `external_ref` → `bling2_orders.nf_bling_id`;
+   válida, sem bonificação nem remessa), troca no texto vivo. Quanto veio da
+   filial: `crm_metas_filial` (jsonb), em roxo "da Filial SP" no Metas do
+   Sales e no Placar do Admin. ⚠️ A COMISSÃO continua só com a matriz.
 
 ### Contas a receber NASCE da NF — e o banco dá baixa por IDENTIDADE (21/10/2026)
 Decisão do dono do processo: *"quando é faturado (emitido a NF) já gera o contas
