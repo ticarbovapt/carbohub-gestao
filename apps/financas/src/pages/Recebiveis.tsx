@@ -13,7 +13,7 @@ import {
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { FilialBling2, LinhaEmpresa, SeletorEmpresa, useEmpresaUrl } from "@/components/financeiro/FilialBling2";
 import {
-  BarraFiltros, CabecalhoOrdem, CampoBusca, CelulaVencimento, FiltroOrdem, FiltroPeriodo, FiltroSelect, Kpi, KpiGrade,
+  BarraFiltros, CabecalhoOrdem, CampoBusca, CelulaVencimento, FiltroBanco, FiltroOrdem, FiltroPeriodo, FiltroSelect, FiltrosDaBusca, Kpi, KpiGrade,
   LimparFiltros, LinhaEstado, MenuAcoes, Paginacao, SituacaoBadge, Valor, useOrdemUrl,
 } from "@/components/financeiro/ContasUI";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
@@ -134,6 +134,7 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
   const [deUrl, setDeUrl] = useParamUrl("de", "");
   const [ateUrl, setAteUrl] = useParamUrl("ate", "");
   const [buscaUrl, setBuscaUrl] = useParamUrl("busca", "", { replace: true });
+  const [banco, setBancoUrl] = useParamUrl("banco", "");
   const [paginaUrl, setPaginaUrl] = useParamUrl("pagina", "1");
   const [pageSize, setPageSize] = usePersistedState<number>("fin.receber.pageSize", 20);
 
@@ -196,7 +197,7 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
   const [estornando, setEstornando] = useState<string | null>(null);
   const { data: openRows, error: erroAbertas, refetch: relerAbertas } = useReceivablesOpen(source);
   const { data: paged, isLoading, isError, error } = useReceivablesPaged({
-    source, status, de: recorte.de, ate: recorte.ate, busca: buscaUrl, page, pageSize, ordem,
+    source, status, de: recorte.de, ate: recorte.ate, busca: buscaUrl, page, pageSize, ordem, banco,
   });
   const rows = paged?.rows ?? [];
   const total = paged?.count ?? 0;
@@ -311,17 +312,18 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
     if (ok) update.mutate({ id: r.id, status: "cancelado" });
   };
 
-  const filtrado = status !== "fila" || source !== "all" || !!mes || !!de || !!ate || !!buscaUrl || !!ordem;
+  const filtrado = status !== "fila" || source !== "all" || !!mes || !!de || !!ate || !!buscaUrl || !!ordem || !!banco;
   const limparTudo = () => {
     setStatusUrl(null); setSourceUrl(null); setMesUrl(null); setDeUrl(null); setAteUrl(null);
-    setBuscaUrl(null); setPaginaUrl(null); setBusca(""); definirOrdem(null);
+    setBuscaUrl(null); setPaginaUrl(null); setBusca(""); definirOrdem(null); setBancoUrl(null);
   };
-  /** Atalho dos cartões: o filtro que reproduz o número, sem período nem busca. */
+  /** Atalho dos cartões: o filtro que reproduz o número, sem período, banco nem busca. */
   const aplicarCartao = (v: FiltroStatusReceber) => {
     setStatusUrl(v === "fila" ? null : v); setMesUrl(null); setDeUrl(null); setAteUrl(null);
-    setBuscaUrl(null); setPaginaUrl(null); setBusca("");
+    setBuscaUrl(null); setPaginaUrl(null); setBusca(""); setBancoUrl(null);
   };
-  const semRecorte = !mes && !de && !ate && !buscaUrl;
+  const sairDaBusca = () => { setBusca(""); setBuscaUrl(null); setPaginaUrl(null); };
+  const semRecorte = !mes && !de && !ate && !buscaUrl && !banco;
 
   return (
     <div className="space-y-5">
@@ -354,19 +356,22 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
 
       <BarraFiltros>
         <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar cliente, pedido, NF ou CNPJ" />
-        <FiltroSelect rotulo="Status" valor={status} opcoes={FILTROS_STATUS} onChange={setStatus} />
-        <FiltroSelect rotulo="Origem" valor={source} onChange={setSource}
-          opcoes={[{ v: "all", l: "Todas" }, { v: "bling", l: "Bling" }, { v: "nf", l: "NF" }, { v: "interno", l: "Sistema" }]} />
-        <FiltroPeriodo
-          rotulo={status === "recebido" ? "Recebimento" : "Vencimento"}
-          mes={mes} de={de} ate={ate}
-          onMes={setMes}
-          onIntervalo={(d, a) => {
-            if ((d || a) && status === "fila") setStatusUrl("all");
-            setDeUrl(d || null); setAteUrl(a || null); setMesUrl(null); setPaginaUrl(null);
-          }}
-          onLimpar={() => { setMesUrl(null); setDeUrl(null); setAteUrl(null); setPaginaUrl(null); }}
-        />
+        <FiltrosDaBusca apagado={!!buscaUrl} onSair={sairDaBusca}>
+          <FiltroSelect rotulo="Status" valor={status} opcoes={FILTROS_STATUS} onChange={setStatus} />
+          <FiltroSelect rotulo="Origem" valor={source} onChange={setSource}
+            opcoes={[{ v: "all", l: "Todas" }, { v: "bling", l: "Bling" }, { v: "nf", l: "NF" }, { v: "interno", l: "Sistema" }]} />
+          <FiltroBanco conta={1} valor={banco} onChange={(v) => { setBancoUrl(v || null); setPaginaUrl(null); }} />
+          <FiltroPeriodo
+            rotulo={status === "recebido" ? "Recebimento" : "Vencimento"}
+            mes={mes} de={de} ate={ate}
+            onMes={setMes}
+            onIntervalo={(d, a) => {
+              if ((d || a) && status === "fila") setStatusUrl("all");
+              setDeUrl(d || null); setAteUrl(a || null); setMesUrl(null); setPaginaUrl(null);
+            }}
+            onLimpar={() => { setMesUrl(null); setDeUrl(null); setAteUrl(null); setPaginaUrl(null); }}
+          />
+        </FiltrosDaBusca>
         <FiltroOrdem ordem={ordem} onChange={definirOrdem} quitado="Recebimento" />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
       </BarraFiltros>

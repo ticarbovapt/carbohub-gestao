@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lerSemTeto } from "@carbo/shell";
 import { hojeISO, somarDias } from "@/lib/datas";
 import type { Ordem } from "@/components/financeiro/ContasUI";
+import { titulosReceberDoPedido } from "@/lib/buscaPedido";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Contas a receber / a pagar da FILIAL (Bling 2) — SOMENTE LEITURA.
@@ -158,16 +159,25 @@ export function useBling2Resumo(tipo: Bling2Tipo) {
  * Lista paginada no servidor. Fila/aberto do mais antigo para o mais novo;
  * quitados/todos do mais recente para trás (o histórico vai a anos).
  */
-export function useBling2ContasPaged(params: {
+export function useBling2ContasPaged(paramsTela: {
   tipo: Bling2Tipo; filtro: FiltroBling2; busca: string; page: number; pageSize: number;
   ordem?: Ordem;
   /** Recorte por VENCIMENTO (dia ISO); vazio = sem aquela ponta. */
   de?: string; ate?: string;
+  /** Portador (banco) do Bling 2: id, "sem" ou vazio = todos. */
+  banco?: string;
 }) {
   return useQuery({
-    queryKey: ["bling2-contas-paged", params, hojeISO()],
+    queryKey: ["bling2-contas-paged", paramsTela, hojeISO()],
     queryFn: async () => {
       const hoje = hojeISO();
+      // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
+      const buscando = !!limparBusca(paramsTela.busca);
+      const params = buscando
+        ? { ...paramsTela, filtro: "todos" as FiltroBling2, de: "", ate: "", banco: "" }
+        : paramsTela;
+      // O número do pedido leva aos títulos do cliente dele (`lib/buscaPedido.ts`).
+      const doPedido = paramsTela.tipo === "receber" ? await titulosReceberDoPedido(limparBusca(params.busca), 2) : [];
       const nome = colunaNomeBling2(params.tipo);
       const montar = (colunas: string) => {
         let q = db.from(tabelaBling2(params.tipo)).select(colunas, { count: "exact" });
@@ -179,8 +189,14 @@ export function useBling2ContasPaged(params: {
         }
         if (params.de) q = q.gte("vencimento", params.de);
         if (params.ate) q = q.lte("vencimento", params.ate);
+        if (params.banco === "sem") q = q.is("portador_id", null);
+        else if (params.banco && /^\d+$/.test(params.banco)) q = q.eq("portador_id", Number(params.banco));
         const b = limparBusca(params.busca);
-        if (b) q = q.or(`${nome}.ilike.%${b}%,numero.ilike.%${b}%`);
+        if (b) {
+          const termos = [`${nome}.ilike.%${b}%`, `numero.ilike.%${b}%`, `historico.ilike.%${b}%`];
+          if (doPedido.length) termos.push(`bling_id.in.(${doPedido.join(",")})`);
+          q = q.or(termos.join(","));
+        }
         // Ordem escolhida na tela; nula = a padrão (fila/abertos do mais antigo,
         // quitados e todos do mais recente).
         const asc = params.ordem ? params.ordem.asc : params.filtro === "fila" || params.filtro === "aberto";

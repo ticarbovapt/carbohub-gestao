@@ -536,15 +536,21 @@ const COLUNA_ORDEM_PAGAR: Record<ColunaOrdem, string> = {
   nome: "supplier_name", vencimento: "due_date", valor: "amount", quitado: "paid_at",
 };
 
-export function usePurchasePayablesPaged(params: {
+export function usePurchasePayablesPaged(paramsTela: {
   source: string; status: string; from: string; to: string; page: number; pageSize: number; busca?: string;
   /** Escolhida na tela; nula = a ordem padrão abaixo. */
   ordem?: Ordem;
+  /** Portador (banco) do Bling: id, "sem" ou vazio = todos. */
+  banco?: string;
 }) {
   return useQuery({
-    queryKey: ["purchase-payables-paged", params],
+    queryKey: ["purchase-payables-paged", paramsTela],
     queryFn: async () => {
       const hoje = hojeISO();
+      // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
+      const params = (paramsTela.busca ?? "").replace(/[,()*%\\]/g, " ").trim()
+        ? { ...paramsTela, source: "all", status: "all", from: "", to: "", banco: "" }
+        : paramsTela;
       let q = supabase.from("purchase_payables").select("*", { count: "exact" });
       if (params.source !== "all") q = q.eq("source", params.source as any);
       const aberto = () => { q = q.in("status", STATUS_EM_ABERTO as any); };
@@ -563,6 +569,8 @@ export function usePurchasePayablesPaged(params: {
       }
       if (params.from) q = q.gte("due_date", params.from);
       if (params.to) q = q.lte("due_date", params.to);
+      if (params.banco === "sem") q = (q as any).is("portador_id", null);
+      else if (params.banco && /^\d+$/.test(params.banco)) q = (q as any).eq("portador_id", Number(params.banco));
       // Busca no servidor: fornecedor ou nº do documento. Vírgula, parênteses e
       // curinga quebram a sintaxe do `or()` do PostgREST — saem do termo.
       const termo = (params.busca ?? "").replace(/[,()*%\\]/g, " ").trim();

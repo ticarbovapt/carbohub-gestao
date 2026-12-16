@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CarboTableCell, CarboTableHead, CarboTableRow } from "@/components/ui/carbo-table";
 import { dataBR, hojeISO, limitesDoMes, mesAtualISO, somarDias } from "@/lib/datas";
+import { useContasFinanceiras } from "@/hooks/useCaixas";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // As peças VISUAIS de Contas a pagar e Contas a receber, matriz e filial.
@@ -71,6 +72,48 @@ export function Kpi({
 
 export function BarraFiltros({ children }: { children: ReactNode }) {
   return <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center">{children}</div>;
+}
+
+/**
+ * Os filtros que a BUSCA ignora (status, origem, período). Com texto na busca
+ * a lista procura em TUDO (pedido do dono do processo, 16/12/2026: "quando
+ * colocar um filtro de nome, número de pedido etc, desconsidera os outros
+ * filtros"), e eles ficam apagados. Mexer num deles sai da busca.
+ */
+export function FiltrosDaBusca({ apagado, onSair, children }: {
+  apagado: boolean; onSair: () => void; children: ReactNode;
+}) {
+  return (
+    <div
+      className={cn("flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center", apagado && "opacity-40")}
+      onPointerDownCapture={apagado ? onSair : undefined}
+      onKeyDownCapture={apagado ? onSair : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Banco (portador) do título — a "conta financeira" do Bling. A lista de contas
+ * é a do Bling DAQUELA empresa (a mesma do Caixas e Bancos): id de conta é
+ * cadastro de cada Bling. Vazio = todos; "sem" = título sem banco no Bling.
+ */
+export function FiltroBanco({ conta, valor, onChange }: {
+  conta: 1 | 2; valor: string; onChange: (v: string) => void;
+}) {
+  const { data: contas } = useContasFinanceiras(conta);
+  const opcoes = [
+    { v: "todos", l: "Todos" },
+    ...(contas ?? []).map((c) => ({ v: String(c.id), l: c.nome })),
+    { v: "sem", l: "Sem banco" },
+  ];
+  // Link com um banco que a lista (ainda) não trouxe continua mostrando o filtro.
+  if (valor && !opcoes.some((o) => o.v === valor)) opcoes.splice(1, 0, { v: valor, l: `Conta ${valor}` });
+  return (
+    <FiltroSelect rotulo="Banco" valor={valor || "todos"} opcoes={opcoes}
+      onChange={(v) => onChange(v === "todos" ? "" : v)} />
+  );
 }
 
 export function CampoBusca({ valor, onChange, placeholder }: { valor: string; onChange: (v: string) => void; placeholder: string }) {
