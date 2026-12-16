@@ -313,7 +313,7 @@ export const SECOES_VENDAS: Secao[] = [
           { n: 4, titulo: "Bonificação (não soma)", texto: "O valor das notas de bonificação do período, à parte. Elas aparecem nas linhas, mas não são faturamento." },
           { n: 5, titulo: "Buscar", texto: "Por cliente (sem acento), CNPJ, número do pedido ou número da NF (com ou sem os zeros à esquerda)." },
           { n: 6, titulo: "Faturado em", texto: "O mês (o atual, por padrão) ou um intervalo de datas de emissão das notas." },
-          { n: 7, titulo: "Vendedor, Empresa e Situação", texto: "Empresa separa matriz e filial; Situação mostra só o que soma ou só o que não soma." },
+          { n: 7, titulo: "Vendedor, Empresa e Situação", texto: "Empresa separa matriz e filial; Situação mostra só o que soma ou só o que não soma. Na aba On-line aparece também o filtro Canal (Mercado Livre, PayT, Shopee… — a loja do Bling), e o canal sai embaixo do cliente." },
           { n: 8, titulo: "Pedido", texto: "O número do pedido e, embaixo, a data em que ele foi feito (só registro: quem decide o mês é a nota)." },
           { n: 9, titulo: "Faturado em", texto: "A data de emissão da nota de venda." },
           { n: 10, titulo: "Nota fiscal", texto: "Cada nota com número e série. Clique para baixar o PDF. “Bonif.” é a nota de bonificação do mesmo pedido." },

@@ -40,6 +40,8 @@ export interface NotaDoMes {
   vendedor_id: string | null;
   vendedor_name: string | null;
   pedido_total: number | null;
+  /** Canal on-line (loja do Bling; PayT), nulo quando não há. */
+  canal: string | null;
 }
 
 export interface LinhaDoMes {
@@ -53,6 +55,8 @@ export interface LinhaDoMes {
   vendedor: string | null;
   vendedorId: string | null;
   online: boolean;
+  /** Canal on-line da linha (a 1ª nota que o tem). */
+  canal: string | null;
   contas: (1 | 2)[];
   vendas: NotaDoMes[];
   bonificacoes: NotaDoMes[];
@@ -104,6 +108,7 @@ export function normalizarNota(x: any): NotaDoMes {
     vendedor_id: x.vendedor_id ?? null,
     vendedor_name: x.vendedor_name ?? null,
     pedido_total: x.pedido_total == null ? null : n(x.pedido_total),
+    canal: x.canal ?? null,
   };
 }
 
@@ -135,6 +140,7 @@ export function agruparPorPedido(notas: NotaDoMes[]): LinhaDoMes[] {
       vendedor: p.vendedor_name,
       vendedorId: p.vendedor_id,
       online: p.segmento === "online",
+      canal: ns.find((x) => x.canal)?.canal ?? null,
       contas: [...new Set(ns.map((x) => x.conta))].sort() as (1 | 2)[],
       vendas, bonificacoes, remessas, total, soma, motivo,
       pedidoTotalDiferente: vendas.length && pedidoTotal != null && Math.abs(pedidoTotal - total) >= 0.01 ? pedidoTotal : null,

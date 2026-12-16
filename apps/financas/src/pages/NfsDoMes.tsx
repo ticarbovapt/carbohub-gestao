@@ -88,6 +88,7 @@ export default function NfsDoMes() {
   const [canalUrl, setCanal] = useParamUrl("canal", "b2b");
   const aba: AbaDoMes = canalUrl === "online" ? "online" : "b2b";
   const [empresa, setEmpresa] = useParamUrl("empresa", "");
+  const [canalOn, setCanalOn] = useParamUrl("loja", "");
   const [situacao, setSituacao] = useParamUrl("situacao", "");
   const [aberto, setAberto] = useParamUrl("pedido", "");
   const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
@@ -117,19 +118,23 @@ export default function NfsDoMes() {
     return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR")).map(([v, l]) => ({ v, l }));
   }, [linhas]);
 
+  // Canal on-line: só na aba On-line, como FILTRO (não vira aba).
+  const canais = useMemo(() => [...new Set(linhas.map((l) => l.canal).filter(Boolean) as string[])]
+    .sort((a, b) => a.localeCompare(b, "pt-BR")).map((c) => ({ v: c, l: c })), [linhas]);
   const filtradas = useMemo(() => linhas.filter((l) => {
+    if (aba === "online" && canalOn) { if (canalOn === "__sem" ? !!l.canal : l.canal !== canalOn) return false; }
     if (vendedor === "sem" ? !!l.vendedor : vendedor && (l.vendedorId ?? l.vendedor) !== vendedor) return false;
     if (empresa === "1" || empresa === "2") { if (!l.contas.includes(Number(empresa) as 1 | 2)) return false; }
     if (situacao === "somam" && l.soma <= 0) return false;
     if (situacao === "fora" && !l.motivo) return false;
     return casaBusca(l, buscaUrl);
-  }), [linhas, vendedor, empresa, situacao, buscaUrl]);
+  }), [linhas, vendedor, empresa, situacao, buscaUrl, aba, canalOn]);
 
   const resumo = useMemo(() => resumir(filtradas), [filtradas]);
   const pagina = filtradas.slice(page * pageSize, page * pageSize + pageSize);
-  const filtrado = !!(buscaUrl || vendedor || empresa || situacao || de || ate || (mesUrl && mesUrl !== mesAtualISO()));
+  const filtrado = !!(buscaUrl || vendedor || canalOn || empresa || situacao || de || ate || (mesUrl && mesUrl !== mesAtualISO()));
   const limparTudo = () => {
-    setBusca(""); setBuscaUrl(null); setVendedor(null); setEmpresa(null); setSituacao(null);
+    setBusca(""); setBuscaUrl(null); setVendedor(null); setCanalOn(null); setEmpresa(null); setSituacao(null);
     setMesUrl(null); setDeUrl(null); setAteUrl(null); setPagina(null); setAberto(null);
   };
   const comPagina1 = (fn: (v: string | null) => void) => (v: string) => { fn(v || null); setPagina(null); };
@@ -147,7 +152,7 @@ export default function NfsDoMes() {
         )}
       />
 
-      <SeletorAba valor={aba} onChange={(a) => { setCanal(a === "b2b" ? null : a); setVendedor(null); setAberto(null); setPagina(null); }} />
+      <SeletorAba valor={aba} onChange={(a) => { setCanal(a === "b2b" ? null : a); setVendedor(null); setCanalOn(null); setAberto(null); setPagina(null); }} />
 
       {error ? (
         <ErroDeLeitura erro={error} tentar={refetch} o="as notas do período" />
@@ -175,6 +180,10 @@ export default function NfsDoMes() {
         />
         <FiltroSelect rotulo="Vendedor" valor={vendedor || "todos"} onChange={(v) => comPagina1(setVendedor)(v === "todos" ? "" : v)}
           opcoes={[{ v: "todos", l: "Todos" }, ...vendedores, { v: "sem", l: "Sem vendedor" }]} />
+        {aba === "online" && (
+          <FiltroSelect rotulo="Canal" valor={canalOn || "todos"} onChange={(v) => comPagina1(setCanalOn)(v === "todos" ? "" : v)}
+            opcoes={[{ v: "todos", l: "Todos" }, ...canais, { v: "__sem", l: "Sem canal" }]} />
+        )}
         <FiltroSelect rotulo="Empresa" valor={empresa || "todas"} opcoes={EMPRESAS} onChange={(v) => comPagina1(setEmpresa)(v === "todas" ? "" : v)} />
         <FiltroSelect rotulo="Situação" valor={situacao || "todas"} opcoes={SITUACOES} onChange={(v) => comPagina1(setSituacao)(v === "todas" ? "" : v)} />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
@@ -221,6 +230,7 @@ export default function NfsDoMes() {
                     <CarboTableCell className="py-3 tabular-nums">{dataBR(l.faturadoEm)}</CarboTableCell>
                     <CarboTableCell className="min-w-[220px] py-3">
                       <p className="font-medium">{l.cliente}</p>
+                      {aba === "online" && l.canal && <p className="text-xs text-muted-foreground">{l.canal}</p>}
                       {l.fantasia && l.fantasia !== l.cliente && <p className="text-xs text-muted-foreground">{l.fantasia}</p>}
                     </CarboTableCell>
                     <CarboTableCell className="py-3">{l.vendedor || <span className="text-muted-foreground">—</span>}</CarboTableCell>
