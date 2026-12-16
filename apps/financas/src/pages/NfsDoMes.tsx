@@ -11,7 +11,7 @@ import { BaixarNFButton } from "@/components/faturamento/BaixarNFButton";
 import { DetalheDoPedido, rotuloNota } from "@/components/faturamento/DetalheDoPedido";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useNfsDoMes } from "@/hooks/useNfsDoMes";
-import { agruparPorPedido, casaBusca, resumir, ROTULO_MOTIVO, type LinhaDoMes } from "@/lib/nfsDoMes";
+import { agruparPorPedido, casaBusca, daAba, resumir, ROTULO_MOTIVO, type AbaDoMes, type LinhaDoMes } from "@/lib/nfsDoMes";
 import { dataBR, limitesDoMes, mesAtualISO } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,23 @@ const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", c
 const isYm = (v: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 const isDia = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-const CANAIS = [{ v: "todos", l: "Todos" }, { v: "b2b", l: "B2B" }, { v: "online", l: "On-line" }];
+const ABAS: { v: AbaDoMes; l: string }[] = [{ v: "b2b", l: "B2B" }, { v: "online", l: "On-line" }];
+
+/** B2B | On-line: dois faturamentos, nunca somados (o molde do Matriz | Filial SP). */
+function SeletorAba({ valor, onChange }: { valor: AbaDoMes; onChange: (a: AbaDoMes) => void }) {
+  return (
+    <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label="Canal">
+      {ABAS.map((o) => (
+        <button key={o.v} type="button" aria-pressed={valor === o.v}
+          onClick={() => valor !== o.v && onChange(o.v)}
+          className={cn("min-w-[96px] rounded-md px-4 py-1.5 text-sm font-medium transition-colors",
+            valor === o.v ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+          {o.l}
+        </button>
+      ))}
+    </div>
+  );
+}
 const EMPRESAS = [{ v: "todas", l: "Todas" }, { v: "1", l: "Matriz" }, { v: "2", l: "Filial SP" }];
 const SITUACOES = [{ v: "todas", l: "Todas" }, { v: "somam", l: "Somam no faturamento" }, { v: "fora", l: "Não somam" }];
 
@@ -69,7 +85,8 @@ export default function NfsDoMes() {
   const [ateUrl, setAteUrl] = useParamUrl("ate", "");
   const [buscaUrl, setBuscaUrl] = useParamUrl("busca", "", { replace: true });
   const [vendedor, setVendedor] = useParamUrl("vendedor", "");
-  const [canal, setCanal] = useParamUrl("canal", "");
+  const [canalUrl, setCanal] = useParamUrl("canal", "b2b");
+  const aba: AbaDoMes = canalUrl === "online" ? "online" : "b2b";
   const [empresa, setEmpresa] = useParamUrl("empresa", "");
   const [situacao, setSituacao] = useParamUrl("situacao", "");
   const [aberto, setAberto] = useParamUrl("pedido", "");
@@ -92,7 +109,7 @@ export default function NfsDoMes() {
   }, [busca, buscaUrl, setBuscaUrl, setPagina]);
 
   const { data: notas, isLoading, error, refetch } = useNfsDoMes(periodo.de, periodo.ate);
-  const linhas = useMemo(() => agruparPorPedido(notas ?? []), [notas]);
+  const linhas = useMemo(() => agruparPorPedido(notas ?? []).filter((l) => daAba(l, aba)), [notas, aba]);
 
   const vendedores = useMemo(() => {
     const m = new Map<string, string>();
@@ -102,23 +119,21 @@ export default function NfsDoMes() {
 
   const filtradas = useMemo(() => linhas.filter((l) => {
     if (vendedor === "sem" ? !!l.vendedor : vendedor && (l.vendedorId ?? l.vendedor) !== vendedor) return false;
-    if (canal === "online" && !l.online) return false;
-    if (canal === "b2b" && l.online) return false;
     if (empresa === "1" || empresa === "2") { if (!l.contas.includes(Number(empresa) as 1 | 2)) return false; }
     if (situacao === "somam" && l.soma <= 0) return false;
     if (situacao === "fora" && !l.motivo) return false;
     return casaBusca(l, buscaUrl);
-  }), [linhas, vendedor, canal, empresa, situacao, buscaUrl]);
+  }), [linhas, vendedor, empresa, situacao, buscaUrl]);
 
   const resumo = useMemo(() => resumir(filtradas), [filtradas]);
   const pagina = filtradas.slice(page * pageSize, page * pageSize + pageSize);
-  const filtrado = !!(buscaUrl || vendedor || canal || empresa || situacao || de || ate || (mesUrl && mesUrl !== mesAtualISO()));
+  const filtrado = !!(buscaUrl || vendedor || empresa || situacao || de || ate || (mesUrl && mesUrl !== mesAtualISO()));
   const limparTudo = () => {
-    setBusca(""); setBuscaUrl(null); setVendedor(null); setCanal(null); setEmpresa(null); setSituacao(null);
+    setBusca(""); setBuscaUrl(null); setVendedor(null); setEmpresa(null); setSituacao(null);
     setMesUrl(null); setDeUrl(null); setAteUrl(null); setPagina(null); setAberto(null);
   };
   const comPagina1 = (fn: (v: string | null) => void) => (v: string) => { fn(v || null); setPagina(null); };
-  const rotuloPeriodo = mes || `${periodo.de}_${periodo.ate}`;
+  const rotuloPeriodo = `${aba}-${mes || `${periodo.de}_${periodo.ate}`}`;
 
   return (
     <div className="space-y-5">
@@ -131,6 +146,8 @@ export default function NfsDoMes() {
           </Button>
         )}
       />
+
+      <SeletorAba valor={aba} onChange={(a) => { setCanal(a === "b2b" ? null : a); setVendedor(null); setAberto(null); setPagina(null); }} />
 
       {error ? (
         <ErroDeLeitura erro={error} tentar={refetch} o="as notas do período" />
@@ -158,7 +175,6 @@ export default function NfsDoMes() {
         />
         <FiltroSelect rotulo="Vendedor" valor={vendedor || "todos"} onChange={(v) => comPagina1(setVendedor)(v === "todos" ? "" : v)}
           opcoes={[{ v: "todos", l: "Todos" }, ...vendedores, { v: "sem", l: "Sem vendedor" }]} />
-        <FiltroSelect rotulo="Canal" valor={canal || "todos"} opcoes={CANAIS} onChange={(v) => comPagina1(setCanal)(v === "todos" ? "" : v)} />
         <FiltroSelect rotulo="Empresa" valor={empresa || "todas"} opcoes={EMPRESAS} onChange={(v) => comPagina1(setEmpresa)(v === "todas" ? "" : v)} />
         <FiltroSelect rotulo="Situação" valor={situacao || "todas"} opcoes={SITUACOES} onChange={(v) => comPagina1(setSituacao)(v === "todas" ? "" : v)} />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
@@ -186,10 +202,13 @@ export default function NfsDoMes() {
               <LinhaEstado colunas={7} tipo="vazio" texto={filtrado ? "Nenhuma nota com esses filtros." : "Nenhuma nota emitida no período."} />
             ) : pagina.map((l) => {
               const abertoAqui = aberto === l.chave;
+              const cancelado = l.motivo === "cancelado";
               return (
                 <Fragment key={l.chave}>
                   <CarboTableRow
-                    className={cn("cursor-pointer hover:bg-muted/30", abertoAqui && "bg-muted/20", l.motivo && l.soma <= 0 && "opacity-70")}
+                    className={cn("cursor-pointer hover:bg-muted/30", abertoAqui && "bg-muted/20",
+                      cancelado ? "bg-destructive/[0.08] hover:bg-destructive/[0.12] [&>td:first-child]:shadow-[inset_3px_0_0_hsl(var(--destructive))]"
+                        : l.motivo && l.soma <= 0 && "opacity-70")}
                     onClick={() => setAberto(abertoAqui ? null : l.chave)}
                   >
                     <CarboTableCell className="py-3">
@@ -223,12 +242,12 @@ export default function NfsDoMes() {
                     </CarboTableCell>
                     <CarboTableCell className="py-3 text-right">
                       <span className={cn("font-semibold tabular-nums", l.soma <= 0 && "text-muted-foreground line-through decoration-muted-foreground/50")}>{brl(l.total)}</span>
-                      {l.motivo && <span className="block text-xs text-amber-600 dark:text-amber-500">não soma: {ROTULO_MOTIVO[l.motivo]}</span>}
+                      {l.motivo && <span className={cn("block text-xs", cancelado ? "font-medium text-destructive" : "text-amber-600 dark:text-amber-500")}>não soma: {ROTULO_MOTIVO[l.motivo]}</span>}
                       {l.pedidoTotalDiferente != null && <span className="block text-xs text-muted-foreground">pedido {brl(l.pedidoTotalDiferente)}</span>}
                     </CarboTableCell>
                   </CarboTableRow>
                   {abertoAqui && (
-                    <CarboTableRow className="bg-muted/10 hover:bg-muted/10">
+                    <CarboTableRow className={cancelado ? "bg-destructive/[0.04] hover:bg-destructive/[0.04]" : "bg-muted/10 hover:bg-muted/10"}>
                       <CarboTableCell colSpan={7} className="px-6 py-4">
                         <DetalheDoPedido linha={l} />
                       </CarboTableCell>

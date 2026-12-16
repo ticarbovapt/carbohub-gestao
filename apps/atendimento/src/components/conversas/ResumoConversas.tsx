@@ -78,8 +78,8 @@ export function ResumoConversas({ lista, numeroId, numeroRotulo, meuId, carregan
      aparece SEMPRE, mesmo com zero — é o "você está sendo visto". */
   const atendentes = useMemo(() => {
     const base = [...(q.data?.atendentes ?? [])]
-      .filter((a) => a.respondidas > 0 || a.resolvidas > 0 || a.chave === meuId)
-      .sort((a, b) => b.respondidas - a.respondidas || b.resolvidas - a.resolvidas);
+      .filter((a) => a.respondidas > 0 || a.resolvidas > 0 || (a.mensagens ?? 0) > 0 || a.chave === meuId)
+      .sort((a, b) => b.respondidas - a.respondidas || (b.mensagens ?? 0) - (a.mensagens ?? 0) || b.resolvidas - a.resolvidas);
     return base;
   }, [q.data?.atendentes, meuId]);
   const euNaLista = !!meuId && atendentes.some((a) => a.chave === meuId);
@@ -149,9 +149,10 @@ export function ResumoConversas({ lista, numeroId, numeroRotulo, meuId, carregan
             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Por atendente</p>
           </div>
           <div className="mt-2 overflow-hidden rounded-lg border border-border">
-            <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,5.5rem))] gap-2 border-b border-border bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
+            <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,5rem))] gap-2 border-b border-border bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
               <span>Atendente</span>
               <span className="text-right">Respondidas</span>
+              <span className="text-right">Enviadas</span>
               <span className="text-right">Resolvidas</span>
               <span className="text-right">Tempo</span>
             </div>
@@ -165,23 +166,25 @@ export function ResumoConversas({ lista, numeroId, numeroRotulo, meuId, carregan
                   const eu = a.chave === meuId;
                   return (
                     <div key={a.chave}
-                         className={cn("grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,5.5rem))] gap-2 border-b border-border/60 px-3 py-2 text-sm last:border-b-0",
+                         className={cn("grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,5rem))] gap-2 border-b border-border/60 px-3 py-2 text-sm last:border-b-0",
                            eu && "bg-carbo-green/[0.08]")}>
                       <span className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate">{a.nome ?? "—"}</span>
                         {eu && <span className="shrink-0 rounded-full bg-carbo-green/15 px-1.5 text-[10px] font-medium text-carbo-green">você</span>}
                       </span>
                       <span className="text-right tabular-nums">{a.respondidas}</span>
+                      <span className="text-right tabular-nums">{a.mensagens ?? 0}</span>
                       <span className="text-right tabular-nums">{a.resolvidas}</span>
                       <span className="text-right tabular-nums text-muted-foreground">{fmtMin(a.tmr_util_mediana ?? a.tmr_mediana)}</span>
                     </div>
                   );
                 })}
                 {!euNaLista && meuId && (
-                  <div className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,5.5rem))] gap-2 bg-carbo-green/[0.08] px-3 py-2 text-sm">
+                  <div className="grid grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,5rem))] gap-2 bg-carbo-green/[0.08] px-3 py-2 text-sm">
                     <span className="flex items-center gap-1.5">
                       <span className="font-medium text-carbo-green">Você</span>
                     </span>
+                    <span className="text-right tabular-nums">0</span>
                     <span className="text-right tabular-nums">0</span>
                     <span className="text-right tabular-nums">0</span>
                     <span className="text-right tabular-nums text-muted-foreground">—</span>
