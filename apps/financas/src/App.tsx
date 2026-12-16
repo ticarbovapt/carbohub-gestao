@@ -13,6 +13,7 @@ import { ContasPagar, Assinaturas, Fornecedores, FormasPagamento, PainelFinancei
 import Suprimentos from "./pages/Suprimentos";
 import Orders from "./pages/Orders";
 import Faturamento from "./pages/Faturamento";
+import NfsDoMes from "./pages/NfsDoMes";
 import BlingIntegracao from "./pages/integracoes/Bling";
 import BlingCallback from "./pages/integracoes/BlingCallback";
 import Bling2Integracao from "./pages/integracoes/Bling2";
@@ -86,6 +87,7 @@ export default function App() {
         <Route path="/suprimentos" element={<Suprimentos />} />
         <Route path="/pedidos" element={<Orders />} />
         <Route path="/faturamento" element={<Faturamento />} />
+        <Route path="/nfs-do-mes" element={<NfsDoMes />} />
         <Route path="/comissionamento" element={<Comissionamento />} />
         <Route path="/funcionarios" element={<Funcionarios />} />
         <Route path="/integracoes/bling" element={<BlingIntegracao />} />

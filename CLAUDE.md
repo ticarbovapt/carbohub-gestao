@@ -4913,6 +4913,26 @@ e importado da matriz (`bling_nfe.order_id`) — com número, SÉRIE, situação
    espelho `bling2_nfe` e, sem ele, DIZ que ainda não tem arquivo.
 3. ML Full fatura no próprio ML: sem nota no Bling, continua "Sem NF" — é o dado.
 
+### NFs do mês — o faturamento pela NOTA (16/12/2026, `20261279`)
+`finance…/nfs-do-mes` (menu Vendas). Pedido do dono do processo: o faturamento do
+mês e as notas que o compõem. `carbo_nfs_do_mes(de, ate)` (jsonb, invoker): uma
+linha por NOTA válida emitida no período, matriz e filial, ligada ao pedido, com o
+`papel` (venda · bonificacao · remessa) e o `motivo` de não somar. A tela agrupa
+por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
+1. ⚠️ **O mês é o da EMISSÃO da nota**, não a `data_efetiva`: o gatilho da
+   `20260850` só move o `sale_date` para a data da NF na MATRIZ e com a nota em
+   até 45 dias. Por isso esta tela pode divergir do Painel Comercial no pedido
+   faturado tarde e na filial — é a nota que manda aqui.
+2. **Total = valor da NOTA de venda** (com frete). Bonificação e remessa
+   aparecem e não somam; pedido cancelado, orçamento, `excluir_metricas` e nota
+   sem pedido aparecem riscados com o motivo. "pedido R$ …" quando o pedido
+   difere da nota.
+3. O elo nota → pedido é o do `useNotasDosPedidos` (colunas do pedido por conta,
+   `bling_nfe.order_id`, `bling2_orders.nf_bling_id` → `external_ref`). A natureza
+   é a MESMA leitura da `carbo_vendas_metrica`. Mudou a regra lá, mude aqui.
+4. O detalhe da linha (`components/faturamento/DetalheDoPedido.tsx`) é o desenho
+   do detalhe do Sales (`apps/crm/src/pages/Vendas.tsx`), sem as ações.
+
 ### Contas a receber NASCE da NF — e o banco dá baixa por IDENTIDADE (21/10/2026)
 Decisão do dono do processo: *"quando é faturado (emitido a NF) já gera o contas
 a receber … de acordo com o prazo/parcelas … e pronto para quando o banco mandar

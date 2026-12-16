@@ -1,4 +1,4 @@
-import { LayoutDashboard, Wallet, Package, ClipboardList, Link2, Receipt, Percent, Users, FileSpreadsheet, ShoppingCart, CreditCard, HandCoins, Landmark, RefreshCw, Building2, BarChart3, Banknote, type LucideIcon } from "lucide-react";
+import { LayoutDashboard, Wallet, Package, ClipboardList, Link2, Receipt, Percent, Users, FileSpreadsheet, ShoppingCart, CreditCard, HandCoins, Landmark, RefreshCw, Building2, BarChart3, Banknote, FileText, type LucideIcon } from "lucide-react";
 
 export interface FinNavItem { path: string; label: string; icon: LucideIcon; }
 
@@ -18,6 +18,7 @@ export const FIN_NAV: FinNavItem[] = [
   { path: "/suprimentos", label: "Suprimentos", icon: Package },
   { path: "/pedidos", label: "Pedidos de Venda", icon: ClipboardList },
   { path: "/faturamento", label: "Faturamento", icon: Receipt },
+  { path: "/nfs-do-mes", label: "NFs do mês", icon: FileText },
   { path: "/comissionamento", label: "Comissionamento", icon: Percent },
   { path: "/funcionarios", label: "Funcionários", icon: Users },
   { path: "/integracoes/bling", label: "Integração Bling", icon: Link2 },
