@@ -10,7 +10,7 @@ import {
   Calendar, Zap,
 } from "lucide-react";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
-import { useMetasVendedores, useMetasVendido } from "@/hooks/useMetas";
+import { useMetasFilial, useMetasVendedores, useMetasVendido } from "@/hooks/useMetas";
 import { useAuth } from "@/contexts/AuthContext";
 
 // Visual 1:1 com o Controle (/dashboards/metas/vendedores); lógica nova.
@@ -241,6 +241,7 @@ export default function Metas() {
   // VENDIDO = faturado + aguardando faturamento (pedido do dono do processo,
   // 09/12/2026): linha azul no cartão do topo, contra a MESMA meta.
   const vendidoQ = useMetasVendido(month);
+  const filial = useMetasFilial(month).data ?? null;
   const vend = vendidoQ.data ?? null;
   // A LISTA de vendedores (ranking, pódio, linhas) troca entre faturado e
   // vendido (`?base=vendido`). O cartão do topo mostra os dois sempre.
@@ -449,7 +450,14 @@ export default function Metas() {
                 </div>
               </div>
               <div className="flex items-baseline justify-between gap-2 text-[11px] mb-1">
-                <span className="font-semibold uppercase tracking-wider text-muted-foreground">Faturado</span>
+                <span className="font-semibold uppercase tracking-wider text-muted-foreground">Faturado
+                  {(() => {
+                    const v = filial ? (minha ? filial.meu : filial.time) : null;
+                    return valoresNoTopo && v != null && v > 0
+                      ? <span data-filial className="ml-1.5 normal-case tracking-normal font-medium text-violet-600 dark:text-violet-400">inclui {fmtBRL(v)} da Filial SP</span>
+                      : null;
+                  })()}
+                </span>
                 <span className={`font-bold tabular-nums ${totalColors.text}`}>{fmtPct(teamPct)}</span>
               </div>
               <div className="relative h-2.5 bg-muted rounded-full overflow-hidden">
@@ -543,6 +551,9 @@ export default function Metas() {
                             {veValores && dailyNeeded > 0 && <span className="inline-flex items-center gap-0.5 text-amber-500 font-medium"><Zap className="h-2.5 w-2.5" /> {fmtBRL(dailyNeeded)}/dia</span>}
                             {projPct !== null && <span style={{ color: projColors.bar }} className="font-medium">proj. {fmtPct(projPct)}</span>}
                             {veValores && t.target_qty > 0 && <span>{t.actual_qty || 0}/{t.target_qty} ped.</span>}
+                            {veValores && base === "faturado" && (filial?.porVendedor.get(t.vendedor_id) ?? 0) > 0 && (
+                              <span data-filial className="font-medium text-violet-600 dark:text-violet-400">{fmtBRL(filial!.porVendedor.get(t.vendedor_id) ?? 0)} da Filial SP</span>
+                            )}
                             {veValores && <DeltaBadge current={actual} prev={prevActual} />}
                           </div>
                         </div>

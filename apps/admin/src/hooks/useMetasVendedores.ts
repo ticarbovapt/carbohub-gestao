@@ -107,3 +107,34 @@ export function useMetasVendedores(month: Date, weekStart: Date) {
     },
   });
 }
+
+/** Quanto do FATURADO veio de nota da FILIAL (`crm_metas_filial`, 20261281).
+ *  R$ do time só gestor; da própria linha, a pessoa. Sem a função no banco
+ *  (front antes do SQL) devolve null e a tela não diz nada. */
+export interface MetasFilial {
+  time: number | null;
+  meu: number;
+  porVendedor: Map<string, number | null>;
+}
+
+export function useMetasFilial(month: Date) {
+  const ano = month.getFullYear();
+  const mes = month.getMonth() + 1;
+  return useQuery({
+    queryKey: ["crm_metas_filial", ano, mes],
+    queryFn: async (): Promise<MetasFilial | null> => {
+      const { data, error } = await db.rpc("crm_metas_filial", { p_ano: ano, p_mes: mes });
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw error;
+      }
+      const d = (data ?? {}) as Record<string, unknown>;
+      const lista = Array.isArray(d.vendedores) ? (d.vendedores as Record<string, unknown>[]) : [];
+      return {
+        time: d.time == null ? null : Number(d.time) || 0,
+        meu: num(d.meu),
+        porVendedor: new Map(lista.map((v) => [String(v.vendedor_id), v.valor == null ? null : Number(v.valor) || 0])),
+      };
+    },
+  });
+}

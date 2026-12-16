@@ -238,15 +238,15 @@ export default function NfsDoMes() {
                       <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                         {l.vendas.map((nt) => (
                           <BaixarNFButton key={`${nt.conta}-${nt.bling_id}`} blingNfId={nt.bling_id} conta={nt.conta}
-                            pdfUrl={nt.pdf_url} xmlUrl={nt.xml_url} label={`NF ${rotuloNota(nt)}`} />
+                            pdfUrl={nt.pdf_url} xmlUrl={nt.xml_url} label={`NF ${rotuloNota(nt)}${nt.conta === 2 ? " · Filial SP" : ""}`} className={nt.conta === 2 ? "border-violet-500/40 text-violet-600 hover:bg-violet-500/10 dark:text-violet-400" : undefined} />
                         ))}
                         {l.bonificacoes.map((nt) => (
                           <BaixarNFButton key={`${nt.conta}-${nt.bling_id}`} blingNfId={nt.bling_id} conta={nt.conta}
-                            pdfUrl={nt.pdf_url} xmlUrl={nt.xml_url} label={`Bonif. ${rotuloNota(nt)}`} className={"border-amber-500/40 text-amber-600 hover:bg-amber-500/10 dark:text-amber-500"} />
+                            pdfUrl={nt.pdf_url} xmlUrl={nt.xml_url} label={`Bonif. ${rotuloNota(nt)}${nt.conta === 2 ? " · Filial SP" : ""}`} className={"border-amber-500/40 text-amber-600 hover:bg-amber-500/10 dark:text-amber-500"} />
                         ))}
                         {l.remessas.map((nt) => (
                           <BaixarNFButton key={`${nt.conta}-${nt.bling_id}`} blingNfId={nt.bling_id} conta={nt.conta}
-                            pdfUrl={nt.pdf_url} xmlUrl={nt.xml_url} label={`Remessa ${rotuloNota(nt)}`} />
+                            pdfUrl={nt.pdf_url} xmlUrl={nt.xml_url} label={`Remessa ${rotuloNota(nt)}${nt.conta === 2 ? " · Filial SP" : ""}`} />
                         ))}
                       </div>
                     </CarboTableCell>

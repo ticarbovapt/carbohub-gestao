@@ -11,7 +11,7 @@ import {
   Calendar, Zap, Lock,
 } from "lucide-react";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
-import { useMetasVendedores } from "@/hooks/useMetasVendedores";
+import { useMetasFilial, useMetasVendedores } from "@/hooks/useMetasVendedores";
 import { useAuth } from "@/contexts/AuthContext";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -248,6 +248,7 @@ export default function DashboardsMetas() {
 
   // ── Dados reais (RPC crm_metas_board — mesma base do Carbo Sales) ──
   const { data: metas = [], isLoading, error, refetch } = useMetasVendedores(month, weekStart);
+  const filial = useMetasFilial(month).data ?? null;
   const targetsData: MetaTarget[] = useMemo(() => metas.map((m) => ({
     id: m.vendedor_id,
     vendedor_id: m.vendedor_id,
@@ -386,6 +387,9 @@ export default function DashboardsMetas() {
                     <div className="flex flex-wrap items-end gap-x-2 mt-0.5">
                       <p className={`text-2xl font-bold tabular-nums ${totalColors.text}`}>{fmtBRL(totalActual)}</p>
                       <p className="text-muted-foreground mb-0.5">/ {fmtBRL(totalTarget)}</p>
+                      {filial?.time != null && filial.time > 0 && (
+                        <p data-filial className="mb-0.5 text-xs font-medium text-violet-600 dark:text-violet-400">inclui {fmtBRL(filial.time)} da Filial SP</p>
+                      )}
                     </div>
                   ) : (
                     <p className={`text-2xl font-bold tabular-nums mt-0.5 ${totalColors.text}`}>{fmtPct(teamPct)} <span className="text-sm font-normal text-muted-foreground">cumprido</span></p>
@@ -478,6 +482,9 @@ export default function DashboardsMetas() {
                             {canSeeValues && dailyNeeded > 0 && <span className="inline-flex items-center gap-0.5 text-amber-500 font-medium"><Zap className="h-2.5 w-2.5" /> {fmtBRL(dailyNeeded)}/dia</span>}
                             {projPct !== null && <span style={{ color: projColors.bar }} className="font-medium">proj. {fmtPct(projPct)}</span>}
                             {canSeeValues && t.target_qty > 0 && <span>{t.actual_qty || 0}/{t.target_qty} ped.</span>}
+                            {canSeeValues && (filial?.porVendedor.get(t.vendedor_id) ?? 0) > 0 && (
+                              <span data-filial className="font-medium text-violet-600 dark:text-violet-400">{fmtBRL(filial!.porVendedor.get(t.vendedor_id) ?? 0)} da Filial SP</span>
+                            )}
                             {canSeeValues && <DeltaBadge current={actual} prev={prevActual} />}
                           </div>
                         </div>
