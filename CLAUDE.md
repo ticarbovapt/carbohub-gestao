@@ -4932,6 +4932,10 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    é a MESMA leitura da `carbo_vendas_metrica`. Mudou a regra lá, mude aqui.
 4. O detalhe da linha (`components/faturamento/DetalheDoPedido.tsx`) é o desenho
    do detalhe do Sales (`apps/crm/src/pages/Vendas.tsx`), sem as ações.
+5. ⚠️ **B2B e On-line são ABAS, nunca somadas** (`?canal=online`, `daAba`; dono
+   do processo: "são faturamentos diferentes"). On-line = `segmento = 'online'`;
+   nota SEM pedido no sistema vai para o On-line (venda B2B nasce sempre no
+   sistema). Pedido cancelado deixa a linha VERMELHA.
 
 ### Contas a receber NASCE da NF — e o banco dá baixa por IDENTIDADE (21/10/2026)
 Decisão do dono do processo: *"quando é faturado (emitido a NF) já gera o contas

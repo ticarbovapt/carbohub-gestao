@@ -302,21 +302,22 @@ export const SECOES_VENDAS: Secao[] = [
     titulo: "NFs do mês",
     rota: "/nfs-do-mes",
     resumo:
-      "O faturamento do mês e as notas que o compõem. O mês é o da EMISSÃO da nota de venda: pedido feito em outubro e faturado em dezembro entra em dezembro. Vale para as duas empresas (matriz e filial SP).",
+      "O faturamento do mês e as notas que o compõem. O mês é o da EMISSÃO da nota de venda: pedido feito em outubro e faturado em dezembro entra em dezembro. B2B e on-line ficam em abas separadas e nunca se somam. Vale para as duas empresas (matriz e filial SP).",
     blocos: [
       {
         print: { chave: "nfsmes-lista", legenda: "As notas do mês, uma linha por pedido." },
         itens: [
           { n: 1, titulo: "Planilha", texto: "Baixa o que está na tela (com os filtros aplicados) para abrir no Excel." },
-          { n: 2, titulo: "Faturamento", texto: "A soma das notas de VENDA do período, pelo valor da nota. Bonificação, remessa e notas de pedido cancelado não entram." },
-          { n: 3, titulo: "Bonificação (não soma)", texto: "O valor das notas de bonificação do período, à parte. Elas aparecem nas linhas, mas não são faturamento." },
-          { n: 4, titulo: "Buscar", texto: "Por cliente (sem acento), CNPJ, número do pedido ou número da NF (com ou sem os zeros à esquerda)." },
-          { n: 5, titulo: "Faturado em", texto: "O mês (o atual, por padrão) ou um intervalo de datas de emissão das notas." },
-          { n: 6, titulo: "Vendedor, Canal, Empresa e Situação", texto: "Canal separa B2B e on-line; Empresa, matriz e filial; Situação mostra só o que soma ou só o que não soma." },
-          { n: 7, titulo: "Pedido", texto: "O número do pedido e, embaixo, a data em que ele foi feito (só registro: quem decide o mês é a nota)." },
-          { n: 8, titulo: "Faturado em", texto: "A data de emissão da nota de venda." },
-          { n: 9, titulo: "Nota fiscal", texto: "Cada nota com número e série. Clique para baixar o PDF. “Bonif.” é a nota de bonificação do mesmo pedido." },
-          { n: 10, titulo: "Total", texto: "O valor da nota de venda. Riscado com “não soma” quando a nota não entra no faturamento (pedido cancelado, nota sem pedido no sistema, fora das métricas). “pedido R$ …” aparece quando o pedido no sistema tem valor diferente da nota." },
+          { n: 2, titulo: "B2B / On-line", texto: "Dois faturamentos separados, cada um com os próprios totais. On-line é o que veio das lojas on-line pelo Bling; nota que não tem pedido no sistema também fica no On-line (sem somar)." },
+          { n: 3, titulo: "Faturamento", texto: "A soma das notas de VENDA do período, pelo valor da nota. Bonificação, remessa e notas de pedido cancelado não entram." },
+          { n: 4, titulo: "Bonificação (não soma)", texto: "O valor das notas de bonificação do período, à parte. Elas aparecem nas linhas, mas não são faturamento." },
+          { n: 5, titulo: "Buscar", texto: "Por cliente (sem acento), CNPJ, número do pedido ou número da NF (com ou sem os zeros à esquerda)." },
+          { n: 6, titulo: "Faturado em", texto: "O mês (o atual, por padrão) ou um intervalo de datas de emissão das notas." },
+          { n: 7, titulo: "Vendedor, Empresa e Situação", texto: "Empresa separa matriz e filial; Situação mostra só o que soma ou só o que não soma." },
+          { n: 8, titulo: "Pedido", texto: "O número do pedido e, embaixo, a data em que ele foi feito (só registro: quem decide o mês é a nota)." },
+          { n: 9, titulo: "Faturado em", texto: "A data de emissão da nota de venda." },
+          { n: 10, titulo: "Nota fiscal", texto: "Cada nota com número e série. Clique para baixar o PDF. “Bonif.” é a nota de bonificação do mesmo pedido." },
+          { n: 11, titulo: "Total", texto: "O valor da nota de venda. Riscado com “não soma” quando a nota não entra no faturamento (nota sem pedido no sistema, fora das métricas); pedido cancelado deixa a linha vermelha. “pedido R$ …” aparece quando o pedido no sistema tem valor diferente da nota." },
         ],
       },
       {

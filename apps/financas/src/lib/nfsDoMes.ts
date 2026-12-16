@@ -143,6 +143,19 @@ export function agruparPorPedido(notas: NotaDoMes[]): LinhaDoMes[] {
   return linhas.sort((a, b) => b.faturadoEm.localeCompare(a.faturadoEm) || (b.pedido ?? "").localeCompare(a.pedido ?? ""));
 }
 
+/**
+ * B2B e on-line são faturamentos DIFERENTES (dono do processo, 16/12/2026) e
+ * nunca se somam na tela. On-line = pedido com `segmento = 'online'` (o que
+ * atravessou do Bling pelas lojas on-line). ⚠️ Nota SEM pedido no sistema fica
+ * fora do B2B: venda B2B nasce sempre no sistema (V…); nota que não tem pedido
+ * aqui saiu direto do Bling, e vai para a aba On-line (sem somar).
+ */
+export type AbaDoMes = "b2b" | "online";
+export function daAba(l: LinhaDoMes, aba: AbaDoMes): boolean {
+  const online = l.online || !l.pedidoId;
+  return aba === "online" ? online : !online;
+}
+
 /** Busca sem acento e sem caixa: cliente, fantasia, pedido, nº da NF, vendedor, CNPJ. */
 export function chaveBusca(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();

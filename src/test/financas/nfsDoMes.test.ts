@@ -69,3 +69,16 @@ describe("NFs do mês", () => {
     expect(casaBusca(l, "outro")).toBe(false);
   });
 });
+
+import { daAba } from "../../../apps/financas/src/lib/nfsDoMes";
+
+describe("NFs do mês · B2B × On-line", () => {
+  it("separa por segmento; nota sem pedido fica no On-line; nunca nas duas", () => {
+    const [b2b] = agruparPorPedido([nota({ segmento: "revenda" })]);
+    const [online] = agruparPorPedido([nota({ pedido_id: "p2", segmento: "online" })]);
+    const [solta] = agruparPorPedido([nota({ pedido_id: null, motivo: "sem_pedido" })]);
+    expect([daAba(b2b, "b2b"), daAba(b2b, "online")]).toEqual([true, false]);
+    expect([daAba(online, "b2b"), daAba(online, "online")]).toEqual([false, true]);
+    expect([daAba(solta, "b2b"), daAba(solta, "online")]).toEqual([false, true]);
+  });
+});
