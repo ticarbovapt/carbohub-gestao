@@ -4932,6 +4932,12 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    é a MESMA leitura da `carbo_vendas_metrica`. Mudou a regra lá, mude aqui.
 4. O detalhe da linha (`components/faturamento/DetalheDoPedido.tsx`) é o desenho
    do detalhe do Sales (`apps/crm/src/pages/Vendas.tsx`), sem as ações.
+   ⚠️ **Roda como DONO, guardada por `carbo_exige_app(['carbo_financas'])`**
+   (`20261283`, 17/12/2026: nov/26 dava `statement timeout` para quem não é
+   admin — em `security invoker` as regras de acesso das cinco tabelas entravam
+   linha a linha). E o pedido de cada nota é achado em LOTE (CTEs por igualdade),
+   nunca por `lateral` com `OR` entre as contas. Medido local, 6.000 notas:
+   3,3 s → 0,55 s, jsonb idêntico.
 5. ⚠️ **B2B e On-line são ABAS, nunca somadas** (`?canal=online`, `daAba`; dono
    do processo: "são faturamentos diferentes"). On-line = `segmento = 'online'`;
    nota SEM pedido no sistema vai para o On-line (venda B2B nasce sempre no
