@@ -2266,7 +2266,8 @@ supabase/migrations/20261013000000_status_aviso_normalizado.sql
    quem não consegue entrar é quem mais precisa saber. E **sem policy de
    DELETE**: o aviso é a prova de que o sistema esteve fora.
 11. ⚠️ **A sonda externa NÃO registra a queda do Supabase** — ela grava no
-   Supabase. O sinal é o BURACO na série ("sem medição desde HH:MM"), e a
+   Supabase (e roda de 3 em 3 h ou mais, não de 5 em 5 min: ver "Hub: a tela
+   inicial", item 11). O sinal é o BURACO na série ("sem medição desde HH:MM"), e a
    página de status lê exatamente assim. Prometer o contrário seria um
    relatório que só sabe concordar consigo mesmo (a doença da `20260941`).
 12. ⚠️ **O workflow manda o `CRON_SECRET`, não a service role.** Escrever
@@ -7781,6 +7782,28 @@ src/assets/fonts/             Basement Grotesque Black + Archivo variável (OFL,
    externa ("o sinal é a interrupção das medições") não mudaram, e a página
    continua sem depender de sessão. ⚠️ Privacidade e Suporte usam o CSS da
    Status: mexeu num, confira os outros. Com isso o Hub inteiro está no visual novo.
+11. ⚠️ **A /status tem de abrir e acusar com o Supabase FORA** (18/12/2026,
+   medido com o cliente de verdade e o Supabase simulado fora). Quatro coisas
+   que estavam erradas e não se desfazem:
+   - as páginas públicas ficam FORA do `ComSessao` (`App.tsx`): o portão espera
+     o cliente renovar o token, e logado com token vencido a página não abria
+     (45 s em "Carregando...");
+   - nada ali usa `lib/supabase`: as leituras são `fetch` com a chave pública e
+     PRAZO de 10 s (`lib/estadoDoSistema.ts`) — Supabase que não responde nem
+     recusa deixava "Medindo" para sempre;
+   - "Banco de dados" é uma CONSULTA (a leitura dos avisos) e "Login" é
+     `/auth/v1/health`. Bater em `/rest/v1/` sem chave dá 401 do PORTEIRO com o
+     banco parado — a página dizia "Tudo no ar";
+   - tudo fora de uma vez confere o endereço da própria página (HEAD, que o
+     service worker não intercepta): se nem ele responde, é "Sem conexão".
+   O ponto do rodapé da home e do login mede (`useEstadoDoSistema`); era verde
+   fixo. ⚠️ Limite: a medição dos apps é `no-cors` (resposta opaca) — app que
+   responde erro 500 conta como de pé.
+   ⚠️ **A sonda externa NÃO roda de 5 em 5 min**: o GitHub atrasa o
+   agendamento (medido: 319 execuções em 81 dias, de 3 em 3 h ou mais, todas
+   com sucesso). Ela é histórico, nunca alarme; a página diz só "há quanto
+   tempo". E a view `carbo_status_ultimo` perdeu a permissão de visitante
+   (a página lê a tabela `carbo_status_sonda`).
 
 ### O sininho no CELULAR — Web Push de toda notificação (09/10/2026)
 Pedido do dono do processo: a venda on-line aparecer no Android "como o
