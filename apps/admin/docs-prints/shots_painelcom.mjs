@@ -7,14 +7,17 @@
 const btn = (t) => (p) => p.getByRole("button", { name: t });
 const sel = (s) => (p) => p.locator(s);
 const dlg = (p) => p.locator('[role="dialog"]').last();
-const kpi = (t) => (p) => p.locator("main div.kpi-glow").filter({ has: p.locator("p", { hasText: new RegExp("^" + t + "$") }) }).first();
-const mom = (t) => (p) => p.locator("main div.rounded-xl.overflow-hidden").filter({ has: p.locator("span", { hasText: new RegExp("^" + t + "$") }) }).first();
+const kpi = (t) => (p) => p.locator("main div.rounded-2xl, main div.rounded-3xl").filter({ has: p.locator("p.hub-rotulo", { hasText: new RegExp("^" + t + "$") }) }).first();
+// "Mês contra o anterior": em Tudo é uma LINHA da tabela; no setor, o cartão dele.
+const momLinha = (t) => (p) => p.locator("main tbody tr").filter({ has: p.locator("td", { hasText: new RegExp("^" + t + "$") }) }).first();
+const mom = (t) => (p) => p.locator("main div.rounded-2xl.overflow-hidden").filter({ has: p.locator("p.hub-rotulo", { hasText: new RegExp("^" + t + " · ") }) }).first();
+const junto = (re) => (p) => p.locator("main p", { hasText: re }).first().locator("..");
 const painel = (t) => (p) => p.locator("main div.rounded-2xl").filter({ has: p.locator("h2", { hasText: t }) }).first();
-const serie = (t) => (p) => p.locator("main div.rounded-lg.border").filter({ has: p.locator("p", { hasText: new RegExp("^" + t + "$") }) }).first();
+const serie = (t) => (p) => p.locator("main div.rounded-2xl.border").filter({ has: p.locator("p", { hasText: new RegExp("^" + t + "$") }) }).first();
 const tile = (t) => (p) => p.locator("main div.rounded-xl, main div.rounded-lg").filter({ has: p.getByText(t, { exact: true }) }).last();
 const linha = (n) => (p) => p.locator("tbody tr").nth(n);
 const celula = (r, c) => (p) => p.locator("tbody tr").nth(r).locator("td").nth(c);
-const cab = (p) => p.locator("main").getByText(/^(Dashboard — Comercial|Dados Comerciais — Fonte|Aprovações|Tabela de preços)$/).first();
+const cab = (p) => p.locator("main").getByText(/^(Dashboard Comercial|Dados Comerciais — Fonte|Aprovações|Tabela de preços)$/).first();
 const largura = (p) => p.locator("main div.grid").first();
 const topo = async (p) => { await p.evaluate(() => { document.querySelectorAll("main, html, body").forEach((e) => (e.scrollTop = 0)); }); await p.waitForTimeout(300); };
 const cartaoTabela = (p) => p.locator("main table").first().locator("xpath=ancestor::div[contains(@class,'rounded')][1]");
@@ -28,7 +31,7 @@ const clicar = (...ts) => async (p) => { for (const t of ts) { await p.getByRole
 export const SHOTS = [
   // ── Dashboard Comercial ──
   { chave: "pc-dash-topo", papel: "gestor", url: D, viewport: ALTO, espera: 1500,
-    clip: (p) => [cab(p), mom("CarboVAPT")(p), largura(p)], marcas: [
+    clip: (p) => [cab(p), momLinha("CarboVAPT")(p), largura(p)], marcas: [
     [1, (p) => p.locator('main a[href="/dados-comerciais"]').locator("..")],
     [2, (p) => p.locator("main button[role=combobox]").nth(0)],
     [3, (p) => p.locator("main button[role=combobox]").nth(1)],
@@ -38,12 +41,12 @@ export const SHOTS = [
     [7, kpi("CarboVAPT")],
     [8, kpi("Faturamento total")],
     [9, (p) => p.getByText(/NFS-e disponível a partir de/)],
-    [10, kpi("Total de Vendas")],
-    [11, kpi("Maior Venda")],
-    [12, kpi("Top Recorrência")],
-    [13, kpi("Ticket Médio")],
-    [14, mom("Total")],
-    [15, mom("CarboVAPT")],
+    [10, junto(/^vendas · /)],
+    [11, kpi("Maior venda")],
+    [12, kpi("Maior recorrência")],
+    [13, junto(/^ticket médio · /)],
+    [14, momLinha("Total")],
+    [15, momLinha("CarboVAPT")],
     [16, (p) => p.locator("main [role=tablist]").first()],
   ] },
   { chave: "pc-dash-setor", papel: "gestor", url: D + "?setor=expansao", viewport: ALTO, espera: 1500,

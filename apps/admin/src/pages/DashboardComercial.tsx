@@ -5,14 +5,15 @@ import {
   ComposedChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LabelList,
 } from "recharts";
 import {
-  TrendingUp, ShoppingCart, DollarSign, Trophy, Repeat2, BarChart3,
-  ArrowUpRight, ArrowDownRight, Minus, Loader2, Pencil, AlertTriangle, Globe, Wrench, Package,
+  TrendingUp, ShoppingCart, Repeat2, BarChart3,
+  ArrowUpRight, ArrowDownRight, Minus, Loader2, Pencil, AlertTriangle, Globe, Package,
   Droplets,
 } from "lucide-react";
 import { useServicosNfse } from "@/hooks/useServicosNfse";
 import { useUnidadesVendidas } from "@/hooks/useUnidadesVendidas";
 import { useConsumoEstabilizador } from "@/hooks/useConsumoEstabilizador";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useDashComercial } from "@/hooks/useDashComercial";
@@ -111,8 +112,8 @@ function QuebraVendaFrete({ venda, frete, barra }: { venda: number; frete: numbe
   );
 }
 
-function KpiCard({ title, value, sub, Icon, accent, iconBg, quebra }: {
-  title: string; value: string; sub?: string; Icon: React.ElementType; accent: string; iconBg: string;
+function KpiCard({ title, value, sub, quebra }: {
+  title: string; value: string; sub?: string;
   /** Barra venda/frete, entre o número e o subtítulo. */
   quebra?: React.ReactNode;
 }) {
@@ -120,39 +121,33 @@ function KpiCard({ title, value, sub, Icon, accent, iconBg, quebra }: {
   // No celular os cards vão DOIS por linha: o número desce um degrau até `sm`.
   const valSize = len <= 6 ? "text-2xl sm:text-3xl" : len <= 10 ? "text-xl sm:text-2xl" : len <= 16 ? "text-lg sm:text-xl" : "text-sm sm:text-base";
   return (
-    <div className={`relative overflow-hidden rounded-xl bg-board-surface p-3 sm:p-4 border-l-4 ${accent} kpi-glow transition-all hover:-translate-y-0.5`}>
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-board-muted truncate">{title}</p>
-          <p className={`mt-1.5 font-bold text-board-text leading-tight break-words ${valSize}`}>{value}</p>
-          {quebra}
-          {sub && <p className="mt-1 text-xs text-board-muted leading-snug line-clamp-3 sm:line-clamp-2" title={sub}>{sub}</p>}
-        </div>
-        <div className={`flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg ${iconBg}`}><Icon className="h-4 w-4 sm:h-4.5 sm:w-4.5" /></div>
-      </div>
+    <div className="rounded-2xl border border-border bg-board-surface p-4 sm:p-5">
+      <p className="hub-rotulo truncate">{title}</p>
+      <p className={`hub-display mt-2 text-board-text leading-none break-words ${valSize}`}>{value}</p>
+      {quebra}
+      {sub && <p className="mt-2 text-xs text-board-muted leading-snug line-clamp-3 sm:line-clamp-2" title={sub}>{sub}</p>}
     </div>
   );
 }
 
 // ── Growth group ──────────────────────────────────────────────────────────────
 function PctBadge({ pct }: { pct: number | null }) {
-  if (pct == null) return <span className="flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-bold bg-muted text-board-muted shrink-0"><Minus className="h-3 w-3" /> s/d</span>;
+  if (pct == null) return <span className="flex items-center gap-0.5 text-[11px] font-bold text-board-muted shrink-0"><Minus className="h-3 w-3" /> s/d</span>;
   const up = pct >= 0;
   return (
-    <span className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-xs font-bold shrink-0 ${up ? "bg-green-500/10 text-green-500" : "bg-red-400/10 text-red-400"}`}>
+    <span className="flex items-center gap-0.5 text-xs font-bold shrink-0 tabular-nums" style={{ color: up ? "var(--hub-sobe)" : "var(--hub-desce)" }}>
       {up ? <ArrowUpRight className="h-3.5 w-3.5" /> : <ArrowDownRight className="h-3.5 w-3.5" />}{pctFmt(Math.abs(pct))}
     </span>
   );
 }
 function GrowthSub({ label, pct, value, refLine }: { label: string; pct: number | null; value: string; refLine: string }) {
-  const tone = pct == null ? "text-board-text" : pct >= 0 ? "text-green-500" : "text-red-400";
   return (
     <div className="p-3 sm:p-4 space-y-2 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-1">
-        <p className="text-[10px] font-semibold text-board-muted uppercase tracking-wider">{label}</p>
+        <p className="hub-rotulo">{label}</p>
         <PctBadge pct={pct} />
       </div>
-      <p className={`text-xl font-bold tabular-nums leading-none ${tone}`}>{value}</p>
+      <p className="hub-display text-xl tabular-nums leading-none text-board-text">{value}</p>
       <p className="text-[11px] text-board-muted">{refLine}</p>
     </div>
   );
@@ -228,11 +223,11 @@ const META_CARDS: { key: CanalKey; title: string; color: string }[] = [
 // lido como "todos" — senão `?setor=carbovapt&canal=consumo` escondia o serviço.
 // ═══════════════════════════════════════════════════════════════════════════
 type Setor = "tudo" | "expansao" | "online" | "carbovapt";
-const SETORES: { k: Setor; rotulo: string; cor: string }[] = [
-  { k: "tudo",      rotulo: "Tudo",               cor: "bg-amber-400" },
-  { k: "expansao",  rotulo: "Comercial Expansão", cor: "bg-green-500" },
-  { k: "online",    rotulo: "On-line",            cor: "bg-blue-500" },
-  { k: "carbovapt", rotulo: "CarboVAPT",          cor: "bg-cyan-500" },
+const SETORES: { k: Setor; rotulo: string }[] = [
+  { k: "tudo",      rotulo: "Tudo" },
+  { k: "expansao",  rotulo: "Comercial Expansão" },
+  { k: "online",    rotulo: "On-line" },
+  { k: "carbovapt", rotulo: "CarboVAPT" },
 ];
 const CANAIS_DO_SETOR: Record<Setor, string[] | null | undefined> = {
   tudo: undefined, expansao: ["consumo", "revenda", "none"], online: null, carbovapt: null,
@@ -241,10 +236,10 @@ const canalCabe = (setor: Setor, canal: string) =>
   canal === "all" || setor === "tudo" || (CANAIS_DO_SETOR[setor] ?? []).includes(canal);
 // Os cartões de "mês contra o anterior", na ordem dos gráficos.
 const MOM_CARDS = [
-  { k: "total",   rotulo: "Total",              borda: "border-amber-400/20", barra: "bg-amber-400", chip: "bg-amber-400/10 text-amber-500", un: "vendas"  },
-  { k: "online",  rotulo: "On-line",            borda: "border-blue-500/20",  barra: "bg-blue-500",  chip: "bg-blue-500/10 text-blue-500",   un: "pedidos" },
-  { k: "equipe",  rotulo: "Comercial Expansão", borda: "border-green-500/20", barra: "bg-green-500", chip: "bg-green-500/10 text-green-600", un: "pedidos" },
-  { k: "descarb", rotulo: "CarboVAPT",          borda: "border-cyan-500/20",  barra: "bg-cyan-500",  chip: "bg-cyan-500/10 text-cyan-500",   un: "notas"   },
+  { k: "total",   rotulo: "Total",              un: "vendas"  },
+  { k: "online",  rotulo: "On-line",            un: "pedidos" },
+  { k: "equipe",  rotulo: "Comercial Expansão", un: "pedidos" },
+  { k: "descarb", rotulo: "CarboVAPT",          un: "notas"   },
 ] as const;
 // O cartão de crescimento (`mom`) de cada setor.
 const MOM_DO_SETOR: Record<Exclude<Setor, "tudo">, "online" | "equipe" | "descarb"> = {
@@ -276,11 +271,11 @@ function SerieMensal({
   // mostrando TODOS os meses (ver o comentário do XAxis), só cabe.
   const mobile = useIsMobile();
   return (
-    <div className="rounded-lg border border-border bg-board-surface/40 p-3 sm:p-4">
+    <div className="rounded-2xl border border-border bg-board-surface/40 p-3 sm:p-4">
       <div className="flex items-center justify-between mb-3">
         <div>
-          <p className="text-[10px] font-bold text-board-muted uppercase tracking-widest">{titulo}</p>
-          <p className="text-xl font-bold leading-none tabular-nums mt-0.5" style={{ color: cor }}>{acumulado}</p>
+          <p className="hub-rotulo">{titulo}</p>
+          <p className="hub-display text-xl leading-none tabular-nums mt-1" style={{ color: cor }}>{acumulado}</p>
         </div>
       </div>
       {/* ⚠️ A altura é FIXA e generosa de propósito. Com quatro gráficos numa
@@ -300,7 +295,7 @@ function SerieMensal({
                  width={moeda ? (mobile ? 40 : 48) : 28} tickFormatter={moeda ? kAxis : undefined} />
           <Tooltip cursor={{ fill: "rgba(148,163,184,0.08)" }}
                    content={moeda ? <DarkTip fmt={brl} /> : <DarkTip unit=" vendas" />} />
-          <Bar dataKey={campo} name={titulo} fill={`${cor}30`} stroke={cor} strokeWidth={1.4}
+          <Bar dataKey={campo} name={titulo} fill={cor} fillOpacity={0.18} stroke={cor} strokeWidth={1.4}
                radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false}>
             <LabelList dataKey={campo} position="top"
                        formatter={(v: any) => (moeda ? semQuebra(numeroCompacto(Number(v))) : numero(Number(v)))}
@@ -311,7 +306,7 @@ function SerieMensal({
               outra — parecia que havia duas séries diferentes com o mesmo
               número. A linha é enfeite de leitura, não uma segunda medida. */}
           <Line type="monotoneX" dataKey={campo} name={titulo} tooltipType="none" stroke={cor} strokeWidth={2.2}
-                dot={{ r: 2.5, fill: cor, stroke: "#fff", strokeWidth: 1.5 }} activeDot={{ r: 4.5 }} isAnimationActive={false} />
+                dot={{ r: 2.5, fill: cor, stroke: "hsl(var(--card))", strokeWidth: 1.5 }} activeDot={{ r: 4.5 }} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -630,11 +625,9 @@ export default function DashboardComercial() {
     if (!mom) return null;
     const d = mom[c.k];
     return (
-      <div key={c.k} className={`rounded-xl border overflow-hidden bg-board-surface ${c.borda} ${extra}`}>
-        <div className={`h-1 w-full ${c.barra}`} />
+      <div key={c.k} className={`rounded-2xl border border-border overflow-hidden bg-board-surface ${extra}`}>
         <div className="px-4 pt-3 pb-2 border-b border-border/50">
-          <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${c.chip}`}>{c.rotulo}</span>
-          <p className="text-[11px] text-board-muted mt-0.5 font-medium">{mom.curLabel} vs {mom.prevLabel}</p>
+          <p className="hub-rotulo">{c.rotulo} · {mom.curLabel} × {mom.prevLabel}</p>
         </div>
         <div className="grid grid-cols-2 divide-x divide-border/50">
           <GrowthSub label="Faturamento" pct={d.pct} value={fmtK(d.valor)}
@@ -670,50 +663,93 @@ export default function DashboardComercial() {
 
         {/* 1. Header + filtros */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <CarboPageHeader icon={TrendingUp} title="Dashboard — Comercial" />
+          <CarboPageHeader title="Dashboard Comercial" />
           <ComercialTabs />
         </div>
 
         {/* O setor e os filtros da TELA INTEIRA numa barra só. Quadro com
             filtro próprio (Vendas e Orçamentos) o mostra DENTRO dele. */}
-        <div className="flex flex-col min-[1800px]:flex-row min-[1800px]:items-center min-[1800px]:justify-between gap-2 rounded-xl border border-border bg-board-surface p-2">
-          <div className="-mx-2 px-2 overflow-x-auto min-[1800px]:mx-0 min-[1800px]:px-0">
-            <div role="tablist" className="inline-flex gap-1">
+        <div className="flex flex-col min-[1800px]:flex-row min-[1800px]:items-center min-[1800px]:justify-between gap-3">
+          <div className="-mx-3 px-3 overflow-x-auto sm:mx-0 sm:px-0">
+            <div role="tablist" className="inline-flex gap-2">
               {SETORES.map((st) => (
                 <button key={st.k} role="tab" aria-selected={setor === st.k} onClick={() => trocarSetor(st.k)}
-                        className={`flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
-                          setor === st.k ? "bg-primary text-primary-foreground" : "text-board-muted hover:bg-muted/50"}`}>
-                  <span className={`h-2 w-2 rounded-full ${setor === st.k ? "bg-primary-foreground" : st.cor}`} /> {st.rotulo}
+                        className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                          setor === st.k ? "bg-foreground text-background" : "border border-border text-board-text hover:bg-muted"}`}>
+                  {st.rotulo}
                 </button>
               ))}
             </div>
           </div>
           <ComercialFilterBar filters={filters} onChange={setFilters} canais={CANAIS_DO_SETOR[setor]}
-                              className="border-t border-border pt-2 px-1 min-[1800px]:border-0 min-[1800px]:pt-0 min-[1800px]:justify-end" />
+                              className="min-[1800px]:justify-end" />
         </div>
 
         {setor === "tudo" && (<>
-        <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-4">
+        {/* O total em destaque, com o que o compõe ao lado; embaixo, um cartão
+            por origem, na MESMA ordem dos gráficos (on-line · Comercial
+            Expansão · CarboVAPT). */}
+        <div className="rounded-3xl border border-border bg-board-surface p-5 sm:p-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <div className="min-w-0">
+            <p className="hub-rotulo">Faturamento total</p>
+            {/* ⚠️ CarboVAPT entra INTEIRO como venda: é serviço, não tem frete.
+                Por isso só o produto contribui para a parcela de frete aqui. */}
+            <p className="hub-display mt-2 text-4xl sm:text-5xl xl:text-6xl leading-none text-board-text break-words">
+              {fmtK((data?.totalBRL ?? 0) + (servicos?.total ?? 0))}
+            </p>
+            <QuebraVendaFrete venda={(data?.vendaBRL ?? 0) + (servicos?.total ?? 0)} frete={data?.freteBRL ?? 0} barra="bg-amber-400" />
+          </div>
+          <div className="flex flex-wrap gap-x-10 gap-y-4">
+            {/* ⚠️ A unidade NÃO é a mesma nas duas bases: no Bling conta-se
+                PEDIDO, na NFS-e conta-se NOTA de serviço. Somar só é honesto com
+                a composição escrita embaixo — um "1551" sozinho esconderia que
+                320 daquilo são documentos de outra natureza. */}
+            <div className="max-w-[17rem]">
+              <p className="hub-display text-2xl sm:text-3xl leading-none text-board-text tabular-nums">
+                {numero((k?.totalVendas ?? 0) + (servicos?.notas ?? 0))}
+              </p>
+              <p className="mt-1.5 text-xs text-board-muted leading-snug">
+                vendas · {numero(data?.qtdOnline ?? 0)} on-line · {numero(data?.qtdNaoOnline ?? 0)} Comercial Expansão{servicoForaDoFiltro ? "" : ` · ${numero(servicos?.notas ?? 0)} serviço`}
+              </p>
+            </div>
+            {/* ⚠️ O ticket GERAL não é a média das três médias — é o total
+                dividido pelo total. Média de médias daria peso igual a um canal
+                de 320 notas e a outro de 1.100 pedidos. É sobre a VENDA (sem
+                frete), como os totais. */}
+            <div className="max-w-[19rem]">
+              <p className="hub-display text-2xl sm:text-3xl leading-none text-board-text tabular-nums">{fmtK(ticketGeral)}</p>
+              <p className="mt-1.5 text-xs text-board-muted leading-snug">
+                ticket médio · on-line {fmtK(data?.ticketOnline ?? 0)} · Comercial Expansão {fmtK(data?.ticketNaoOnline ?? 0)}{servicoForaDoFiltro ? "" : ` · CarboVAPT ${fmtK(ticketDescarb)}`}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid gap-2 sm:gap-3 grid-cols-1 sm:grid-cols-3 xl:grid-cols-5">
           <KpiCard title="CarboZé on-line" value={fmtK(data?.totalOnline ?? 0)}
                    quebra={<QuebraVendaFrete venda={data?.vendaOnline ?? 0} frete={data?.freteOnline ?? 0} barra="bg-blue-500" />}
-                   sub={`${numero(data?.qtdOnline ?? 0)} pedidos`}
-                   Icon={Globe} accent="border-l-blue-500" iconBg="bg-blue-500/10 text-blue-500" />
+                   sub={`${numero(data?.qtdOnline ?? 0)} pedidos`} />
           <KpiCard title="Comercial Expansão" value={fmtK(data?.totalNaoOnline ?? 0)}
                    quebra={<QuebraVendaFrete venda={data?.vendaNaoOnline ?? 0} frete={data?.freteNaoOnline ?? 0} barra="bg-green-500" />}
-                   sub={`${numero(data?.qtdNaoOnline ?? 0)} pedidos`}
-                   Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
+                   sub={`${numero(data?.qtdNaoOnline ?? 0)} pedidos`} />
           <KpiCard title="CarboVAPT" value={servicoForaDoFiltro || erroServicos ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
                    sub={servicoForaDoFiltro === "vendedor" ? "A NFS-e não tem vendedor"
                      : servicoForaDoFiltro === "canal" ? "Fora do canal escolhido"
-                     : `${numero(servicos?.notasDescarbonizacao ?? 0)} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`}
-                   Icon={Wrench} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
-          {/* ⚠️ CarboVAPT entra INTEIRO como venda: é serviço, não tem frete.
-              Por isso só o produto contribui para a parcela de frete aqui. */}
-          <KpiCard title="Faturamento total"
-                   value={fmtK((data?.totalBRL ?? 0) + (servicos?.total ?? 0))}
-                   quebra={<QuebraVendaFrete venda={(data?.vendaBRL ?? 0) + (servicos?.total ?? 0)} frete={data?.freteBRL ?? 0} barra="bg-amber-400" />}
-                   sub={`${numero((data?.totalVendas ?? 0) + (servicos?.notas ?? 0))} vendas`}
-                   Icon={DollarSign} accent="border-l-amber-400" iconBg="bg-amber-400/10 text-amber-500" />
+                     : `${numero(servicos?.notasDescarbonizacao ?? 0)} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`} />
+          {/* ⚠️ "Maior venda" olha as DUAS bases. Antes via só a NF-e do Bling,
+              então uma descarbonização maior que qualquer pedido de produto
+              ficava invisível — e o card afirmava um recorde que não era o
+              recorde. */}
+          <KpiCard title="Maior venda"
+                   value={fmtK(Math.max(k?.maiorVenda ?? 0, servicos?.maiorNota ?? 0))}
+                   sub={(servicos?.maiorNota ?? 0) > (k?.maiorVenda ?? 0)
+                     ? `${servicos?.maiorNotaCliente ?? "—"} · CarboVAPT`
+                     : `${k?.maiorCliente ?? "—"} · produto`} />
+          <div className="rounded-2xl border border-border bg-board-surface p-4 sm:p-5 sm:col-span-2 xl:col-span-1">
+            <p className="hub-rotulo truncate">Maior recorrência</p>
+            <p className="mt-2 text-base font-semibold leading-snug text-board-text break-words">{topGeral.nome}</p>
+            <p className="mt-1.5 text-xs text-board-muted">{topGeral.qtd} operação(ões)</p>
+          </div>
         </div>
 
         {/* ⚠️ A série de serviço COMEÇA em jan/2026 e o Bling vai até out/25.
@@ -721,44 +757,52 @@ export default function DashboardComercial() {
             leem como "o serviço começou em janeiro" — e é ausência de DADO no
             portal, não ausência de serviço. */}
         {servicos && servicos.primeiroMes && (
-          <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+          <div className="rounded-2xl border border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
             CarboVAPT: NFS-e disponível a partir de <strong className="text-foreground">{mesCurto(servicos.primeiroMes)}</strong> · {numero(servicos.notas)} nota(s) no período.
           </div>
         )}
 
-        {/* 2b. KPIs */}
-        <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-4">
-          {/* ⚠️ A unidade NÃO é a mesma nas duas bases: no Bling conta-se
-              PEDIDO, na NFS-e conta-se NOTA de serviço. Somar só é honesto com
-              a composição escrita embaixo — um "1551" sozinho esconderia que
-              320 daquilo são documentos de outra natureza. */}
-          <KpiCard title="Total de Vendas"
-                   value={numero((k?.totalVendas ?? 0) + (servicos?.notas ?? 0))}
-                   sub={`${numero(data?.qtdOnline ?? 0)} on-line · ${numero(data?.qtdNaoOnline ?? 0)} Comercial Expansão${servicoForaDoFiltro ? "" : ` · ${numero(servicos?.notas ?? 0)} serviço`}`}
-                   Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
-          {/* O card "R$ Vendido (produto)" saiu: on-line e equipe já estão nos
-              cards de ORIGEM acima, e quem quiser o produto sozinho soma os
-              dois. Um número a menos que repete outros dois. */}
-          {/* ⚠️ "Maior venda" olha as DUAS bases. Antes via só a NF-e do Bling,
-              então uma descarbonização maior que qualquer pedido de produto
-              ficava invisível — e o card afirmava um recorde que não era o
-              recorde. */}
-          <KpiCard title="Maior Venda"
-                   value={fmtK(Math.max(k?.maiorVenda ?? 0, servicos?.maiorNota ?? 0))}
-                   sub={(servicos?.maiorNota ?? 0) > (k?.maiorVenda ?? 0)
-                     ? `${servicos?.maiorNotaCliente ?? "—"} · CarboVAPT`
-                     : `${k?.maiorCliente ?? "—"} · produto`}
-                   Icon={Trophy} accent="border-l-amber-400" iconBg="bg-amber-400/10 text-amber-500" />
-          <KpiCard title="Top Recorrência" value={topGeral.nome}
-                   sub={`${topGeral.qtd} operação(ões)`}
-                   Icon={Repeat2} accent="border-l-blue-400" iconBg="bg-blue-400/10 text-blue-500" />
-          {/* ⚠️ O ticket GERAL não é a média das três médias — é o total
-              dividido pelo total. Média de médias daria peso igual a um canal
-              de 320 notas e a outro de 1.100 pedidos. */}
-          {/* O ticket é sobre a VENDA (sem frete), como os totais acima. */}
-          <KpiCard title="Ticket Médio" value={fmtK(ticketGeral)}
-                   sub={`on-line ${fmtK(data?.ticketOnline ?? 0)} · Comercial Expansão ${fmtK(data?.ticketNaoOnline ?? 0)}${servicoForaDoFiltro ? "" : ` · CarboVAPT ${fmtK(ticketDescarb)}`}`}
-                   Icon={TrendingUp} accent="border-l-violet-400" iconBg="bg-violet-400/10 text-violet-500" />
+        {/* O mês contra o anterior, uma LINHA por origem — a mesma ordem dos
+            gráficos abaixo (total · on-line · Comercial Expansão · CarboVAPT).
+            ⚠️ O valor ANTERIOR vai ao lado do percentual: +300% sobre R$ 400 e
+            sobre R$ 400 mil têm a mesma cara sem ele. */}
+        <div>
+          {mom && (
+            <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
+              <div className="px-4 sm:px-5 pt-4 pb-2">
+                <h2 className="text-base text-board-text">{mom.curLabel} × {mom.prevLabel}</h2>
+              </div>
+              <Table className="tabular-nums">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>Origem</TableHead>
+                    <TableHead className="text-right">Faturamento</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">Antes</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">Variação</TableHead>
+                    <TableHead className="text-right">Volume</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">Vol. antes</TableHead>
+                    <TableHead className="text-right whitespace-nowrap">Var. volume</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {MOM_CARDS.map((c) => {
+                    const d = mom[c.k];
+                    return (
+                      <TableRow key={c.k} className={c.k === "total" ? "font-semibold" : ""}>
+                        <TableCell className="py-3 font-medium whitespace-nowrap">{c.rotulo}</TableCell>
+                        <TableCell className="py-3 text-right whitespace-nowrap">{fmtK(d.valor)}</TableCell>
+                        <TableCell className="py-3 text-right whitespace-nowrap text-board-muted">{fmtK(d.valorAnterior)}</TableCell>
+                        <TableCell className="py-3"><div className="flex justify-end"><PctBadge pct={d.pct} /></div></TableCell>
+                        <TableCell className="py-3 text-right whitespace-nowrap">{numero(d.qtd)} {c.un}</TableCell>
+                        <TableCell className="py-3 text-right whitespace-nowrap text-board-muted">{numero(d.qtdAnterior)}</TableCell>
+                        <TableCell className="py-3"><div className="flex justify-end"><PctBadge pct={d.qtdPct} /></div></TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          )}
         </div>
         </>)}
 
@@ -766,12 +810,9 @@ export default function DashboardComercial() {
           <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-5 items-stretch">
             <KpiCard title="CarboZé on-line" value={fmtK(data?.totalOnline ?? 0)}
                      quebra={<QuebraVendaFrete venda={data?.vendaOnline ?? 0} frete={data?.freteOnline ?? 0} barra="bg-blue-500" />}
-                     sub={`${numero(data?.qtdOnline ?? 0)} pedidos`}
-                     Icon={Globe} accent="border-l-blue-500" iconBg="bg-blue-500/10 text-blue-500" />
-            <KpiCard title="Pedidos" value={numero(data?.qtdOnline ?? 0)}
-                     Icon={ShoppingCart} accent="border-l-blue-500" iconBg="bg-blue-500/10 text-blue-500" />
-            <KpiCard title="Ticket Médio" value={fmtK(data?.ticketOnline ?? 0)}
-                     Icon={TrendingUp} accent="border-l-blue-500" iconBg="bg-blue-500/10 text-blue-500" />
+                     sub={`${numero(data?.qtdOnline ?? 0)} pedidos`} />
+            <KpiCard title="Pedidos" value={numero(data?.qtdOnline ?? 0)} />
+            <KpiCard title="Ticket Médio" value={fmtK(data?.ticketOnline ?? 0)} />
             {momDoSetor}
           </div>
         )}
@@ -779,12 +820,9 @@ export default function DashboardComercial() {
           <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-5 items-stretch">
             <KpiCard title="Comercial Expansão" value={fmtK(data?.totalNaoOnline ?? 0)}
                      quebra={<QuebraVendaFrete venda={data?.vendaNaoOnline ?? 0} frete={data?.freteNaoOnline ?? 0} barra="bg-green-500" />}
-                     sub={`${numero(data?.qtdNaoOnline ?? 0)} pedidos`}
-                     Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
-            <KpiCard title="Pedidos" value={numero(data?.qtdNaoOnline ?? 0)}
-                     Icon={ShoppingCart} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
-            <KpiCard title="Ticket Médio" value={fmtK(data?.ticketNaoOnline ?? 0)}
-                     Icon={TrendingUp} accent="border-l-green-500" iconBg="bg-green-500/10 text-green-600" />
+                     sub={`${numero(data?.qtdNaoOnline ?? 0)} pedidos`} />
+            <KpiCard title="Pedidos" value={numero(data?.qtdNaoOnline ?? 0)} />
+            <KpiCard title="Ticket Médio" value={fmtK(data?.ticketNaoOnline ?? 0)} />
             {momDoSetor}
           </div>
         )}
@@ -795,12 +833,9 @@ export default function DashboardComercial() {
           <div className="grid gap-2 sm:gap-3 grid-cols-2 lg:grid-cols-5 items-stretch">
             <KpiCard title="CarboVAPT" value={servicoForaDoFiltro || erroServicos ? "—" : fmtK(servicos?.descarbonizacao ?? 0)}
                      sub={servicoForaDoFiltro === "vendedor" ? "A NFS-e não tem vendedor"
-                       : `${numero(servicos?.notasDescarbonizacao ?? 0)} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`}
-                     Icon={Wrench} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
-            <KpiCard title="Notas de serviço" value={servicoForaDoFiltro || erroServicos ? "—" : numero(servicos?.notasDescarbonizacao ?? 0)}
-                     Icon={ShoppingCart} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
-            <KpiCard title="Ticket Médio" value={servicoForaDoFiltro || erroServicos ? "—" : fmtK(ticketDescarb)}
-                     Icon={TrendingUp} accent="border-l-cyan-500" iconBg="bg-cyan-500/10 text-cyan-500" />
+                       : `${numero(servicos?.notasDescarbonizacao ?? 0)} notas de serviço${servicos?.outros ? ` · +${fmtK(servicos.outros)} em outros serviços` : ""}`} />
+            <KpiCard title="Notas de serviço" value={servicoForaDoFiltro || erroServicos ? "—" : numero(servicos?.notasDescarbonizacao ?? 0)} />
+            <KpiCard title="Ticket Médio" value={servicoForaDoFiltro || erroServicos ? "—" : fmtK(ticketDescarb)} />
             {momDoSetor}
           </div>
         )}
@@ -810,25 +845,12 @@ export default function DashboardComercial() {
           </div>
         )}
 
-        {/* 3. Crescimento mês a mês, UM CARD POR ORIGEM.
-            ⚠️ O bloco "Último Mês vs Janeiro" foi ABSORVIDO, não perdido: os
-            dois passariam a mostrar a mesma comparação, e duas caixas dizendo
-            o mesmo número fazem quem lê procurar a diferença que não existe.
-            A ordem é a MESMA dos gráficos abaixo (total · on-line · Comercial
-            Expansão · CarboVAPT) — ordem diferente entre blocos do mesmo painel é
-            o que faz comparar a caixa errada. */}
-        {setor === "tudo" && mom && (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3 items-start">
-            {MOM_CARDS.map((c) => cartaoMom(c))}
-          </div>
-        )}
-
         {/* 4. Evolução Mensal */}
         <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
             <div>
-              <h2 className="text-base font-bold text-board-text flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /> Evolução Mensal de Vendas</h2>
-              <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-board-text">{numero(resumoSetor.qtd)} {resumoSetor.un}</span> · <span className="font-semibold text-green-500">{brl(resumoSetor.valor)} acumulado</span></p>
+              <h2 className="text-base text-board-text">Evolução Mensal de Vendas</h2>
+              <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-board-text">{numero(resumoSetor.qtd)} {resumoSetor.un}</span> · <span className="font-semibold text-board-text">{brl(resumoSetor.valor)} acumulado</span></p>
             </div>
             <Link to={verPedidos} className="text-xs font-semibold text-primary hover:underline shrink-0">Ver pedidos →</Link>
           </div>
@@ -844,47 +866,47 @@ export default function DashboardComercial() {
               {setor === "tudo" ? (<>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <SerieMensal titulo="Faturado · TOTAL" acumulado={fmtK((k?.totalBRL ?? 0) + (servicos?.total ?? 0))}
-                             cor="#1a7a4a" dados={serie} campo="totalFat" />
+                             cor="var(--serie-total)" dados={serie} campo="totalFat" />
                 <SerieMensal titulo="Faturado · on-line" acumulado={fmtK(data?.totalOnline ?? 0)}
-                             cor="#3b82f6" dados={serie} campo="onFat" />
+                             cor="var(--serie-online)" dados={serie} campo="onFat" />
                 <SerieMensal titulo="Faturado · Comercial Expansão" acumulado={fmtK(data?.totalNaoOnline ?? 0)}
-                             cor="#22c55e" dados={serie} campo="eqFat" />
+                             cor="var(--serie-expansao)" dados={serie} campo="eqFat" />
                 <SerieMensal titulo="Faturado · CarboVAPT" acumulado={fmtK(servicos?.descarbonizacao ?? 0)}
-                             cor="#06b6d4" dados={serie} campo="dsFat" />
+                             cor="var(--serie-vapt)" dados={serie} campo="dsFat" />
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <SerieMensal titulo="Vendas · TOTAL" moeda={false}
                              acumulado={numero((k?.totalVendas ?? 0) + (servicos?.notas ?? 0))}
-                             cor="#3b6ea5" dados={serie} campo="totalQtd" />
+                             cor="var(--serie-total)" dados={serie} campo="totalQtd" />
                 <SerieMensal titulo="Vendas · on-line" moeda={false} acumulado={numero(data?.qtdOnline ?? 0)}
-                             cor="#3b82f6" dados={serie} campo="onQtd" />
+                             cor="var(--serie-online)" dados={serie} campo="onQtd" />
                 <SerieMensal titulo="Vendas · Comercial Expansão" moeda={false} acumulado={numero(data?.qtdNaoOnline ?? 0)}
-                             cor="#22c55e" dados={serie} campo="eqQtd" />
+                             cor="var(--serie-expansao)" dados={serie} campo="eqQtd" />
                 <SerieMensal titulo="Vendas · CarboVAPT" moeda={false}
                              acumulado={numero(servicos?.notasDescarbonizacao ?? 0)}
-                             cor="#06b6d4" dados={serie} campo="dsQtd" />
+                             cor="var(--serie-vapt)" dados={serie} campo="dsQtd" />
               </div>
               </>) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   {setor === "online" && (<>
                     <SerieMensal titulo="Faturado · on-line" acumulado={fmtK(data?.totalOnline ?? 0)}
-                                 cor="#3b82f6" dados={serie} campo="onFat" />
+                                 cor="var(--serie-online)" dados={serie} campo="onFat" />
                     <SerieMensal titulo="Vendas · on-line" moeda={false} acumulado={numero(data?.qtdOnline ?? 0)}
-                                 cor="#3b82f6" dados={serie} campo="onQtd" />
+                                 cor="var(--serie-online)" dados={serie} campo="onQtd" />
                   </>)}
                   {setor === "expansao" && (<>
                     <SerieMensal titulo="Faturado · Comercial Expansão" acumulado={fmtK(data?.totalNaoOnline ?? 0)}
-                                 cor="#22c55e" dados={serie} campo="eqFat" />
+                                 cor="var(--serie-expansao)" dados={serie} campo="eqFat" />
                     <SerieMensal titulo="Vendas · Comercial Expansão" moeda={false} acumulado={numero(data?.qtdNaoOnline ?? 0)}
-                                 cor="#22c55e" dados={serie} campo="eqQtd" />
+                                 cor="var(--serie-expansao)" dados={serie} campo="eqQtd" />
                   </>)}
                   {setor === "carbovapt" && (<>
                     <SerieMensal titulo="Faturado · CarboVAPT" acumulado={fmtK(servicos?.descarbonizacao ?? 0)}
-                                 cor="#06b6d4" dados={serie} campo="dsFat" />
+                                 cor="var(--serie-vapt)" dados={serie} campo="dsFat" />
                     <SerieMensal titulo="Vendas · CarboVAPT" moeda={false}
                                  acumulado={numero(servicos?.notasDescarbonizacao ?? 0)}
-                                 cor="#06b6d4" dados={serie} campo="dsQtd" />
+                                 cor="var(--serie-vapt)" dados={serie} campo="dsQtd" />
                   </>)}
                 </div>
               )}
@@ -902,7 +924,7 @@ export default function DashboardComercial() {
           <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
               <div>
-                <h2 className="text-base font-bold text-board-text flex items-center gap-2"><TrendingUp className="h-4 w-4 text-orange-400" /> Crescimento Anual</h2>
+                <h2 className="text-base text-board-text">Crescimento Anual</h2>
                 <p className="text-xs text-board-muted mt-0.5">{year}</p>
               </div>
               <div className="flex items-center gap-3 text-[10px] text-board-muted">
@@ -930,8 +952,8 @@ export default function DashboardComercial() {
           <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
               <div>
-                <h2 className="text-base font-bold text-board-text flex items-center gap-2"><TrendingUp className="h-4 w-4 text-violet-500" /> Evolução do Ticket Médio</h2>
-                <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-violet-500">{fmtK(resumoSetor.ticket)} {setor === "tudo" ? "média geral" : "média"}</span></p>
+                <h2 className="text-base text-board-text">Evolução do Ticket Médio</h2>
+                <p className="text-xs text-board-muted mt-0.5"><span className="font-semibold text-board-text">{fmtK(resumoSetor.ticket)} {setor === "tudo" ? "média geral" : "média"}</span></p>
               </div>
             </div>
             <div className={`px-4 pt-4 pb-4 grid grid-cols-1 gap-4 ${setor === "tudo" ? "lg:grid-cols-2" : ""}`}>
@@ -941,20 +963,20 @@ export default function DashboardComercial() {
                   pedidos. */}
               {setor === "tudo" && (
               <SerieMensal titulo="Ticket · TOTAL" acumulado={fmtK(ticketGeral)}
-                           cor="#8b5cf6" dados={serie} campo="totalTicket" />
+                           cor="var(--serie-total)" dados={serie} campo="totalTicket" />
               )}
               {ve("online") && (
               <SerieMensal titulo="Ticket · on-line" acumulado={fmtK(data?.ticketOnline ?? 0)}
-                           cor="#3b82f6" dados={serie} campo="onTicket" />
+                           cor="var(--serie-online)" dados={serie} campo="onTicket" />
               )}
               {ve("expansao") && (
               <SerieMensal titulo="Ticket · Comercial Expansão" acumulado={fmtK(data?.ticketNaoOnline ?? 0)}
-                           cor="#22c55e" dados={serie} campo="eqTicket" />
+                           cor="var(--serie-expansao)" dados={serie} campo="eqTicket" />
               )}
               {ve("carbovapt") && (
               <SerieMensal titulo="Ticket · CarboVAPT"
                            acumulado={fmtK(ticketDescarb)}
-                           cor="#06b6d4" dados={serie} campo="dsTicket" />
+                           cor="var(--serie-vapt)" dados={serie} campo="dsTicket" />
               )}
             </div>
           </div>
@@ -974,7 +996,7 @@ export default function DashboardComercial() {
           {ve("expansao") && (
           <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
             <div className="border-b border-border px-4 sm:px-6 py-3">
-              <h2 className="text-base font-bold text-board-text flex items-center gap-2"><BarChart3 className="h-4 w-4 text-blue-400" /> Vendas por Canal</h2>
+              <h2 className="text-base text-board-text">Vendas por Canal</h2>
             </div>
             {/* ⚠️ LINHAS, não azulejos 2×3. Cinco canais em duas colunas davam
                 três fileiras com a última pela metade — altura de painel de
@@ -1050,7 +1072,7 @@ export default function DashboardComercial() {
           <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
               <div>
-                <h2 className="text-base font-bold text-board-text flex items-center gap-2"><Repeat2 className="h-4 w-4 text-blue-400" /> Crescimento de Clientes por Canal</h2>
+                <h2 className="text-base text-board-text">Crescimento de Clientes por Canal</h2>
                 {/* Dito na tela: a linha PDV sai do CADASTRO de pontos, as
                     outras duas saem de pedido. São perguntas diferentes e
                     misturá-las foi o que fez o gráfico mostrar 110 PDVs
@@ -1115,7 +1137,7 @@ export default function DashboardComercial() {
         {setor !== "carbovapt" && (
         <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 sm:px-6 py-3">
-            <h2 className="text-base font-bold text-board-text flex items-center gap-2"><BarChart3 className="h-4 w-4 text-blue-400" /> Metas por Canal · {year}</h2>
+            <h2 className="text-base text-board-text">Metas por Canal · {year}</h2>
             <button onClick={() => setMetasOpen(true)} className="text-xs font-semibold text-primary hover:underline shrink-0 flex items-center gap-1"><Pencil className="h-3.5 w-3.5" /> Editar metas</button>
           </div>
           <div className={`grid grid-cols-1 gap-4 p-4 ${setor === "tudo" ? "lg:grid-cols-3" : setor === "expansao" ? "lg:grid-cols-2" : ""}`}>
@@ -1210,9 +1232,9 @@ export default function DashboardComercial() {
           {ve("online") && (
           <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
             <div className="border-b border-border px-4 sm:px-6 py-3">
-              <h2 className="text-base font-bold text-board-text flex items-center gap-2"><Globe className="h-4 w-4 text-blue-400" /> Unidades · On-line</h2>
+              <h2 className="text-base text-board-text">Unidades · On-line</h2>
               <p className="text-xs text-board-muted mt-0.5">
-                <span className="font-semibold text-blue-500">{fmtNum(unidades?.onUnidades ?? 0)} unidades</span> ao cliente · {fmtNum(unidades?.onPacks ?? 0)} packs · {fmtK(unidades?.onReceita ?? 0)}
+                <span className="font-semibold text-board-text">{fmtNum(unidades?.onUnidades ?? 0)} unidades</span> ao cliente · {fmtNum(unidades?.onPacks ?? 0)} packs · {fmtK(unidades?.onReceita ?? 0)}
               </p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 p-3">
@@ -1233,13 +1255,13 @@ export default function DashboardComercial() {
           {ve("expansao") && (
           <div className="rounded-2xl border border-border bg-board-surface overflow-hidden">
             <div className="border-b border-border px-4 sm:px-6 py-3">
-              <h2 className="text-base font-bold text-board-text flex items-center gap-2"><ShoppingCart className="h-4 w-4 text-green-500" /> Unidades · Comercial Expansão</h2>
+              <h2 className="text-base text-board-text">Unidades · Comercial Expansão</h2>
               {/* ⚠️ O número grande da equipe é o ITEM DO CATÁLOGO, e o rótulo
                   diz isso. Chamá-lo de "unidade" faria o kit de sachês valer 1
                   ao lado de um frasco que também vale 1 — o mesmo erro que
                   somar packs com itens. */}
               <p className="text-xs text-board-muted mt-0.5">
-                <span className="font-semibold text-green-500">{fmtNum(unidades?.eqItens ?? 0)} itens</span> do catálogo · {fmtK(unidades?.eqReceita ?? 0)}
+                <span className="font-semibold text-board-text">{fmtNum(unidades?.eqItens ?? 0)} itens</span> do catálogo · {fmtK(unidades?.eqReceita ?? 0)}
               </p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 p-3">

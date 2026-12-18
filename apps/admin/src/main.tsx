@@ -8,6 +8,8 @@ import { BloqueioAoVivo } from "./components/BloqueioAoVivo";
 import { Dicas } from "@carbo/shell";
 import App from "./App";
 import "./index.css";
+// Tema "cara do Hub" (piloto no Admin). Desligar = tirar esta linha.
+import "./tema-hub.css";
 
 const queryClient = new QueryClient();
 
