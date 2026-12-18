@@ -7,13 +7,13 @@
 const btn = (t) => (p) => p.getByRole("button", { name: t });
 const sel = (s) => (p) => p.locator(s);
 const dlg = (p) => p.locator('[role="dialog"]').last();
-const kpi = (t) => (p) => p.locator("main div.rounded-2xl, main div.rounded-3xl").filter({ has: p.locator("p.hub-rotulo", { hasText: new RegExp("^" + t + "$") }) }).first();
+const kpi = (t) => (p) => p.locator("main div.rounded-xl").filter({ has: p.locator("p", { hasText: new RegExp("^" + t + "$") }) }).last();
 // "Mês contra o anterior": em Tudo é uma LINHA da tabela; no setor, o cartão dele.
 const momLinha = (t) => (p) => p.locator("main tbody tr").filter({ has: p.locator("td", { hasText: new RegExp("^" + t + "$") }) }).first();
-const mom = (t) => (p) => p.locator("main div.rounded-2xl.overflow-hidden").filter({ has: p.locator("p.hub-rotulo", { hasText: new RegExp("^" + t + " · ") }) }).first();
+const mom = (t) => (p) => p.locator("main div.rounded-xl.overflow-hidden").filter({ has: p.locator("p", { hasText: new RegExp("^" + t + " · ") }) }).first();
 const junto = (re) => (p) => p.locator("main p", { hasText: re }).first().locator("..");
 const painel = (t) => (p) => p.locator("main div.rounded-2xl").filter({ has: p.locator("h2", { hasText: t }) }).first();
-const serie = (t) => (p) => p.locator("main div.rounded-2xl.border").filter({ has: p.locator("p", { hasText: new RegExp("^" + t + "$") }) }).first();
+const serie = (t) => (p) => p.locator("main div.rounded-lg.border").filter({ has: p.locator("p", { hasText: new RegExp("^" + t + "$") }) }).first();
 const tile = (t) => (p) => p.locator("main div.rounded-xl, main div.rounded-lg").filter({ has: p.getByText(t, { exact: true }) }).last();
 const linha = (n) => (p) => p.locator("tbody tr").nth(n);
 const celula = (r, c) => (p) => p.locator("tbody tr").nth(r).locator("td").nth(c);
