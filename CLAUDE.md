@@ -7772,8 +7772,15 @@ src/assets/fonts/             Basement Grotesque Black + Archivo variável (OFL,
    formulário como `children`. Só desenho — a autenticação mora nas páginas.
    ⚠️ É sempre página que ROLA (o primeiro acesso é mais alto que a janela de
    notebook; com altura fixa o rodapé passava por cima do cartão).
-   `saudacao()`/`periodo()` moram em `lib/hora.ts`. Status e as páginas legais
-   seguem no visual antigo (Outfit).
+   `saudacao()`/`periodo()` moram em `lib/hora.ts`.
+10. **Status, Privacidade e Suporte no mesmo palco** (`components/Pagina.tsx` +
+   `src/paginas.css`, 18/12/2026). Na /status o título diz o estado e a COR DA
+   TELA acompanha (`data-estado` no palco troca `--luz-a/-b`: normal = hora do
+   dia, instável âmbar, fora vermelho; o `FluxoFundo` relê as cores quando o
+   atributo muda). ⚠️ Só desenho: medições, avisos do TI e a frase da sonda
+   externa ("o sinal é a interrupção das medições") não mudaram, e a página
+   continua sem depender de sessão. ⚠️ Privacidade e Suporte usam o CSS da
+   Status: mexeu num, confira os outros. Com isso o Hub inteiro está no visual novo.
 
 ### O sininho no CELULAR — Web Push de toda notificação (09/10/2026)
 Pedido do dono do processo: a venda on-line aparecer no Android "como o
