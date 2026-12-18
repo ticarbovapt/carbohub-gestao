@@ -7732,7 +7732,7 @@ de chamada, de bloco de produto nem de link para os sites das marcas.
 src/pages/Home.tsx            saudação · busca · "Continuar em" · tema
 src/components/FluxoFundo.tsx     canvas 2D: linhas de fluxo que contornam o ponteiro
 src/components/PapelDeParede.tsx  as duas marcas em faixas inclinadas (FUNDO, sem clique)
-src/components/FaixaDeApps.tsx    a mesma faixa de blocos (BLOCO 196 / VAO 18)
+src/components/DocaDeApps.tsx     os sistemas: doca de vidro, parada (ampliação no ponteiro)
 src/home.css                  tudo da home (prefixo `hb-`); o styles.css ficou sem ela
 src/assets/fonts/             Basement Grotesque Black + Archivo variável (OFL, no repo)
 ```
@@ -7753,9 +7753,15 @@ src/assets/fonts/             Basement Grotesque Black + Archivo variável (OFL,
 5. **Busca**: digitar em qualquer lugar filtra, `/` foca, Enter abre o
    primeiro, Esc limpa. "Continuar em" = últimos 3 abertos POR AQUI
    (`localStorage` `carbohub-recentes` — preferência do aparelho, não dado).
-6. ⚠️ **Desempenho**: sem `backdrop-filter` nos blocos (a faixa anda o tempo
-   todo) e sem animação infinita nas fotos; canvas com densidade ≤ 1,5; com
-   "reduzir movimento" o fundo é desenhado UMA vez, parado.
+6. ⚠️ **Desempenho**: sem animação infinita nas fotos; canvas com densidade
+   ≤ 1,5; com "reduzir movimento" o fundo é desenhado UMA vez, parado.
+   `backdrop-filter` só em elemento PARADO (a placa da doca, o cartão do login).
+6b. **Os sistemas são uma DOCA parada** (18/12/2026, queixa do dono do
+   processo: a faixa que passava sozinha "era crua"). Placa de vidro com todos
+   à vista; o ícone sob o ponteiro (ou sob o foco do teclado) cresce e os
+   vizinhos abrem espaço. ⚠️ Só `transform`, e a conta parte da posição de
+   REPOUSO (`offsetLeft`), senão o ícone foge do ponteiro. ⚠️ Nada anda sozinho
+   e nada rola (a regra de 28/10/2026). Toque, ou não cabe numa fila ⇒ grade.
 7. No celular (toque) os sistemas são grade de 4 por linha e o papel de parede
    some; os 13 cabem em 390×844 sem rolar.
 8. Para ver sem login: harness temporário com o Supabase falso (plugin do Vite
