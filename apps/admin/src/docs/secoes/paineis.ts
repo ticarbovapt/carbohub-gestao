@@ -122,6 +122,52 @@ export const SECOES_PAINEIS: Secao[] = [
     ],
   },
 
+  // ── Projeção ──────────────────────────────────────────────────────────────
+  {
+    id: "projecao",
+    titulo: "Projeção",
+    rota: "/projecao",
+    resumo:
+      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, as Metas dos vendedores e o Rastreio de vendas. Fica sempre no tema escuro. " + SO_LEITURA,
+    regras: {
+      colaborador: [
+        "A tela é do Admin: quem entra no Admin vê as três telas.",
+        "Os valores em R$ das metas só aparecem para gestor; sem eles a tela mostra os percentuais.",
+      ],
+      gestor: [
+        "Vê as três telas com os valores.",
+      ],
+    },
+    blocos: [
+      {
+        titulo: "Metas dos vendedores e a troca de telas",
+        print: { chave: "projecao-metas", legenda: "A tela das metas, com a barra da troca embaixo." },
+        itens: [
+          { n: 1, titulo: "Total do time", texto: "O faturado do mês contra a meta do time, com a barra verde (faturado) e a azul (vendido = faturado mais o que espera faturamento). O risco nas barras é onde o time deveria estar hoje. Embaixo: dias que restam, quantos já bateram a meta, quanto precisa por dia e a projeção para o fim do mês." },
+          { n: 2, titulo: "Top 3 do mês", texto: "Os três com o maior percentual da meta." },
+          { n: 3, titulo: "Um vendedor por linha", texto: "Na ordem do percentual da meta: a barra com o risco do esperado para hoje, o faturado e a meta, o percentual, a projeção para o fim do mês e a comparação com o mês anterior. Sob o nome, quanto falta e quanto precisa por dia; em roxo, quanto veio de nota da Filial SP. Verde = no ritmo, âmbar = até 15 pontos atrás, vermelho = mais que isso." },
+          { n: 4, titulo: "As três telas", texto: "Mapa ao vivo, Metas e Rastreio de vendas, nessa ordem. A linha verde sob o nome mostra o tempo correndo; quando enche, entra a próxima. Clique num nome para ir direto a ele." },
+          { n: 5, titulo: "Pausar e setas", texto: "Pausar segura a tela atual até você continuar. As setas vão para a tela anterior ou a próxima. No teclado: ← e → trocam, a barra de espaço pausa e F abre a tela cheia." },
+          { n: 6, titulo: "Tela cheia", texto: "Tira o menu e o cabeçalho do Admin; é o modo para a TV. Esc sai. Com a Projeção aberta, a tela do computador não apaga sozinha (nos navegadores que permitem)." },
+          { titulo: "Mudar o tempo", texto: "Para outro tempo por tela, acrescente o número de segundos no endereço: /projecao?tempo=90 (de 10 a 600)." },
+          { titulo: "De onde vêm os números das metas", texto: "São os mesmos do Placar de Metas, do mês corrente. A tela relê cada vez que entra em cena." },
+          { titulo: "Mapa ao vivo", texto: "É o mesmo Mapa ao vivo do menu, sem os botões de tela cheia e de voltar. As vendas que chegam enquanto outra tela está em cena caem como gota quando o mapa volta." },
+        ],
+      },
+      {
+        titulo: "Rastreio de vendas",
+        print: { chave: "projecao-rastreio", legenda: "O Rastreio resumido em sete colunas." },
+        itens: [
+          { n: 1, titulo: "Sete colunas", texto: "Nova venda, Produzindo, Separado, Gerar nota fiscal, Etiqueta emitida, Em transporte e Entregue. O cabeçalho traz quantos pedidos há na coluna e quanto somam. Em cada coluna, o pedido que espera há mais tempo vem primeiro; em Entregue, o mais recente." },
+          { n: 2, titulo: "A etapa de verdade", texto: "O Rastreio tem mais etapas que colunas aqui, e nenhuma some: “Pedido recebido” aparece em Nova venda; “Criar ordem de produção” e “Em separação”, em Produzindo; o pedido com nota que ainda precisa da etiqueta aparece em Etiqueta emitida com “Falta emitir”. Em âmbar, a etapa que pede uma ação." },
+          { n: 3, titulo: "+ N", texto: "A tela não rola. Quando a coluna tem mais pedidos do que cabem, o último espaço diz quantos ficaram de fora; a contagem e o valor do cabeçalho são sempre de todos." },
+          { n: 4, titulo: "Agendados e cancelados", texto: "Parcelas de recorrência que ainda vão entrar e pedidos cancelados nos últimos 7 dias aparecem só como número. Entregue também mostra os últimos 7 dias." },
+          { titulo: "Quais pedidos", texto: "Os mesmos do Rastreio de venda do Ops: vendas feitas pelo time, sem orçamento. A tela relê a cada minuto." },
+        ],
+      },
+    ],
+  },
+
   // ── Portal de Vendas ──────────────────────────────────────────────────────
   {
     id: "painel-lojas",

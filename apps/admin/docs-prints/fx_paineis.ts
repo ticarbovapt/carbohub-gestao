@@ -58,7 +58,7 @@ const CIDADES: [string, string, number, number, number, number, number | null][]
 // venderam" (mais densos no Nordeste e no Sudeste), só nessa rota.
 import municipiosIbge from "../public/mapa/municipios.json";
 const UF_PESO: Record<string, number> = { RN: 2, PE: 3, PB: 3, CE: 4, AL: 3, SE: 3, BA: 5, SP: 4, RJ: 3, MG: 6, PR: 6, SC: 6, GO: 6, DF: 1, ES: 4 };
-const conquistaAoVivo = () => (municipiosIbge as [number, string, string, number, number][])
+export const conquistaAoVivo = () => (municipiosIbge as [number, string, string, number, number][])
   .filter(([cod, , uf]) => (cod * 2654435761) % 997 % (UF_PESO[uf] ?? 12) === 0)
   .map(([, nome, uf]) => ({ cidade: norm(nome), uf, pedidos: 3, valor: 4200, pdvs: 0, licenciados: 0,
     tem_venda: true, tem_pdv: false, tem_licenciado: false, primeira_venda: null, ultima_venda: null, conquista_recente: false }));
