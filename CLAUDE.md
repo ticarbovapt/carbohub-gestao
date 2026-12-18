@@ -7761,7 +7761,13 @@ src/assets/fonts/             Basement Grotesque Black + Archivo variável (OFL,
 8. Para ver sem login: harness temporário com o Supabase falso (plugin do Vite
    que troca `lib/supabase`), apagado antes do commit. ⚠️ `fullPage` do
    Playwright desliga a emulação de toque — tire a captura da janela.
-9. Login e Primeiro acesso seguem no visual antigo (Outfit, do Google Fonts).
+9. **Login e Primeiro acesso usam o mesmo palco** (`components/Entrada.tsx` +
+   `src/entrada.css`, 18/12/2026): fundo, barras e tipografia da home, o
+   formulário como `children`. Só desenho — a autenticação mora nas páginas.
+   ⚠️ É sempre página que ROLA (o primeiro acesso é mais alto que a janela de
+   notebook; com altura fixa o rodapé passava por cima do cartão).
+   `saudacao()`/`periodo()` moram em `lib/hora.ts`. Status e as páginas legais
+   seguem no visual antigo (Outfit).
 
 ### O sininho no CELULAR — Web Push de toda notificação (09/10/2026)
 Pedido do dono do processo: a venda on-line aparecer no Android "como o
