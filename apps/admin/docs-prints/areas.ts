@@ -9,7 +9,8 @@ import * as esteira from "./fx_esteira";
 import * as painelcom from "./fx_painelcom";
 import * as paineis from "./fx_paineis";
 import * as atendimento from "./fx_atendimento";
+import * as projecao from "./fx_projecao";
 
-const AREAS = [comercial, ecommerce, esteira, painelcom, paineis, atendimento] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
+const AREAS = [comercial, ecommerce, esteira, painelcom, paineis, atendimento, projecao] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
 export const FX_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.FX ?? {}));
 export const RPC_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.RPC_FX ?? {}));

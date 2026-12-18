@@ -4793,6 +4793,44 @@ SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
    `lib/mapaAoVivoMes.ts` (teste `src/test/mapa/mapaAoVivo.test.ts`). Sem a
    função (PGRST202) o mês some da tela, nunca aparece zero.
 
+### Admin: Projeção — a tela da TV que troca sozinha (18/12/2026)
+Pedido do dono do processo: uma tela que alterna, a cada 60 s, entre telas do
+sistema — Mapa ao vivo → Metas dos vendedores → Rastreio de vendas —, SEM mudar
+as telas originais. `admin…/projecao` (menu Dashboards), `?tela=mapa|metas|rastreio`
+(a troca grava com `replace`, não empilha histórico) e `?tempo=` (10–600 s).
+```
+pages/Projecao.tsx                     a troca, o rodapé (nomes, tempo, pausar, tela cheia), o teclado
+components/projecao/MetasProjecao.tsx  metas compactas (time + pódio à esquerda, uma linha por vendedor)
+components/projecao/RastreioProjecao.tsx  rastreio em 7 colunas, sem rolagem ("+ N")
+lib/projecao.ts                        regras PURAS (teste `src/test/projecao/projecao.test.ts`)
+hooks/useProjecaoRastreio.ts           a leitura dos pedidos
+```
+1. ⚠️ **Sempre no tema ESCURO** (`dark` na raiz da página, qualquer que seja o
+   tema do app): o mapa é escuro, e alternar claro/escuro a cada minuto cansa.
+2. **As três telas ficam MONTADAS**; só a visível aparece. O mapa é a PRÓPRIA
+   página (`MapaAoVivo` com a prop `projecao={{ ativa }}`): sem os botões de
+   tela cheia/voltar e, fora de cena, não solta gota — as vendas que chegaram
+   caem quando ele volta (em até ~30 s). Sem a prop, a tela do mapa é a de sempre.
+3. ⚠️ **As 12 etapas do Rastreio cabem em 7 colunas e nenhuma some**
+   (`COLUNA_DA_ETAPA`): Pedido recebido → Nova venda; Criar OP e Em separação →
+   Produzindo; Emitir etiqueta (e a legada `nf_finalizada`) → Etiqueta emitida
+   com "Falta emitir"; o card diz a etapa de verdade. `agendado` e `cancelado`
+   são contador. Etapa nova no `packages/posvenda` entra ali (o teste recusa
+   etapa sem destino); etapa desconhecida cai na 1ª coluna com o nome cru.
+4. ⚠️ **O recorte dos pedidos é CÓPIA do `usePosVendaOrders` do Ops** (vendas
+   manuais, sem orçamento); entregue e cancelado = últimos 7 dias. Mudou lá,
+   mude aqui.
+5. As metas são as do Placar (`crm_metas_board` + filial + sem meta) mais o
+   Vendido (`useMetasVendido`, agora também no hook do Admin), só do mês
+   corrente; relê cada vez que a tela entra em cena. ⚠️ Regra nova de meta:
+   Placar (`DashboardsMetas.tsx`) E `MetasProjecao.tsx`.
+6. ⚠️ **O relógio da troca**: a diferença de tempo é calculada FORA do
+   `setState` (dentro, a função roda depois e somava zero), e o tempo corrido
+   guarda de QUAL tela ele é — senão o "acabou" da tela anterior disparava de
+   novo na seguinte e pulava uma (pego no teste do navegador).
+7. Antes de APLICAR o plano de segurança por app, regere o mapa
+   (`carbo_seg_uso`): o Admin passou a usar `crm_metas_vendido`.
+
 ### Admin: o tema "cara do Hub" foi TENTADO e RETIRADO (18/12/2026)
 O dono do processo escolheu a prévia "cara do Hub" para o Admin (fundo escuro
 com luz, títulos em caixa alta na fonte das marcas, cartões translúcidos), usou

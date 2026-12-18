@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   Globe, Target,
   Store, Building2, LineChart, Trophy, BarChart3, BadgePercent, Tags, MessagesSquare,
-  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio, ListChecks, Handshake, Gauge,
+  Boxes, Truck, Map as MapIcon, Megaphone, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio, MonitorPlay, ListChecks, Handshake, Gauge,
 } from "lucide-react";
 import { useEscaladosAbertos } from "@/hooks/useEscalados";
 import { useNotasBaixasATratar } from "@/hooks/useCsatNotasBaixas";
@@ -82,6 +82,7 @@ export function Layout() {
     { label: "Dashboards", items: [
         { to: "/mapa-da-conquista", label: "Mapa da Conquista", icon: MapIcon, end: true },
         { to: "/mapa-da-conquista/ao-vivo", label: "Mapa ao vivo", icon: Radio },
+        { to: "/projecao", label: "Projeção", icon: MonitorPlay },
         { to: "/portal-de-vendas", label: "Portal de Vendas", icon: Store },
         { to: "/licenciados", label: "Licenciados", icon: Building2 },
         { to: "/placar-de-metas", label: "Metas (Placar)", icon: Trophy },

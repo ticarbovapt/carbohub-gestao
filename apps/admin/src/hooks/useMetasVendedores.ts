@@ -188,3 +188,30 @@ export function dicaSemMeta(pedidos: MetasSemMeta["pedidos"], soFaturado: boolea
       p.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })].filter(Boolean).join(" · "))
     .join("\n");
 }
+
+/** VENDIDO do mês = faturado + aguardando faturamento (`crm_metas_vendido`).
+ *  Porto de `apps/crm/src/hooks/useMetas.ts` (só o que a tela de projeção lê).
+ *  R$ só para gestor; o % sempre. Sem a função no banco devolve null. */
+export interface MetasVendido {
+  time_meta: number | null;
+  time_vendido: number | null;
+  time_pct: number;
+}
+
+export function useMetasVendido(month: Date) {
+  const ano = month.getFullYear();
+  const mes = month.getMonth() + 1;
+  return useQuery({
+    queryKey: ["crm_metas_vendido", "admin", ano, mes],
+    queryFn: async (): Promise<MetasVendido | null> => {
+      const { data, error } = await db.rpc("crm_metas_vendido", { p_ano: ano, p_mes: mes });
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw error;
+      }
+      const d = (data ?? {}) as Record<string, unknown>;
+      const opt = (v: unknown) => (v == null ? null : Number(v) || 0);
+      return { time_meta: opt(d.time_meta), time_vendido: opt(d.time_vendido), time_pct: num(d.time_pct) };
+    },
+  });
+}

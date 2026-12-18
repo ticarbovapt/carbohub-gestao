@@ -103,6 +103,22 @@ export const SHOTS = [
     [11, (p) => p.locator("main p", { hasText: /^Última venda há/ }).first()],
   ] },
 
+  // ── Projeção (a tela que troca sozinha) ──
+  { chave: "projecao-metas", papel: "gestor", url: "/projecao?tela=metas", viewport: { width: 1600, height: 1000 }, espera: 2500, marcas: [
+    [1, (p) => p.locator("main section").filter({ hasText: "Total do time" }).first()],
+    [2, (p) => p.locator("main section").filter({ hasText: "Top 3 do mês" }).first()],
+    [3, (p) => p.locator("main section").filter({ hasText: "Faturado / meta" }).first()],
+    [4, (p) => btn("Metas")(p).locator("..")],
+    [5, btn("Pausar")],
+    [6, btn("Tela cheia")],
+  ] },
+  { chave: "projecao-rastreio", papel: "gestor", url: "/projecao?tela=rastreio", viewport: { width: 1600, height: 1000 }, espera: 2500, marcas: [
+    [1, (p) => p.locator("main section").filter({ has: p.locator("header", { hasText: "Produzindo" }) }).first()],
+    [2, (p) => p.locator("main section").filter({ has: p.locator("header", { hasText: "Etiqueta emitida" }) }).locator("div.rounded-lg").filter({ hasText: "Falta emitir" }).first()],
+    [3, (p) => p.locator("main section").filter({ has: p.locator("header", { hasText: "Entregue" }) }).locator("p", { hasText: /^\+ \d+$/ }).first()],
+    [4, (p) => p.locator("main p", { hasText: /^Agendados/ }).first()],
+  ] },
+
   // ── Portal de Vendas ──
   { chave: "painel-lojas", papel: "gestor", url: "/portal-de-vendas", viewport: ALTO(1100), marcas: [
     [1, (p) => p.locator("main button[role=combobox]").first().locator("..")],

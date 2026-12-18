@@ -59,7 +59,12 @@ function useTelaAcesa() {
   }, []);
 }
 
-export default function MapaAoVivo() {
+/** `projecao`: a página dentro da tela de projeção (`/projecao`). Some com os
+ *  botões de tela cheia e de voltar (a projeção tem os dela) e, enquanto outra
+ *  tela está em cena (`ativa = false`), NÃO solta gota: as vendas que chegarem
+ *  ficam para cair quando o mapa voltar. Sem a prop, a tela é a de sempre. */
+export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean } } = {}) {
+  const emEspera = projecao ? !projecao.ativa : false;
   const [canalUrl, setCanalUrl] = useParamUrl("canal", "");
   const [diaUrl] = useParamUrl("dia", "");
   const canal: Canal = canalUrl === "online" || canalUrl === "b2b" ? canalUrl : "tudo";
@@ -123,7 +128,7 @@ export default function MapaAoVivo() {
 
   useEffect(() => {
     const d = dados.data;
-    if (!d || !pronto) return;
+    if (!d || !pronto || emEspera) return;
     const ids = d.vendas.map((v) => v.id);
     if (!vistas.current || diaVisto.current !== d.dia) {
       // primeira leitura, ou o dia virou: tudo de uma vez, sem gota
@@ -134,8 +139,10 @@ export default function MapaAoVivo() {
       return;
     }
     const novas = d.vendas.filter((v) => !vistas.current!.has(v.id));
-    novas.forEach((v, i) => { vistas.current!.add(v.id); soltar(v, i * INTERVALO_GOTAS); });
-  }, [dados.data, pronto, soltar]);
+    // muitas de uma vez (a projeção voltou ao mapa): cabem em ~30 s
+    const passo = Math.max(180, Math.min(INTERVALO_GOTAS, 30_000 / Math.max(1, novas.length)));
+    novas.forEach((v, i) => { vistas.current!.add(v.id); soltar(v, i * passo); });
+  }, [dados.data, pronto, soltar, emEspera]);
 
   const reverODia = () => {
     const d = dados.data;
@@ -246,11 +253,13 @@ export default function MapaAoVivo() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-white/10 disabled:opacity-40">
             <RotateCcw className="h-4 w-4" /> {revendo ? "Revendo…" : "Rever o dia"}
           </button>
+          {!projecao && (
           <button type="button" onClick={alternarTelaCheia} aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"}
                   className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-2 text-slate-200 hover:bg-white/10">
             {cheia ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
-          {!cheia && (
+          )}
+          {!cheia && !projecao && (
             <Link to="/mapa-da-conquista" aria-label="Voltar ao Mapa da Conquista"
                   className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-2 text-slate-200 hover:bg-white/10">
               <ArrowLeft className="h-4 w-4" />
