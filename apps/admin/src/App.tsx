@@ -74,6 +74,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+      {/* A Projeção é a tela da TV: fora do Layout (sem menu nem cabeçalho), mas atrás da mesma porta. */}
+      <Route path="/projecao" element={<ProtectedRoute><Projecao /></ProtectedRoute>} />
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         {/* A home era Usuários; agora é o Painel Comercial, o primeiro item do menu. */}
         <Route path="/" element={<Navigate to="/painel-comercial" replace />} />
@@ -113,7 +115,6 @@ export default function App() {
         <Route path="/tabela-de-precos" element={<ProdutosPrecos />} />
         <Route path="/mapa-da-conquista" element={<MapaConquista />} />
         <Route path="/mapa-da-conquista/ao-vivo" element={<MapaAoVivo />} />
-        <Route path="/projecao" element={<Projecao />} />
         <Route path="/portal-de-vendas" element={<DashboardsLojas />} />
         <Route path="/licenciados" element={<DashboardsFranqueados />} />
         <Route path="/placar-de-metas" element={<DashboardsMetas />} />
