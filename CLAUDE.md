@@ -1269,6 +1269,12 @@ cron `payt-reprocessar-10min` (`ecommerce-webhook/payt-reprocessar`, `20261084`)
 relê 7 dias pelo MESMO `linhasDaPayt` e insere só a linha que falta — nunca
 atualiza. ⚠️ Evento com `resultado` "N linha(s)" e `gravado_em` nulo é venda
 que não entrou: é a lista de trabalho.
+⚠️ **Upsell cuja principal NUNCA chegou** (`20261284`, 18/12/2026, E3MEAJZ: 193 h
+no "Pago" com o pedido 5142 Atendido no Bling 2): nem em `payt_eventos` havia a
+principal, então nada do carrinho casava. Hoje o "Pago" solta o pedido também
+pelo `raw->'transaction'->>'upsell_from'` do upsell (identidade, a mesma do aviso
+de upsell). Diagnóstico de pedido PayT parado no Pago:
+`supabase/consultas/pago_parado_payt.sql`.
 
 Três pendências conhecidas, todas medidas:
 1. ✅ **`loja_id = 0`** no Bling (venda direta) — a ponte só marcava
