@@ -4793,48 +4793,24 @@ SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
    `lib/mapaAoVivoMes.ts` (teste `src/test/mapa/mapaAoVivo.test.ts`). Sem a
    função (PGRST202) o mês some da tela, nunca aparece zero.
 
-### Admin: tema "cara do Hub" — PILOTO, e desliga com uma linha (18/12/2026)
-Pedido do dono do processo: modernizar o visual dos apps, começando pelo Admin,
-tela a tela. Ele viu duas prévias (sóbrio × cara do Hub) e escolheu a do Hub,
-com a ressalva: *"se ficar muito papagaiada a gente retoma ao que tava e só
-melhora a tela em si sem mudar identidade visual"*.
-```
-apps/admin/src/tema-hub.css      o tema INTEIRO (tokens claro/escuro, fontes, palco, títulos)
-apps/admin/src/main.tsx          `import "./tema-hub.css"` — tirar esta linha DESLIGA o tema
-apps/admin/src/components/Layout.tsx   classe `tema-palco` no <main> (sem o css não faz nada)
-apps/admin/src/assets/fonts/     Basement Grotesque + Archivo (OFL), as do Hub
-```
-1. ⚠️ **É uma CAMADA só do Admin**: troca os tokens que os componentes já leem
-   e acrescenta poucas regras de forma. NÃO mexe em `packages/shell` nem nos
-   `ui/*` replicados — os outros sete apps não mudam. Levar o tema a outro app
-   = copiar o css, as fontes, o import e a classe do `<main>`.
-2. ⚠️ **Tokens continuam TRIPLETOS HSL** (o Tailwind escreve
-   `hsl(var(--primary) / 0.1)`). E o escuro é `:root:root.dark`: `html.dark`
-   PERDE para o `:root:root` do claro (medido: a tela ficava clara no escuro).
-3. Vale nos dois temas (escuro = Hub escuro, claro = Hub claro). `--radius`
-   foi a 1.25rem: `[role=checkbox]` tem raio próprio, senão vira círculo.
-4. O fundo com a luz e a barra inclinada mora no `<main>` que ROLA (fica
-   parado atrás do conteúdo); cartões `bg-card`/`bg-board-surface` ficam um
-   pouco translúcidos, MENOS os `sticky`/`absolute`/`fixed`. Sem
-   `backdrop-filter` (a regra de desempenho do Hub).
-5. Todo `h1` dentro do palco vira título grande em caixa alta com o ponto na
-   cor da marca; o quadradinho com ícone do `CarboPageHeader` e o ícone dentro
-   do `h1` somem por CSS. `h2` = Basement em caixa alta. Classes para tela
-   nova: `hub-display` (número grande), `hub-rotulo` (rótulo pequeno em caixa
-   alta), `--serie-*` (cores de gráfico, mudam com o tema), `--hub-sobe`/
-   `--hub-desce`.
-6. **Tela piloto: Dashboard Comercial** (`pages/DashboardComercial.tsx`): total
-   em destaque com vendas e ticket ao lado, um cartão por origem + maior venda
-   e maior recorrência, e o "mês contra o anterior" virou TABELA (uma linha por
-   origem). Cor só com significado (sobe/desce); as faixas e ícones coloridos
-   dos cartões saíram. As outras telas só receberam o tema — a limpeza tela a
-   tela continua na ordem do menu.
-7. ⚠️ Os prints da Documentação do Admin foram refeitos (o tema muda todos):
-   118 de 120. `notificacoes` e `esteira-carrinho-card` ficaram os ANTIGOS —
-   o gerador deles já falhava SEM o tema (medido desligando o import): fixture
-   ou localizador defasado. Pelo mesmo motivo `ecom-comparativo`,
-   `esteira-detalhe`, `pc-dados-descarb` e `pc-desc-todos` perderam um marcador
-   cada. O `captura.mjs` precisa de `CHROME=/opt/pw-browsers/chromium` aqui.
+### Admin: o tema "cara do Hub" foi TENTADO e RETIRADO (18/12/2026)
+O dono do processo escolheu a prévia "cara do Hub" para o Admin (fundo escuro
+com luz, títulos em caixa alta na fonte das marcas, cartões translúcidos), usou
+e pediu de volta no mesmo dia: *"volta ao que era antes, vê se pode deixar mais
+normal só, ficou muito esquisito"*. O tema (PR #1079: `tema-hub.css`, fontes,
+classe `tema-palco`) saiu inteiro.
+1. ⚠️ **A identidade visual dos apps NÃO muda** — fontes, cores, cartões e
+   cabeçalho (`CarboPageHeader` com o ícone) ficam como estão. Modernizar =
+   ORGANIZAR a tela dentro dessa identidade, tela a tela; nada de tema novo.
+   O visual do Hub é do Hub (`carbohub-landing`).
+2. **Dashboard Comercial** ficou com a organização nova NA identidade antiga:
+   faturamento total em destaque com vendas e ticket ao lado, um cartão por
+   origem + maior venda e maior recorrência, e o "mês contra o anterior" como
+   TABELA (uma linha por origem). Cartões sem faixa nem ícone colorido; cor só
+   em subiu/caiu e nas séries dos gráficos (as cores de antes).
+3. Prints da Documentação do Admin: voltaram os de antes do tema; refeitos só
+   os do Dashboard (`pc-dash-*`) e o `inicio`. O `captura.mjs` precisa de
+   `CHROME=/opt/pw-browsers/chromium` neste ambiente.
 
 ### Admin: Visão Geral e Estratégico SAÍRAM (20/10/2026)
 `/dashboards/comercial` e `/dashboards/estrategico` foram apagados, por decisão do

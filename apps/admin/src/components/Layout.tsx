@@ -137,8 +137,7 @@ export function Layout() {
           onMobileOpenChange={setMobileOpen}
         />
 
-        {/* `tema-palco`: o fundo com a luz do Hub (tema-hub.css). Sem aquele arquivo a classe não faz nada. */}
-        <main ref={mainRef} className="tema-palco flex-1 min-w-0 overflow-y-auto">
+        <main ref={mainRef} className="flex-1 min-w-0 overflow-y-auto">
           <Outlet />
         </main>
       </div>
