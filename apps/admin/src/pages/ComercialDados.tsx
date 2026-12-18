@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useParamUrl, CaixaTabela, ErroDeLeitura } from "@carbo/shell";
 import {
-  Database, AlertTriangle, Search, Download, ShoppingCart, DollarSign, Target, EyeOff,
+  Database, AlertTriangle, Search, Download, EyeOff,
   Users, Building2, ListOrdered, Globe, FileText, ArrowUp, ArrowDown, ChevronsUpDown, Layers, Loader2, CheckCircle2, UserPlus, Pencil, Wrench,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -138,14 +138,12 @@ function RestrictedNotice() {
   );
 }
 
-function Tile({ icon: Icon, label, value, tone }: { icon: React.ElementType; label: string; value: string; tone: string }) {
+function Tile({ label, value }: { label: string; value: string }) {
   return (
-    <CarboCard className="min-w-0 p-3 sm:p-6">
-      <CarboCardContent className="p-0 sm:p-3">
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground mb-0.5"><Icon className={`h-3.5 w-3.5 shrink-0 ${tone}`} /> {label}</div>
-        <p className="text-base sm:text-lg font-bold tabular-nums break-words">{value}</p>
-      </CarboCardContent>
-    </CarboCard>
+    <div className="min-w-0 rounded-xl border border-border bg-board-surface p-3 sm:p-4">
+      <p className="text-xs font-medium text-board-muted truncate">{label}</p>
+      <p className="mt-1 text-lg sm:text-xl font-bold tabular-nums leading-tight text-board-text break-words">{value}</p>
+    </div>
   );
 }
 
@@ -643,17 +641,17 @@ export default function ComercialDados() {
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
           {lista === "servicos" ? (
             <>
-              <Tile icon={Wrench} label="Notas de serviço (válidas)" value={String(kpisServico.notas)} tone="text-cyan-500" />
-              <Tile icon={DollarSign} label="R$ Total (NFS-e)" value={brl(kpisServico.totalBRL)} tone="text-carbo-green" />
-              <Tile icon={Target} label="Ticket médio" value={brl(kpisServico.ticketMedio)} tone="text-violet-500" />
-              <Tile icon={EyeOff} label="Canceladas" value={String(kpisServico.canceladas)} tone="text-amber-500" />
+              <Tile label="Notas de serviço (válidas)" value={String(kpisServico.notas)} />
+              <Tile label="R$ Total (NFS-e)" value={brl(kpisServico.totalBRL)} />
+              <Tile label="Ticket médio" value={brl(kpisServico.ticketMedio)} />
+              <Tile label="Canceladas" value={String(kpisServico.canceladas)} />
             </>
           ) : (
             <>
-              <Tile icon={ShoppingCart} label={canal === "online" ? "Pedidos online (contam)" : "Pedidos internos (contam)"} value={String(kpis.totalPedidos)} tone="text-blue-500" />
-              <Tile icon={DollarSign} label="R$ Vendas" value={brl(kpis.totalBRL)} tone="text-carbo-green" />
-              <Tile icon={Target} label="Ticket médio" value={brl(kpis.ticketMedio)} tone="text-violet-500" />
-              <Tile icon={EyeOff} label="Excluídos das métricas" value={String(kpis.excluidos)} tone="text-amber-500" />
+              <Tile label={canal === "online" ? "Pedidos online (contam)" : "Pedidos internos (contam)"} value={String(kpis.totalPedidos)} />
+              <Tile label="R$ Vendas" value={brl(kpis.totalBRL)} />
+              <Tile label="Ticket médio" value={brl(kpis.ticketMedio)} />
+              <Tile label="Excluídos das métricas" value={String(kpis.excluidos)} />
             </>
           )}
         </div>
