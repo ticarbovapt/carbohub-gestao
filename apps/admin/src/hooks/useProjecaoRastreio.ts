@@ -25,7 +25,9 @@ export function useProjecaoRastreio(ativo = true) {
   return useQuery({
     queryKey: ["projecao", "rastreio"],
     enabled: ativo,
-    refetchInterval: 60_000,
+    // o Realtime (`useProjecaoAoVivo`) relê na hora; isto é a rede de segurança
+    refetchInterval: 30_000,
+    refetchIntervalInBackground: true,
     queryFn: async (): Promise<PedidoProjecao[]> => {
       const base = () => db.from("carboze_orders").select(COLUNAS)
         .or("external_ref.is.null,and(order_number.like.V*,fulfillment_stage.not.in.(nova_venda,separacao_pendente))")

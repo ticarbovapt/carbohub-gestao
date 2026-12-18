@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, X } from "lucide-react";
 import { useParamUrl } from "@carbo/shell";
 import MapaAoVivo from "./MapaAoVivo";
 import { MetasProjecao } from "@/components/projecao/MetasProjecao";
 import { RastreioProjecao } from "@/components/projecao/RastreioProjecao";
+import { useProjecaoAoVivo } from "@/hooks/useProjecaoAoVivo";
 import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/lib/projecao";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,6 +15,13 @@ import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/li
 //
 //   ?tela=mapa|metas|rastreio   a tela em cena (a troca grava sem empilhar histórico)
 //   ?tempo=90                   segundos por tela (10 a 600; padrão 60)
+//
+// ⚠️ Mora FORA do `Layout` (rota própria no `App.tsx`): sem barra lateral nem
+// cabeçalho, ocupa a janela inteira. Por isso o título da guia e a saída
+// ("Sair da projeção") são daqui.
+//
+// AO VIVO: `useProjecaoAoVivo` (Realtime) relê na hora o que mudou; cada
+// leitura mantém o próprio intervalo como rede de segurança.
 //
 // As telas originais NÃO mudam: o mapa é a própria página (`MapaAoVivo`, com a
 // prop `projecao`); metas e rastreio são versões compactas feitas para a TV.
@@ -24,10 +33,37 @@ import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/li
 // mapa é escuro, e alternar claro/escuro a cada minuto numa TV cansa.
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Sem mexer no mouse nem no teclado por `ms`: some o ponteiro e os botões. */
+function useParado(ms: number) {
+  const [parado, setParado] = useState(false);
+  useEffect(() => {
+    let t = window.setTimeout(() => setParado(true), ms);
+    const mexeu = () => {
+      setParado(false);
+      clearTimeout(t);
+      t = window.setTimeout(() => setParado(true), ms);
+    };
+    const eventos = ["mousemove", "mousedown", "keydown", "touchstart"] as const;
+    eventos.forEach((e) => window.addEventListener(e, mexeu, { passive: true }));
+    return () => { clearTimeout(t); eventos.forEach((e) => window.removeEventListener(e, mexeu)); };
+  }, [ms]);
+  return parado;
+}
+
+function Relogio() {
+  const [agora, setAgora] = useState(() => new Date());
+  useEffect(() => { const t = setInterval(() => setAgora(new Date()), 10_000); return () => clearInterval(t); }, []);
+  return (
+    <span className="tabular-nums text-foreground">
+      {agora.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}
+    </span>
+  );
+}
+
 /** A barra de baixo: nomes das telas, o tempo correndo e os controles. O
- *  relógio mora AQUI para as telas não redesenharem a cada tique. */
-function Rodape({ tela, tempo, pausado, cheia, onIr, onFim, onPausar, onTelaCheia }: {
-  tela: TelaProjecao; tempo: number; pausado: boolean; cheia: boolean;
+ *  relógio da troca mora AQUI para as telas não redesenharem a cada tique. */
+function Rodape({ tela, tempo, pausado, cheia, conectado, parado, onIr, onFim, onPausar, onTelaCheia }: {
+  tela: TelaProjecao; tempo: number; pausado: boolean; cheia: boolean; conectado: boolean; parado: boolean;
   onIr: (t: TelaProjecao) => void; onFim: () => void; onPausar: () => void; onTelaCheia: () => void;
 }) {
   // O tempo corrido guarda DE QUAL tela ele é: no instante em que a tela troca
@@ -70,15 +106,26 @@ function Rodape({ tela, tempo, pausado, cheia, onIr, onFim, onPausar, onTelaChei
           );
         })}
       </div>
-      <div className="flex shrink-0 items-center gap-0.5">
-        <button type="button" className={botao} aria-label="Tela anterior" onClick={() => onIr(proximaTela(tela, -1))}><ChevronLeft className="h-4 w-4" /></button>
-        <button type="button" className={botao} aria-label={pausado ? "Continuar" : "Pausar"} onClick={onPausar}>
-          {pausado ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-        </button>
-        <button type="button" className={botao} aria-label="Próxima tela" onClick={() => onIr(proximaTela(tela))}><ChevronRight className="h-4 w-4" /></button>
-        <button type="button" className={botao} aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"} onClick={onTelaCheia}>
-          {cheia ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-        </button>
+      <div className="flex shrink-0 items-center gap-3">
+        <p data-ao-vivo={conectado ? "sim" : "nao"} className="flex items-center gap-2 text-xs font-semibold">
+          <span className="relative flex h-2 w-2">
+            {conectado && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />}
+            <span className={`relative inline-flex h-2 w-2 rounded-full ${conectado ? "bg-emerald-400" : "bg-amber-400"}`} />
+          </span>
+          <span className={conectado ? "text-emerald-400" : "text-amber-400"}>{conectado ? "Ao vivo" : "Reconectando"}</span>
+          <Relogio />
+        </p>
+        <div className={`flex items-center gap-0.5 transition-opacity duration-300 ${parado ? "pointer-events-none opacity-0" : "opacity-100"}`}>
+          <button type="button" className={botao} aria-label="Tela anterior" onClick={() => onIr(proximaTela(tela, -1))}><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" className={botao} aria-label={pausado ? "Continuar" : "Pausar"} onClick={onPausar}>
+            {pausado ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+          </button>
+          <button type="button" className={botao} aria-label="Próxima tela" onClick={() => onIr(proximaTela(tela))}><ChevronRight className="h-4 w-4" /></button>
+          <button type="button" className={botao} aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"} onClick={onTelaCheia}>
+            {cheia ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+          <Link to="/painel-comercial" className={botao} aria-label="Sair da projeção"><X className="h-4 w-4" /></Link>
+        </div>
       </div>
     </div>
   );
@@ -90,6 +137,15 @@ export default function Projecao() {
   const tela: TelaProjecao = TELAS_PROJECAO.some((t) => t.key === telaUrl) ? (telaUrl as TelaProjecao) : "mapa";
   const tempo = tempoDaUrl(tempoUrl);
   const [pausado, setPausado] = useState(false);
+  const { conectado } = useProjecaoAoVivo();
+  const parado = useParado(4000);
+
+  // fora do Layout não há `usePaginaAtual`: o título da guia é daqui
+  useEffect(() => {
+    const antes = document.title;
+    document.title = "Projeção · Carbo Admin";
+    return () => { document.title = antes; };
+  }, []);
 
   const raizRef = useRef<HTMLDivElement>(null);
   const [cheia, setCheia] = useState(false);
@@ -124,7 +180,8 @@ export default function Projecao() {
     `absolute inset-0 transition-opacity duration-700 ${ativa ? "opacity-100" : "pointer-events-none invisible opacity-0"}`;
 
   return (
-    <div ref={raizRef} className="dark flex h-full min-h-[600px] flex-col bg-background text-foreground">
+    <div ref={raizRef} data-projecao
+         className={`dark flex h-screen flex-col overflow-hidden bg-background text-foreground supports-[height:100dvh]:h-dvh ${parado ? "cursor-none" : ""}`}>
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div className={camada(tela === "mapa")} aria-hidden={tela !== "mapa"}>
           <MapaAoVivo projecao={{ ativa: tela === "mapa" }} />
@@ -136,7 +193,7 @@ export default function Projecao() {
           <RastreioProjecao ativa={tela === "rastreio"} />
         </div>
       </div>
-      <Rodape tela={tela} tempo={tempo} pausado={pausado} cheia={cheia}
+      <Rodape tela={tela} tempo={tempo} pausado={pausado} cheia={cheia} conectado={conectado} parado={parado}
               onIr={ir} onFim={avancar} onPausar={() => setPausado((p) => !p)} onTelaCheia={telaCheia} />
     </div>
   );

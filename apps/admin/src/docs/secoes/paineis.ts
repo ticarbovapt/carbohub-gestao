@@ -128,7 +128,7 @@ export const SECOES_PAINEIS: Secao[] = [
     titulo: "Projeção",
     rota: "/projecao",
     resumo:
-      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, as Metas dos vendedores e o Rastreio de vendas. Fica sempre no tema escuro. " + SO_LEITURA,
+      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, as Metas dos vendedores e o Rastreio de vendas. Abre sem o menu e sem o cabeçalho do Admin, ocupa a janela inteira, fica sempre no tema escuro e atualiza ao vivo. " + SO_LEITURA,
     regras: {
       colaborador: [
         "A tela é do Admin: quem entra no Admin vê as três telas.",
@@ -147,8 +147,10 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 2, titulo: "Top 3 do mês", texto: "Os três com o maior percentual da meta." },
           { n: 3, titulo: "Um vendedor por linha", texto: "Na ordem do percentual da meta: a barra com o risco do esperado para hoje, o faturado e a meta, o percentual, a projeção para o fim do mês e a comparação com o mês anterior. Sob o nome, quanto falta e quanto precisa por dia; em roxo, quanto veio de nota da Filial SP. Verde = no ritmo, âmbar = até 15 pontos atrás, vermelho = mais que isso." },
           { n: 4, titulo: "As três telas", texto: "Mapa ao vivo, Metas e Rastreio de vendas, nessa ordem. A linha verde sob o nome mostra o tempo correndo; quando enche, entra a próxima. Clique num nome para ir direto a ele." },
-          { n: 5, titulo: "Pausar e setas", texto: "Pausar segura a tela atual até você continuar. As setas vão para a tela anterior ou a próxima. No teclado: ← e → trocam, a barra de espaço pausa e F abre a tela cheia." },
-          { n: 6, titulo: "Tela cheia", texto: "Tira o menu e o cabeçalho do Admin; é o modo para a TV. Esc sai. Com a Projeção aberta, a tela do computador não apaga sozinha (nos navegadores que permitem)." },
+          { n: 5, titulo: "Ao vivo", texto: "A tela é avisada pelo sistema quando um pedido é criado, faturado ou muda de etapa, e quando entra uma venda on-line, e se atualiza em poucos segundos. Verde = ligada ao vivo. Âmbar (“Reconectando”) = a ligação caiu; a tela continua se atualizando sozinha, de meio em meio minuto, até voltar. Ao lado, a hora." },
+          { n: 6, titulo: "Pausar e setas", texto: "Pausar segura a tela atual até você continuar. As setas vão para a tela anterior ou a próxima. No teclado: ← e → trocam, a barra de espaço pausa e F abre a tela cheia. Com o mouse parado por alguns segundos, os botões e o ponteiro somem; mexa o mouse para voltarem." },
+          { n: 7, titulo: "Tela cheia", texto: "Esconde também a barra do navegador; é o modo para a TV. Esc sai. Na TV, a tecla F11 do navegador faz o mesmo e continua valendo depois de recarregar a página. Com a Projeção aberta, a tela do computador não apaga sozinha (nos navegadores que permitem)." },
+          { n: 8, titulo: "Sair", texto: "Volta ao Admin." },
           { titulo: "Mudar o tempo", texto: "Para outro tempo por tela, acrescente o número de segundos no endereço: /projecao?tempo=90 (de 10 a 600)." },
           { titulo: "De onde vêm os números das metas", texto: "São os mesmos do Placar de Metas, do mês corrente. A tela relê cada vez que entra em cena." },
           { titulo: "Mapa ao vivo", texto: "É o mesmo Mapa ao vivo do menu, sem os botões de tela cheia e de voltar. As vendas que chegam enquanto outra tela está em cena caem como gota quando o mapa volta." },

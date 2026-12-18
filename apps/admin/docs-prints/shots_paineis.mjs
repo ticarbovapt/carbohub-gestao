@@ -103,20 +103,25 @@ export const SHOTS = [
     [11, (p) => p.locator("main p", { hasText: /^Última venda há/ }).first()],
   ] },
 
-  // ── Projeção (a tela que troca sozinha) ──
-  { chave: "projecao-metas", papel: "gestor", url: "/projecao?tela=metas", viewport: { width: 1600, height: 1000 }, espera: 2500, marcas: [
-    [1, (p) => p.locator("main section").filter({ hasText: "Total do time" }).first()],
-    [2, (p) => p.locator("main section").filter({ hasText: "Top 3 do mês" }).first()],
-    [3, (p) => p.locator("main section").filter({ hasText: "Faturado / meta" }).first()],
+  // ── Projeção (a tela da TV, fora do Layout: não há <main>) ──
+  // ⚠️ Os botões somem com o mouse parado: o `antes` mexe o mouse.
+  { chave: "projecao-metas", papel: "gestor", url: "/projecao?tela=metas", viewport: { width: 1600, height: 900 }, espera: 1500,
+    antes: async (p) => { await p.mouse.move(800, 400); await p.mouse.move(820, 420); }, marcas: [
+    [1, (p) => p.locator("[data-projecao] section").filter({ hasText: "Total do time" }).first()],
+    [2, (p) => p.locator("[data-projecao] section").filter({ hasText: "Top 3 do mês" }).first()],
+    [3, (p) => p.locator("[data-projecao] section").filter({ hasText: "Faturado / meta" }).first()],
     [4, (p) => btn("Metas")(p).locator("..")],
-    [5, btn("Pausar")],
-    [6, btn("Tela cheia")],
+    [5, sel("[data-ao-vivo]")],
+    [6, btn("Pausar")],
+    [7, btn("Tela cheia")],
+    [8, (p) => p.getByRole("link", { name: "Sair da projeção" })],
   ] },
-  { chave: "projecao-rastreio", papel: "gestor", url: "/projecao?tela=rastreio", viewport: { width: 1600, height: 1000 }, espera: 2500, marcas: [
-    [1, (p) => p.locator("main section").filter({ has: p.locator("header", { hasText: "Produzindo" }) }).first()],
-    [2, (p) => p.locator("main section").filter({ has: p.locator("header", { hasText: "Etiqueta emitida" }) }).locator("div.rounded-lg").filter({ hasText: "Falta emitir" }).first()],
-    [3, (p) => p.locator("main section").filter({ has: p.locator("header", { hasText: "Entregue" }) }).locator("p", { hasText: /^\+ \d+$/ }).first()],
-    [4, (p) => p.locator("main p", { hasText: /^Agendados/ }).first()],
+  { chave: "projecao-rastreio", papel: "gestor", url: "/projecao?tela=rastreio", viewport: { width: 1600, height: 900 }, espera: 1500,
+    antes: async (p) => { await p.mouse.move(800, 400); await p.mouse.move(820, 420); }, marcas: [
+    [1, (p) => p.locator("[data-projecao] section").filter({ has: p.locator("header", { hasText: "Produzindo" }) }).first()],
+    [2, (p) => p.locator("[data-projecao] section").filter({ has: p.locator("header", { hasText: "Etiqueta emitida" }) }).locator("div.rounded-lg").filter({ hasText: "Falta emitir" }).first()],
+    [3, (p) => p.locator("[data-projecao] section").filter({ has: p.locator("header", { hasText: "Entregue" }) }).locator("p", { hasText: /^\+ \d+$/ }).first()],
+    [4, (p) => p.locator("[data-projecao] p", { hasText: /^Agendados/ }).first()],
   ] },
 
   // ── Portal de Vendas ──

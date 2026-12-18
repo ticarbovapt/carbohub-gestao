@@ -4807,6 +4807,19 @@ hooks/useProjecaoRastreio.ts           a leitura dos pedidos
 ```
 1. ⚠️ **Sempre no tema ESCURO** (`dark` na raiz da página, qualquer que seja o
    tema do app): o mapa é escuro, e alternar claro/escuro a cada minuto cansa.
+   ⚠️ **Mora FORA do `Layout`** (rota própria no `App.tsx`, atrás do mesmo
+   `ProtectedRoute`): sem menu nem cabeçalho, ocupa a janela inteira. Por isso
+   o título da guia, o "Sair da projeção" e o `[data-projecao]` (não há
+   `<main>`; os shots da Documentação localizam por ele) são da própria página.
+   Mouse parado 4 s ⇒ somem os botões e o ponteiro.
+8. **AO VIVO** (`hooks/useProjecaoAoVivo.ts`): Realtime em `carboze_orders`
+   (relê rastreio, metas e mapa) e em `ecommerce_orders` (relê o mapa), com os
+   avisos juntados em 1,5 s — o sync regrava dezenas de linhas de uma vez.
+   ⚠️ O Realtime não reentrega o que passou: cada leitura mantém o intervalo
+   dela (rastreio 30 s, mapa 15 s, metas 60 s) e ao reconectar relê tudo. O
+   rodapé diz "Ao vivo" ou "Reconectando" (`data-ao-vivo`). Leitura nova na
+   Projeção: ponha a chave dela nas listas do hook.
+   ⚠️ Tela cheia pelo botão (API do navegador) cai num F5; na TV, F11.
 2. **As três telas ficam MONTADAS**; só a visível aparece. O mapa é a PRÓPRIA
    página (`MapaAoVivo` com a prop `projecao={{ ativa }}`): sem os botões de
    tela cheia/voltar e, fora de cena, não solta gota — as vendas que chegaram
