@@ -7723,6 +7723,46 @@ comprou na outra loja  20261053  passo 3 do carbo_payt_carrinhos_sincronizar
    carrinhos da PayT anteriores ao marco caem em "fora da régua" junto com os
    da Nuvemshop.
 
+### Hub: a tela inicial (`carbohub-landing`, `/home`) — 18/12/2026
+Pedido do dono do processo: tela "moderna de verdade, com efeitos", sem
+dashboard, com o acesso aos sistemas como é hoje. ⚠️ **É a tela inicial do
+SISTEMA INTERNO, não página de divulgação** (ele interrompeu para dizer): nada
+de chamada, de bloco de produto nem de link para os sites das marcas.
+```
+src/pages/Home.tsx            saudação · busca · "Continuar em" · tema
+src/components/FluxoFundo.tsx     canvas 2D: linhas de fluxo que contornam o ponteiro
+src/components/PapelDeParede.tsx  as duas marcas em faixas inclinadas (FUNDO, sem clique)
+src/components/FaixaDeApps.tsx    a mesma faixa de blocos (BLOCO 196 / VAO 18)
+src/home.css                  tudo da home (prefixo `hb-`); o styles.css ficou sem ela
+src/assets/fonts/             Basement Grotesque Black + Archivo variável (OFL, no repo)
+```
+1. **A linguagem é a das marcas**, lida dos brandbooks do Drive e dos sites:
+   Basement Grotesque em caixa alta (títulos) + Archivo (texto) são as fontes
+   oficiais do CarboZé e do CarboVAPT; paleta CarboZé `#093a30/#83ce0d/#a9da00`,
+   CarboVAPT `#111523/#505c9f/#67a8a3`; a inclinação das faixas (−13,7°) é a
+   das barras do símbolo do CarboVAPT. O Grupo Carbo NÃO tem brandbook visual
+   no Drive (só o manual de conduta): as cores do grupo saem do próprio símbolo.
+   ⚠️ O manual proíbe alterar/redesenhar logo: use só arquivo oficial.
+2. ⚠️ **A coluna da grade é `minmax(0, 1fr)`**: com `auto` ela cresce até a
+   faixa de sistemas inteira (2.700 px) e tudo à direita (botões, busca) sai da
+   tela, sem erro.
+3. **A saudação cabe com qualquer nome**: `--letras` (a linha mais longa) e
+   `font-size` em `cqi`; a coluna é metade da tela para não entrar nas faixas.
+4. A luz da tela muda com a hora (`data-periodo`: manhã limão, tarde o degradê
+   do símbolo, noite índigo); o canvas lê as cores do CSS (`--fluxo-a/-b`).
+5. **Busca**: digitar em qualquer lugar filtra, `/` foca, Enter abre o
+   primeiro, Esc limpa. "Continuar em" = últimos 3 abertos POR AQUI
+   (`localStorage` `carbohub-recentes` — preferência do aparelho, não dado).
+6. ⚠️ **Desempenho**: sem `backdrop-filter` nos blocos (a faixa anda o tempo
+   todo) e sem animação infinita nas fotos; canvas com densidade ≤ 1,5; com
+   "reduzir movimento" o fundo é desenhado UMA vez, parado.
+7. No celular (toque) os sistemas são grade de 4 por linha e o papel de parede
+   some; os 13 cabem em 390×844 sem rolar.
+8. Para ver sem login: harness temporário com o Supabase falso (plugin do Vite
+   que troca `lib/supabase`), apagado antes do commit. ⚠️ `fullPage` do
+   Playwright desliga a emulação de toque — tire a captura da janela.
+9. Login e Primeiro acesso seguem no visual antigo (Outfit, do Google Fonts).
+
 ### O sininho no CELULAR — Web Push de toda notificação (09/10/2026)
 Pedido do dono do processo: a venda on-line aparecer no Android "como o
 WhatsApp", com o app fechado — o CEO precisa ver. Reusa o push do Carbo Chat.
