@@ -48,3 +48,23 @@ select '4 Bling 1', b1.numero_loja, b1.situacao_id || ' ' || coalesce(b1.situaca
     or b1.numero_loja = a.carrinho
     or (b1.contato_nome ilike a.nome and b1.data >= to_char(now() - interval '20 days', 'YYYY-MM-DD'))
 order by 1, 5;
+
+-- ── BLOCO 2: o upsell aponta a compra principal? ─────────────────────────────
+-- O upsell da PayT traz `transaction.upsell_from` = a transação PRINCIPAL. Quando a principal
+-- está no Bling 2 (Atendido/Cancelado) e a linha dela nunca chegou aqui, o upsell fica preso no
+-- "Pago". Lista TODO pedido em "Pago" nesse caso, com a principal que o Bling tem.
+select a.pedido_loja, a.cliente, a.total, a.minutos_parado / 60 as horas,
+       e.order_id, e.raw->>'type' as tipo,
+       e.raw->'transaction'->>'upsell_from' as upsell_from,
+       bo.numero_loja as no_bling2, bo.situacao_id, bo.total as total_bling,
+       exists (select 1 from public.ecommerce_orders p
+                where p.platform = 'payt'
+                  and split_part(p.order_id, '-', 1) = e.raw->'transaction'->>'upsell_from') as principal_chegou_aqui
+  from public.ecommerce_aguardando_bling a
+  join public.ecommerce_orders e
+    on e.platform = a.platform and e.platform_order_number = a.pedido_loja
+  left join public.bling2_orders bo
+    on bo.numero_loja like 'PAYT!_%' escape '!'
+   and split_part(bo.numero_loja, '_', 3) = e.raw->'transaction'->>'upsell_from'
+ where a.platform = 'payt'
+ order by a.minutos_parado desc;
