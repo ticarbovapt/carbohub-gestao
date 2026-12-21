@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEcommerceNotifications } from "@/hooks/useEcommerceNotifications";
 import { useNumeros } from "@/hooks/useConversas";
-import { usePendentesPorNumero } from "@/hooks/usePendentesPorNumero";
+import { useNaoLidasPorNumero } from "@/hooks/usePendentesPorNumero";
 import { useCanaisPendentes } from "@/hooks/useCanaisPendentes";
 
 /** O ícone do número é a bolinha da cor do CADASTRO (`carbo_wa_numeros.cor`). */
@@ -27,10 +27,10 @@ function pontoDaCor(cor: string | null): LucideIcon {
 }
 
 /** Quantas conversas do número estão sem resposta. Zero não mostra nada. */
-function BolinhaPendentes({ n }: { n: number | undefined }) {
+function BolinhaPendentes({ n, o = "sem resposta" }: { n: number | undefined; o?: string }) {
   if (!n) return null;
   return (
-    <span title={`${n} sem resposta`}
+    <span title={`${n} ${o}`}
           className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500
                      px-1.5 text-[10px] font-semibold leading-none text-white tabular-nums">
       {n > 999 ? "999+" : n}
@@ -61,7 +61,8 @@ export function Layout() {
      ⚠️ A lista sai do CADASTRO: número novo aparece com um INSERT. Sem número
      (ainda carregando ou sem acesso) o item "Conversas" continua sozinho. */
   const { data: numeros } = useNumeros();
-  const { data: pendentes } = usePendentesPorNumero();
+  // ⚠️ A bolinha de cada número conta as NÃO LIDAS (21/12/2026), não as abertas.
+  const { data: naoLidas } = useNaoLidasPorNumero();
   const { data: canais } = useCanaisPendentes();
   const subConversas = useMemo(() => {
     const lista = numeros ?? [];
@@ -70,12 +71,12 @@ export function Layout() {
       to: `/conversas?numero=${n.phone_number_id}`,
       label: n.rotulo,
       icon: pontoDaCor(n.cor),
-      badge: <BolinhaPendentes n={pendentes?.[n.phone_number_id]} />,
+      badge: <BolinhaPendentes n={naoLidas?.[n.phone_number_id]} o={naoLidas?.[n.phone_number_id] === 1 ? "não lida" : "não lidas"} />,
       // Sem `?numero=` a caixa mostra o PRIMEIRO do cadastro — e ele é que acende.
       ativo: (p: string, q: URLSearchParams) =>
         p === "/conversas" && (q.get("numero") ?? primeiro) === n.phone_number_id,
     }));
-  }, [numeros, pendentes]);
+  }, [numeros, naoLidas]);
 
   // Mobile: abre a gaveta. Desktop: recolhe/expande a sidebar (rail).
   const handleMenu = () => {

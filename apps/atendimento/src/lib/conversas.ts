@@ -585,7 +585,7 @@ export function fracaoDaJanela(janela_ate: string | null): number {
 // ⚠️ TUDO NO NAVEGADOR, sobre a lista que já está carregada. Filtrar no
 // servidor seria uma ida ao banco por clique, e a lista já vem inteira.
 //
-// ⚠️ E ELES NÃO REPETEM AS ABAS. "Não respondidas", "Minhas", "Sem
+// ⚠️ E ELES NÃO REPETEM AS ABAS. "Abertas", "Minhas", "Sem
 // responsável", "Janela aberta" e "Todas" já existem em cima da lista. Repetir
 // "sem dono" e "não lidas" aqui criaria DOIS lugares para a mesma pergunta —
 // e dois lugares que discordam é o defeito que este repositório mais paga.
@@ -1104,8 +1104,11 @@ export interface Leitura {
 /**
  * A conversa está NÃO LIDA?
  *
- * ⚠️ Lida é só o DESTAQUE (decisão do dono do processo): não tira da fila "Não
- * respondidas" nem do tempo de resposta. Por isso a regra não mexe em
+ * ⚠️ ESPELHO no banco: `carbo_wa_nao_lidas_por_numero` (20261286), a bolinha
+ * de cada número no menu. Mudou a regra aqui, mude lá.
+ *
+ * ⚠️ Lida é só o DESTAQUE (decisão do dono do processo): não tira da fila
+ * "Abertas" (ex-"Não respondidas") nem do tempo de resposta. Por isso a regra não mexe em
  * `aguardando`/`status` — só diz se a linha vai em negrito.
  *
  *  • marcada "não lida" à mão depois da última leitura E da última resposta de

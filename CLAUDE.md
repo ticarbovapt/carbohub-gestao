@@ -3468,6 +3468,20 @@ webhook com log cru e reprocessamento.
    ⚠️ **Editar/apagar mensagem enviada NÃO existe na Cloud API** (conferido em
    08/12/2026): só há o webhook de edição/apagamento do CLIENTE, e só em
    coexistência. Erro se corrige com nova mensagem (de preferência citando).
+13e. ⭐ **A bolinha do menu conta as NÃO LIDAS, e a aba chama "Abertas"**
+   (`20261286`, 21/12/2026, dono do processo: "a ideia é sempre ter zero não
+   lidas; não adianta ter 0 abertas e 100 não lidas"). A bolinha de cada número
+   lê `carbo_wa_nao_lidas_por_numero()` (`useNaoLidasPorNumero`), ESPELHO da aba
+   "Não lidas" (`conversaDoResumo` + `conversaNaoLida`): mudou a regra na tela,
+   mude a função. Conferido com 2.000 conversas sorteadas: função × tela, zero
+   diferenças. Na tela de Conversas a bolinha recebe a contagem que a tela já
+   tem — ⚠️ só com as leituras carregadas (sem elas a conta dá zero). A aba
+   "Não respondidas" virou **"Abertas"** (o status aberto; o `id` continua
+   `pendentes`). ⚠️ `carbo_wa_pendentes_por_numero` (as abertas) NÃO mudou:
+   carga, Minha fila e distribuição leem a régua dela. ⚠️ O que os itens 13 e
+   13c dizem sobre "bolinha de sem resposta" vale até 21/12. ⚠️ Gestor que não
+   é atendente da equipe continua "fantasma": abrir não marca lida — para ele a
+   bolinha só cai com "Marcar como lida" ou quando um atendente abre.
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão
    ao lado da barra do `Reprodutor` (`Conversas.tsx`), como no WhatsApp. A
    escolhida vale para os próximos áudios e fica no `localStorage` do navegador

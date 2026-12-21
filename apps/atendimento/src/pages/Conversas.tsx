@@ -3,7 +3,7 @@ import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
 import { ResumoConversas } from "@/components/conversas/ResumoConversas";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { CHAVE_PENDENTES_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas } from "@/hooks/usePendentesPorNumero";
+import { CHAVE_NAO_LIDAS_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas } from "@/hooks/usePendentesPorNumero";
 import { useParamUrl, confirmar } from "@carbo/shell";
 import {
   MessagesSquare, Send, Loader2, AlertTriangle, ArrowDown, Clock, ArrowLeft, Lock, Paperclip,
@@ -240,7 +240,10 @@ const abaNaUrl = (f: FiltroConversa) => f.replace("_", "-");
  *  a aba escolhida escondia o que voltava. A mesma régua do `semBuscaServidor`. */
 const BUSCA_MINIMA = 2;
 const FILTROS: { id: FiltroConversa; rotulo: string }[] = [
-  { id: "pendentes", rotulo: "Não respondidas" },
+  // "Abertas" desde 21/12/2026 (era "Não respondidas"): é o status ABERTO — o
+  // nome antigo se lia como "tudo o que ninguém respondeu", e não é isso
+  // (Aguardando e Em atendimento ficam fora). O id não muda (link e URL).
+  { id: "pendentes", rotulo: "Abertas" },
   { id: "minhas", rotulo: "Minhas" },
   { id: "sem_dono", rotulo: "Sem responsável" },
   { id: "aberta", rotulo: "Janela aberta" },
@@ -3045,7 +3048,7 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
   /* "Não respondida" engrossa nome e prévia — a mesma gramática do WhatsApp.
      Sai de `aguardando`, que já é a conta do banco.
      ⚠️ Marcada Aguardando NÃO é "não respondida" (20261254: só muda à mão), nem
-     quando o cliente manda o que se esperava — a aba "Não respondidas" e a
+     quando o cliente manda o que se esperava — a aba "Abertas" e a
      bolinha do menu também não a contam. O contador aparece, em violeta: chegou
      coisa do cliente, mas a decisão continua sendo de quem marcou. */
   const emAguardo = c.status === "aguardando";
@@ -4068,7 +4071,7 @@ export default function Conversas() {
   const [verPedido, setVerPedido] = useState<number | null>(null);
   /* ⚠️ A tela abre em "Todas" (27/11/2026, pedido do dono do processo): as
      outras abas são FILTRO, e abrir já filtrado atrapalhava o uso. Antes
-     abria em "Não respondidas" quando havia pendência. A aba escolhida vai
+     abria em "Abertas" (então "Não respondidas") quando havia pendência. A aba escolhida vai
      para a URL (`?aba=sem-dono`); "Todas" é o padrão e não vai. */
   const [abaUrl, setAbaUrl] = useParamUrl("aba", "", { replace: true });
   const filtroDaUrl = FILTROS.find((f) => abaNaUrl(f.id) === abaUrl)?.id ?? null;
@@ -4110,15 +4113,17 @@ export default function Conversas() {
     nao_lidas: listaJanela.filter((c) => !!c.nao_lida).length,
   }), [listaJanela, meuId, caixa?.total]);
 
-  /* A bolinha do menu (`usePendentesPorNumero`) recebe a contagem que esta
-     tela JÁ tem — marcou resolvida, o número do menu muda na hora, sem esperar
-     a releitura de 2 min. É a mesma conta: a aba "Não respondidas". */
+  /* A bolinha do menu (`useNaoLidasPorNumero`) recebe a contagem que esta
+     tela JÁ tem — abriu a conversa, o número do menu cai na hora, sem esperar
+     a releitura de 2 min. É a mesma conta: a aba "Não lidas".
+     ⚠️ Só com as leituras CARREGADAS: sem elas `nao_lida` vem vazio, a conta
+     dá zero e a bolinha diria "tudo lido". */
   const qc = useQueryClient();
   useEffect(() => {
-    if (!numeroId || isLoading || !caixa) return;
-    qc.setQueryData<Record<string, number>>(CHAVE_PENDENTES_POR_NUMERO,
-      (antes) => ({ ...(antes ?? {}), [numeroId]: contagens.pendentes }));
-  }, [qc, numeroId, isLoading, caixa, contagens.pendentes]);
+    if (!numeroId || isLoading || !caixa || !leituras) return;
+    qc.setQueryData<Record<string, number>>(CHAVE_NAO_LIDAS_POR_NUMERO,
+      (antes) => ({ ...(antes ?? {}), [numeroId]: contagens.nao_lidas }));
+  }, [qc, numeroId, isLoading, caixa, leituras, contagens.nao_lidas]);
 
   /* ── O AVISO das conversas PARADAS (27/11/2026; revisto em 29/11) ─────────
      Ao abrir um número com conversa sem resposta há mais de 24 h, ou
@@ -4252,7 +4257,7 @@ export default function Conversas() {
 
   /* O cabeçalho é o placar da caixa INTEIRA, não da lista filtrada: um filtro na
      coluna não pode fazer o número de urgências parecer menor. */
-  /* ⚠️ A MESMA conta da aba "Não respondidas" (status aberto): com o Aguardando
+  /* ⚠️ A MESMA conta da aba "Abertas" (status aberto): com o Aguardando
      que só muda à mão, "precisa_resposta" contava também a conversa em que o
      cliente mandou o que se esperava — e o placar dizia um número, a aba outro. */
   const esperando = listaJanela.filter((c) => c.status === "aberto").length;
@@ -4537,7 +4542,7 @@ export default function Conversas() {
                 )}
 
                 {/* ⚠️ Grade de 2 colunas, não uma fila de 5. Em 20rem cada aba de
-                    uma fila fica com ~58px e "Não respondidas" quebra em duas
+                    uma fila fica com ~58px e o nome mais longo quebra em duas
                     linhas com o contador órfão embaixo. Aqui cada célula tem
                     ~148px: nada quebra, nada é abreviado e nada fica escondido
                     atrás de menu — filtro escondido fica ligado sem a pessoa
