@@ -76,7 +76,7 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     5: { x: 3.51, y: 76.12, w: 92.98, h: 4.97 },
   },
   "conversa-etiquetas": {
-    1: { x: 6.52, y: 5.22, w: 49.89, h: 3.38 },
+    1: { x: 6.52, y: 5.22, w: 49.88, h: 3.38 },
     2: { x: 6.52, y: 14.9, w: 86.96, h: 4.08 },
     3: { x: 6.52, y: 20.25, w: 86.96, h: 1.72 },
     4: { x: 6.52, y: 36.75, w: 86.96, h: 1.72 },
@@ -86,8 +86,8 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     8: { x: 66.55, y: 2.01, w: 26.93, h: 2.1 },
   },
   "conversa-fechada": {
-    1: { x: 53.21, y: 26.06, w: 27.74, h: 2.66 },
-    2: { x: 65.63, y: 21.25, w: 15.32, h: 3.78 },
+    1: { x: 53.21, y: 30.08, w: 27.74, h: 2.66 },
+    2: { x: 65.63, y: 25.27, w: 15.32, h: 3.78 },
     3: { x: 3.83, y: 84, w: 92.34, h: 13.52 },
   },
   "conversa-painel": {
@@ -107,8 +107,8 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     14: { x: 24.36, y: 23.95, w: 30.37, h: 1.16 },
   },
   "conversa-reaberta": {
-    1: { x: 4.59, y: 18.18, w: 90.82, h: 3.6 },
-    2: { x: 4.59, y: 2.66, w: 35.57, h: 2.48 },
+    1: { x: 4.59, y: 19.6, w: 90.82, h: 3.6 },
+    2: { x: 13.77, y: 2.66, w: 35.57, h: 2.48 },
   },
   "conversa-reacao-cliente": {
     1: { x: 90.75, y: 62.27, w: 6.87, h: 13.58 },
@@ -192,7 +192,7 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
   },
   "conversas-ofertas": {
     1: { x: 2.01, y: 38.8, w: 13.75, h: 3.7 },
-    2: { x: 18.4, y: 85.95, w: 25.86, h: 7.65 },
+    2: { x: 18.4, y: 93.6, w: 25.86, h: 6.4 },
     3: { x: 57.17, y: 29.4, w: 8.87, h: 1 },
     4: { x: 82.99, y: 43.95, w: 5.23, h: 1.65 },
     5: { x: 89.4, y: 43.95, w: 5.19, h: 1.65 },

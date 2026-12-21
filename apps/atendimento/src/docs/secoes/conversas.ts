@@ -37,7 +37,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           "São três colunas: à esquerda a lista de conversas, no meio a conversa aberta e à direita o painel do contato. Em telas menores o painel do contato sai e o que ele mostra fica no topo da conversa; no celular aparece a lista OU a conversa, como num aplicativo de mensagens.",
         print: { chave: "conversas", legenda: "A caixa do número CarboZé, com a conversa da Luana aberta." },
         itens: [
-          { n: 1, titulo: "Qual número (caixa)", texto: "Os números ficam na barra lateral, embaixo de Conversas, cada um com a bolinha laranja de quantas conversas estão sem resposta — dá para ver de qualquer tela do app. Cada número oficial tem a sua caixa: CarboZé (todas as mensagens automáticas — avisos do pedido, oferta de recompra e lembrete de carrinho — e as respostas a elas), CarboZé SAC (dúvidas, ajuda e pós-venda) e CarboVAPT (o outro produto). A mesma pessoa em dois números são duas conversas diferentes, cada uma com a sua janela de 24 h. Trocar de caixa fecha a conversa que estava aberta." },
+          { n: 1, titulo: "Qual número (caixa)", texto: "Os números ficam na barra lateral, embaixo de Conversas, cada um com a bolinha laranja de quantas conversas estão NÃO LIDAS — dá para ver de qualquer tela do app. A meta é a bolinha zerada. Cada número oficial tem a sua caixa: CarboZé (todas as mensagens automáticas — avisos do pedido, oferta de recompra e lembrete de carrinho — e as respostas a elas), CarboZé SAC (dúvidas, ajuda e pós-venda) e CarboVAPT (o outro produto). A mesma pessoa em dois números são duas conversas diferentes, cada uma com a sua janela de 24 h. Trocar de caixa fecha a conversa que estava aberta." },
           { n: 2, titulo: "Esperando resposta", texto: "Quantas conversas desta caixa precisam de resposta. A primeira conta é das que ainda estão dentro da janela (dá para responder); a segunda, quando aparece, é das que já estão com a janela fechada. Conta a caixa inteira, sem olhar busca ou filtro." },
           { n: 3, titulo: "Quem recebe aviso", texto: "Quantas pessoas são avisadas (sininho e notificação) quando um cliente escreve. Em laranja, “Ninguém recebe aviso”, quer dizer que ninguém está sendo avisado. Clique para escolher quem recebe — veja “Quem recebe o aviso”, abaixo." },
           { n: 4, titulo: "Voltar", texto: "Volta para a tela de onde você veio (por padrão, Mensagens ao cliente)." },
@@ -53,7 +53,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         print: { chave: "conversas-lista", legenda: "A lista na aba Todas." },
         itens: [
           { n: 1, titulo: "Buscar", texto: "Procura pelo nome do cliente (o do pedido ou o que ele usa no WhatsApp) ou pelo telefone, digitado de qualquer jeito — com ou sem o 9 e o 55. Procura em todas as datas deste número, não só nos últimos 30 dias. Sem acento e sem diferença de maiúscula. Com duas letras ou mais, a busca procura em todas as abas: elas ficam apagadas, e clicar numa aba apaga a busca. Abaixo do campo aparece quantas conversas casaram; se nada casou aqui e o contato existe em outro número, a tela mostra em qual, com o atalho para abrir." },
-          { n: 2, titulo: "Não respondidas", texto: "Conversas em que o cliente escreveu por último e ninguém respondeu. Fica laranja quando tem alguém dentro." },
+          { n: 2, titulo: "Abertas", texto: "Conversas em que o cliente escreveu por último e ninguém respondeu (o status Aberto). As que estão em Aguardando ou Em atendimento ficam de fora. Fica laranja quando tem alguém dentro." },
           { n: 3, titulo: "Minhas", texto: "Conversas em que você é o responsável." },
           { n: 4, titulo: "Sem responsável", texto: "Conversas que ninguém assumiu (as resolvidas ficam de fora)." },
           { n: 5, titulo: "Janela aberta", texto: "Conversas em que ainda dá para responder livremente — o cliente escreveu há menos de 24 h." },
@@ -152,7 +152,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         "Recado interno nunca vai para o cliente e funciona mesmo com a janela fechada.",
         "“Resolvido” volta a “Aberto” sozinho quando o cliente escreve de novo — e a tela avisa que a conversa foi reaberta.",
         "“Aguardando” só muda à mão: a mensagem nova do cliente aparece na conversa, mas a situação continua “Aguardando” até alguém clicar em “Retomar” ou “Resolver”.",
-        "Lida e não lida valem para o time: quando um atendente abre a conversa, ela fica lida para todos. Ler não responde: a conversa continua em “Não respondidas” e o tempo de resposta continua contando.",
+        "Lida e não lida valem para o time: quando um atendente abre a conversa, ela fica lida para todos. Ler não responde: a conversa continua em “Abertas” e o tempo de resposta continua contando. A bolinha de cada número na barra lateral conta as não lidas.",
         "“Parar de enviar ofertas” vale para a pessoa em todos os números, e só para oferta de recompra e lembrete de carrinho. Os avisos do pedido continuam.",
       ],
       gestor: [

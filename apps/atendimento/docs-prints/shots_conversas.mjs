@@ -40,7 +40,7 @@ export const SHOTS = [
     antes: async (p) => { await btn(/^Todas/)(p).click(); },
     clip: (p) => lista(p), marcas: [
     [1, sel('input[placeholder="Buscar por nome ou número…"]')],
-    [2, btn(/^Não respondidas/)],
+    [2, btn(/^Abertas/)],
     [3, btn(/^Minhas/)],
     [4, btn(/^Sem responsável/)],
     [5, btn(/^Janela aberta/)],

@@ -2,22 +2,26 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 /** A chave do cache — a tela de Conversas a atualiza com a contagem que ela já tem. */
-export const CHAVE_PENDENTES_POR_NUMERO = ["wa-pendentes-por-numero"] as const;
+export const CHAVE_NAO_LIDAS_POR_NUMERO = ["wa-nao-lidas-por-numero"] as const;
 
 /**
- * Quantas conversas estão em "Não respondidas" em cada número (a bolinha do
- * menu). Vem do BANCO (`carbo_wa_pendentes_por_numero`, 20261204), que espelha
- * a regra da aba — e não da lista da tela, porque o menu aparece em todas as
- * páginas do app e baixar a caixa inteira em cada uma não escala.
+ * Quantas conversas estão NÃO LIDAS em cada número (a bolinha do menu).
+ *
+ * ⚠️ Desde 21/12/2026 a bolinha conta as NÃO LIDAS, não as abertas (dono do
+ * processo: "a ideia é sempre ter zero não lidas; não adianta ter 0 abertas e
+ * 100 não lidas"). Vem do BANCO (`carbo_wa_nao_lidas_por_numero`, 20261286),
+ * ESPELHO da aba "Não lidas" (`conversaDoResumo` + `conversaNaoLida`) — e não
+ * da lista da tela, porque o menu aparece em todas as páginas do app e baixar
+ * a caixa inteira em cada uma não escala.
  *
  * ⚠️ Sem a função (front antes do SQL) ou com erro, devolve `undefined` e o
- * menu fica SEM bolinha — nunca "0", que diria "está tudo respondido".
+ * menu fica SEM bolinha — nunca "0", que diria "está tudo lido".
  */
-export function usePendentesPorNumero() {
+export function useNaoLidasPorNumero() {
   return useQuery({
-    queryKey: CHAVE_PENDENTES_POR_NUMERO,
+    queryKey: CHAVE_NAO_LIDAS_POR_NUMERO,
     queryFn: async (): Promise<Record<string, number>> => {
-      const { data, error } = await (supabase as any).rpc("carbo_wa_pendentes_por_numero");
+      const { data, error } = await (supabase as any).rpc("carbo_wa_nao_lidas_por_numero");
       if (error) throw error;
       return (data ?? {}) as Record<string, number>;
     },
