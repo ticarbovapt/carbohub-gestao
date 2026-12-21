@@ -65,6 +65,7 @@ export const SHOTS = [
     [14, (p) => linha("Gráfica Norte")(p).getByRole("button", { name: "Pagar" })],
     [15, (p) => linha("Gráfica Norte")(p).locator("button").last()],
     [16, (p) => p.locator("main").getByText(/^1–\d+ de \d+$/).first().locator("..")],
+    [17, sel("main [data-planilha]")],
   ] },
   { chave: "pagar-pagos", papel: "colaborador", url: "/pagar?status=pago",
     clip: (p) => p.locator("main table").first(), marcas: [
@@ -177,6 +178,7 @@ export const SHOTS = [
     [7, filtro("Banco:")],
     [8, (p) => linha("Posto Horizonte")(p).getByText(/Parcela 2\/3/)],
     [9, (p) => linha("Auto Center")(p).getByRole("button", { name: "Receber" })],
+    [10, sel("main [data-planilha]")],
   ] },
   { chave: "receber-recebidos", papel: "colaborador", url: "/receber?status=recebido",
     clip: (p) => p.locator("main table").first(), marcas: [

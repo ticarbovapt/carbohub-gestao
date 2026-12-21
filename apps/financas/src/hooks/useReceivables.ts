@@ -116,15 +116,22 @@ const limparBusca = (s: string) => s.replace(/[,()*%\\]/g, " ").trim();
  * `fila` = em aberto vencendo até hoje + 7 dias (inclui todo o vencido) — a
  * visão padrão, sem recorte de mês.
  */
-export function useReceivablesPaged(paramsTela: {
+export interface ParamsReceberPaged {
   source: string; status: FiltroStatusReceber; de: string; ate: string; busca: string; page: number; pageSize: number;
   ordem?: Ordem;
   /** Portador (banco) do Bling: id, "sem" ou vazio = todos. */
   banco?: string;
-}) {
+}
+
+export function useReceivablesPaged(paramsTela: ParamsReceberPaged) {
   return useQuery({
     queryKey: ["receivables-paged", paramsTela, hojeISO()],
-    queryFn: async () => {
+    queryFn: () => buscarPaginaReceber(paramsTela),
+  });
+}
+
+/** UMA página da lista, com os filtros da tela — a MESMA consulta da lista e da planilha. */
+export async function buscarPaginaReceber(paramsTela: ParamsReceberPaged): Promise<{ rows: Receivable[]; count: number }> {
       // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
       const params = limparBusca(paramsTela.busca)
         ? { ...paramsTela, source: "all", status: "all" as FiltroStatusReceber, de: "", ate: "", banco: "" }
@@ -140,8 +147,6 @@ export function useReceivablesPaged(paramsTela: {
       const semNovas = await montarPaginaReceber(params, false, doPedido);
       if (semNovas.error) throw semNovas.error;
       return semNovas.resultado;
-    },
-  });
 }
 
 const COLUNA_ORDEM_RECEBER: Record<ColunaOrdem, string> = {

@@ -536,16 +536,27 @@ const COLUNA_ORDEM_PAGAR: Record<ColunaOrdem, string> = {
   nome: "supplier_name", vencimento: "due_date", valor: "amount", quitado: "paid_at",
 };
 
-export function usePurchasePayablesPaged(paramsTela: {
+export interface ParamsPagarPaged {
   source: string; status: string; from: string; to: string; page: number; pageSize: number; busca?: string;
   /** Escolhida na tela; nula = a ordem padrão abaixo. */
   ordem?: Ordem;
   /** Portador (banco) do Bling: id, "sem" ou vazio = todos. */
   banco?: string;
-}) {
+}
+
+export function usePurchasePayablesPaged(paramsTela: ParamsPagarPaged) {
   return useQuery({
     queryKey: ["purchase-payables-paged", paramsTela],
-    queryFn: async () => {
+    queryFn: () => buscarPaginaPagar(paramsTela),
+  });
+}
+
+/**
+ * UMA página da lista de contas a pagar, com os filtros da tela. É a MESMA
+ * consulta da lista e da planilha (`lib/planilhaContas.ts`): o arquivo baixado
+ * não pode ter regra de filtro própria.
+ */
+export async function buscarPaginaPagar(paramsTela: ParamsPagarPaged): Promise<{ rows: PurchasePayable[]; count: number }> {
       const hoje = hojeISO();
       // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
       const params = (paramsTela.busca ?? "").replace(/[,()*%\\]/g, " ").trim()
@@ -590,8 +601,6 @@ export function usePurchasePayablesPaged(paramsTela: {
       const { data, error, count } = await q;
       if (error) throw error;
       return { rows: (data || []) as unknown as PurchasePayable[], count: count || 0 };
-    },
-  });
 }
 
 export function useUpdatePayableStatus() {

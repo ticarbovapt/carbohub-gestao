@@ -42,6 +42,7 @@ export const SECOES_CONTAS: Secao[] = [
           { n: 14, titulo: "Pagar", texto: "Abre a baixa: banco, data, juros, multa, desconto e o valor pago. Veja a seção “Dar baixa”." },
           { n: 15, titulo: "Menu ⋯", texto: "Cancelar conta (vale só aqui; no Bling o título continua em aberto) ou, na conta que nasceu por esta tela, Excluir no Bling (exclui lá e cancela aqui)." },
           { n: 16, titulo: "Páginas", texto: "Quantos títulos por página e as setas para avançar. O tamanho da página fica guardado no seu navegador." },
+          { n: 17, titulo: "Planilha", texto: "Baixa um arquivo que abre no Excel com TODAS as contas que os filtros estão mostrando, não só a página da tela: Status, Origem, Banco, Vencimento e a ordem valem. Para baixar um mês ou uma semana, escolha o período em Vencimento antes. Com algo digitado na busca, baixa o que a busca achou. O nome do arquivo diz o recorte. Na Filial SP o botão é o mesmo, com as contas do Bling 2." },
         ],
       },
       {
@@ -290,6 +291,7 @@ export const SECOES_CONTAS: Secao[] = [
           { n: 7, titulo: "Banco", texto: "A conta (portador) do título no Bling: em qual banco o dinheiro deve entrar. “Sem banco” mostra os títulos sem banco no Bling." },
           { n: 8, titulo: "Parcela, pedido e NF", texto: "Embaixo do cliente: a parcela (2/3), o pedido e a nota de origem, quando o título os tem." },
           { n: 9, titulo: "Receber", texto: "Abre a baixa — com o campo Tarifa, que só existe no recebimento." },
+          { n: 10, titulo: "Planilha", texto: "Baixa um arquivo que abre no Excel com TODOS os títulos que os filtros estão mostrando, não só a página da tela. Para baixar um mês ou uma semana, escolha o período antes; em Recebidos o período é pela data do recebimento. Com algo digitado na busca, baixa o que a busca achou. Vale igual na Filial SP." },
         ],
       },
       {
