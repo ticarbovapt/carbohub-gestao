@@ -3500,7 +3500,7 @@ webhook com log cru e reprocessamento.
 Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé
 (1255756280958635) é dos avisos, recompra e carrinho. Quem escreve nele recebe
 uma mensagem padrão com o link do SAC (`carbo_wa_redirecionamento`, texto com
-`{nome}`/`{link}`, NASCE DESLIGADO; ligar/acompanhar em
+`{nome}`/`{link}`, LIGADO em 21/12/2026; acompanhar/desligar em
 `supabase/consultas/carboze_redireciona_sac.sql`).
 1. Quem DECIDE é o banco (`carbo_wa_redirecionar_decidir`, só service role):
    1x a cada 24 h por pessoa, nunca a quem responde a OFERTA (recompra/carrinho
@@ -3543,8 +3543,14 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
 3. ⚠️ "Pode receber agora" é UMA regra: `carbo_atend_disponivel` (ativo, sem
    pausa, sem ausência hoje em Brasília). A situação da tela
    (`carbo_atend_equipe`) a espelha — mudou uma, mude a outra.
-4. ⚠️ `distribuicao_ativa` nasce FALSE; o aviso "fale com o SAC" (Etapa 0)
-   continua DESLIGADO até o dono do processo ligar.
+4. ✅ **A célula está LIGADA desde 21/12/2026, 10h43** (dono do processo, tudo
+   no mesmo instante para as métricas terem um marco só,
+   `supabase/consultas/celula_ligar_tudo.sql`): aviso "fale com o SAC"
+   (Etapa 0), distribuição das quatro filas (`distribuir_desde` = esse
+   instante), alertas, CSAT, motivo e desfecho e resumo semanal. Antes já
+   estavam a saudação do SAC, o sorteio da monitoria e o responder do ML e da
+   Shopee. ⚠️ Número da célula ANTES de 21/12 10h43 é de outra operação: não
+   compare semana de antes com semana de depois sem dizer isso.
 5. **Distribuição** (Etapa 2, `20261216`, regra do dono do processo): cron
    `carbo-atend-distribuir-1min` dá dono ao que é NOVO depois de ligar a fila
    (`distribuir_desde` é o marco), rodízio ou menos ocupado, respeitando o
