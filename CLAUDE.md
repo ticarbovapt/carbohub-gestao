@@ -3553,6 +3553,20 @@ webhook com log cru e reprocessamento.
    ⚠️ Só leitura: não muda distribuição nem alerta. ⚠️ Dia de `desde` conta só
    do começo do registro em diante (`parcial`); antes dele o app é "—", mas as
    mensagens valem. ⚠️ Mudou a base de Enviadas na Produção, confira aqui.
+32. **Transferir conversas em LOTE** (`20261292`, 21/12/2026, dono do
+   processo: o que está sem dono ou com ele, gestor, passa ao atendente nos
+   quatro números). `carbo_wa_transferir_conversas(de, para, sem_dono, ensaio)`
+   e `carbo_wa_transferir_lista(de, sem_dono)`, só pelo SQL Editor; blocos em
+   `supabase/consultas/conversas_transferir_para_atendente.sql`.
+   "Com a pessoa" = TUDO o que está no nome dela (o resolvido reabre com o
+   mesmo dono); "sem dono" = só o que é trabalho agora nos números ativos
+   (`carbo_wa_status_agora`: aberta, em atendimento, aguardando).
+   ⚠️ Só troca o RESPONSÁVEL (status e `desde` ficam) e só de quem ainda está
+   sem dono ou com a pessoa de origem. ⚠️ No histórico entra com
+   `origem = 'transferencia'` (nova no CHECK): não é decisão de status, mas é
+   por ela que o Painel da célula sabe o dono dali em diante — o que espera
+   resposta passa a contar para quem recebe. ⚠️ Origem nova do histórico: CHECK
+   `carbo_wa_atendimento_hist_origem_check` (recriado `not valid`).
 13e. ⭐ **A bolinha do menu conta as NÃO LIDAS, e a aba chama "Abertas"**
    (`20261286`, 21/12/2026, dono do processo: "a ideia é sempre ter zero não
    lidas; não adianta ter 0 abertas e 100 não lidas"). A bolinha de cada número
