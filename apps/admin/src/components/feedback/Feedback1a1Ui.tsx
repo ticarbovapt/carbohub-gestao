@@ -10,6 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 export interface SemanaNumeros {
   semana: string; respondidas: number; dentro_meta: number; tmr_util_mediana: number | null;
+  /** Só o WhatsApp (20261287): o divisor do "Dentro da meta" — o marketplace não tem meta de tempo. Foto antiga não tem. */
+  respondidas_whatsapp?: number;
   fechadas_sem_resposta: number; casos_encerrados: number; monit_media: number | null;
 }
 export interface Numeros1a1 { ate: string; semanas: SemanaNumeros[]; csat_notas: number; csat_media: number | null }
@@ -66,7 +68,8 @@ export function TabelaNumeros({ numeros }: { numeros: Numeros1a1 }) {
                 <td className="px-3 py-2 whitespace-nowrap">{diaMes(s.semana)} a {diaMes(somaDias(s.semana, 6))}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{num(s.respondidas)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">
-                  {s.respondidas > 0 ? `${Math.round((100 * s.dentro_meta) / s.respondidas)}%` : "—"}
+                  {(s.respondidas_whatsapp ?? s.respondidas) > 0
+                    ? `${Math.min(100, Math.round((100 * s.dentro_meta) / (s.respondidas_whatsapp ?? s.respondidas)))}%` : "—"}
                 </td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmtMin(s.tmr_util_mediana)}</td>
                 <td className={`px-3 py-2 text-right tabular-nums ${s.fechadas_sem_resposta > 0 ? "text-destructive" : ""}`}>

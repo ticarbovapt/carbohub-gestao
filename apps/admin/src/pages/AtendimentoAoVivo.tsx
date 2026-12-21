@@ -222,7 +222,7 @@ function CartaoAtendente({ a, agora, meta, ativo, onClick }: {
         </div>
         <div>
           <p className="text-lg font-semibold tabular-nums">{a.casos}</p>
-          <p className="text-[11px] text-muted-foreground">casos</p>
+          <p className="text-[11px] text-muted-foreground">casos abertos</p>
         </div>
       </div>
       <div className="mt-2 space-y-0.5 text-xs text-muted-foreground">

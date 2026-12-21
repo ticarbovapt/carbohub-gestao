@@ -4,6 +4,7 @@ import { useParamUrl, intervaloDoAtalho } from "@carbo/shell";
 import { cn } from "@/lib/utils";
 import { CarboCard } from "@/components/ui/carbo-card";
 import { lerErroDoPainel, usePainelAtendimento } from "@/hooks/usePainelAtendimento";
+import { useProducaoConversas } from "@/hooks/useProducaoConversas";
 import { fmtMin } from "@/lib/painelAtendimento";
 import type { Conversa } from "@/lib/conversas";
 
@@ -18,6 +19,11 @@ import type { Conversa } from "@/lib/conversas";
 //                os números batem com o que a pessoa vê ao lado.
 //   NO PERÍODO   `carbo_atendimento_painel` (o mesmo do Painel do atendimento),
 //                filtrado pelo número aberto. A tela não calcula métrica.
+//   POR ATENDENTE  `carbo_atendimento_producao` (20261287): o que cada pessoa
+//                FEZ no período — a resposta conta no dia em que foi dada. É a
+//                conta do Admin → Ao vivo → Produção. ⚠️ Os cartões "No
+//                período" são a PROCURA (o que houve com quem escreveu nesses
+//                dias): a soma da tabela pode diferir do cartão "Respondidas".
 // ─────────────────────────────────────────────────────────────────────────────
 
 type PeriodoResumo = "hoje" | "ontem" | "semana" | "mes";
@@ -56,6 +62,7 @@ export function ResumoConversas({ lista, numeroId, numeroRotulo, meuId, carregan
   const periodo: PeriodoResumo = PERIODOS.some((x) => x.id === pUrl) ? (pUrl as PeriodoResumo) : "hoje";
   const { de, ate } = intervalo(periodo);
   const q = usePainelAtendimento(de, ate, numeroId, !!numeroId);
+  const qp = useProducaoConversas(de, ate, numeroId);
 
   const agora = useMemo(() => {
     let esperando = 0, emAtendimento = 0, aguardando = 0, semDono = 0, comigo = 0;
@@ -77,11 +84,15 @@ export function ResumoConversas({ lista, numeroId, numeroRotulo, meuId, carregan
   /* Por atendente: todos os que trabalharam no período. ⚠️ Quem está olhando
      aparece SEMPRE, mesmo com zero — é o "você está sendo visto". */
   const atendentes = useMemo(() => {
-    const base = [...(q.data?.atendentes ?? [])]
+    // A produção (20261287) quando existe; sem a função, a lista do painel.
+    const fonte: Array<{ chave: string; nome: string | null; respondidas: number; resolvidas: number;
+      mensagens?: number; tmr_util_mediana: number | null; tmr_mediana: number | null }> =
+      qp.data ?? q.data?.atendentes ?? [];
+    const base = [...fonte]
       .filter((a) => a.respondidas > 0 || a.resolvidas > 0 || (a.mensagens ?? 0) > 0 || a.chave === meuId)
       .sort((a, b) => b.respondidas - a.respondidas || (b.mensagens ?? 0) - (a.mensagens ?? 0) || b.resolvidas - a.resolvidas);
     return base;
-  }, [q.data?.atendentes, meuId]);
+  }, [qp.data, q.data?.atendentes, meuId]);
   const euNaLista = !!meuId && atendentes.some((a) => a.chave === meuId);
   const erro = q.error ? lerErroDoPainel(q.error) : null;
 
