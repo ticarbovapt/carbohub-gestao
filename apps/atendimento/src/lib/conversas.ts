@@ -1128,6 +1128,38 @@ export function conversaNaoLida(
   return ms(c.ultima_entrada_em) > ms(l?.lido_ate);
 }
 
+/**
+ * A contagem de não lidas que a TELA tem pode ir para a bolinha do menu?
+ *
+ * A bolinha vem do banco; a tela de Conversas a atualiza na hora com a conta
+ * que ela já tem. Só que a tela mostra primeiro o que estava GUARDADO (a lista
+ * de minutos atrás, ao voltar de outra página; a lista do número anterior, ao
+ * trocar de número) e só depois a leitura nova — e a conta dessa lista velha
+ * ia para o menu: o número subia para um valor errado e descia sozinho.
+ *
+ * Vale só quando:
+ *  • a caixa é DESTE número e foi lida depois de a tela abrir nele;
+ *  • as leituras são as DESTA lista, e não estão sendo relidas por terem
+ *    ficado velhas;
+ *  • não há busca (a busca traz conversa de fora da janela que a bolinha conta).
+ */
+export function contagemDaTelaVale(e: {
+  /** Quando a tela abriu neste número (ms). */
+  desde: number;
+  caixaLidaEm: number;
+  caixaProvisoria: boolean;
+  leiturasLidasEm: number;
+  leiturasProvisorias: boolean;
+  lendoLeituras: boolean;
+  comBusca: boolean;
+}): boolean {
+  if (e.comBusca) return false;
+  if (e.caixaProvisoria || e.caixaLidaEm < e.desde) return false;
+  if (e.leiturasProvisorias) return false;
+  if (e.leiturasLidasEm < e.desde && e.lendoLeituras) return false;
+  return true;
+}
+
 // ─── Retomar contato (20261263, chamado do Atendimento de 08/12/2026) ───────
 //
 // Quem atende marca o dia em que precisa voltar a falar com o cliente; a
