@@ -135,7 +135,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 1, titulo: "Alertas", texto: "Mostra se os alertas estão ligados e abre a configuração." },
           { n: 2, titulo: "Há mais de…", texto: "Quantos clientes esperam além do tempo dos alertas. O total, a espera mais antiga e os com risco ficam ao lado." },
           { n: 3, titulo: "Sem dono", texto: "Quem espera sem responsável. Clicar filtra a lista." },
-          { n: 4, titulo: "Atendente", texto: "Situação (disponível, em pausa, ausente, fora do horário da escala), quantos esperam por ele, em atendimento e casos abertos, a espera mais antiga e a última resposta. Clicar filtra a lista pela pessoa." },
+          { n: 4, titulo: "Atendente", texto: "Situação (disponível, em pausa, ausente, fora do horário da escala), quantos esperam por ele, em atendimento e casos abertos, a espera mais antiga e a última resposta. Com limite cadastrado, “Abertos: 9 de 15” é a mesma conta da coluna Abertos da Equipe, a que a distribuição usa; vira “No limite” quando ela para de mandar para a pessoa. Clicar filtra a lista pela pessoa." },
           { n: 5, titulo: "Risco", texto: "A mensagem fala em Procon, Reclame Aqui, advogado, golpe ou parecido." },
           { n: 6, titulo: "Responsável", texto: "Passa o cliente para outra pessoa da equipe, ou deixa sem dono." },
           { n: 7, titulo: "Abrir", texto: "Abre a conversa, a reclamação ou a devolução no app Atendimento." },
@@ -319,12 +319,12 @@ export const SECOES_ATENDIMENTO: Secao[] = [
     blocos: [
       {
         titulo: "A grade",
-        print: { chave: "atend-dimensionamento", legenda: "As últimas 4 semanas, com duas pessoas na escala e uma ainda sem escala." },
+        print: { chave: "atend-dimensionamento", legenda: "Os últimos 28 dias, com duas pessoas na escala e uma ainda sem escala." },
         itens: [
           { n: 1, titulo: "Parâmetros", texto: "Os minutos de trabalho de cada atendimento, a ocupação e quantas semanas entram na conta — veja abaixo." },
-          { n: 2, titulo: "Semanas de base", texto: "Quantas semanas inteiras, até ontem, entram na média. Mais semanas suavizam um dia atípico; menos mostram melhor uma mudança recente." },
+          { n: 2, titulo: "Dias de base", texto: "Quantos dias inteiros, até ontem, entram na média, sempre em blocos de 7 (cada dia da semana entra o mesmo número de vezes). Não é a semana de domingo a sábado do Painel da célula: as datas ao lado dizem o período. Mais dias suavizam um dia atípico; menos mostram melhor uma mudança recente." },
           { n: 3, titulo: "Precisa / escala · Chegadas", texto: "A grade mostra quantas pessoas cada hora pede contra quantas a escala põe ali, ou só quantos atendimentos chegam, em média por semana." },
-          { n: 4, titulo: "Chegadas por semana", texto: "Atendimentos que pediram resposta no WhatsApp da célula (SAC, CarboVAPT e Grupo Carbo — o CarboZé dos disparos fica de fora) mais as mensagens de comprador do Mercado Livre e da Shopee respondidas pelo sistema." },
+          { n: 4, titulo: "Chegadas por semana", texto: "Atendimentos que pediram resposta no WhatsApp da célula (os números com fila na Equipe, hoje o CarboZé SAC) mais as mensagens de comprador do Mercado Livre e da Shopee respondidas pelo sistema." },
           { n: 5, titulo: "Pico", texto: "A hora que mais pede gente, e quantas pessoas." },
           { n: 6, titulo: "Horas-pessoa por semana", texto: "A soma do que a grade pede contra a soma do que a escala oferece. Escala muito maior que a necessidade quase sempre é gente na hora errada, não gente demais: veja onde estão as horas vermelhas." },
           { n: 7, titulo: "Horas sem gente suficiente", texto: "Quantas horas da semana pedem mais gente do que a escala tem, e quantas delas caem dentro do horário de atendimento." },

@@ -372,7 +372,7 @@ SHOTS.push(
   { chave: "atend-dimensionamento", papel: "gestor", url: "/atendimento/dimensionamento", viewport: { width: 1440, height: 1500 }, espera: 900,
     clip: (p) => [p.locator("main h1").first(), p.locator("main section").last()], marcas: [
     [1, (p) => p.getByRole("button", { name: /Parâmetros/ })],
-    [2, (p) => p.locator('main [aria-label="Semanas de base"]')],
+    [2, (p) => p.locator('main [aria-label="Dias de base"]')],
     [3, (p) => p.locator('main [role="tablist"]')],
     [4, (p) => p.locator("main").getByText("Chegadas por semana", { exact: true }).locator("..")],
     [5, (p) => p.locator("main").getByText("Pico", { exact: true }).locator("..")],

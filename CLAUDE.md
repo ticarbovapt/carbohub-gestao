@@ -3513,6 +3513,12 @@ webhook com log cru e reprocessamento.
      atendimento. ⚠️ Tempo ONLINE não existe (não há registro de presença).
    ⚠️ Front antes do SQL: as três leituras devolvem nulo (PGRST202) e a seção
    some; outro erro aparece.
+   ⚠️ **"No limite" do Ao vivo = a carga da Equipe** (21/12/2026, só tela): o
+   cartão lê `carbo_atend_cargas` (`useDistribuicao`), a conta que a
+   distribuição usa, e mostra "Abertos: N de M". Não some esperando + em
+   atendimento + casos na tela: caso aguardando cliente não é carga. E o
+   período do Dimensionamento se chama "Últimos N dias" (blocos de 7 dias
+   inteiros até ontem), não "semanas".
 13e. ⭐ **A bolinha do menu conta as NÃO LIDAS, e a aba chama "Abertas"**
    (`20261286`, 21/12/2026, dono do processo: "a ideia é sempre ter zero não
    lidas; não adianta ter 0 abertas e 100 não lidas"). A bolinha de cada número

@@ -24,6 +24,7 @@ import {
   useAoVivo, useDefinirAlertas, useTransferirAoVivo,
   type AoVivo, type AtendenteAoVivo, type ConfigAlertas, type ItemAoVivo,
 } from "@/hooks/useAoVivo";
+import { useDistribuicao } from "@/hooks/useAtendimentoEquipe";
 
 function duracao(iso: string | null, agora: number) {
   if (!iso) return "—";
@@ -48,6 +49,9 @@ const AUSENCIA: Record<string, string> = { folga: "Folga", ferias: "Férias", at
 
 export default function AtendimentoAoVivo() {
   const q = useAoVivo();
+  // A carga é a MESMA conta da coluna "Abertos" da Equipe, que é a que a
+  // distribuição usa para parar de mandar. Sem ela, o limite não é julgado.
+  const dist = useDistribuicao();
   const d = q.data;
   const [pessoa, setPessoa] = useParamUrl("pessoa", "");
   const [item, setItem] = useParamUrl("item", "");
@@ -106,6 +110,7 @@ export default function AtendimentoAoVivo() {
                 <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr))]">
                   {d.atendentes.map((a) => (
                     <CartaoAtendente key={a.user_id} a={a} agora={agora} meta={d.config.espera_min}
+                      carga={dist.data ? (dist.data.cargas[a.user_id] ?? 0) : null} cargaFalhou={!!dist.error}
                       ativo={pessoa === a.user_id} onClick={() => setPessoa(pessoa === a.user_id ? null : a.user_id)} />
                   ))}
                   {d.fora_da_equipe.map((f) => (
@@ -191,12 +196,12 @@ function Resumo({ d, agora, onSemDono, semDonoAtivo }: { d: AoVivo; agora: numbe
   );
 }
 
-function CartaoAtendente({ a, agora, meta, ativo, onClick }: {
-  a: AtendenteAoVivo; agora: number; meta: number; ativo: boolean; onClick: () => void;
+function CartaoAtendente({ a, agora, meta, carga, cargaFalhou, ativo, onClick }: {
+  a: AtendenteAoVivo; agora: number; meta: number; carga: number | null; cargaFalhou: boolean; ativo: boolean; onClick: () => void;
 }) {
   const s = SITUACAO[a.situacao];
   const atrasado = a.acima > 0;
-  const cheio = a.capacidade != null && a.esperando + a.em_atendimento + a.casos >= a.capacidade;
+  const cheio = a.capacidade != null && carga != null && carga >= a.capacidade;
   return (
     <button type="button" onClick={onClick}
       className={`rounded-lg border p-3 text-left transition-colors hover:bg-muted/50 ${atrasado ? "border-amber-500/40" : ""} ${ativo ? "ring-2 ring-primary" : ""}`}>
@@ -233,7 +238,9 @@ function CartaoAtendente({ a, agora, meta, ativo, onClick }: {
           <p className={minutos(a.mais_antiga, agora) > meta ? "text-amber-600" : ""}>Espera mais antiga: {duracao(a.mais_antiga, agora)}</p>
         )}
         <p>Última resposta: {a.ultima_resposta ? `há ${duracao(a.ultima_resposta, agora)}` : "—"}</p>
-        {cheio && <p className="text-violet-600">No limite ({a.capacidade})</p>}
+        {a.capacidade != null && (carga != null || cargaFalhou) && (
+          <p className={cheio ? "text-violet-600" : ""}>{cheio ? "No limite" : "Abertos"}: {carga ?? "—"} de {a.capacidade}</p>
+        )}
       </div>
     </button>
   );
