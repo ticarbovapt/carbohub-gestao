@@ -13,6 +13,9 @@
 // ⚠️ Bonificação e remessa APARECEM na linha e NUNCA somam.
 // ⚠️ Nota sem pedido no sistema vira linha própria (chave = a nota): ela existe
 //    no Bling e quem confere precisa vê-la, mas não entra na soma.
+// ⚠️ Na aba CarboVAPT a nota sem pedido SOMA (dono do processo, 21/12/2026), e a
+//    tela separa as duas origens: "no sistema" (tem pedido) e "por fora" (emitida
+//    direto no emissor do portal, sem pedido). As duas juntas = o faturamento.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type PapelNota = "venda" | "bonificacao" | "remessa";
@@ -276,6 +279,18 @@ export function casaBusca(l: LinhaDoMes, busca: string): boolean {
   return false;
 }
 
+/**
+ * De onde a linha vem, para quem confere: `sistema` = tem pedido no sistema;
+ * `fora` = nota sem pedido (na aba CarboVAPT, a NFS-e emitida direto no emissor
+ * do portal). ⚠️ É o PEDIDO que decide, não a série: nota do emissor do portal
+ * que cita o pedido no rodapé está no sistema.
+ */
+export type OrigemDaLinha = "sistema" | "fora";
+export const ROTULO_ORIGEM: Record<OrigemDaLinha, string> = { sistema: "No sistema", fora: "Por fora do sistema" };
+export function origemDaLinha(l: Pick<LinhaDoMes, "pedidoId">): OrigemDaLinha {
+  return l.pedidoId ? "sistema" : "fora";
+}
+
 export interface ResumoDoMes {
   faturamento: number;
   pedidos: number;
@@ -283,16 +298,21 @@ export interface ResumoDoMes {
   bonificacao: number;
   notasBonificacao: number;
   foraDaSoma: number;
-  /** Notas de venda que SOMAM e não têm pedido no sistema (só acontece nas NFS-e). */
-  semPedido: number;
-  notasSemPedido: number;
+  /** O que SOMA e tem pedido no sistema. `noSistema + porFora = faturamento`. */
+  noSistema: number;
+  notasNoSistema: number;
+  /** O que SOMA e não tem pedido no sistema (só acontece nas NFS-e). */
+  porFora: number;
+  notasPorFora: number;
 }
 
 export function resumir(linhas: LinhaDoMes[]): ResumoDoMes {
   let faturamento = 0, pedidos = 0, notasVenda = 0, bonificacao = 0, notasBonificacao = 0, foraDaSoma = 0;
-  let semPedido = 0, notasSemPedido = 0;
+  let noSistema = 0, notasNoSistema = 0, porFora = 0, notasPorFora = 0;
   for (const l of linhas) {
-    if (!l.pedidoId && l.soma > 0) { semPedido += l.soma; notasSemPedido += l.vendas.filter((x) => !x.motivo).length; }
+    const somam = l.vendas.filter((x) => !x.motivo).length;
+    if (origemDaLinha(l) === "fora") { porFora += l.soma; notasPorFora += somam; }
+    else { noSistema += l.soma; notasNoSistema += somam; }
     faturamento += l.soma;
     if (l.soma > 0) pedidos += 1;
     notasVenda += l.vendas.filter((x) => !x.motivo).length;
@@ -300,5 +320,7 @@ export function resumir(linhas: LinhaDoMes[]): ResumoDoMes {
     bonificacao += l.bonificacoes.reduce((s, x) => s + x.valor, 0);
     notasBonificacao += l.bonificacoes.length;
   }
-  return { faturamento: centavos(faturamento), pedidos, notasVenda, bonificacao: centavos(bonificacao), notasBonificacao, foraDaSoma, semPedido: centavos(semPedido), notasSemPedido };
+  return { faturamento: centavos(faturamento), pedidos, notasVenda, bonificacao: centavos(bonificacao), notasBonificacao, foraDaSoma,
+    noSistema: centavos(noSistema), notasNoSistema, porFora: centavos(porFora), notasPorFora,
+  };
 }

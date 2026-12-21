@@ -5188,8 +5188,13 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    pelo dia da emissão — do espelho (`carbo_nfse_notas_mat`) + a emissão do
    sistema que ainda não chegou (`no_espelho = false`, PDF só depois de lida).
    Pedido = o da emissão (`carbo_nfse_emissoes`, pela chave) ou o `V…` do rodapé.
-   ⚠️ Nota SEM pedido SOMA (serviço faturado no emissor do portal) e aparece
-   contada à parte (`resumir().semPedido`); pedido cancelado não soma.
+   ⚠️ Nota SEM pedido SOMA (serviço faturado no emissor do portal), e a aba
+   separa as duas origens (dono do processo, 21/12: "soma mas deixa claro o que
+   está no sistema e o que foi por fora"): `origemDaLinha` = `sistema` (tem
+   pedido) ou `fora`; cartões "No sistema" e "Por fora do sistema"
+   (`resumir().noSistema + porFora = faturamento`), filtro Origem (`?origem=`;
+   o antigo `?situacao=sempedido` continua abrindo), etiqueta na linha e coluna
+   Origem na planilha. ⚠️ Decide o PEDIDO, não a série. Pedido cancelado não soma.
    ⚠️ Número = o da NFS-e; série = a da DPS (2 = sistema, 70000 = portal).
    Valor = `vServ`; "líquido" só quando há retenção. Na tela a NFS-e é uma
    `NotaDoMes` com `nfse` preenchido (`normalizarNfse`, `chaveDaNota`,

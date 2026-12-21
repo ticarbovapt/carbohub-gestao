@@ -83,7 +83,7 @@ describe("NFs do mês · B2B × On-line", () => {
   });
 });
 
-import { chaveDaNota, liquidoDaLinha, normalizarNfse, rotuloNfse } from "../../../apps/financas/src/lib/nfsDoMes";
+import { chaveDaNota, liquidoDaLinha, normalizarNfse, origemDaLinha, ROTULO_ORIGEM, rotuloNfse } from "../../../apps/financas/src/lib/nfsDoMes";
 
 const nfse = (o: Record<string, unknown>) => normalizarNfse({
   origem: "espelho", no_espelho: true, nsu: 10, emissao_id: null, tem_xml_emissao: false,
@@ -115,7 +115,7 @@ describe("NFs do mês · NFS-e do Portal Nacional (aba CarboVAPT)", () => {
     expect(daAba(nf, "carbovapt")).toBe(false);
   });
 
-  it("NFS-e sem pedido no sistema soma, e aparece contada à parte", () => {
+  it("NFS-e sem pedido no sistema soma, e aparece separada do que está no sistema", () => {
     const linhas = agruparPorPedido([
       nfse({}),
       nfse({ pedido_id: null, order_number: null, chave_acesso: "3".repeat(50), numero: "196", valor: 500, valor_liquido: 500 }),
@@ -125,9 +125,33 @@ describe("NFs do mês · NFS-e do Portal Nacional (aba CarboVAPT)", () => {
     const r = resumir(linhas);
     expect(r.faturamento).toBe(3600);
     expect(r.notasVenda).toBe(3);
-    expect(r.semPedido).toBe(800);
-    expect(r.notasSemPedido).toBe(2);
+    expect(r.porFora).toBe(800);
+    expect(r.notasPorFora).toBe(2);
+    expect(r.noSistema).toBe(2800);
+    expect(r.notasNoSistema).toBe(1);
+    expect(r.noSistema + r.porFora).toBe(r.faturamento);
     expect(r.foraDaSoma).toBe(0);
+    expect(linhas.map(origemDaLinha).sort()).toEqual(["fora", "fora", "sistema"]);
+  });
+
+  it("as duas origens fecham com o faturamento, e o que não soma fica fora das duas", () => {
+    const linhas = agruparPorPedido([
+      nfse({}),
+      nfse({ pedido_id: "p9", order_number: "V2026120099", chave_acesso: "7".repeat(50), valor: 1400, motivo: "cancelado" }),
+      nfse({ pedido_id: null, order_number: null, chave_acesso: "8".repeat(50), valor: 700.1 }),
+      nfse({ pedido_id: null, order_number: null, chave_acesso: "9".repeat(50), valor: 0.2 }),
+    ]);
+    const r = resumir(linhas);
+    expect(r.noSistema).toBe(2800);
+    expect(r.notasNoSistema).toBe(1);
+    expect(r.porFora).toBe(700.3);
+    expect(r.notasPorFora).toBe(2);
+    expect(Math.round((r.noSistema + r.porFora) * 100)).toBe(Math.round(r.faturamento * 100));
+    expect(r.foraDaSoma).toBe(1);
+    // Nota do emissor do portal que cita o pedido está NO SISTEMA: decide o pedido, não a série.
+    const [citada] = agruparPorPedido([nfse({ serie: "70000" })]);
+    expect(origemDaLinha(citada)).toBe("sistema");
+    expect(ROTULO_ORIGEM.fora).toBe("Por fora do sistema");
   });
 
   it("pedido cancelado com NFS-e válida não soma", () => {
