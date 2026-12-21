@@ -317,6 +317,23 @@ SHOTS.push(
   ] },
 );
 
+// Produção do dia (20261285).
+const pr = (p) => p.locator("[data-producao]");
+SHOTS.push(
+  { chave: "atend-ao-vivo-producao", papel: "gestor", url: AV, viewport: { width: 1440, height: 1100 }, espera: 900,
+    clip: (p) => pr(p), marcas: [
+    [1, (p) => pr(p).getByRole("tablist")],
+    [2, (p) => pr(p).locator("[data-producao-numero]").first()],
+    [3, (p) => pr(p).locator("tbody tr").first().locator("td").nth(1)],
+    [4, (p) => pr(p).locator("tbody tr").first().locator("td").nth(2)],
+    [5, (p) => pr(p).locator("tbody tr").first().locator("td").nth(4)],
+    [6, (p) => pr(p).locator("tbody tr").first().locator("td").nth(5)],
+    [7, (p) => pr(p).locator("tbody tr").first().locator("td").nth(7)],
+    [8, (p) => pr(p).locator("tbody tr").first().locator("td").last()],
+    [9, (p) => pr(p).locator("tbody tr").filter({ hasText: "fora da equipe" }).first().locator("td").first()],
+  ] },
+);
+
 // Meta por atendente (20261237).
 SHOTS.push(
   { chave: "atend-metas", papel: "gestor", url: "/atendimento/equipe?painel=metas", viewport: { width: 1440, height: 1000 }, espera: 900,

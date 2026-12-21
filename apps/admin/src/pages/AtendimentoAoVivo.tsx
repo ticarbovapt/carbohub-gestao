@@ -2,7 +2,9 @@
 // Admin → Atendimento → Ao vivo (`/atendimento/ao-vivo`, migração 20261236).
 // O que espera resposta AGORA (WhatsApp dos números da célula, Mercado Livre e
 // Shopee), quem está com o quê, e os ALERTAS do gestor (sininho e celular).
+// E a PRODUÇÃO do dia por pessoa (`ProducaoDoDia`, migração 20261285).
 // Estado na URL: ?pessoa=<id>|sem &item=<origem:ref> (o item que o alerta abriu)
+// &producao=ontem
 // ⚠️ "Esperando" é a régua da Minha fila — ela mora no banco
 // (`carbo_atend_esperando`), a tela só desenha.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { ProducaoDoDia } from "@/components/atendimento/ProducaoDoDia";
 import { linkDoItem } from "@/hooks/useEscalados";
 import {
   useAoVivo, useDefinirAlertas, useTransferirAoVivo,
@@ -115,6 +118,8 @@ export default function AtendimentoAoVivo() {
                 </div>
               )}
             </section>
+
+            <ProducaoDoDia />
 
             <section className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">

@@ -119,6 +119,7 @@ export const SECOES_ATENDIMENTO: Secao[] = [
       colaborador: ["Quem tem o Admin vê a tela inteira."],
       gestor: [
         "A tela se atualiza sozinha a cada 30 segundos.",
+        "A Produção do dia mostra o que cada pessoa fez hoje ou ontem, em todos os números de WhatsApp, e à parte as respostas no Mercado Livre e na Shopee.",
         "Trocar o responsável na linha passa o cliente para a pessoa (ou o deixa sem dono). Se alguém mudou antes, a tela avisa com quem está e não troca.",
         "Os alertas nascem DESLIGADOS. Recebem os gestores que têm o app Atendimento e não são atendentes da equipe.",
         "Alerta de risco: um por mensagem do cliente que fala em Procon, Reclame Aqui, advogado, golpe etc., no máximo um por conversa a cada 6 horas.",
@@ -138,6 +139,23 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 5, titulo: "Risco", texto: "A mensagem fala em Procon, Reclame Aqui, advogado, golpe ou parecido." },
           { n: 6, titulo: "Responsável", texto: "Passa o cliente para outra pessoa da equipe, ou deixa sem dono." },
           { n: 7, titulo: "Abrir", texto: "Abre a conversa, a reclamação ou a devolução no app Atendimento." },
+        ],
+      },
+      {
+        titulo: "Produção do dia",
+        print: { chave: "atend-ao-vivo-producao", legenda: "O que cada pessoa fez hoje, em todos os números." },
+        itens: [
+          { n: 1, titulo: "Hoje ou ontem", texto: "O dia mostrado. Hoje se atualiza a cada minuto; ontem é o dia fechado." },
+          { n: 2, titulo: "O dia de cada número", texto: "Quantos clientes pediram resposta naquele número, quantos foram respondidos, quantos ainda esperam e quantas mensagens o time enviou. “Fora da célula” marca o número que não é de atendimento (o dos disparos)." },
+          { n: 3, titulo: "Respondidas", texto: "Vezes em que o cliente pediu resposta e a pessoa respondeu, e quantas dessas ficaram dentro da meta de tempo. A resposta conta no dia em que o cliente escreveu." },
+          { n: 4, titulo: "Tempo de resposta", texto: "Metade das respostas da pessoa saiu em até esse tempo, contado só dentro do horário de atendimento." },
+          { n: 5, titulo: "Enviadas", texto: "Mensagens que a pessoa enviou no WhatsApp (texto, foto, áudio, documento e modelo enviado por ela). Embaixo, quantas foram em número fora da célula e quantas falharam. Avisos automáticos não contam." },
+          { n: 6, titulo: "Por conversa", texto: "Enviadas dividido pelos clientes a quem a pessoa escreveu. É o que dá sentido ao número de enviadas: o mesmo total pode ser muitos clientes ou muito vai-e-vem com poucos." },
+          { n: 7, titulo: "Marketplace", texto: "Respostas enviadas pelo sistema ao comprador do Mercado Livre e da Shopee. Não entram em Enviadas. A coluna só aparece quando houve alguma." },
+          { n: 8, titulo: "Atividade por hora", texto: "Uma barra por hora do dia, da altura das mensagens enviadas naquela hora, com o horário da primeira e da última." },
+          { n: 9, titulo: "Fora da equipe", texto: "Quem respondeu sem estar na Equipe (o gestor, por exemplo) aparece pelo nome, marcado. Quem é da equipe e não fez nada aparece com zero." },
+          { titulo: "Como ler", texto: "As contas são as mesmas do Resumo das Conversas do app Atendimento, somando todos os números. O Painel da célula conta só os números da célula e por semana; por isso os dois não são o mesmo número." },
+          { titulo: "Total", texto: "Soma respondidas, enviadas, resolvidas e marketplace. Conversas e tempo não são somados: o mesmo cliente pode ter sido atendido por duas pessoas." },
         ],
       },
       {
