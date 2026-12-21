@@ -28,11 +28,14 @@ import { useBoletosDosTitulos } from "@/hooks/useBoletos";
 import { chamarContasPagar, useContaPagarConfig } from "@/lib/contaPagarBling";
 import { paraConta, type Bling2Conta } from "@/hooks/useBling2Contas";
 import {
-  useReceivablesOpen, useReceivablesPaged, useUpdateReceivableStatus, useCreateReceivable,
+  useReceivablesOpen, useReceivablesPaged, buscarPaginaReceber, useUpdateReceivableStatus, useCreateReceivable,
   useInvoicedOrdersNoReceivable, useGenerateReceivablesFromOrders, invalidarContasAReceber,
   RECEIVABLE_STATUS_LABELS, RECEIVABLE_SOURCE_LABELS, type Receivable, type ReceivableStatus, type FiltroStatusReceber, type TituloNovo,
 } from "@/hooks/useReceivables";
 import { hojeISO, diasAte, limitesDoMes, dataBR, estaVencido } from "@/lib/datas";
+import { useContasFinanceiras } from "@/hooks/useCaixas";
+import { BotaoPlanilha, SlotPlanilha } from "@/components/financeiro/BotaoPlanilha";
+import { lerTodasAsPaginas, nomeDoArquivo, tabelaReceberMatriz } from "@/lib/planilhaContas";
 import { parcelasDoPrazo, notaDaParcela, type Parcela } from "@/lib/parcelas";
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -107,7 +110,7 @@ export default function Recebiveis() {
     <>
       {empresa === "filial" ? (
         <div className="space-y-5">
-          <CarboPageHeader title={TITULO} icon={HandCoins} actions={botaoNova} />
+          <CarboPageHeader title={TITULO} icon={HandCoins} actions={<><SlotPlanilha />{botaoNova}</>} />
           <FilialBling2 tipo="receber" seletor={seletor} abrirBaixa={baixaFilial} onBaixaAberta={() => setBaixaFilial(null)} />
         </div>
       ) : (
@@ -201,6 +204,9 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
   });
   const rows = paged?.rows ?? [];
   const total = paged?.count ?? 0;
+  // Só para a planilha escrever o banco pelo nome (a mesma lista do filtro).
+  const { data: contasFin } = useContasFinanceiras(1);
+  const bancosPorId = new Map((contasFin ?? []).map((c) => [String(c.id), c.nome]));
   // Boleto Bradesco de cada título da PÁGINA (sem a tabela ainda, vem vazio).
   const { data: boletos } = useBoletosDosTitulos("receivable_id", rows.map((r) => r.id));
   const [alvoBoleto, setAlvoBoleto] = useState<AlvoBoleto | null>(null);
@@ -330,7 +336,10 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
       <CarboPageHeader
         title={TITULO}
         icon={HandCoins}
-        actions={botaoNova ?? <Button onClick={() => setShowNew(true)} className="gap-1.5"><Plus className="h-4 w-4" /> Novo título</Button>}
+        actions={<>
+          <SlotPlanilha />
+          {botaoNova ?? <Button onClick={() => setShowNew(true)} className="gap-1.5"><Plus className="h-4 w-4" /> Novo título</Button>}
+        </>}
       />
 
       {/* ⚠️ A matriz mostra o contas a receber do BLING 1, copiado a cada 10 min
@@ -374,6 +383,13 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
         </FiltrosDaBusca>
         <FiltroOrdem ordem={ordem} onChange={definirOrdem} quitado="Recebimento" />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
+        <BotaoPlanilha total={total}
+          nome={nomeDoArquivo({ tipo: "receber", empresa: "matriz", mes, de: mes ? "" : de, ate: mes ? "" : ate, situacao: status, busca: buscaUrl, hoje })}
+          gerar={async () => tabelaReceberMatriz(
+            await lerTodasAsPaginas((page, pageSize) => buscarPaginaReceber({
+              source, status, de: recorte.de, ate: recorte.ate, busca: buscaUrl, page, pageSize, ordem, banco,
+            })),
+            bancosPorId, hojeISO())} />
       </BarraFiltros>
 
       <div className="space-y-3">

@@ -5,7 +5,10 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { CreditCard, Plus, RefreshCw } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Button } from "@/components/ui/button";
-import { usePurchasePayablesOpen, usePurchasePayablesPaged, useUpdatePayableStatus, invalidarContasAPagar, type FiltroPagar } from "@/hooks/usePurchasing";
+import { usePurchasePayablesOpen, usePurchasePayablesPaged, useUpdatePayableStatus, invalidarContasAPagar, buscarPaginaPagar, type FiltroPagar } from "@/hooks/usePurchasing";
+import { useContasFinanceiras } from "@/hooks/useCaixas";
+import { BotaoPlanilha, SlotPlanilha } from "@/components/financeiro/BotaoPlanilha";
+import { lerTodasAsPaginas, nomeDoArquivo, tabelaPagarMatriz } from "@/lib/planilhaContas";
 import { FilialBling2, LinhaEmpresa, SeletorEmpresa, useEmpresaUrl } from "@/components/financeiro/FilialBling2";
 import {
   BarraFiltros, CabecalhoOrdem, CampoBusca, CelulaVencimento, FiltroBanco, FiltroOrdem, FiltroPeriodo, FiltroSelect, FiltrosDaBusca, Kpi, KpiGrade,
@@ -104,12 +107,16 @@ export function PayablesList(_props: { initialStatus?: string } = {}) {
         title="Contas a pagar"
         icon={CreditCard}
         actions={
-          // ⚠️ Só aparece com o interruptor da empresa ligado (`fin_contas_pagar_config`).
-          cfgCriar?.[conta] ? (
-            <Button className="gap-1.5" onClick={() => setNova(true)}>
-              <Plus className="h-4 w-4" /> Nova conta a pagar
-            </Button>
-          ) : undefined
+          <>
+            {/* A lista (matriz ou filial) desenha aqui o botão "Planilha". */}
+            <SlotPlanilha />
+            {/* ⚠️ Só aparece com o interruptor da empresa ligado (`fin_contas_pagar_config`). */}
+            {cfgCriar?.[conta] && (
+              <Button className="gap-1.5" onClick={() => setNova(true)}>
+                <Plus className="h-4 w-4" /> Nova conta a pagar
+              </Button>
+            )}
+          </>
         }
       />
       {empresa === "filial"
@@ -198,6 +205,9 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
   });
   const rows = paged?.rows ?? [];
   const total = paged?.count ?? 0;
+  // Só para a planilha escrever o banco pelo nome (a mesma lista do filtro).
+  const { data: contasFin } = useContasFinanceiras(1);
+  const bancosPorId = new Map((contasFin ?? []).map((c) => [String(c.id), c.nome]));
   // Situação e saldo do Bling 1: é ele que sabe da baixa PARCIAL.
   const { data: espelho } = useEspelhoMatriz("pagar", rows.map((p) => p.bling_id));
   const saldoDe = (p: PurchasePayable) => {
@@ -375,6 +385,13 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
         </FiltrosDaBusca>
         <FiltroOrdem ordem={ordem} onChange={definirOrdem} quitado="Pagamento" />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
+        <BotaoPlanilha total={total}
+          nome={nomeDoArquivo({ tipo: "pagar", empresa: "matriz", mes: usaIntervalo ? "" : mes, de, ate, situacao: status, busca, hoje })}
+          gerar={async () => tabelaPagarMatriz(
+            await lerTodasAsPaginas((page, pageSize) => buscarPaginaPagar({
+              source, status, from: periodo.de, to: periodo.ate, page, pageSize, busca, ordem, banco,
+            })),
+            bancosPorId, hojeISO())} />
       </BarraFiltros>
 
       <div className="space-y-3">

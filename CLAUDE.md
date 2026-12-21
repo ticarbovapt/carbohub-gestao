@@ -5379,6 +5379,26 @@ entra lá, nunca numa cópia.
 5. **Data é clicada, nunca digitada**: o período usa o `Calendar` em faixa e os
    diálogos usam `DatePickerInput` (dia ISO ↔ Date ao MEIO-DIA local).
 
+### Planilha no Contas a pagar e a receber (21/12/2026)
+Pedido do dono do processo: o botão "Planilha" das NFs do mês nas quatro listas
+(pagar e receber, matriz e filial), baixando o que os filtros mostram.
+`lib/planilhaContas.ts` (puro, teste `src/test/financas/planilhaContas.test.ts`)
++ `components/financeiro/BotaoPlanilha.tsx`.
+1. ⚠️ **A planilha não tem filtro próprio**: relê a MESMA consulta da lista
+   (`buscarPaginaPagar` · `buscarPaginaReceber` · `buscarPaginaBling2`, que os
+   hooks paginados também chamam), página a página até o fim
+   (`lerTodasAsPaginas`). Filtro novo na lista entra na função e vale nos dois.
+   Com busca digitada vale a regra da tela (a busca procura em tudo).
+2. Lê TODAS as linhas do filtro, não só a página; acima de 20.000 recusa e
+   pede um período menor. Erro de leitura vira aviso, nunca arquivo vazio.
+3. ⚠️ O botão fica no CABEÇALHO (`<SlotPlanilha />` nas `actions`), mas quem
+   sabe os filtros é a lista: ela desenha o botão dentro do slot (portal).
+   Tela nova de contas: ponha o slot no cabeçalho e o `BotaoPlanilha` na lista.
+4. "Vencido" na planilha = em aberto com vencimento antes de hoje, como nas
+   listas. Banco sai pelo NOME (`useContasFinanceiras`); a filial passou a ler
+   `portador_id` (coluna opcional na cadeia de tentativas do `useBling2Contas`).
+   CSV `;`, vírgula decimal e BOM; vazio = não há o dado.
+
 ### Baixa com CONTA (banco), juros, multa, desconto, tarifa e PARCIAL (22/10/2026)
 Pedido do time do Finanças: no Bling elas marcam o BANCO ao dar baixa (é o que
 faz "pagos/recebidos no Bradesco" bater) e há valor diferente (parcial, juros).

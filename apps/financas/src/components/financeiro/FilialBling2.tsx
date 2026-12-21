@@ -14,7 +14,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { baixaLiberada, pedirAoBling2, useBaixaBling2Config, type BaixaBling2Config } from "@/lib/bling2Baixa";
 import { chamarContasPagar } from "@/lib/contaPagarBling";
 import {
-  useBling2Resumo, useBling2ContasPaged, valorEmAberto,
+  useBling2Resumo, useBling2ContasPaged, buscarPaginaBling2, valorEmAberto,
   type Bling2Tipo, type Bling2Conta, type FiltroBling2,
 } from "@/hooks/useBling2Contas";
 import { hojeISO, dataBR, dataHoraBR, diasAte, limitesDoMes } from "@/lib/datas";
@@ -24,6 +24,9 @@ import {
 } from "@/components/financeiro/ContasUI";
 import { DialogoBaixa, type ConfirmacaoBaixa } from "@/components/financeiro/DialogoBaixa";
 import { resumoAjustes } from "@/lib/baixaDialogo";
+import { useContasFinanceiras } from "@/hooks/useCaixas";
+import { BotaoPlanilha } from "@/components/financeiro/BotaoPlanilha";
+import { lerTodasAsPaginas, nomeDoArquivo, tabelaFilial } from "@/lib/planilhaContas";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // A FILIAL (Bling 2) nas telas de Contas a receber e Contas a pagar.
@@ -155,6 +158,9 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
   }, [busca, buscaUrl, setBuscaUrl, setPaginaUrl]);
 
   const resumo = useBling2Resumo(tipo);
+  // Só para a planilha escrever o banco pelo nome (a mesma lista do filtro).
+  const { data: contasFin } = useContasFinanceiras(2);
+  const bancosPorId = new Map((contasFin ?? []).map((c) => [String(c.id), c.nome]));
   const { data: paged, isLoading, isError, error } = useBling2ContasPaged({
     tipo, filtro, busca: buscaUrl, page, pageSize, ordem, de: periodo.de, ate: periodo.ate, banco,
   });
@@ -220,6 +226,13 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
         </FiltrosDaBusca>
         <FiltroOrdem ordem={ordem} onChange={definirOrdem} quitado={tipo === "receber" ? "Recebimento" : "Pagamento"} />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
+        <BotaoPlanilha total={total}
+          nome={nomeDoArquivo({ tipo, empresa: "filial", mes: de || ate ? "" : mes, de, ate, situacao: filtro, busca: buscaUrl, hoje: hojeISO() })}
+          gerar={async () => tabelaFilial(
+            await lerTodasAsPaginas((page, pageSize) => buscarPaginaBling2({
+              tipo, filtro, busca: buscaUrl, page, pageSize, ordem, de: periodo.de, ate: periodo.ate, banco,
+            })),
+            tipo, bancosPorId, hojeISO())} />
       </BarraFiltros>
 
       <div className="space-y-3">

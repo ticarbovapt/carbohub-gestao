@@ -54,6 +54,8 @@ export interface Bling2Conta {
   cb_criado_nome: string | null;
   /** Conta e ajustes da baixa feita AQUI (20261133). */
   baixa_ajustes: Record<string, any> | null;
+  /** Banco (portador) do título no Bling 2. */
+  portador_id?: number | null;
 }
 
 export const tabelaBling2 = (tipo: Bling2Tipo) =>
@@ -69,6 +71,8 @@ const COLUNAS_BAIXA = "cb_baixa_em, cb_baixa_por_nome, cb_baixa_bordero, cb_baix
 const COLUNAS_CRIADO = "cb_criado_nome";
 // A conta e os ajustes da baixa feita aqui (20261133).
 const COLUNAS_AJUSTES = "baixa_ajustes";
+// O banco (portador) do título — a planilha o escreve pelo nome.
+const COLUNAS_BANCO = "portador_id";
 const faltaColuna = (e: any) =>
   !!e && (e.code === "42703" || e.code === "PGRST204" || (/cb_(baixa|criado)_|baixa_ajustes/.test(String(e.message ?? "")) && /does not exist|schema cache|Could not find/i.test(String(e.message ?? ""))));
 
@@ -87,6 +91,7 @@ export const paraConta = (tipo: Bling2Tipo) => (r: any): Bling2Conta => ({
   cb_baixa_erro: r.cb_baixa_erro ?? null,
   cb_criado_nome: r.cb_criado_nome ?? null,
   baixa_ajustes: r.baixa_ajustes ?? null,
+  portador_id: r.portador_id == null ? null : Number(r.portador_id),
 });
 
 /** Quanto falta: parcial ('3') vale o SALDO; em aberto ('1') vale o valor do título. */
@@ -159,17 +164,24 @@ export function useBling2Resumo(tipo: Bling2Tipo) {
  * Lista paginada no servidor. Fila/aberto do mais antigo para o mais novo;
  * quitados/todos do mais recente para trás (o histórico vai a anos).
  */
-export function useBling2ContasPaged(paramsTela: {
+export interface ParamsBling2Paged {
   tipo: Bling2Tipo; filtro: FiltroBling2; busca: string; page: number; pageSize: number;
   ordem?: Ordem;
   /** Recorte por VENCIMENTO (dia ISO); vazio = sem aquela ponta. */
   de?: string; ate?: string;
   /** Portador (banco) do Bling 2: id, "sem" ou vazio = todos. */
   banco?: string;
-}) {
+}
+
+export function useBling2ContasPaged(paramsTela: ParamsBling2Paged) {
   return useQuery({
     queryKey: ["bling2-contas-paged", paramsTela, hojeISO()],
-    queryFn: async () => {
+    queryFn: () => buscarPaginaBling2(paramsTela),
+  });
+}
+
+/** UMA página da lista, com os filtros da tela — a MESMA consulta da lista e da planilha. */
+export async function buscarPaginaBling2(paramsTela: ParamsBling2Paged): Promise<{ rows: Bling2Conta[]; count: number }> {
       const hoje = hojeISO();
       // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
       const buscando = !!limparBusca(paramsTela.busca);
@@ -212,6 +224,7 @@ export function useBling2ContasPaged(paramsTela: {
       // ⚠️ O receber só ganhou "quem criou" na 20261134: antes dela a 1ª
       // tentativa falha e cai na segunda, sem a coluna.
       const tentativas = [
+        `${COLUNAS(params.tipo)}, ${COLUNAS_BAIXA}, ${COLUNAS_CRIADO}, ${COLUNAS_AJUSTES}, ${COLUNAS_BANCO}`,
         `${COLUNAS(params.tipo)}, ${COLUNAS_BAIXA}, ${COLUNAS_CRIADO}, ${COLUNAS_AJUSTES}`,
         `${COLUNAS(params.tipo)}, ${COLUNAS_BAIXA}, ${COLUNAS_AJUSTES}`,
         `${COLUNAS(params.tipo)}, ${COLUNAS_BAIXA}, ${COLUNAS_CRIADO}`,
@@ -225,6 +238,4 @@ export function useBling2ContasPaged(paramsTela: {
       }
       if (error) falhou(error);
       return { rows: ((data ?? []) as any[]).map(paraConta(params.tipo)), count: count ?? 0 };
-    },
-  });
 }
