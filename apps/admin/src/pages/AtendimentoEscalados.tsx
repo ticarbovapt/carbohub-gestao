@@ -5,14 +5,15 @@
 // o item (no Atendimento), trata pela tela normal dele e marca resolvido aqui.
 // Estado na URL: ?aba=aguardando|resolvidos &pagina= &escalado=<id>
 // ─────────────────────────────────────────────────────────────────────────────
-import { useParamUrl, confirmar, pedirTexto } from "@carbo/shell";
+import { useParamUrl, confirmar, pedirTexto, ErroDeLeitura, intervaloDoAtalho, numero } from "@carbo/shell";
 import { ArrowUpCircle, Check, ChevronLeft, ChevronRight, ExternalLink, Loader2, MessageCircle, ShoppingBag, Store, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import {
-  useEscaladosLista, useResolverEscalado, useCancelarEscalado, linkDoItem, type Escalado, type OrigemEscalado,
+  useEscaladosLista, useResolverEscalado, useCancelarEscalado, useEscaladosNumeros, linkDoItem,
+  type Escalado, type OrigemEscalado,
 } from "@/hooks/useEscalados";
 
 const ORIGEM: Record<OrigemEscalado, { rotulo: string; Icone: typeof Store }> = {
@@ -66,6 +67,8 @@ export default function Escalados() {
   return (
     <main className="mx-auto max-w-5xl px-4 sm:px-6 py-6 space-y-4">
       <CarboPageHeader icon={ArrowUpCircle} title="Escalados" />
+
+      <NumerosDosEscalados />
 
       <div className="flex flex-wrap gap-1 rounded-lg border p-1 w-fit">
         {abas.map((a) => (
@@ -148,5 +151,58 @@ export default function Escalados() {
         </section>
       )}
     </main>
+  );
+}
+
+/** Os números dos últimos 30 dias (20261288): quantos, quanto tempo até resolver e quem escalou. */
+function NumerosDosEscalados() {
+  const p = intervaloDoAtalho("30d");
+  const q = useEscaladosNumeros(p.from, p.to);
+  if (q.error) return <ErroDeLeitura erro={q.error} tentar={() => q.refetch()} o="os números dos escalados" compacto />;
+  const d = q.data;
+  if (!d) return null;
+  const horas = (h: number | null) => h == null ? "—"
+    : h < 1 ? `${Math.max(1, Math.round(h * 60))} min`
+    : h < 48 ? `${h.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} h`
+    : `${Math.round(h / 24)} dias`;
+  const cartao = "rounded-lg border p-3";
+  return (
+    <div className="space-y-2" data-escalados-numeros>
+      <h2 className="text-sm font-semibold text-muted-foreground">Últimos 30 dias</h2>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={cartao}>
+          <p className="text-xs text-muted-foreground">Escalados</p>
+          <p className="text-2xl font-semibold tabular-nums">{numero(d.escalados)}</p>
+          {d.desfeitos > 0 && <p className="text-xs text-muted-foreground">{numero(d.desfeitos)} {d.desfeitos === 1 ? "desfeito" : "desfeitos"}</p>}
+        </div>
+        <div className={cartao}>
+          <p className="text-xs text-muted-foreground">Resolvidos</p>
+          <p className="text-2xl font-semibold tabular-nums">{numero(d.resolvidos)}</p>
+          {d.ainda_abertos > 0 && <p className="text-xs text-muted-foreground">{numero(d.ainda_abertos)} ainda aguardando</p>}
+        </div>
+        <div className={cartao}>
+          <p className="text-xs text-muted-foreground">Tempo até resolver</p>
+          <p className="text-2xl font-semibold tabular-nums">{horas(d.horas_mediana)}</p>
+          {d.horas_p90 != null && <p className="text-xs text-muted-foreground">90% em até {horas(d.horas_p90)}</p>}
+        </div>
+        <div className={`${cartao} ${d.abertos_agora > 0 ? "border-violet-500/40" : ""}`}>
+          <p className="text-xs text-muted-foreground">Aguardando agora</p>
+          <p className="text-2xl font-semibold tabular-nums">{numero(d.abertos_agora)}</p>
+          {d.mais_antigo_aberto && <p className="text-xs text-muted-foreground">o mais antigo {haQuanto(d.mais_antigo_aberto)}</p>}
+        </div>
+      </div>
+      {(d.por_pessoa.length > 0 || d.por_origem.length > 0) && (
+        <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
+          {d.por_pessoa.length > 0 && (
+            <p><span className="font-medium text-foreground">Quem escalou:</span>{" "}
+              {d.por_pessoa.map((x) => `${x.nome ?? "—"} ${numero(x.escalados)}`).join(" · ")}</p>
+          )}
+          {d.por_origem.length > 0 && (
+            <p><span className="font-medium text-foreground">De onde:</span>{" "}
+              {d.por_origem.map((x) => `${ORIGEM[x.origem]?.rotulo ?? x.origem} ${numero(x.escalados)}`).join(" · ")}</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

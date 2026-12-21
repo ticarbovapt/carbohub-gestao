@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ProducaoDoDia } from "@/components/atendimento/ProducaoDoDia";
+import { SerieEsperando } from "@/components/atendimento/SerieEsperando";
 import { linkDoItem } from "@/hooks/useEscalados";
 import {
   useAoVivo, useDefinirAlertas, useTransferirAoVivo,
@@ -120,6 +121,8 @@ export default function AtendimentoAoVivo() {
             </section>
 
             <ProducaoDoDia />
+
+            <SerieEsperando />
 
             <section className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">

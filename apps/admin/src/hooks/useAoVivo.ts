@@ -80,3 +80,30 @@ export function useDefinirAlertas() {
     onSettled: () => qc.invalidateQueries({ queryKey: CHAVE }),
   });
 }
+
+// ── A evolução do "esperando" (20261288): uma foto por hora, lida por dia ───
+export interface DiaEsperando {
+  dia: string; fotos: number;
+  /** Como o dia FECHOU: a última foto até o fim do horário de atendimento. */
+  fechou: number; fechou_acima: number; fechou_sem_dono: number;
+  pico: number; pico_acima: number;
+}
+export interface SerieEsperando { hoje: string; hora_fim: string; dias: DiaEsperando[] }
+
+/** ⚠️ Sem a função (front antes do SQL) devolve `null` e a seção não aparece. Outro erro SOBE. */
+export function useSerieEsperando(dias = 14) {
+  return useQuery({
+    queryKey: ["atend-esperando-serie", dias],
+    queryFn: async (): Promise<SerieEsperando | null> => {
+      const { data, error } = await (supabase.rpc as unknown as (n: string, a: Record<string, unknown>) =>
+        Promise<{ data: unknown; error: { message: string; code?: string } | null }>)("carbo_atend_esperando_serie", { p_dias: dias });
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw new Error(error.message);
+      }
+      return data as SerieEsperando;
+    },
+    refetchInterval: 15 * 60_000,
+    staleTime: 5 * 60_000,
+  });
+}
