@@ -3483,6 +3483,19 @@ webhook com log cru e reprocessamento.
    resposta" (o cartão "Sem resposta" soma as perdidas) e "Casos encerrados";
    Ao vivo "casos abertos"; no 1:1 o "Dentro da meta" divide só pelas
    respondidas do WhatsApp (`respondidas_whatsapp`; foto antiga não tem).
+29. ⭐ **UMA regra para "quais números contam para a célula": a FILA**
+   (`20261289`, 21/12/2026, dono do processo: "só o SAC").
+   `carbo_wa_numeros.atendimento` virou DERIVADO: verdadeiro só para o número
+   com fila de WhatsApp ATIVA em `carbo_atend_filas`; o gatilho
+   `trg_atend_filas_sinc_numeros` mantém. Com isso Ao vivo, alertas,
+   Dimensionamento, Motivos, Tela da célula e a marca "fora da célula" da
+   Produção contam os MESMOS números do Painel da célula, das metas, do 1:1 e
+   da monitoria. ⚠️ Número novo na célula entra criando a FILA, nunca marcando
+   a coluna à mão (o gatilho a reescreve). ⚠️ CarboVAPT e Grupo Carbo seguem
+   como caixas nas Conversas (`ativo`), fora dos números e dos alertas da
+   célula. ⚠️ Sem fila de WhatsApp ativa a sincronização não faz nada (não
+   zera). ⚠️ O que o item 12 e a Etapa 7a dizem ("SAC, CarboVAPT e Grupo
+   Carbo") vale até 21/12.
 28. **Série do "esperando", números dos escalados e tempo em pausa**
    (`20261288`, 21/12/2026, o que os sistemas consolidados têm e faltava).
    - `carbo_atend_esperando_hist`: uma FOTO por hora (cron
