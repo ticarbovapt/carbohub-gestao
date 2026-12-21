@@ -9,7 +9,7 @@
 // (`carbo_atend_esperando`), a tela só desenha.
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState } from "react";
-import { useParamUrl } from "@carbo/shell";
+import { intervaloDoAtalho, useParamUrl } from "@carbo/shell";
 import { Bell, BellOff, ExternalLink, Loader2, Radio, ShieldAlert, UserX, X } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -25,6 +25,8 @@ import {
   type AoVivo, type AtendenteAoVivo, type ConfigAlertas, type ItemAoVivo,
 } from "@/hooks/useAoVivo";
 import { useDistribuicao } from "@/hooks/useAtendimentoEquipe";
+import { usePresencaEquipe } from "@/hooks/usePresencaEquipe";
+import { rotuloPresenca, type RotuloPresenca } from "@/lib/presencaAtendimento";
 
 function duracao(iso: string | null, agora: number) {
   if (!iso) return "—";
@@ -52,6 +54,8 @@ export default function AtendimentoAoVivo() {
   // A carga é a MESMA conta da coluna "Abertos" da Equipe, que é a que a
   // distribuição usa para parar de mandar. Sem ela, o limite não é julgado.
   const dist = useDistribuicao();
+  // Quem está com o app Atendimento aberto agora (20261290). Leitura auxiliar.
+  const presenca = usePresencaEquipe(intervaloDoAtalho("today").from, true).data ?? null;
   const d = q.data;
   const [pessoa, setPessoa] = useParamUrl("pessoa", "");
   const [item, setItem] = useParamUrl("item", "");
@@ -111,6 +115,7 @@ export default function AtendimentoAoVivo() {
                   {d.atendentes.map((a) => (
                     <CartaoAtendente key={a.user_id} a={a} agora={agora} meta={d.config.espera_min}
                       carga={dist.data ? (dist.data.cargas[a.user_id] ?? 0) : null} cargaFalhou={!!dist.error}
+                      presenca={rotuloPresenca(presenca, a.user_id, agora)}
                       ativo={pessoa === a.user_id} onClick={() => setPessoa(pessoa === a.user_id ? null : a.user_id)} />
                   ))}
                   {d.fora_da_equipe.map((f) => (
@@ -196,8 +201,9 @@ function Resumo({ d, agora, onSemDono, semDonoAtivo }: { d: AoVivo; agora: numbe
   );
 }
 
-function CartaoAtendente({ a, agora, meta, carga, cargaFalhou, ativo, onClick }: {
-  a: AtendenteAoVivo; agora: number; meta: number; carga: number | null; cargaFalhou: boolean; ativo: boolean; onClick: () => void;
+function CartaoAtendente({ a, agora, meta, carga, cargaFalhou, presenca, ativo, onClick }: {
+  a: AtendenteAoVivo; agora: number; meta: number; carga: number | null; cargaFalhou: boolean;
+  presenca: RotuloPresenca | null; ativo: boolean; onClick: () => void;
 }) {
   const s = SITUACAO[a.situacao];
   const atrasado = a.acima > 0;
@@ -216,6 +222,12 @@ function CartaoAtendente({ a, agora, meta, carga, cargaFalhou, ativo, onClick }:
             {a.situacao === "ausente" && a.ausencia ? AUSENCIA[a.ausencia] ?? s.rotulo
               : a.situacao === "pausado" && a.pausado_desde ? `${s.rotulo} há ${duracao(a.pausado_desde, agora)}` : s.rotulo}
           </p>
+          {presenca && (
+            <p data-presenca={presenca.online ? "online" : "fora"}
+               className={`truncate text-xs ${!presenca.online && a.situacao === "disponivel" ? "text-amber-600" : "text-muted-foreground"}`}>
+              {presenca.texto}
+            </p>
+          )}
         </div>
         {a.risco > 0 && <ShieldAlert className="h-4 w-4 shrink-0 text-red-600" aria-label="Com risco" />}
       </div>

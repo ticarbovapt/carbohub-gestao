@@ -42,6 +42,10 @@ export const SECOES_MINHA_FILA: Secao[] = [
         ],
       },
       {
+        titulo: "Presença: o tempo com o app aberto",
+        texto: "Quem é da equipe tem registrado quando está com o app Atendimento aberto e em uso: a aba à vista, ou em que você mexeu nos últimos 5 minutos. O gestor vê no Admin quem está com o app aberto agora e quanto tempo cada pessoa ficou online no dia. Não é preciso fazer nada, e isso não muda o que chega para você: quem decide se você recebe atendimento continua sendo a pausa, a ausência e a escala.",
+      },
+      {
         titulo: "Monitoria esperando ciência",
         texto: "Quando a gestão avalia um atendimento seu e você ainda não deu ciência, aparece uma faixa no topo da Minha fila. Ela leva a Minhas monitorias.",
       },

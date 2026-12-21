@@ -3519,6 +3519,23 @@ webhook com log cru e reprocessamento.
    atendimento + casos na tela: caso aguardando cliente não é carga. E o
    período do Dimensionamento se chama "Últimos N dias" (blocos de 7 dias
    inteiros até ontem), não "semanas".
+30. **Presença: o tempo ONLINE** (`20261290`, 21/12/2026, decisão do dono do
+   processo). `apps/atendimento` → `hooks/usePresenca.ts` (no Layout) chama
+   `carbo_atend_presenca_bater()` de minuto em minuto enquanto a aba está à
+   vista ou houve mexida nos últimos 5 min (`lib/presenca.ts`, `devoBater`;
+   as abas da mesma pessoa dividem a batida pelo `localStorage`). O banco
+   guarda INTERVALOS (`carbo_atend_presenca`; 3 min de silêncio abrem outro),
+   só para a equipe ATIVA (os outros recebem `membro = false` e param). Admin:
+   `carbo_atend_presenca_resumo(de, ate)` (jsonb, gestão; `usePresencaEquipe`,
+   `lib/presencaAtendimento.ts`) → cartão do Ao vivo ("app aberto" / "fora do
+   app há X" / "app não aberto") e "online X" na Produção. Teste em
+   `src/test/atendimento/presenca.test.ts`.
+   ⚠️ É MEDIDA: não entra em `carbo_atend_disponivel`, distribuição nem
+   alertas. Ligar uma coisa à outra é decisão do dono do processo.
+   ⚠️ Dia anterior ao começo do registro (`desde`) não tem medida: a tela não
+   mostra zero. ⚠️ Fora do Realtime (uma gravação por pessoa por minuto).
+   ⚠️ O item 28 dizia "tempo ONLINE não existe": vale até 21/12.
+   ⚠️ Falha da batida é muda de propósito (não pode atrapalhar o atendimento).
 13e. ⭐ **A bolinha do menu conta as NÃO LIDAS, e a aba chama "Abertas"**
    (`20261286`, 21/12/2026, dono do processo: "a ideia é sempre ter zero não
    lidas; não adianta ter 0 abertas e 100 não lidas"). A bolinha de cada número
