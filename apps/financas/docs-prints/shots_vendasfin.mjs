@@ -43,6 +43,22 @@ export const SHOTS = [
     [2, (p) => p.locator("tbody").getByText("NF de bonificação:").first().locator("xpath=..")],
     [3, (p) => p.locator("tbody").getByText("Subtotal").first().locator("xpath=../..")],
   ] },
+  { chave: "nfsmes-carbovapt", papel: "colaborador", url: "/nfs-do-mes?canal=carbovapt", viewport: MEDIO, espera: 1200,
+    clip: (p) => [p.locator("main h1").first(), cartao(p)], marcas: [
+    [1, (p) => p.locator('main [aria-label="Canal"] button').filter({ hasText: "CarboVAPT" }).first()],
+    [2, (p) => p.locator("main").getByText("Faturamento", { exact: true }).first().locator("xpath=ancestor::div[contains(@class,'rounded')][1]")],
+    [3, (p) => p.locator("main").getByText("Sem pedido no sistema (soma)", { exact: true }).first().locator("xpath=ancestor::div[contains(@class,'rounded')][1]")],
+    [4, (p) => linha("Transportes Aurora do Norte")(p).locator("button[data-nfse]").first()],
+    [5, (p) => linha("Oficina Rota do Sol")(p).locator("td").nth(1)],
+    [6, (p) => linha("Transportes Aurora do Norte")(p).locator("td").nth(6)],
+    [7, (p) => linha("Locadora Maré Alta")(p).locator("td").nth(6)],
+  ] },
+  { chave: "nfsmes-carbovapt-baixar", papel: "colaborador", url: "/nfs-do-mes?canal=carbovapt", viewport: MEDIO, espera: 1200,
+    antes: async (p) => { await linha("Frota Boreal")(p).locator("button[data-nfse]").first().click(); await p.waitForTimeout(700); },
+    clip: (p) => [linha("Transportes Aurora do Norte")(p), linha("Locadora Maré Alta")(p)], marcas: [
+    [1, (p) => p.getByRole("menuitem", { name: "PDF" })],
+    [2, (p) => p.getByRole("menuitem", { name: "XML" })],
+  ] },
   // ── Faturamento: a fila ──
   { chave: "fat-lista", papel: "colaborador", url: F, viewport: MEDIO, espera: 1200,
     clip: (p) => [p.locator("main h1").first(), cartao(p)], marcas: [

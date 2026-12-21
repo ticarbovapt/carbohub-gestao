@@ -2,7 +2,8 @@ import { Lock, Package } from "lucide-react";
 import { BaixarNFButton } from "@/components/faturamento/BaixarNFButton";
 import { serieDaNota } from "@/hooks/useNotasDosPedidos";
 import { usePedidoDetalhe, type PedidoDetalhe } from "@/hooks/useNfsDoMes";
-import { ROTULO_MOTIVO, type LinhaDoMes, type NotaDoMes } from "@/lib/nfsDoMes";
+import { BaixarNfseButton } from "@/components/faturamento/BaixarNfseButton";
+import { chaveDaNota, ROTULO_MOTIVO, rotuloNfse, type LinhaDoMes, type NotaDoMes } from "@/lib/nfsDoMes";
 import { dataBR } from "@/lib/datas";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -36,12 +37,32 @@ const Titulo = ({ children }: { children: React.ReactNode }) => (
 );
 
 export function rotuloNota(nt: NotaDoMes): string {
+  if (nt.nfse) return rotuloNfse(nt);
   const serie = serieDaNota(nt.serie, nt.chave_acesso);
   return `${nt.numero ?? `#${nt.bling_id}`}${serie ? ` · série ${serie}` : ""}`;
 }
 
 function LinhaNota({ nt, rotulo }: { nt: NotaDoMes; rotulo: string }) {
   const bonif = nt.papel === "bonificacao";
+  if (nt.nfse) {
+    return (
+      <div className="space-y-0.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <span className="text-muted-foreground">NFS-e:</span>
+          <span className="font-medium">{rotuloNfse(nt)}</span>
+          <span className="text-muted-foreground">
+            {dataBR(nt.data_emissao)} · {brl(nt.valor)}
+            {nt.nfse.liquido != null && Math.abs(nt.nfse.liquido - nt.valor) >= 0.01 ? ` · líquido ${brl(nt.nfse.liquido)}` : ""}
+            {" · Portal Nacional"}
+          </span>
+          {nt.motivo && <span className="text-amber-600 dark:text-amber-500">não soma: {ROTULO_MOTIVO[nt.motivo]}</span>}
+          {!nt.nfse.noEspelho && <span className="text-amber-600 dark:text-amber-500">PDF disponível em até 1 h</span>}
+          <BaixarNfseButton nota={nt} label="Baixar" />
+        </div>
+        {nt.nfse.descricao && <p className="text-xs text-muted-foreground">{nt.nfse.descricao}</p>}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
       <span className="text-muted-foreground">{rotulo}:</span>
@@ -60,7 +81,7 @@ export function DetalheDoPedido({ linha }: { linha: LinhaDoMes }) {
   const notas = (
     <div className="space-y-1.5">
       {linha.vendas.map((nt) => (
-        <LinhaNota key={`${nt.conta}-${nt.bling_id}`} nt={nt} rotulo={linha.bonificacoes.length ? "NF da venda" : "Nota Fiscal"} />
+        <LinhaNota key={chaveDaNota(nt)} nt={nt} rotulo={linha.bonificacoes.length ? "NF da venda" : "Nota Fiscal"} />
       ))}
       {linha.bonificacoes.map((nt) => (
         <div key={`${nt.conta}-${nt.bling_id}`} className="space-y-0.5">
@@ -81,7 +102,7 @@ export function DetalheDoPedido({ linha }: { linha: LinhaDoMes }) {
         <div>
           <Titulo>Nota sem pedido no sistema</Titulo>
           <div className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
-            <div><span className="text-muted-foreground">Destinatário:</span> <span className="font-medium">{nt?.contato_nome || "—"}</span></div>
+            <div><span className="text-muted-foreground">{nt?.nfse ? "Tomador" : "Destinatário"}:</span> <span className="font-medium">{nt?.contato_nome || "—"}</span></div>
             <div><span className="text-muted-foreground">CNPJ/CPF:</span> <span className="font-medium">{nt?.contato_cnpj || "—"}</span></div>
           </div>
         </div>

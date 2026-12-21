@@ -8,10 +8,10 @@ const db = supabase as unknown as {
 };
 
 /** As notas válidas emitidas no período, nas duas contas (`carbo_nfs_do_mes`). */
-export function useNfsDoMes(de: string, ate: string) {
+export function useNfsDoMes(de: string, ate: string, ligado = true) {
   return useQuery({
     queryKey: ["nfs-do-mes", de, ate],
-    enabled: !!de && !!ate,
+    enabled: ligado && !!de && !!ate,
     staleTime: 60_000,
     refetchOnWindowFocus: true,
     queryFn: async (): Promise<NotaDoMes[]> => {

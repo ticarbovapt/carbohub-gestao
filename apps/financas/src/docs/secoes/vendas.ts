@@ -302,13 +302,13 @@ export const SECOES_VENDAS: Secao[] = [
     titulo: "NFs do mês",
     rota: "/nfs-do-mes",
     resumo:
-      "O faturamento do mês e as notas que o compõem. O mês é o da EMISSÃO da nota de venda: pedido feito em outubro e faturado em dezembro entra em dezembro. B2B e on-line ficam em abas separadas e nunca se somam. Vale para as duas empresas (matriz e filial SP).",
+      "O faturamento do mês e as notas que o compõem. O mês é o da EMISSÃO da nota de venda: pedido feito em outubro e faturado em dezembro entra em dezembro. B2B, On-line e CarboVAPT ficam em abas separadas e nunca se somam. As duas primeiras trazem as NF-e do Bling (matriz e filial SP); a aba CarboVAPT traz as NFS-e do Portal Nacional.",
     blocos: [
       {
         print: { chave: "nfsmes-lista", legenda: "As notas do mês, uma linha por pedido." },
         itens: [
           { n: 1, titulo: "Planilha", texto: "Baixa o que está na tela (com os filtros aplicados) para abrir no Excel." },
-          { n: 2, titulo: "B2B / On-line", texto: "Dois faturamentos separados, cada um com os próprios totais. On-line é o que veio das lojas on-line pelo Bling; nota que não tem pedido no sistema também fica no On-line (sem somar)." },
+          { n: 2, titulo: "B2B / On-line / CarboVAPT", texto: "Faturamentos separados, cada um com os próprios totais. On-line é o que veio das lojas on-line pelo Bling; nota que não tem pedido no sistema também fica no On-line (sem somar). CarboVAPT são as notas de serviço (NFS-e): veja abaixo." },
           { n: 3, titulo: "Faturamento", texto: "A soma das notas de VENDA do período, pelo valor da nota. Bonificação, remessa e notas de pedido cancelado não entram." },
           { n: 4, titulo: "Bonificação (não soma)", texto: "O valor das notas de bonificação do período, à parte. Elas aparecem nas linhas, mas não são faturamento." },
           { n: 5, titulo: "Buscar", texto: "Por cliente (sem acento), CNPJ, número do pedido ou número da NF (com ou sem os zeros à esquerda)." },
@@ -318,6 +318,28 @@ export const SECOES_VENDAS: Secao[] = [
           { n: 9, titulo: "Faturado em", texto: "A data de emissão da nota de venda." },
           { n: 10, titulo: "Nota fiscal", texto: "Cada nota com número e série. Clique para baixar o PDF. “Bonif.” é a nota de bonificação do mesmo pedido." },
           { n: 11, titulo: "Total", texto: "O valor da nota de venda. Riscado com “não soma” quando a nota não entra no faturamento (nota sem pedido no sistema, fora das métricas); pedido cancelado deixa a linha vermelha. “pedido R$ …” aparece quando o pedido no sistema tem valor diferente da nota." },
+        ],
+      },
+      {
+        titulo: "Aba CarboVAPT: as NFS-e do Portal Nacional",
+        texto:
+          "As notas de serviço que a empresa emitiu no período e que continuam válidas (nota cancelada ou substituída no portal não aparece). Entram as emitidas pelo sistema (Faturamento → Emitir NFS-e) e as emitidas direto no emissor do portal. A leitura do portal roda de hora em hora.",
+        print: { chave: "nfsmes-carbovapt", legenda: "As NFS-e do mês, com número e série." },
+        itens: [
+          { n: 1, titulo: "CarboVAPT", texto: "A aba das notas de serviço. O total dela não se soma ao B2B nem ao On-line." },
+          { n: 2, titulo: "Faturamento", texto: "A soma das NFS-e válidas do período, pelo valor do serviço." },
+          { n: 3, titulo: "Sem pedido no sistema (soma)", texto: "Quanto do faturamento veio de nota emitida direto no portal, sem pedido no sistema. Essas notas entram na soma; o filtro Situação mostra só elas." },
+          { n: 4, titulo: "NFS-e", texto: "O número da nota e a série. Série 2 é a nota emitida pelo sistema; série 70000 é a emitida no emissor do portal. Clique para baixar." },
+          { n: 5, titulo: "Pedido", texto: "O pedido do sistema ligado à nota. “sem pedido no sistema” aparece quando a nota foi emitida fora dele e não cita o número do pedido." },
+          { n: 6, titulo: "Total", texto: "O valor do serviço. “líquido R$ …” aparece quando a nota tem retenção de imposto." },
+          { n: 7, titulo: "Não soma", texto: "Pedido cancelado com a NFS-e ainda válida: a linha fica vermelha e o valor não entra no faturamento. A nota precisa ser cancelada no portal." },
+        ],
+      },
+      {
+        print: { chave: "nfsmes-carbovapt-baixar", legenda: "Baixar a NFS-e." },
+        itens: [
+          { n: 1, titulo: "PDF", texto: "A nota em PDF, montada pelo CarboHub a partir do XML oficial. Nota emitida pelo sistema há menos de uma hora ainda não tem PDF: use o XML e tente o PDF depois." },
+          { n: 2, titulo: "XML", texto: "O documento fiscal oficial, o que vale para a contabilidade." },
         ],
       },
       {

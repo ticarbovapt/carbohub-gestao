@@ -5179,6 +5179,23 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    e ao % do time (Sales e Admin) e diz "sem meta individual". A
    `crm_metas_board` e as linhas de vendedor não mudam.
 
+7. **Aba CarboVAPT: as NFS-e do Portal Nacional** (`20261293`, 21/12/2026,
+   dono do processo: "preciso ter também as NFs do portal nacional… para baixar
+   e ver a série e o número"). `?canal=carbovapt`, terceiro faturamento, nunca
+   somado ao B2B nem ao On-line. `carbo_nfse_do_mes(de, ate)` (jsonb, DONO com
+   `carbo_exige_app(['carbo_financas'])`; a `carbo_nfs_do_mes` NÃO foi tocada):
+   NFS-e EMITIDA pela empresa, válida (sem evento de cancelamento), em produção,
+   pelo dia da emissão — do espelho (`carbo_nfse_notas_mat`) + a emissão do
+   sistema que ainda não chegou (`no_espelho = false`, PDF só depois de lida).
+   Pedido = o da emissão (`carbo_nfse_emissoes`, pela chave) ou o `V…` do rodapé.
+   ⚠️ Nota SEM pedido SOMA (serviço faturado no emissor do portal) e aparece
+   contada à parte (`resumir().semPedido`); pedido cancelado não soma.
+   ⚠️ Número = o da NFS-e; série = a da DPS (2 = sistema, 70000 = portal).
+   Valor = `vServ`; "líquido" só quando há retenção. Na tela a NFS-e é uma
+   `NotaDoMes` com `nfse` preenchido (`normalizarNfse`, `chaveDaNota`,
+   `rotuloNfse`); baixar = `BaixarNfseButton` (PDF do `lib/nfsePdf.ts`, XML do
+   espelho ou da emissão). Conferir: `supabase/consultas/nfse_no_nfs_do_mes.sql`.
+
 ### Contas a receber NASCE da NF — e o banco dá baixa por IDENTIDADE (21/10/2026)
 Decisão do dono do processo: *"quando é faturado (emitido a NF) já gera o contas
 a receber … de acordo com o prazo/parcelas … e pronto para quando o banco mandar

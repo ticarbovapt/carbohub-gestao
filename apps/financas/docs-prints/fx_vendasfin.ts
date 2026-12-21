@@ -282,8 +282,42 @@ const nfsDoMes = () => [
   nf({ pedido_id: null, bling_id: 9206, numero: "000499", data_emissao: `${MES}-02`, valor: 450, contato_nome: "Oficina Boa Vista", motivo: "sem_pedido" }),
 ];
 
+// ── NFs do mês, aba CarboVAPT (`carbo_nfse_do_mes`) — NFS-e FICTÍCIAS ───────
+const nfse = (o: Record<string, unknown>) => ({
+  origem: "espelho", no_espelho: true, emissao_id: null, tem_xml_emissao: false, serie: "00002",
+  valor_liquido: null, descricao: "SERVIÇO DE DESCARBONIZAÇÃO. CARBOVAPT. 2 VEÍCULOS.", motivo: null,
+  pedido_id: null, order_number: null, pedido_em: null, customer_name: null, customer_trade_name: null,
+  vendedor_id: null, vendedor_name: null, pedido_total: null, ...o,
+});
+const nfseDoMes = () => [
+  nfse({ origem: "emissao", no_espelho: false, nsu: null, emissao_id: "em-4", tem_xml_emissao: true, chave_acesso: "24081022360606920001000000000000021800000000000218",
+    numero: "218", serie: "2", dps_numero: "31", data_emissao: `${MES}-18`, valor: 1400,
+    tomador_nome: "Viação Serra Dourada Ltda", tomador_doc: "45.678.901/0001-23",
+    pedido_id: "nv4", order_number: `V${MES.replace("-", "")}0061`, pedido_em: dia(MES, 16),
+    customer_name: "Viação Serra Dourada Ltda", vendedor_id: U.colab.id, vendedor_name: U.colab.full_name, pedido_total: 1400 }),
+  nfse({ nsu: 912, emissao_id: "em-3", tem_xml_emissao: true, chave_acesso: "24081022360606920001000000000000021700000000000217",
+    numero: "217", dps_numero: "30", data_emissao: `${MES}-14`, valor: 5600, valor_liquido: 5320,
+    tomador_nome: "Transportes Aurora do Norte S.A.", tomador_doc: "12.345.678/0001-90",
+    pedido_id: "nv3", order_number: `V${MES.replace("-", "")}0048`, pedido_em: dia(MES, 11),
+    customer_name: "Transportes Aurora do Norte S.A.", vendedor_id: U.vend2.id, vendedor_name: U.vend2.full_name, pedido_total: 5600 }),
+  nfse({ nsu: 905, chave_acesso: "24081022360606920001000000000000021600000000000216",
+    numero: "216", serie: "70000", dps_numero: "418", data_emissao: `${MES}-11`, valor: 700, valor_liquido: 700,
+    tomador_nome: "Oficina Rota do Sol", tomador_doc: "23.456.789/0001-01", descricao: "SERVIÇO DE DESCARBONIZAÇÃO. CARBOVAPT. VEICULO: HILUX, 2021, ABC1D23." }),
+  nfse({ nsu: 898, emissao_id: "em-2", tem_xml_emissao: true, chave_acesso: "24081022360606920001000000000000021500000000000215",
+    numero: "215", dps_numero: "29", data_emissao: `${MES}-08`, valor: 2800, valor_liquido: 2800,
+    tomador_nome: "Frota Boreal Logística Ltda", tomador_doc: "34.567.890/0001-12",
+    pedido_id: "nv2", order_number: `V${MES.replace("-", "")}0031`, pedido_em: dia(MES, 6),
+    customer_name: "Frota Boreal Logística Ltda", customer_trade_name: "Frota Boreal", vendedor_id: U.colab.id, vendedor_name: U.colab.full_name, pedido_total: 2800 }),
+  nfse({ nsu: 890, emissao_id: "em-1", tem_xml_emissao: true, chave_acesso: "24081022360606920001000000000000021400000000000214",
+    numero: "214", dps_numero: "28", data_emissao: `${MES}-03`, valor: 1400, valor_liquido: 1400, motivo: "cancelado",
+    tomador_nome: "Locadora Maré Alta ME", tomador_doc: "56.789.012/0001-34",
+    pedido_id: "nv1", order_number: `V${MES.replace("-", "")}0009`, pedido_em: dia(MES, 2),
+    customer_name: "Locadora Maré Alta ME", vendedor_id: U.vend2.id, vendedor_name: U.vend2.full_name, pedido_total: 1400 }),
+];
+
 export const RPC_FX: Record<string, unknown> = {
   carbo_nfs_do_mes: () => ({ notas: nfsDoMes() }),
+  carbo_nfse_do_mes: () => ({ cnpj_configurado: true, notas: nfseDoMes() }),
   carbo_nfse_emissao_preparar: (a: { p_order?: string }) => preparo(String(a.p_order)),
   carbo_faturamento_busca: () => pedidosFat,
   crm_comissao_agregado: () => [
