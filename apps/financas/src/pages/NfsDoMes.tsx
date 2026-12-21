@@ -8,10 +8,14 @@ import {
 } from "@/components/ui/carbo-table";
 import { BarraFiltros, CampoBusca, FiltroPeriodo, FiltroSelect, LimparFiltros, LinhaEstado, Paginacao } from "@/components/financeiro/ContasUI";
 import { BaixarNFButton } from "@/components/faturamento/BaixarNFButton";
+import { BaixarNfseButton } from "@/components/faturamento/BaixarNfseButton";
 import { DetalheDoPedido, rotuloNota } from "@/components/faturamento/DetalheDoPedido";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useNfsDoMes } from "@/hooks/useNfsDoMes";
-import { agruparPorPedido, casaBusca, daAba, resumir, ROTULO_MOTIVO, type AbaDoMes, type LinhaDoMes } from "@/lib/nfsDoMes";
+import { useNfseDoMes } from "@/hooks/useNfseDoMes";
+import {
+  agruparPorPedido, casaBusca, chaveDaNota, daAba, liquidoDaLinha, resumir, ROTULO_MOTIVO, type AbaDoMes, type LinhaDoMes,
+} from "@/lib/nfsDoMes";
 import { dataBR, limitesDoMes, mesAtualISO } from "@/lib/datas";
 import { cn } from "@/lib/utils";
 
@@ -20,15 +24,18 @@ import { cn } from "@/lib/utils";
 // O mês é o da EMISSÃO da nota de venda (`carbo_nfs_do_mes`, 20261279); a data
 // do pedido fica ao lado, como registro. O total é o da NOTA. Bonificação e
 // remessa aparecem e não somam. As regras moram em `lib/nfsDoMes.ts`.
+// Aba CarboVAPT (21/12/2026): as NFS-e do Portal Nacional emitidas no período
+// (`carbo_nfse_do_mes`, 20261293), com número, série, PDF e XML. É um terceiro
+// faturamento, que não se soma ao B2B nem ao On-line.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
 const isYm = (v: string) => /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
 const isDia = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
-const ABAS: { v: AbaDoMes; l: string }[] = [{ v: "b2b", l: "B2B" }, { v: "online", l: "On-line" }];
+const ABAS: { v: AbaDoMes; l: string }[] = [{ v: "b2b", l: "B2B" }, { v: "online", l: "On-line" }, { v: "carbovapt", l: "CarboVAPT" }];
 
-/** B2B | On-line: dois faturamentos, nunca somados (o molde do Matriz | Filial SP). */
+/** B2B | On-line | CarboVAPT: faturamentos separados, nunca somados (o molde do Matriz | Filial SP). */
 function SeletorAba({ valor, onChange }: { valor: AbaDoMes; onChange: (a: AbaDoMes) => void }) {
   return (
     <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label="Canal">
@@ -45,6 +52,7 @@ function SeletorAba({ valor, onChange }: { valor: AbaDoMes; onChange: (a: AbaDoM
 }
 const EMPRESAS = [{ v: "todas", l: "Todas" }, { v: "1", l: "Matriz" }, { v: "2", l: "Filial SP" }];
 const SITUACOES = [{ v: "todas", l: "Todas" }, { v: "somam", l: "Somam no faturamento" }, { v: "fora", l: "Não somam" }];
+const SITUACOES_NFSE = [...SITUACOES, { v: "sempedido", l: "Sem pedido no sistema" }];
 
 function Cartao({ titulo, valor, sub, tom }: { titulo: string; valor: string; sub: string; tom?: "verde" | "ambar" }) {
   return (
@@ -59,14 +67,23 @@ function Cartao({ titulo, valor, sub, tom }: { titulo: string; valor: string; su
   );
 }
 
-function baixarPlanilha(linhas: LinhaDoMes[], rotuloPeriodo: string) {
+function baixarPlanilha(linhas: LinhaDoMes[], rotuloPeriodo: string, aba: AbaDoMes) {
   const esc = (v: unknown) => {
     const s = v == null ? "" : String(v);
     return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const dinheiro = (v: number) => v.toFixed(2).replace(".", ",");
-  const cab = ["Pedido", "Pedido em", "Faturado em", "Cliente", "Nome fantasia", "Vendedor", "Canal", "NF de venda", "NF de bonificação", "Total (NF)", "Soma no faturamento", "Não soma porque"];
-  const corpo = linhas.map((l) => [
+  const nfse = aba === "carbovapt";
+  const cab = nfse
+    ? ["Pedido", "Pedido em", "Faturado em", "Tomador", "CNPJ/CPF", "Nome fantasia", "Vendedor", "NFS-e", "Total (NFS-e)", "Líquido", "Soma no faturamento", "Não soma porque"]
+    : ["Pedido", "Pedido em", "Faturado em", "Cliente", "Nome fantasia", "Vendedor", "Canal", "NF de venda", "NF de bonificação", "Total (NF)", "Soma no faturamento", "Não soma porque"];
+  const corpo = linhas.map((l) => nfse ? [
+    l.pedido ?? "", l.pedidoEm ? dataBR(l.pedidoEm.slice(0, 10)) : "", dataBR(l.faturadoEm), l.cliente,
+    l.vendas[0]?.contato_cnpj ?? "", l.fantasia ?? "", l.vendedor ?? "",
+    l.vendas.map(rotuloNota).join(" | "), dinheiro(l.total),
+    liquidoDaLinha(l) != null ? dinheiro(liquidoDaLinha(l) as number) : "",
+    dinheiro(l.soma), l.motivo ? ROTULO_MOTIVO[l.motivo] : "",
+  ] : [
     l.pedido ?? "", l.pedidoEm ? dataBR(l.pedidoEm.slice(0, 10)) : "", dataBR(l.faturadoEm), l.cliente, l.fantasia ?? "",
     l.vendedor ?? "", l.online ? "On-line" : "B2B",
     l.vendas.map(rotuloNota).join(" | "), l.bonificacoes.map(rotuloNota).join(" | "),
@@ -86,7 +103,8 @@ export default function NfsDoMes() {
   const [buscaUrl, setBuscaUrl] = useParamUrl("busca", "", { replace: true });
   const [vendedor, setVendedor] = useParamUrl("vendedor", "");
   const [canalUrl, setCanal] = useParamUrl("canal", "b2b");
-  const aba: AbaDoMes = canalUrl === "online" ? "online" : "b2b";
+  const aba: AbaDoMes = canalUrl === "online" ? "online" : canalUrl === "carbovapt" ? "carbovapt" : "b2b";
+  const nfse = aba === "carbovapt";
   const [empresa, setEmpresa] = useParamUrl("empresa", "");
   const [canalOn, setCanalOn] = useParamUrl("loja", "");
   const [situacao, setSituacao] = useParamUrl("situacao", "");
@@ -109,7 +127,10 @@ export default function NfsDoMes() {
     return () => clearTimeout(t);
   }, [busca, buscaUrl, setBuscaUrl, setPagina]);
 
-  const { data: notas, isLoading, error, refetch } = useNfsDoMes(periodo.de, periodo.ate);
+  // Duas leituras, uma por tipo de nota: só a da aba aberta é pedida.
+  const nfe = useNfsDoMes(periodo.de, periodo.ate, !nfse);
+  const nfs = useNfseDoMes(periodo.de, periodo.ate, nfse);
+  const { data: notas, isLoading, error, refetch } = nfse ? nfs : nfe;
   const linhas = useMemo(() => agruparPorPedido(notas ?? []).filter((l) => daAba(l, aba)), [notas, aba]);
 
   const vendedores = useMemo(() => {
@@ -124,11 +145,12 @@ export default function NfsDoMes() {
   const filtradas = useMemo(() => linhas.filter((l) => {
     if (aba === "online" && canalOn) { if (canalOn === "__sem" ? !!l.canal : l.canal !== canalOn) return false; }
     if (vendedor === "sem" ? !!l.vendedor : vendedor && (l.vendedorId ?? l.vendedor) !== vendedor) return false;
-    if (empresa === "1" || empresa === "2") { if (!l.contas.includes(Number(empresa) as 1 | 2)) return false; }
+    if (!nfse && (empresa === "1" || empresa === "2")) { if (!l.contas.includes(Number(empresa) as 1 | 2)) return false; }
     if (situacao === "somam" && l.soma <= 0) return false;
     if (situacao === "fora" && !l.motivo) return false;
+    if (situacao === "sempedido" && (!nfse || l.pedidoId)) return false;
     return casaBusca(l, buscaUrl);
-  }), [linhas, vendedor, empresa, situacao, buscaUrl, aba, canalOn]);
+  }), [linhas, vendedor, empresa, situacao, buscaUrl, aba, canalOn, nfse]);
 
   const resumo = useMemo(() => resumir(filtradas), [filtradas]);
   const pagina = filtradas.slice(page * pageSize, page * pageSize + pageSize);
@@ -146,31 +168,39 @@ export default function NfsDoMes() {
         title="NFs do mês"
         icon={FileText}
         actions={(
-          <Button variant="outline" className="gap-1.5" disabled={!filtradas.length} onClick={() => baixarPlanilha(filtradas, rotuloPeriodo)}>
+          <Button variant="outline" className="gap-1.5" disabled={!filtradas.length} onClick={() => baixarPlanilha(filtradas, rotuloPeriodo, aba)}>
             <FileSpreadsheet className="h-4 w-4" /> Planilha
           </Button>
         )}
       />
 
-      <SeletorAba valor={aba} onChange={(a) => { setCanal(a === "b2b" ? null : a); setVendedor(null); setCanalOn(null); setAberto(null); setPagina(null); }} />
+      <SeletorAba valor={aba} onChange={(a) => {
+        setCanal(a === "b2b" ? null : a); setVendedor(null); setCanalOn(null); setEmpresa(null); setAberto(null); setPagina(null);
+        if (situacao === "sempedido" && a !== "carbovapt") setSituacao(null);
+      }} />
 
       {error ? (
         <ErroDeLeitura erro={error} tentar={refetch} o="as notas do período" />
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cartao titulo="Faturamento" tom="verde" valor={isLoading ? "…" : brl(resumo.faturamento)}
-            sub={`${resumo.notasVenda} ${resumo.notasVenda === 1 ? "nota de venda" : "notas de venda"}`} />
-          <Cartao titulo="Pedidos faturados" valor={isLoading ? "…" : String(resumo.pedidos)}
+            sub={nfse ? `${resumo.notasVenda} NFS-e` : `${resumo.notasVenda} ${resumo.notasVenda === 1 ? "nota de venda" : "notas de venda"}`} />
+          <Cartao titulo={nfse ? "Serviços faturados" : "Pedidos faturados"} valor={isLoading ? "…" : String(resumo.pedidos)}
             sub={resumo.pedidos ? `ticket médio ${brl(resumo.faturamento / resumo.pedidos)}` : "—"} />
-          <Cartao titulo="Bonificação (não soma)" tom="ambar" valor={isLoading ? "…" : brl(resumo.bonificacao)}
-            sub={`${resumo.notasBonificacao} ${resumo.notasBonificacao === 1 ? "nota" : "notas"}`} />
-          <Cartao titulo="Notas de venda fora da soma" valor={isLoading ? "…" : String(resumo.foraDaSoma)}
-            sub="cancelado, sem pedido ou fora das métricas" />
+          {nfse ? (
+            <Cartao titulo="Sem pedido no sistema (soma)" tom="ambar" valor={isLoading ? "…" : brl(resumo.semPedido)}
+              sub={`${resumo.notasSemPedido} ${resumo.notasSemPedido === 1 ? "nota" : "notas"}`} />
+          ) : (
+            <Cartao titulo="Bonificação (não soma)" tom="ambar" valor={isLoading ? "…" : brl(resumo.bonificacao)}
+              sub={`${resumo.notasBonificacao} ${resumo.notasBonificacao === 1 ? "nota" : "notas"}`} />
+          )}
+          <Cartao titulo={nfse ? "NFS-e fora da soma" : "Notas de venda fora da soma"} valor={isLoading ? "…" : String(resumo.foraDaSoma)}
+            sub={nfse ? "pedido cancelado ou fora das métricas" : "cancelado, sem pedido ou fora das métricas"} />
         </div>
       )}
 
       <BarraFiltros>
-        <CampoBusca valor={busca} onChange={setBusca} placeholder="Buscar cliente, CNPJ, pedido ou NF" />
+        <CampoBusca valor={busca} onChange={setBusca} placeholder={nfse ? "Buscar tomador, pedido ou NFS-e" : "Buscar cliente, CNPJ, pedido ou NF"} />
         <FiltroPeriodo
           rotulo="Faturado em"
           mes={mes} de={de} ate={ate}
@@ -184,8 +214,8 @@ export default function NfsDoMes() {
           <FiltroSelect rotulo="Canal" valor={canalOn || "todos"} onChange={(v) => comPagina1(setCanalOn)(v === "todos" ? "" : v)}
             opcoes={[{ v: "todos", l: "Todos" }, ...canais, { v: "__sem", l: "Sem canal" }]} />
         )}
-        <FiltroSelect rotulo="Empresa" valor={empresa || "todas"} opcoes={EMPRESAS} onChange={(v) => comPagina1(setEmpresa)(v === "todas" ? "" : v)} />
-        <FiltroSelect rotulo="Situação" valor={situacao || "todas"} opcoes={SITUACOES} onChange={(v) => comPagina1(setSituacao)(v === "todas" ? "" : v)} />
+        {!nfse && <FiltroSelect rotulo="Empresa" valor={empresa || "todas"} opcoes={EMPRESAS} onChange={(v) => comPagina1(setEmpresa)(v === "todas" ? "" : v)} />}
+        <FiltroSelect rotulo="Situação" valor={situacao || "todas"} opcoes={nfse ? SITUACOES_NFSE : SITUACOES} onChange={(v) => comPagina1(setSituacao)(v === "todas" ? "" : v)} />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
       </BarraFiltros>
 
@@ -196,9 +226,9 @@ export default function NfsDoMes() {
               <CarboTableHead className="w-8" />
               <CarboTableHead>Pedido</CarboTableHead>
               <CarboTableHead className="whitespace-nowrap">Faturado em</CarboTableHead>
-              <CarboTableHead>Cliente</CarboTableHead>
+              <CarboTableHead>{nfse ? "Tomador" : "Cliente"}</CarboTableHead>
               <CarboTableHead>Vendedor</CarboTableHead>
-              <CarboTableHead>Nota fiscal</CarboTableHead>
+              <CarboTableHead>{nfse ? "NFS-e" : "Nota fiscal"}</CarboTableHead>
               <CarboTableHead className="text-right">Total</CarboTableHead>
             </CarboTableRow>
           </CarboTableHeader>
@@ -208,7 +238,7 @@ export default function NfsDoMes() {
             ) : error ? (
               <LinhaEstado colunas={7} tipo="erro" texto="Não foi possível ler as notas." />
             ) : !pagina.length ? (
-              <LinhaEstado colunas={7} tipo="vazio" texto={filtrado ? "Nenhuma nota com esses filtros." : "Nenhuma nota emitida no período."} />
+              <LinhaEstado colunas={7} tipo="vazio" texto={filtrado ? "Nenhuma nota com esses filtros." : nfse ? "Nenhuma NFS-e emitida no período." : "Nenhuma nota emitida no período."} />
             ) : pagina.map((l) => {
               const abertoAqui = aberto === l.chave;
               const cancelado = l.motivo === "cancelado";
@@ -226,6 +256,7 @@ export default function NfsDoMes() {
                     <CarboTableCell className="py-3">
                       <p className="font-mono text-xs font-semibold">{l.pedido ?? "—"}</p>
                       {l.pedidoEm && <p className="text-xs text-muted-foreground">pedido em {dataBR(l.pedidoEm.slice(0, 10))}</p>}
+                      {nfse && !l.pedidoId && <p className="text-xs text-amber-600 dark:text-amber-500">sem pedido no sistema</p>}
                     </CarboTableCell>
                     <CarboTableCell className="py-3 tabular-nums">{dataBR(l.faturadoEm)}</CarboTableCell>
                     <CarboTableCell className="min-w-[220px] py-3">
@@ -236,7 +267,9 @@ export default function NfsDoMes() {
                     <CarboTableCell className="py-3">{l.vendedor || <span className="text-muted-foreground">—</span>}</CarboTableCell>
                     <CarboTableCell className="py-3">
                       <div className="flex flex-wrap items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                        {l.vendas.map((nt) => (
+                        {l.vendas.map((nt) => nt.nfse ? (
+                          <BaixarNfseButton key={chaveDaNota(nt)} nota={nt} label={`NFS-e ${rotuloNota(nt)}`} />
+                        ) : (
                           <BaixarNFButton key={`${nt.conta}-${nt.bling_id}`} blingNfId={nt.bling_id} conta={nt.conta}
                             pdfUrl={nt.pdf_url} xmlUrl={nt.xml_url} label={`NF ${rotuloNota(nt)}${nt.conta === 2 ? " · Filial SP" : ""}`} className={nt.conta === 2 ? "border-violet-500/40 text-violet-600 hover:bg-violet-500/10 dark:text-violet-400" : undefined} />
                         ))}
@@ -253,6 +286,7 @@ export default function NfsDoMes() {
                     <CarboTableCell className="py-3 text-right">
                       <span className={cn("font-semibold tabular-nums", l.soma <= 0 && "text-muted-foreground line-through decoration-muted-foreground/50")}>{brl(l.total)}</span>
                       {l.motivo && <span className={cn("block text-xs", cancelado ? "font-medium text-destructive" : "text-amber-600 dark:text-amber-500")}>não soma: {ROTULO_MOTIVO[l.motivo]}</span>}
+                      {liquidoDaLinha(l) != null && <span className="block text-xs text-muted-foreground">líquido {brl(liquidoDaLinha(l) as number)}</span>}
                       {l.pedidoTotalDiferente != null && <span className="block text-xs text-muted-foreground">pedido {brl(l.pedidoTotalDiferente)}</span>}
                     </CarboTableCell>
                   </CarboTableRow>

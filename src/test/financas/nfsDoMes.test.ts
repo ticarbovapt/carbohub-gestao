@@ -82,3 +82,89 @@ describe("NFs do mês · B2B × On-line", () => {
     expect([daAba(solta, "b2b"), daAba(solta, "online")]).toEqual([false, true]);
   });
 });
+
+import { chaveDaNota, liquidoDaLinha, normalizarNfse, rotuloNfse } from "../../../apps/financas/src/lib/nfsDoMes";
+
+const nfse = (o: Record<string, unknown>) => normalizarNfse({
+  origem: "espelho", no_espelho: true, nsu: 10, emissao_id: null, tem_xml_emissao: false,
+  chave_acesso: "2".repeat(50), numero: "195", serie: "00002", dps_numero: "15",
+  data_emissao: "2026-12-10", valor: 2800, valor_liquido: 2800,
+  tomador_nome: "Transportes Aurora Ltda", tomador_doc: "11.111.111/0001-11", descricao: "SERVIÇO",
+  motivo: null, pedido_id: "p1", order_number: "V2026120001", pedido_em: "2026-12-08T12:00:00Z",
+  customer_name: "Transportes Aurora Ltda", customer_trade_name: null,
+  vendedor_id: "v1", vendedor_name: "Bruno", pedido_total: 2800, ...o,
+});
+
+describe("NFs do mês · NFS-e do Portal Nacional (aba CarboVAPT)", () => {
+  it("a NFS-e é nota de venda, com número e série (sem os zeros à esquerda)", () => {
+    const n1 = nfse({});
+    expect(n1.papel).toBe("venda");
+    expect(n1.nfse?.nsu).toBe(10);
+    expect(rotuloNfse(n1)).toBe("195 · série 2");
+    expect(rotuloNfse(nfse({ serie: "70000" }))).toBe("195 · série 70000");
+    expect(rotuloNfse(nfse({ serie: null, numero: null }))).toBe("—");
+  });
+
+  it("fica só na aba CarboVAPT, nunca em B2B nem On-line", () => {
+    const [l] = agruparPorPedido([nfse({})]);
+    expect([daAba(l, "b2b"), daAba(l, "online"), daAba(l, "carbovapt")]).toEqual([false, false, true]);
+    const [solta] = agruparPorPedido([nfse({ pedido_id: null, order_number: null })]);
+    expect([daAba(solta, "b2b"), daAba(solta, "online"), daAba(solta, "carbovapt")]).toEqual([false, false, true]);
+    // E a NF-e continua fora da aba CarboVAPT.
+    const [nf] = agruparPorPedido([nota({ segmento: "revenda" })]);
+    expect(daAba(nf, "carbovapt")).toBe(false);
+  });
+
+  it("NFS-e sem pedido no sistema soma, e aparece contada à parte", () => {
+    const linhas = agruparPorPedido([
+      nfse({}),
+      nfse({ pedido_id: null, order_number: null, chave_acesso: "3".repeat(50), numero: "196", valor: 500, valor_liquido: 500 }),
+      nfse({ pedido_id: null, order_number: null, chave_acesso: "4".repeat(50), numero: "197", valor: 300, valor_liquido: 300 }),
+    ]);
+    expect(linhas).toHaveLength(3);
+    const r = resumir(linhas);
+    expect(r.faturamento).toBe(3600);
+    expect(r.notasVenda).toBe(3);
+    expect(r.semPedido).toBe(800);
+    expect(r.notasSemPedido).toBe(2);
+    expect(r.foraDaSoma).toBe(0);
+  });
+
+  it("pedido cancelado com NFS-e válida não soma", () => {
+    const [l] = agruparPorPedido([nfse({ motivo: "cancelado" })]);
+    expect(l.soma).toBe(0);
+    expect(l.motivo).toBe("cancelado");
+    expect(resumir([l]).foraDaSoma).toBe(1);
+  });
+
+  it("duas NFS-e sem pedido não se juntam na mesma linha", () => {
+    const a = nfse({ pedido_id: null, chave_acesso: "5".repeat(50) });
+    const b = nfse({ pedido_id: null, chave_acesso: "6".repeat(50) });
+    expect(chaveDaNota(a)).not.toBe(chaveDaNota(b));
+    expect(agruparPorPedido([a, b])).toHaveLength(2);
+    // Recém-emitida pelo sistema, ainda sem chave lida do portal: a emissão identifica.
+    const c = nfse({ pedido_id: null, chave_acesso: null, nsu: null, emissao_id: "e1", no_espelho: false });
+    expect(chaveDaNota(c)).toBe("nfse:e1");
+    expect(c.nfse?.noEspelho).toBe(false);
+  });
+
+  it("mostra o líquido só quando há retenção", () => {
+    const [igual] = agruparPorPedido([nfse({})]);
+    expect(liquidoDaLinha(igual)).toBeNull();
+    const [retida] = agruparPorPedido([nfse({ valor_liquido: 2660 })]);
+    expect(liquidoDaLinha(retida)).toBe(2660);
+    const [semDado] = agruparPorPedido([nfse({ valor_liquido: null })]);
+    expect(liquidoDaLinha(semDado)).toBeNull();
+    // NF-e do Bling não tem líquido.
+    const [nf] = agruparPorPedido([nota({})]);
+    expect(liquidoDaLinha(nf)).toBeNull();
+  });
+
+  it("busca por tomador, número da NFS-e e CNPJ", () => {
+    const [l] = agruparPorPedido([nfse({})]);
+    expect(casaBusca(l, "aurora")).toBe(true);
+    expect(casaBusca(l, "195")).toBe(true);
+    expect(casaBusca(l, "11111111000111")).toBe(true);
+    expect(casaBusca(l, "V2026120001")).toBe(true);
+  });
+});
