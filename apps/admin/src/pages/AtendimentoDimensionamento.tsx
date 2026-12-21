@@ -165,10 +165,10 @@ export default function AtendimentoDimensionamento() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Select value={String(semanas ?? d?.parametros.semanas ?? 4)} onValueChange={(v) => setSemanas(v)}>
-            <SelectTrigger className="h-9 w-full text-sm sm:w-48" aria-label="Semanas de base"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-9 w-full text-sm sm:w-48" aria-label="Dias de base"><SelectValue /></SelectTrigger>
             <SelectContent>
               {[1, 2, 4, 6, 8, 12].map((n) => (
-                <SelectItem key={n} value={String(n)}>{n === 1 ? "Última semana" : `Últimas ${n} semanas`}</SelectItem>
+                <SelectItem key={n} value={String(n)}>Últimos {n * 7} dias</SelectItem>
               ))}
             </SelectContent>
           </Select>
