@@ -334,9 +334,32 @@ SHOTS.push(
   ] },
 );
 
+// Jornada dia a dia (20261291).
+const jo = (p) => p.locator("[data-jornada]");
+const jd = (p) => jo(p).locator("tbody tr").nth(1);
+SHOTS.push(
+  { chave: "atend-ao-vivo-jornada", papel: "gestor", url: `${AV}?pessoa=u-colab`, viewport: { width: 1440, height: 2000 }, espera: 900,
+    clip: (p) => jo(p), marcas: [
+    [1, (p) => jo(p).getByRole("tablist")],
+    [2, (p) => jd(p).locator("td").nth(1)],
+    [3, (p) => jd(p).locator("td").nth(2)],
+    [4, (p) => jd(p).locator("td").nth(3)],
+    [5, (p) => jd(p).locator("td").nth(4)],
+    [6, (p) => jd(p).locator("td").nth(5)],
+    [7, (p) => jd(p).locator("td").nth(6)],
+    [8, (p) => jd(p).locator("td").nth(7)],
+    [9, (p) => jo(p).locator("[data-jornada-total] td").first()],
+  ] },
+  { chave: "atend-ao-vivo-jornada-resumo", papel: "gestor", url: AV, viewport: { width: 1440, height: 2000 }, espera: 900,
+    clip: (p) => jo(p), marcas: [
+    [1, (p) => jo(p).locator("tbody tr").first().locator("td").first()],
+    [2, (p) => jo(p).locator("tbody tr").first().locator("td").last()],
+  ] },
+);
+
 // Evolução do esperando e números dos escalados (20261288).
 SHOTS.push(
-  { chave: "atend-ao-vivo-serie", papel: "gestor", url: AV, viewport: { width: 1440, height: 1100 }, espera: 900,
+  { chave: "atend-ao-vivo-serie", papel: "gestor", url: AV, viewport: { width: 1440, height: 2000 }, espera: 900,
     clip: (p) => p.locator("[data-serie-esperando]"), marcas: [
     [1, (p) => p.locator("[data-serie-esperando] [data-dica]").nth(3)],
     [2, (p) => p.locator("[data-serie-esperando] [data-dica]").last()],
