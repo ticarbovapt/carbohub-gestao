@@ -14,7 +14,8 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useNfsDoMes } from "@/hooks/useNfsDoMes";
 import { useNfseDoMes } from "@/hooks/useNfseDoMes";
 import {
-  agruparPorPedido, casaBusca, chaveDaNota, daAba, liquidoDaLinha, resumir, ROTULO_MOTIVO, type AbaDoMes, type LinhaDoMes,
+  agruparPorPedido, casaBusca, chaveDaNota, daAba, liquidoDaLinha, origemDaLinha, resumir, ROTULO_MOTIVO, ROTULO_ORIGEM,
+  type AbaDoMes, type LinhaDoMes,
 } from "@/lib/nfsDoMes";
 import { dataBR, limitesDoMes, mesAtualISO } from "@/lib/datas";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,9 @@ import { cn } from "@/lib/utils";
 // remessa aparecem e não somam. As regras moram em `lib/nfsDoMes.ts`.
 // Aba CarboVAPT (21/12/2026): as NFS-e do Portal Nacional emitidas no período
 // (`carbo_nfse_do_mes`, 20261293), com número, série, PDF e XML. É um terceiro
-// faturamento, que não se soma ao B2B nem ao On-line.
+// faturamento, que não se soma ao B2B nem ao On-line. Nota sem pedido no sistema
+// SOMA, e a aba separa "no sistema" de "por fora" (cartões, filtro Origem, a
+// etiqueta da linha e a coluna da planilha).
 // ─────────────────────────────────────────────────────────────────────────────
 
 const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v || 0);
@@ -52,7 +55,7 @@ function SeletorAba({ valor, onChange }: { valor: AbaDoMes; onChange: (a: AbaDoM
 }
 const EMPRESAS = [{ v: "todas", l: "Todas" }, { v: "1", l: "Matriz" }, { v: "2", l: "Filial SP" }];
 const SITUACOES = [{ v: "todas", l: "Todas" }, { v: "somam", l: "Somam no faturamento" }, { v: "fora", l: "Não somam" }];
-const SITUACOES_NFSE = [...SITUACOES, { v: "sempedido", l: "Sem pedido no sistema" }];
+const ORIGENS = [{ v: "todas", l: "Todas" }, { v: "sistema", l: ROTULO_ORIGEM.sistema }, { v: "fora", l: ROTULO_ORIGEM.fora }];
 
 function Cartao({ titulo, valor, sub, tom }: { titulo: string; valor: string; sub: string; tom?: "verde" | "ambar" }) {
   return (
@@ -75,10 +78,10 @@ function baixarPlanilha(linhas: LinhaDoMes[], rotuloPeriodo: string, aba: AbaDoM
   const dinheiro = (v: number) => v.toFixed(2).replace(".", ",");
   const nfse = aba === "carbovapt";
   const cab = nfse
-    ? ["Pedido", "Pedido em", "Faturado em", "Tomador", "CNPJ/CPF", "Nome fantasia", "Vendedor", "NFS-e", "Total (NFS-e)", "Líquido", "Soma no faturamento", "Não soma porque"]
+    ? ["Origem", "Pedido", "Pedido em", "Faturado em", "Tomador", "CNPJ/CPF", "Nome fantasia", "Vendedor", "NFS-e", "Total (NFS-e)", "Líquido", "Soma no faturamento", "Não soma porque"]
     : ["Pedido", "Pedido em", "Faturado em", "Cliente", "Nome fantasia", "Vendedor", "Canal", "NF de venda", "NF de bonificação", "Total (NF)", "Soma no faturamento", "Não soma porque"];
   const corpo = linhas.map((l) => nfse ? [
-    l.pedido ?? "", l.pedidoEm ? dataBR(l.pedidoEm.slice(0, 10)) : "", dataBR(l.faturadoEm), l.cliente,
+    ROTULO_ORIGEM[origemDaLinha(l)], l.pedido ?? "", l.pedidoEm ? dataBR(l.pedidoEm.slice(0, 10)) : "", dataBR(l.faturadoEm), l.cliente,
     l.vendas[0]?.contato_cnpj ?? "", l.fantasia ?? "", l.vendedor ?? "",
     l.vendas.map(rotuloNota).join(" | "), dinheiro(l.total),
     liquidoDaLinha(l) != null ? dinheiro(liquidoDaLinha(l) as number) : "",
@@ -107,7 +110,11 @@ export default function NfsDoMes() {
   const nfse = aba === "carbovapt";
   const [empresa, setEmpresa] = useParamUrl("empresa", "");
   const [canalOn, setCanalOn] = useParamUrl("loja", "");
-  const [situacao, setSituacao] = useParamUrl("situacao", "");
+  const [situacaoUrl, setSituacao] = useParamUrl("situacao", "");
+  const [origemUrl, setOrigem] = useParamUrl("origem", "");
+  // `?situacao=sempedido` é o endereço de antes do filtro Origem: continua abrindo.
+  const situacao = situacaoUrl === "sempedido" ? "" : situacaoUrl;
+  const origem = !nfse ? "" : origemUrl === "sistema" || origemUrl === "fora" ? origemUrl : situacaoUrl === "sempedido" ? "fora" : "";
   const [aberto, setAberto] = useParamUrl("pedido", "");
   const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
   const [pageSize, setPageSize] = usePersistedState<number>("fin.nfsdomes.pageSize", 50);
@@ -148,15 +155,15 @@ export default function NfsDoMes() {
     if (!nfse && (empresa === "1" || empresa === "2")) { if (!l.contas.includes(Number(empresa) as 1 | 2)) return false; }
     if (situacao === "somam" && l.soma <= 0) return false;
     if (situacao === "fora" && !l.motivo) return false;
-    if (situacao === "sempedido" && (!nfse || l.pedidoId)) return false;
+    if (origem && origemDaLinha(l) !== origem) return false;
     return casaBusca(l, buscaUrl);
-  }), [linhas, vendedor, empresa, situacao, buscaUrl, aba, canalOn, nfse]);
+  }), [linhas, vendedor, empresa, situacao, origem, buscaUrl, aba, canalOn, nfse]);
 
   const resumo = useMemo(() => resumir(filtradas), [filtradas]);
   const pagina = filtradas.slice(page * pageSize, page * pageSize + pageSize);
-  const filtrado = !!(buscaUrl || vendedor || canalOn || empresa || situacao || de || ate || (mesUrl && mesUrl !== mesAtualISO()));
+  const filtrado = !!(buscaUrl || vendedor || canalOn || empresa || situacao || origem || de || ate || (mesUrl && mesUrl !== mesAtualISO()));
   const limparTudo = () => {
-    setBusca(""); setBuscaUrl(null); setVendedor(null); setCanalOn(null); setEmpresa(null); setSituacao(null);
+    setBusca(""); setBuscaUrl(null); setVendedor(null); setCanalOn(null); setEmpresa(null); setSituacao(null); setOrigem(null);
     setMesUrl(null); setDeUrl(null); setAteUrl(null); setPagina(null); setAberto(null);
   };
   const comPagina1 = (fn: (v: string | null) => void) => (v: string) => { fn(v || null); setPagina(null); };
@@ -176,7 +183,7 @@ export default function NfsDoMes() {
 
       <SeletorAba valor={aba} onChange={(a) => {
         setCanal(a === "b2b" ? null : a); setVendedor(null); setCanalOn(null); setEmpresa(null); setAberto(null); setPagina(null);
-        if (situacao === "sempedido" && a !== "carbovapt") setSituacao(null);
+        setOrigem(null); if (situacaoUrl === "sempedido") setSituacao(null);
       }} />
 
       {error ? (
@@ -185,14 +192,20 @@ export default function NfsDoMes() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Cartao titulo="Faturamento" tom="verde" valor={isLoading ? "…" : brl(resumo.faturamento)}
             sub={nfse ? `${resumo.notasVenda} NFS-e` : `${resumo.notasVenda} ${resumo.notasVenda === 1 ? "nota de venda" : "notas de venda"}`} />
-          <Cartao titulo={nfse ? "Serviços faturados" : "Pedidos faturados"} valor={isLoading ? "…" : String(resumo.pedidos)}
-            sub={resumo.pedidos ? `ticket médio ${brl(resumo.faturamento / resumo.pedidos)}` : "—"} />
           {nfse ? (
-            <Cartao titulo="Sem pedido no sistema (soma)" tom="ambar" valor={isLoading ? "…" : brl(resumo.semPedido)}
-              sub={`${resumo.notasSemPedido} ${resumo.notasSemPedido === 1 ? "nota" : "notas"}`} />
+            <>
+              <Cartao titulo={ROTULO_ORIGEM.sistema} valor={isLoading ? "…" : brl(resumo.noSistema)}
+                sub={`${resumo.notasNoSistema} NFS-e com pedido`} />
+              <Cartao titulo={ROTULO_ORIGEM.fora} tom="ambar" valor={isLoading ? "…" : brl(resumo.porFora)}
+                sub={`${resumo.notasPorFora} NFS-e sem pedido`} />
+            </>
           ) : (
-            <Cartao titulo="Bonificação (não soma)" tom="ambar" valor={isLoading ? "…" : brl(resumo.bonificacao)}
-              sub={`${resumo.notasBonificacao} ${resumo.notasBonificacao === 1 ? "nota" : "notas"}`} />
+            <>
+              <Cartao titulo="Pedidos faturados" valor={isLoading ? "…" : String(resumo.pedidos)}
+                sub={resumo.pedidos ? `ticket médio ${brl(resumo.faturamento / resumo.pedidos)}` : "—"} />
+              <Cartao titulo="Bonificação (não soma)" tom="ambar" valor={isLoading ? "…" : brl(resumo.bonificacao)}
+                sub={`${resumo.notasBonificacao} ${resumo.notasBonificacao === 1 ? "nota" : "notas"}`} />
+            </>
           )}
           <Cartao titulo={nfse ? "NFS-e fora da soma" : "Notas de venda fora da soma"} valor={isLoading ? "…" : String(resumo.foraDaSoma)}
             sub={nfse ? "pedido cancelado ou fora das métricas" : "cancelado, sem pedido ou fora das métricas"} />
@@ -215,7 +228,11 @@ export default function NfsDoMes() {
             opcoes={[{ v: "todos", l: "Todos" }, ...canais, { v: "__sem", l: "Sem canal" }]} />
         )}
         {!nfse && <FiltroSelect rotulo="Empresa" valor={empresa || "todas"} opcoes={EMPRESAS} onChange={(v) => comPagina1(setEmpresa)(v === "todas" ? "" : v)} />}
-        <FiltroSelect rotulo="Situação" valor={situacao || "todas"} opcoes={nfse ? SITUACOES_NFSE : SITUACOES} onChange={(v) => comPagina1(setSituacao)(v === "todas" ? "" : v)} />
+        {nfse && (
+          <FiltroSelect rotulo="Origem" valor={origem || "todas"} opcoes={ORIGENS}
+            onChange={(v) => { setOrigem(v === "todas" ? null : v); if (situacaoUrl === "sempedido") setSituacao(null); setPagina(null); }} />
+        )}
+        <FiltroSelect rotulo="Situação" valor={situacao || "todas"} opcoes={SITUACOES} onChange={(v) => comPagina1(setSituacao)(v === "todas" ? "" : v)} />
         <LimparFiltros visivel={filtrado} onClick={limparTudo} />
       </BarraFiltros>
 
@@ -254,9 +271,14 @@ export default function NfsDoMes() {
                       <ChevronRight className={cn("h-4 w-4 text-muted-foreground transition-transform", abertoAqui && "rotate-90")} />
                     </CarboTableCell>
                     <CarboTableCell className="py-3">
-                      <p className="font-mono text-xs font-semibold">{l.pedido ?? "—"}</p>
+                      {nfse && origemDaLinha(l) === "fora" ? (
+                        <span data-origem="fora" className="inline-flex whitespace-nowrap rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                          {ROTULO_ORIGEM.fora}
+                        </span>
+                      ) : (
+                        <p className="font-mono text-xs font-semibold">{l.pedido ?? "—"}</p>
+                      )}
                       {l.pedidoEm && <p className="text-xs text-muted-foreground">pedido em {dataBR(l.pedidoEm.slice(0, 10))}</p>}
-                      {nfse && !l.pedidoId && <p className="text-xs text-amber-600 dark:text-amber-500">sem pedido no sistema</p>}
                     </CarboTableCell>
                     <CarboTableCell className="py-3 tabular-nums">{dataBR(l.faturadoEm)}</CarboTableCell>
                     <CarboTableCell className="min-w-[220px] py-3">

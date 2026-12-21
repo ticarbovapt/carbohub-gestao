@@ -328,11 +328,13 @@ export const SECOES_VENDAS: Secao[] = [
         itens: [
           { n: 1, titulo: "CarboVAPT", texto: "A aba das notas de serviço. O total dela não se soma ao B2B nem ao On-line." },
           { n: 2, titulo: "Faturamento", texto: "A soma das NFS-e válidas do período, pelo valor do serviço." },
-          { n: 3, titulo: "Sem pedido no sistema (soma)", texto: "Quanto do faturamento veio de nota emitida direto no portal, sem pedido no sistema. Essas notas entram na soma; o filtro Situação mostra só elas." },
-          { n: 4, titulo: "NFS-e", texto: "O número da nota e a série. Série 2 é a nota emitida pelo sistema; série 70000 é a emitida no emissor do portal. Clique para baixar." },
-          { n: 5, titulo: "Pedido", texto: "O pedido do sistema ligado à nota. “sem pedido no sistema” aparece quando a nota foi emitida fora dele e não cita o número do pedido." },
-          { n: 6, titulo: "Total", texto: "O valor do serviço. “líquido R$ …” aparece quando a nota tem retenção de imposto." },
-          { n: 7, titulo: "Não soma", texto: "Pedido cancelado com a NFS-e ainda válida: a linha fica vermelha e o valor não entra no faturamento. A nota precisa ser cancelada no portal." },
+          { n: 3, titulo: "No sistema", texto: "Quanto do faturamento tem pedido no sistema: a nota emitida pelo botão Emitir NFS-e, ou a emitida no portal que cita o número do pedido." },
+          { n: 4, titulo: "Por fora do sistema", texto: "Quanto do faturamento veio de nota emitida direto no emissor do portal, sem pedido no sistema. Essas notas entram na soma. “No sistema” mais “Por fora do sistema” dá o Faturamento." },
+          { n: 5, titulo: "Origem", texto: "Mostra só as notas que estão no sistema ou só as emitidas por fora. Os cartões e a planilha acompanham o filtro." },
+          { n: 6, titulo: "NFS-e", texto: "O número da nota e a série. Série 2 é a nota emitida pelo sistema; série 70000 é a emitida no emissor do portal. Clique para baixar." },
+          { n: 7, titulo: "Pedido", texto: "O pedido do sistema ligado à nota. A etiqueta “Por fora do sistema” aparece no lugar do número quando a nota não tem pedido. Na planilha, a coluna Origem diz o mesmo." },
+          { n: 8, titulo: "Total", texto: "O valor do serviço. “líquido R$ …” aparece quando a nota tem retenção de imposto." },
+          { n: 9, titulo: "Não soma", texto: "Pedido cancelado com a NFS-e ainda válida: a linha fica vermelha e o valor não entra no faturamento. A nota precisa ser cancelada no portal." },
         ],
       },
       {

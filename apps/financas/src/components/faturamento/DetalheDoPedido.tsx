@@ -100,7 +100,7 @@ export function DetalheDoPedido({ linha }: { linha: LinhaDoMes }) {
     return (
       <div className="space-y-3">
         <div>
-          <Titulo>Nota sem pedido no sistema</Titulo>
+          <Titulo>{nt?.nfse ? "NFS-e emitida por fora do sistema" : "Nota sem pedido no sistema"}</Titulo>
           <div className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
             <div><span className="text-muted-foreground">{nt?.nfse ? "Tomador" : "Destinatário"}:</span> <span className="font-medium">{nt?.contato_nome || "—"}</span></div>
             <div><span className="text-muted-foreground">CNPJ/CPF:</span> <span className="font-medium">{nt?.contato_cnpj || "—"}</span></div>
