@@ -27,6 +27,10 @@ import {
 import { useDistribuicao } from "@/hooks/useAtendimentoEquipe";
 import { usePresencaEquipe } from "@/hooks/usePresencaEquipe";
 import { rotuloPresenca, type RotuloPresenca } from "@/lib/presencaAtendimento";
+import { JornadaDaEquipe } from "@/components/atendimento/JornadaDaEquipe";
+import { useJornadaEquipe } from "@/hooks/useJornadaEquipe";
+import { jornadaDeHoje, type JornadaLinha } from "@/lib/jornadaAtendimento";
+import { fmtMinutos } from "@/lib/producaoAtendimento";
 
 function duracao(iso: string | null, agora: number) {
   if (!iso) return "—";
@@ -56,6 +60,9 @@ export default function AtendimentoAoVivo() {
   const dist = useDistribuicao();
   // Quem está com o app Atendimento aberto agora (20261290). Leitura auxiliar.
   const presenca = usePresencaEquipe(intervaloDoAtalho("today").from, true).data ?? null;
+  // A jornada de HOJE de cada um (20261291), para o cartão. Leitura auxiliar.
+  const hojeBr = intervaloDoAtalho("today").from;
+  const jornadaHoje = useJornadaEquipe(hojeBr, hojeBr).data ?? null;
   const d = q.data;
   const [pessoa, setPessoa] = useParamUrl("pessoa", "");
   const [item, setItem] = useParamUrl("item", "");
@@ -116,6 +123,7 @@ export default function AtendimentoAoVivo() {
                     <CartaoAtendente key={a.user_id} a={a} agora={agora} meta={d.config.espera_min}
                       carga={dist.data ? (dist.data.cargas[a.user_id] ?? 0) : null} cargaFalhou={!!dist.error}
                       presenca={rotuloPresenca(presenca, a.user_id, agora)}
+                      jornada={jornadaDeHoje(jornadaHoje, a.user_id)}
                       ativo={pessoa === a.user_id} onClick={() => setPessoa(pessoa === a.user_id ? null : a.user_id)} />
                   ))}
                   {d.fora_da_equipe.map((f) => (
@@ -131,6 +139,8 @@ export default function AtendimentoAoVivo() {
             </section>
 
             <ProducaoDoDia />
+
+            <JornadaDaEquipe pessoa={pessoa} onPessoa={setPessoa} />
 
             <SerieEsperando />
 
@@ -201,9 +211,9 @@ function Resumo({ d, agora, onSemDono, semDonoAtivo }: { d: AoVivo; agora: numbe
   );
 }
 
-function CartaoAtendente({ a, agora, meta, carga, cargaFalhou, presenca, ativo, onClick }: {
+function CartaoAtendente({ a, agora, meta, carga, cargaFalhou, presenca, jornada, ativo, onClick }: {
   a: AtendenteAoVivo; agora: number; meta: number; carga: number | null; cargaFalhou: boolean;
-  presenca: RotuloPresenca | null; ativo: boolean; onClick: () => void;
+  presenca: RotuloPresenca | null; jornada: JornadaLinha | null; ativo: boolean; onClick: () => void;
 }) {
   const s = SITUACAO[a.situacao];
   const atrasado = a.acima > 0;
@@ -250,6 +260,11 @@ function CartaoAtendente({ a, agora, meta, carga, cargaFalhou, presenca, ativo, 
           <p className={minutos(a.mais_antiga, agora) > meta ? "text-amber-600" : ""}>Espera mais antiga: {duracao(a.mais_antiga, agora)}</p>
         )}
         <p>Última resposta: {a.ultima_resposta ? `há ${duracao(a.ultima_resposta, agora)}` : "—"}</p>
+        {jornada?.prevista_min != null && jornada.medida && (jornada.decorrida_min ?? 0) > 0 && (
+          <p data-jornada-hoje>
+            Jornada {jornada.escala_inicio}–{jornada.escala_fim}: app {(jornada.online_min ?? 0) > 0 ? fmtMinutos(jornada.online_min) : "0 min"} de {fmtMinutos(jornada.decorrida_min)}
+          </p>
+        )}
         {a.capacidade != null && (carga != null || cargaFalhou) && (
           <p className={cheio ? "text-violet-600" : ""}>{cheio ? "No limite" : "Abertos"}: {carga ?? "—"} de {a.capacidade}</p>
         )}

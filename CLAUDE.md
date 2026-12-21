@@ -3536,6 +3536,23 @@ webhook com log cru e reprocessamento.
    mostra zero. ⚠️ Fora do Realtime (uma gravação por pessoa por minuto).
    ⚠️ O item 28 dizia "tempo ONLINE não existe": vale até 21/12.
    ⚠️ Falha da batida é muda de propósito (não pode atrapalhar o atendimento).
+31. **Jornada dia a dia** (`20261291`, 21/12/2026, dono do processo: quantas
+   horas a pessoa ficou no app dentro da jornada, se atende fora do horário
+   ou não atende). `carbo_atend_jornada(de, ate)` (jsonb, gestão, ≤ 31 dias):
+   por pessoa e dia, a escala que valia, app aberto dentro (`online_min` de
+   `decorrida_min`) e fora da jornada, `sem_app_min`, entrou/saiu e mensagens
+   enviadas dentro e fora (a base da coluna Enviadas da Produção + respostas
+   de ML/Shopee). Admin → Ao vivo: seção "Jornada" (`?jornada=14|30`,
+   `components/atendimento/JornadaDaEquipe.tsx`, `lib/jornadaAtendimento.ts`,
+   teste `src/test/atendimento/jornada.test.ts`) e a linha "Jornada …: app X
+   de Y" no cartão. Com mais de uma pessoa a seção é o resumo; `?pessoa=`
+   abre os dias.
+   ⚠️ SEM PAUSA na conta, por decisão dele ("não quero que o cara tenha que
+   dizer se está em pausa"): só o que o sistema enxerga sozinho. O almoço cai
+   em "sem o app" (a escala não tem intervalo).
+   ⚠️ Só leitura: não muda distribuição nem alerta. ⚠️ Dia de `desde` conta só
+   do começo do registro em diante (`parcial`); antes dele o app é "—", mas as
+   mensagens valem. ⚠️ Mudou a base de Enviadas na Produção, confira aqui.
 13e. ⭐ **A bolinha do menu conta as NÃO LIDAS, e a aba chama "Abertas"**
    (`20261286`, 21/12/2026, dono do processo: "a ideia é sempre ter zero não
    lidas; não adianta ter 0 abertas e 100 não lidas"). A bolinha de cada número

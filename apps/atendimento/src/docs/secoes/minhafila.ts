@@ -43,7 +43,7 @@ export const SECOES_MINHA_FILA: Secao[] = [
       },
       {
         titulo: "Presença: o tempo com o app aberto",
-        texto: "Quem é da equipe tem registrado quando está com o app Atendimento aberto e em uso: a aba à vista, ou em que você mexeu nos últimos 5 minutos. O gestor vê no Admin quem está com o app aberto agora e quanto tempo cada pessoa ficou online no dia. Não é preciso fazer nada, e isso não muda o que chega para você: quem decide se você recebe atendimento continua sendo a pausa, a ausência e a escala.",
+        texto: "Quem é da equipe tem registrado quando está com o app Atendimento aberto e em uso: a aba à vista, ou em que você mexeu nos últimos 5 minutos. O gestor vê no Admin quem está com o app aberto agora, quanto tempo cada pessoa ficou com ele aberto dentro e fora da jornada cadastrada, e quantas mensagens enviou dentro e fora dela. Não é preciso fazer nada, nem avisar pausa ou almoço, e isso não muda o que chega para você: quem decide se você recebe atendimento continua sendo a pausa, a ausência e a escala.",
       },
       {
         titulo: "Monitoria esperando ciência",

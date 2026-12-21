@@ -155,6 +155,48 @@ export const RPC_FX: Record<string, unknown> = {
       { user_id: CAIO.id, online: false, visto_em: haE(60 * 15), online_min: 0, primeira: null, ultima: null, periodos: 0 },
     ],
   }),
+  // Jornada (20261291) — por dia: app aberto dentro e fora da jornada e mensagens. FICTÍCIO.
+  carbo_atend_jornada: (a: { p_de?: string; p_ate?: string }) => {
+    const hoje = new Date(); const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const umDia = (a?.p_de ?? "") === (a?.p_ate ?? "x");
+    const n = umDia ? 1 : 7;
+    const em = (d: Date, h: number, m: number) => { const x = new Date(d); x.setHours(h, m, 0, 0); return x.toISOString(); };
+    const pessoas = [
+      { id: U.colab.id, nome: U.colab.full_name, f: 1 },
+      { id: U.vend2.id, nome: U.vend2.full_name, f: 0.8 },
+      { id: U.closer.id, nome: U.closer.full_name, f: 0.62 },
+    ];
+    const linhas: unknown[] = [];
+    for (let i = 0; i < n; i++) {
+      const d = new Date(hoje); d.setDate(d.getDate() - i);
+      const fds = d.getDay() === 0 || d.getDay() === 6;
+      for (const p of pessoas) {
+        const base = { user_id: p.id, nome: p.nome, dia: iso(d), ausencia: null as string | null, medida: i < 5, parcial: i === 4 };
+        if (fds) {
+          linhas.push({ ...base, escala_inicio: null, escala_fim: null, prevista_min: null, decorrida_min: null, online_min: null, sem_app_min: null,
+            online_fora_min: i < 5 && p.f === 1 ? 24 : 0, entrou: i < 5 && p.f === 1 ? em(d, 10, 12) : null, saiu: i < 5 && p.f === 1 ? em(d, 10, 36) : null, online_agora: false,
+            enviadas_dentro: null, enviadas_fora: p.f === 1 ? 6 : 0, primeira_msg: p.f === 1 ? em(d, 10, 14) : null, ultima_msg: p.f === 1 ? em(d, 10, 33) : null });
+          continue;
+        }
+        if (i === 3 && p.f === 0.8) {
+          linhas.push({ ...base, ausencia: "folga", escala_inicio: "08:00", escala_fim: "17:00", prevista_min: null, decorrida_min: null, online_min: null, sem_app_min: null,
+            online_fora_min: 0, entrou: null, saiu: null, online_agora: false, enviadas_dentro: null, enviadas_fora: 0, primeira_msg: null, ultima_msg: null });
+          continue;
+        }
+        const decorrida = i === 0 ? 372 : i === 4 ? 240 : 540;
+        const online = Math.round(decorrida * (0.86 - i * 0.02) * p.f);
+        const dentro = Math.round((i === 0 ? 58 : 96 - i * 5) * p.f * (p.f < 0.7 && i === 2 ? 0 : 1));
+        linhas.push({ ...base, escala_inicio: "08:00", escala_fim: "17:00", prevista_min: 540,
+          decorrida_min: base.medida ? decorrida : 0, online_min: base.medida ? online : 0, sem_app_min: base.medida ? decorrida - online : 0,
+          online_fora_min: base.medida && p.f === 1 && i % 2 === 1 ? 38 : 0,
+          entrou: base.medida ? em(d, 8, p.f === 1 ? 2 : 14 + i) : null, saiu: base.medida ? em(d, 17, p.f === 1 ? 41 : 3) : null,
+          online_agora: i === 0 && p.f === 1,
+          enviadas_dentro: dentro, enviadas_fora: p.f === 1 && i % 2 === 1 ? 9 : 0,
+          primeira_msg: dentro > 0 ? em(d, 8, 9 + i) : null, ultima_msg: dentro > 0 ? em(d, p.f === 1 && i % 2 === 1 ? 19 : 16, 48) : null });
+      }
+    }
+    return { agora: new Date().toISOString(), hoje: iso(hoje), de: a?.p_de ?? iso(hoje), ate: a?.p_ate ?? iso(hoje), desde: haE(60 * 24 * 4), linhas };
+  },
   carbo_atend_esperando_serie: () => {
     const hoje = new Date(); const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const v = [[14, 6, 19], [11, 4, 16], [9, 3, 15], [12, 5, 18], [7, 2, 13], [5, 1, 11], [8, 3, 12], [4, 1, 9], [3, 0, 8], [4, 2, 7]];

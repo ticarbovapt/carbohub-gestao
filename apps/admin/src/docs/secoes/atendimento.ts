@@ -161,6 +161,33 @@ export const SECOES_ATENDIMENTO: Secao[] = [
         ],
       },
       {
+        titulo: "Jornada, dia a dia",
+        print: { chave: "atend-ao-vivo-jornada", legenda: "Os dias de uma pessoa: a jornada cadastrada, o app aberto e as mensagens." },
+        itens: [
+          { n: 1, titulo: "Período", texto: "Os últimos 7, 14 ou 30 dias, até hoje." },
+          { n: 2, titulo: "Jornada", texto: "O horário cadastrado na escala da pessoa (Equipe) para aquele dia. Dia fora da escala aparece como “Sem jornada”; dia de folga, férias ou atestado registrados aparece com o motivo." },
+          { n: 3, titulo: "App aberto", texto: "A hora em que a pessoa abriu o app Atendimento pela primeira vez no dia e a última em que ele estava aberto. “agora” quando está aberto neste momento; “Não abriu” quando não abriu no dia." },
+          { n: 4, titulo: "Com o app", texto: "Quanto tempo o app ficou aberto dentro da jornada, de quanto da jornada já passou, e o percentual. Hoje conta até agora." },
+          { n: 5, titulo: "Sem o app", texto: "O tempo da jornada em que o app não estava aberto. O almoço entra aqui: a escala não tem intervalo." },
+          { n: 6, titulo: "Mensagens na jornada", texto: "Mensagens que a pessoa enviou dentro do horário da jornada: WhatsApp, em todos os números, mais as respostas dadas pelo sistema no Mercado Livre e na Shopee. Fica em laranja quando a jornada passou e nenhuma mensagem saiu." },
+          { n: 7, titulo: "Fora da jornada", texto: "O que a pessoa fez fora do horário: mensagens enviadas e tempo com o app aberto. Em dia sem jornada, tudo o que houve aparece aqui." },
+          { n: 8, titulo: "1ª e última mensagem", texto: "A hora da primeira e da última mensagem que a pessoa enviou no dia, dentro ou fora da jornada." },
+          { n: 9, titulo: "Período", texto: "A soma dos dias. O tempo de app soma só os dias medidos; as mensagens somam todos." },
+          { titulo: "No cartão do atendente", texto: "Em “Equipe agora”, a linha “Jornada 08:00–17:00: app 4h12 de 5h10” é o dia de hoje: tempo com o app aberto, de quanto da jornada já passou." },
+          { titulo: "Sem pausa", texto: "Ninguém precisa avisar pausa, almoço ou saída. A conta usa só o que o sistema registra sozinho: o app aberto e as mensagens enviadas." },
+          { titulo: "Como ler", texto: "App aberto não é o mesmo que atender: leia o tempo com o app junto das mensagens. Muito tempo com o app e poucas mensagens, ou mensagens só fora da jornada, são o que vale olhar. O app aberto conta numa aba à vista, ou em que a pessoa mexeu nos últimos 5 minutos." },
+          { titulo: "Desde quando", texto: "O registro do app aberto começou em 21/12/2026: os dias anteriores aparecem com “—” nas colunas de app, e naquele dia a conta vale só do começo do registro em diante (“medido em parte”). As mensagens têm histórico e aparecem em qualquer dia." },
+        ],
+      },
+      {
+        titulo: "Jornada da equipe",
+        print: { chave: "atend-ao-vivo-jornada-resumo", legenda: "Com mais de uma pessoa na equipe, a soma do período por pessoa." },
+        itens: [
+          { n: 1, titulo: "Atendente", texto: "Clicar na linha, ou no cartão da pessoa em “Equipe agora”, abre os dias dela." },
+          { n: 2, titulo: "Dias sem mensagem", texto: "Dias com jornada em que a pessoa não enviou nenhuma mensagem dentro dela." },
+        ],
+      },
+      {
         titulo: "Esperando ao fim do dia",
         print: { chave: "atend-ao-vivo-serie", legenda: "Com quantos clientes esperando cada dia fechou, nos últimos 14 dias." },
         itens: [
