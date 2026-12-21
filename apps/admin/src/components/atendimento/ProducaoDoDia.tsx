@@ -11,6 +11,8 @@ import { useMemo } from "react";
 import { CaixaTabela, ErroDeLeitura, intervaloDoAtalho, numero, useParamUrl } from "@carbo/shell";
 import { Loader2 } from "lucide-react";
 import { useProducaoAtendimento, type Producao, type ProducaoPessoa } from "@/hooks/useProducaoAtendimento";
+import { usePresencaEquipe } from "@/hooks/usePresencaEquipe";
+import { onlineMin, type PresencaEquipe } from "@/lib/presencaAtendimento";
 import {
   fmtMinutos, foraDaCelula, horasDaFaixa, linhasDaProducao, porConversa, totalDaProducao,
 } from "@/lib/producaoAtendimento";
@@ -25,6 +27,7 @@ export function ProducaoDoDia() {
   const ontem = diaUrl === "ontem";
   const dia = intervaloDoAtalho(ontem ? "yesterday" : "today").from;
   const q = useProducaoAtendimento(dia, !ontem);
+  const presenca = usePresencaEquipe(dia, !ontem).data ?? null;
   const d = q.data;
 
   return (
@@ -55,7 +58,7 @@ export function ProducaoDoDia() {
       ) : (
         <>
           <Numeros d={d} />
-          <Tabela d={d} />
+          <Tabela d={d} presenca={presenca} />
         </>
       )}
     </section>
@@ -93,7 +96,7 @@ function Numeros({ d }: { d: Producao }) {
   );
 }
 
-function Tabela({ d }: { d: Producao }) {
+function Tabela({ d, presenca }: { d: Producao; presenca: PresencaEquipe | null }) {
   const linhas = useMemo(() => linhasDaProducao(d.pessoas), [d.pessoas]);
   const horas = useMemo(() => horasDaFaixa(linhas, d.config.hora_inicio, d.config.hora_fim), [linhas, d.config]);
   const total = useMemo(() => totalDaProducao(linhas), [linhas]);
@@ -123,7 +126,7 @@ function Tabela({ d }: { d: Producao }) {
           </tr>
         </thead>
         <tbody>
-          {linhas.map((p) => <Linha key={p.chave} p={p} d={d} horas={horas} temMkt={temMkt} td={td} />)}
+          {linhas.map((p) => <Linha key={p.chave} p={p} d={d} horas={horas} temMkt={temMkt} td={td} online={p.na_equipe ? onlineMin(presenca, p.chave) : null} />)}
           {linhas.length > 1 && (
             <tr className="border-t bg-muted/20 font-medium" data-producao-total>
               <td className="px-3 py-2.5 text-left">Total</td>
@@ -143,7 +146,7 @@ function Tabela({ d }: { d: Producao }) {
   );
 }
 
-function Linha({ p, d, horas, temMkt, td }: { p: ProducaoPessoa; d: Producao; horas: number[]; temMkt: boolean; td: string }) {
+function Linha({ p, d, horas, temMkt, td, online }: { p: ProducaoPessoa; d: Producao; horas: number[]; temMkt: boolean; td: string; online: number | null }) {
   const fora = foraDaCelula(p, d);
   const razao = porConversa(p);
   const sub = "block text-[11px] font-normal text-muted-foreground";
@@ -157,6 +160,7 @@ function Linha({ p, d, horas, temMkt, td }: { p: ProducaoPessoa; d: Producao; ho
           <span className="min-w-0">
             <span className="block truncate font-medium">{p.nome ?? "Sem nome"}</span>
             {!p.na_equipe && <span className={sub}>fora da equipe</span>}
+            {online != null && <span className={sub} data-producao-online>online {online > 0 ? fmtMinutos(online) : "0 min"}</span>}
             {(p.pausa_min ?? 0) > 0 && <span className={sub}>em pausa {fmtMinutos(p.pausa_min)}</span>}
           </span>
         </span>

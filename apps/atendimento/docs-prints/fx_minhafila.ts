@@ -124,3 +124,6 @@ Object.assign(RPC_FX, {
       acoes: [{ id: "a-0", texto: "Estudar o fluxo de arrependimento", prazo: "2026-11-10", feita_em: "2026-11-08T12:00:00Z", feita_por_nome: "Ana Souza" }] },
   ] },
 });
+
+// Presença (20261290): a batida de minuto em minuto do app. Sem tela própria.
+RPC_FX.carbo_atend_presenca_bater = () => ({ membro: true });

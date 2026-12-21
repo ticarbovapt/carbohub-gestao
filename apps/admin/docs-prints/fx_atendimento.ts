@@ -144,6 +144,17 @@ const PRODUCAO = (a: { p_de?: string }) => ({
 export const RPC_FX: Record<string, unknown> = {
   carbo_atend_ao_vivo: AO_VIVO,
   carbo_atend_producao: PRODUCAO,
+  // Presença (20261290) — quem está com o app aberto e o tempo online do dia. FICTÍCIO.
+  carbo_atend_presenca_resumo: (a: { p_de?: string }) => ({
+    agora: new Date().toISOString(), de: a?.p_de ?? "2026-12-21", ate: a?.p_de ?? "2026-12-21",
+    desde: haE(60 * 24 * 20),
+    pessoas: [
+      { user_id: U.colab.id, online: true, visto_em: haE(0.5), online_min: 372, primeira: null, ultima: null, periodos: 2 },
+      { user_id: U.vend2.id, online: false, visto_em: haE(12), online_min: 298, primeira: null, ultima: null, periodos: 4 },
+      { user_id: U.closer.id, online: false, visto_em: haE(25), online_min: 241, primeira: null, ultima: null, periodos: 3 },
+      { user_id: CAIO.id, online: false, visto_em: haE(60 * 15), online_min: 0, primeira: null, ultima: null, periodos: 0 },
+    ],
+  }),
   carbo_atend_esperando_serie: () => {
     const hoje = new Date(); const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     const v = [[14, 6, 19], [11, 4, 16], [9, 3, 15], [12, 5, 18], [7, 2, 13], [5, 1, 11], [8, 3, 12], [4, 1, 9], [3, 0, 8], [4, 2, 7]];

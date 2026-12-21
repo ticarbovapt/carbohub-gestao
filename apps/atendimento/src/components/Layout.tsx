@@ -12,6 +12,7 @@ import { HUB_URL } from "@/lib/sso";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEcommerceNotifications } from "@/hooks/useEcommerceNotifications";
+import { usePresenca } from "@/hooks/usePresenca";
 import { useNumeros } from "@/hooks/useConversas";
 import { useNaoLidasPorNumero } from "@/hooks/usePendentesPorNumero";
 import { useCanaisPendentes } from "@/hooks/useCanaisPendentes";
@@ -48,6 +49,8 @@ export function Layout() {
   useAccessPing("carbo_atendimento");
   useLiveNotifications();
   const { user, profile } = useAuth();
+  // Presença da equipe da célula (tempo online no Admin). Só registra quem é da equipe.
+  usePresenca(user?.id);
   const chatUser = useMemo(
     () => ({ id: user?.id ?? "", full_name: profile?.full_name ?? null, avatar_url: (profile as { avatar_url?: string | null })?.avatar_url ?? null }),
     [user?.id, profile?.full_name, profile],
