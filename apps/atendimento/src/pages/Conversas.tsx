@@ -3,7 +3,7 @@ import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
 import { ResumoConversas } from "@/components/conversas/ResumoConversas";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { CHAVE_NAO_LIDAS_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas } from "@/hooks/usePendentesPorNumero";
+import { CHAVE_NAO_LIDAS_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas, useNaoLidasPorNumero } from "@/hooks/usePendentesPorNumero";
 import { useParamUrl, confirmar } from "@carbo/shell";
 import {
   MessagesSquare, Send, Loader2, AlertTriangle, ArrowDown, Clock, ArrowLeft, Lock, Paperclip,
@@ -62,7 +62,7 @@ import {
 } from "@/hooks/useConversas";
 import {
   conversaAvulsa, reacoesDoCliente, resumoDaCitada, podeCitar, podeReagir, REACOES,
-  conversasParadas, conversaNaoLida, retomadaVencida, fixarRetomadas, rotuloDoDiaRetomar, hojeBr,
+  conversasParadas, conversaNaoLida, contagemDaTelaVale, retomadaVencida, fixarRetomadas, rotuloDoDiaRetomar, hojeBr,
   avisoParadasPodeVoltar, buscaCasaNumero,
 } from "@/lib/conversas";
 import { prepararImagem, ehImagem } from "@/lib/imagemParaEnvio";
@@ -3971,7 +3971,7 @@ export default function Conversas() {
   const pRespC = params.get("responsavel") || null, pTagC = params.get("etiqueta") || null;
   const pEtapaC = params.get("etapa") || null;
   useEffect(() => { setLimiteQuietas(300); }, [numeroId, buscaServidor, pRespC, pTagC, pEtapaC]);
-  const { data: caixa, isLoading, error } = useConversas(30, numeroId, {
+  const { data: caixa, isLoading, error, isPlaceholderData: caixaProvisoria, dataUpdatedAt: caixaLidaEm } = useConversas(30, numeroId, {
     quietas: limiteQuietas, busca: buscaServidor,
     responsavel: pRespC, tag: pTagC, etapa: pEtapaC,
   });
@@ -3979,7 +3979,10 @@ export default function Conversas() {
   const listaCrua = caixa?.conversas ?? [];
   /* Lida/não lida é do TIME (20261256): o negrito da linha sai daqui. */
   const idsDaLista = useMemo(() => listaCrua.map((c) => c.wa_id), [listaCrua]);
-  const { data: leituras } = useLeituras(numeroId, idsDaLista);
+  const {
+    data: leituras, isPlaceholderData: leiturasProvisorias,
+    isFetching: lendoLeituras, dataUpdatedAt: leiturasLidasEm,
+  } = useLeituras(numeroId, idsDaLista);
   /* Retomar contato (20261263): o dia marcado e se ele já venceu sem ninguém
      escrever. As vencidas que não estão na caixa (fora dos 30 dias, quietas
      não carregadas) entram na lista pelo `retomadas.conversas`. */
@@ -4117,13 +4120,27 @@ export default function Conversas() {
      tela JÁ tem — abriu a conversa, o número do menu cai na hora, sem esperar
      a releitura de 2 min. É a mesma conta: a aba "Não lidas".
      ⚠️ Só com as leituras CARREGADAS: sem elas `nao_lida` vem vazio, a conta
-     dá zero e a bolinha diria "tudo lido". */
+     dá zero e a bolinha diria "tudo lido".
+     ⚠️ E só com dado NOVO deste número (`contagemDaTelaVale`): ao voltar de
+     outra página ou trocar de número a tela mostra primeiro a lista guardada,
+     e a conta dela ia para o menu — o número subia e descia sozinho.
+     ⚠️ `noMenu` está nas dependências: a releitura do menu que chega com o
+     valor de antes de um clique daqui é corrigida na hora. */
   const qc = useQueryClient();
+  const abriuNoNumero = useRef({ numero: numeroId, em: Date.now() });
+  if (abriuNoNumero.current.numero !== numeroId) abriuNoNumero.current = { numero: numeroId, em: Date.now() };
+  const noMenu = useNaoLidasPorNumero().data?.[numeroId ?? ""];
+  const contagemVale = !!numeroId && !isLoading && !!caixa && !!leituras && contagemDaTelaVale({
+    desde: abriuNoNumero.current.em,
+    caixaLidaEm, caixaProvisoria,
+    leiturasLidasEm, leiturasProvisorias, lendoLeituras,
+    comBusca: buscaServidor.trim().length >= 2 || buscaUrl.trim().length >= 2,
+  });
   useEffect(() => {
-    if (!numeroId || isLoading || !caixa || !leituras) return;
+    if (!numeroId || !contagemVale || noMenu === contagens.nao_lidas) return;
     qc.setQueryData<Record<string, number>>(CHAVE_NAO_LIDAS_POR_NUMERO,
       (antes) => ({ ...(antes ?? {}), [numeroId]: contagens.nao_lidas }));
-  }, [qc, numeroId, isLoading, caixa, leituras, contagens.nao_lidas]);
+  }, [qc, numeroId, contagemVale, noMenu, contagens.nao_lidas]);
 
   /* ── O AVISO das conversas PARADAS (27/11/2026; revisto em 29/11) ─────────
      Ao abrir um número com conversa sem resposta há mais de 24 h, ou

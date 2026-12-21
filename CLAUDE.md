@@ -3581,6 +3581,13 @@ webhook com log cru e reprocessamento.
    13c dizem sobre "bolinha de sem resposta" vale até 21/12. ⚠️ Gestor que não
    é atendente da equipe continua "fantasma": abrir não marca lida — para ele a
    bolinha só cai com "Marcar como lida" ou quando um atendente abre.
+   ⚠️ **A tela só escreve na bolinha com dado NOVO** (21/12/2026, queixa do dono
+   do processo: o número subia para um valor errado e descia sozinho ao voltar
+   para Conversas ou trocar de número). A tela mostra primeiro a lista GUARDADA
+   (de minutos atrás, ou do número anterior) e a conta dela ia para o menu.
+   `contagemDaTelaVale` (`lib/conversas.ts`, teste `bolinhaNaoLidas.test.ts`):
+   caixa lida depois de abrir no número, leituras desta lista, sem busca.
+   Bolinha nova alimentada por tela: a mesma regra.
 14. **Áudio em 1x · 1,5x · 2x** (27/11/2026, pedido do dono do processo): botão
    ao lado da barra do `Reprodutor` (`Conversas.tsx`), como no WhatsApp. A
    escolhida vale para os próximos áudios e fica no `localStorage` do navegador
