@@ -28,6 +28,8 @@ export interface ProducaoPessoa {
   /** hora do dia (0–23, Brasília) → mensagens enviadas. */
   por_hora: Record<string, number>;
   por_numero: ProducaoPorNumero[];
+  /** Minutos em pausa no período, só dentro do horário de atendimento (20261288). */
+  pausa_min?: number;
 }
 export interface Producao {
   gerado_em: string; de: string; ate: string;

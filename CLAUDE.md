@@ -3483,6 +3483,23 @@ webhook com log cru e reprocessamento.
    resposta" (o cartão "Sem resposta" soma as perdidas) e "Casos encerrados";
    Ao vivo "casos abertos"; no 1:1 o "Dentro da meta" divide só pelas
    respondidas do WhatsApp (`respondidas_whatsapp`; foto antiga não tem).
+28. **Série do "esperando", números dos escalados e tempo em pausa**
+   (`20261288`, 21/12/2026, o que os sistemas consolidados têm e faltava).
+   - `carbo_atend_esperando_hist`: uma FOTO por hora (cron
+     `carbo-atend-esperando-foto-1h`, minuto 43, SQL puro) com a régua do Ao
+     vivo (`carbo_atend_esperando`, sem os escalados). Ao vivo → "Esperando ao
+     fim do dia" (`SerieEsperando.tsx`, `carbo_atend_esperando_serie`): como o
+     dia FECHOU (última foto até o fim do horário de atendimento) e o pico.
+     ⚠️ Começou em 21/12/2026; com menos de dois dias a seção não aparece.
+     ⚠️ Mudou a régua do Ao vivo, a série muda de sentido a partir dali.
+   - Escalados → cartões dos últimos 30 dias
+     (`carbo_atend_escalados_numeros`): escalados, resolvidos, tempo até
+     resolver (mediana e p90), aguardando agora, quem escalou e de onde.
+   - Produção → "em pausa X" sob o nome (`pausa_min`): do `pausado` até o
+     próximo evento em `carbo_atend_equipe_hist`, só no horário de
+     atendimento. ⚠️ Tempo ONLINE não existe (não há registro de presença).
+   ⚠️ Front antes do SQL: as três leituras devolvem nulo (PGRST202) e a seção
+   some; outro erro aparece.
 13e. ⭐ **A bolinha do menu conta as NÃO LIDAS, e a aba chama "Abertas"**
    (`20261286`, 21/12/2026, dono do processo: "a ideia é sempre ter zero não
    lidas; não adianta ter 0 abertas e 100 não lidas"). A bolinha de cada número

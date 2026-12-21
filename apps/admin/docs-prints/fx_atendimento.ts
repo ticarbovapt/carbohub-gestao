@@ -128,12 +128,12 @@ const PRODUCAO = (a: { p_de?: string }) => ({
     PP(U.colab, { respondidas: 22, dentro_meta: 19, tmr_mediana: 9, tmr_util_mediana: 7.5, mensagens: 71, falharam: 1,
       conversas: 26, primeira_hora: "08:04", ultima_hora: "16:52", resolvidas: 18, mkt_ml: 3, mkt_shopee: 1,
       por_hora: { 8: 9, 9: 12, 10: 8, 11: 10, 13: 7, 14: 11, 15: 9, 16: 5 },
-      por_numero: [PN("n-sac", 59, 21, 19, 16), PN("n-disparos", 12, 5, 3, 2)] }),
+      por_numero: [PN("n-sac", 59, 21, 19, 16), PN("n-disparos", 12, 5, 3, 2)], pausa_min: 35 }),
     PP(U.vend2, { respondidas: 12, dentro_meta: 8, tmr_mediana: 31, tmr_util_mediana: 24, mensagens: 37,
       conversas: 14, primeira_hora: "09:11", ultima_hora: "17:40", resolvidas: 9,
       por_hora: { 9: 6, 10: 4, 11: 5, 14: 8, 15: 6, 16: 4, 17: 4 },
       por_numero: [PN("n-sac", 37, 14, 12, 9)] }),
-    PP(U.closer, {}),
+    PP(U.closer, { pausa_min: 95 }),
     PP(U.gestor, { papel: null, na_equipe: false, respondidas: 11, dentro_meta: 6, tmr_mediana: 48, tmr_util_mediana: 40,
       mensagens: 40, conversas: 17, primeira_hora: "08:30", ultima_hora: "19:12", resolvidas: 21,
       por_hora: { 8: 5, 10: 9, 12: 6, 15: 8, 18: 7, 19: 5 },
@@ -144,6 +144,21 @@ const PRODUCAO = (a: { p_de?: string }) => ({
 export const RPC_FX: Record<string, unknown> = {
   carbo_atend_ao_vivo: AO_VIVO,
   carbo_atend_producao: PRODUCAO,
+  carbo_atend_esperando_serie: () => {
+    const hoje = new Date(); const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const v = [[14, 6, 19], [11, 4, 16], [9, 3, 15], [12, 5, 18], [7, 2, 13], [5, 1, 11], [8, 3, 12], [4, 1, 9], [3, 0, 8], [4, 2, 7]];
+    return { hoje: iso(hoje), hora_fim: "18:00", dias: v.map(([fechou, acima, pico], i) => {
+      const d = new Date(hoje); d.setDate(d.getDate() - (v.length - 1 - i));
+      return { dia: iso(d), fotos: 24, fechou, fechou_acima: acima, fechou_sem_dono: 1, pico, pico_acima: acima + 2 };
+    }) };
+  },
+  carbo_atend_escalados_numeros: () => ({
+    de: "2026-11-22", ate: "2026-12-21", escalados: 14, resolvidos: 11, desfeitos: 1, ainda_abertos: 2,
+    horas_mediana: 3.5, horas_p90: 21, abertos_agora: 2, mais_antigo_aberto: haE(60 * 26),
+    por_pessoa: [{ user_id: U.colab.id, nome: U.colab.full_name, escalados: 9, resolvidos: 7 },
+                 { user_id: U.vend2.id, nome: U.vend2.full_name, escalados: 5, resolvidos: 4 }],
+    por_origem: [{ origem: "whatsapp", escalados: 10 }, { origem: "ml_reclamacao", escalados: 3 }, { origem: "shopee_devolucao", escalados: 1 }],
+  }),
   carbo_atend_alerta_config_definir: { ok: true },
   carbo_atend_escalados_lista: (a: { p_status?: string; p_por_pagina?: number }) => ({
     gestor: true, eu: "u-gestor", status: (a?.p_status ?? "aberto") === "aberto" ? "aberto" : "fechado",

@@ -157,6 +157,7 @@ function Linha({ p, d, horas, temMkt, td }: { p: ProducaoPessoa; d: Producao; ho
           <span className="min-w-0">
             <span className="block truncate font-medium">{p.nome ?? "Sem nome"}</span>
             {!p.na_equipe && <span className={sub}>fora da equipe</span>}
+            {(p.pausa_min ?? 0) > 0 && <span className={sub}>em pausa {fmtMinutos(p.pausa_min)}</span>}
           </span>
         </span>
       </td>

@@ -334,6 +334,22 @@ SHOTS.push(
   ] },
 );
 
+// Evolução do esperando e números dos escalados (20261288).
+SHOTS.push(
+  { chave: "atend-ao-vivo-serie", papel: "gestor", url: AV, viewport: { width: 1440, height: 1100 }, espera: 900,
+    clip: (p) => p.locator("[data-serie-esperando]"), marcas: [
+    [1, (p) => p.locator("[data-serie-esperando] [data-dica]").nth(3)],
+    [2, (p) => p.locator("[data-serie-esperando] [data-dica]").last()],
+  ] },
+  { chave: "atend-escalados-numeros", papel: "gestor", url: "/atendimento/escalados", viewport: { width: 1440, height: 900 }, espera: 900,
+    clip: (p) => p.locator("[data-escalados-numeros]"), marcas: [
+    [1, (p) => p.locator("[data-escalados-numeros]").getByText("Escalados", { exact: true }).locator("..")],
+    [2, (p) => p.locator("[data-escalados-numeros]").getByText("Tempo até resolver").locator("..")],
+    [3, (p) => p.locator("[data-escalados-numeros]").getByText("Aguardando agora").locator("..")],
+    [4, (p) => p.locator("[data-escalados-numeros]").getByText("Quem escalou:").locator("..")],
+  ] },
+);
+
 // Meta por atendente (20261237).
 SHOTS.push(
   { chave: "atend-metas", papel: "gestor", url: "/atendimento/equipe?painel=metas", viewport: { width: 1440, height: 1000 }, espera: 900,

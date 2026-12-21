@@ -92,3 +92,30 @@ export function useCancelarEscalado() {
     if (error) throw new Error(error.message);
   });
 }
+
+// ── Os números dos escalados (20261288) ─────────────────────────────────────
+export interface EscaladosNumeros {
+  de: string; ate: string;
+  escalados: number; resolvidos: number; desfeitos: number; ainda_abertos: number;
+  horas_mediana: number | null; horas_p90: number | null;
+  abertos_agora: number; mais_antigo_aberto: string | null;
+  por_pessoa: { user_id: string | null; nome: string | null; escalados: number; resolvidos: number }[];
+  por_origem: { origem: OrigemEscalado; escalados: number }[];
+}
+
+/** ⚠️ Sem a função (front antes do SQL) devolve `null` e a tela não mostra os cartões. Outro erro SOBE. */
+export function useEscaladosNumeros(de: string, ate: string) {
+  return useQuery({
+    queryKey: ["atend-escalados-numeros", de, ate],
+    queryFn: async (): Promise<EscaladosNumeros | null> => {
+      const { data, error } = await (supabase.rpc as unknown as (n: string, a: Record<string, unknown>) =>
+        Promise<{ data: unknown; error: { message: string; code?: string } | null }>)("carbo_atend_escalados_numeros", { p_de: de, p_ate: ate });
+      if (error) {
+        if (error.code === "PGRST202") return null;
+        throw new Error(error.message);
+      }
+      return data as EscaladosNumeros;
+    },
+    staleTime: 60_000,
+  });
+}

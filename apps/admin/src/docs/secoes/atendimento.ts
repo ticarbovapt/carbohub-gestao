@@ -155,7 +155,17 @@ export const SECOES_ATENDIMENTO: Secao[] = [
           { n: 8, titulo: "Atividade por hora", texto: "Uma barra por hora do dia, da altura das mensagens enviadas naquela hora, com o horário da primeira e da última." },
           { n: 9, titulo: "Fora da equipe", texto: "Quem respondeu sem estar na Equipe (o gestor, por exemplo) aparece pelo nome, marcado. Quem é da equipe e não fez nada aparece com zero." },
           { titulo: "Como ler", texto: "É a mesma conta da tabela “Por atendente” do Resumo das Conversas do app Atendimento, somando todos os números. O Painel da célula conta só os números da célula, por semana, e credita a resposta à semana em que o cliente escreveu; por isso os dois não são o mesmo número." },
+          { titulo: "Em pausa", texto: "Embaixo do nome, quanto tempo a pessoa ficou em pausa no dia, contado só dentro do horário de atendimento. O sistema não registra tempo online: o que mostra a presença é a primeira e a última mensagem e a faixa por hora." },
           { titulo: "Total", texto: "Soma respondidas, enviadas, resolvidas e marketplace. Conversas e tempo não são somados: o mesmo cliente pode ter sido atendido por duas pessoas." },
+        ],
+      },
+      {
+        titulo: "Esperando ao fim do dia",
+        print: { chave: "atend-ao-vivo-serie", legenda: "Com quantos clientes esperando cada dia fechou, nos últimos 14 dias." },
+        itens: [
+          { n: 1, titulo: "O dia", texto: "A altura é quantos clientes esperavam resposta no fim do horário de atendimento. A parte âmbar são os que já esperavam além do tempo dos alertas. Passe o mouse para ver o pico do dia." },
+          { n: 2, titulo: "Hoje", texto: "O dia de hoje vale até a última medição, feita de hora em hora." },
+          { titulo: "Desde quando", texto: "A medição começou em 21/12/2026. A seção aparece quando há pelo menos dois dias medidos." },
         ],
       },
       {
@@ -187,6 +197,16 @@ export const SECOES_ATENDIMENTO: Secao[] = [
       ],
     },
     blocos: [
+      {
+        titulo: "Os números dos últimos 30 dias",
+        print: { chave: "atend-escalados-numeros", legenda: "Quantos foram escalados, quanto tempo até resolver e quem escalou." },
+        itens: [
+          { n: 1, titulo: "Escalados e resolvidos", texto: "Quantos atendimentos foram escalados nos últimos 30 dias, quantos já foram resolvidos e quantos foram desfeitos por quem escalou." },
+          { n: 2, titulo: "Tempo até resolver", texto: "Metade dos escalados foi resolvida em até esse tempo, contado de quando o atendente escalou até o gestor resolver. Embaixo, o tempo em que 90% foram resolvidos." },
+          { n: 3, titulo: "Aguardando agora", texto: "Quantos esperam o gestor neste momento, de qualquer data, e há quanto tempo espera o mais antigo." },
+          { n: 4, titulo: "Quem escalou e de onde", texto: "Quantos cada pessoa escalou e de qual canal vieram." },
+        ],
+      },
       {
         titulo: "A lista",
         print: { chave: "atend-escalados", legenda: "Aguardando: o que ainda espera o gestor, o mais antigo primeiro." },
