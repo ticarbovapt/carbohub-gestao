@@ -109,8 +109,41 @@ const AO_VIVO = {
   fila_total: FILA_AV.length,
 };
 
+// A produção do dia (20261285). Números FICTÍCIOS, coerentes entre si.
+const PN = (numero_id: string, mensagens: number, conversas: number, respondidas = 0, resolvidas = 0) =>
+  ({ numero_id, mensagens, conversas, respondidas, resolvidas });
+const PP = (u: { id: string; full_name: string }, x: Record<string, unknown>) => ({
+  chave: u.id, nome: u.full_name, avatar_url: null, papel: "atendente", na_equipe: true,
+  respondidas: 0, dentro_meta: 0, tmr_mediana: null, tmr_util_mediana: null,
+  mensagens: 0, falharam: 0, conversas: 0, primeira_hora: null, ultima_hora: null,
+  resolvidas: 0, mkt_ml: 0, mkt_shopee: 0, por_hora: {}, por_numero: [], ...x });
+const PRODUCAO = (a: { p_de?: string }) => ({
+  gerado_em: new Date().toISOString(), de: a?.p_de ?? "2026-12-21", ate: a?.p_de ?? "2026-12-21",
+  config: { meta_resposta_min: 15, hora_inicio: "08:00", hora_fim: "18:00" },
+  numeros: [
+    { id: "n-disparos", rotulo: "CarboZé", celula: false, pedem: 21, respondidas: 14, aguardando: 5, mensagens: 52 },
+    { id: "n-sac", rotulo: "CarboZé SAC", celula: true, pedem: 34, respondidas: 31, aguardando: 3, mensagens: 96 },
+  ],
+  pessoas: [
+    PP(U.colab, { respondidas: 22, dentro_meta: 19, tmr_mediana: 9, tmr_util_mediana: 7.5, mensagens: 71, falharam: 1,
+      conversas: 26, primeira_hora: "08:04", ultima_hora: "16:52", resolvidas: 18, mkt_ml: 3, mkt_shopee: 1,
+      por_hora: { 8: 9, 9: 12, 10: 8, 11: 10, 13: 7, 14: 11, 15: 9, 16: 5 },
+      por_numero: [PN("n-sac", 59, 21, 19, 16), PN("n-disparos", 12, 5, 3, 2)] }),
+    PP(U.vend2, { respondidas: 12, dentro_meta: 8, tmr_mediana: 31, tmr_util_mediana: 24, mensagens: 37,
+      conversas: 14, primeira_hora: "09:11", ultima_hora: "17:40", resolvidas: 9,
+      por_hora: { 9: 6, 10: 4, 11: 5, 14: 8, 15: 6, 16: 4, 17: 4 },
+      por_numero: [PN("n-sac", 37, 14, 12, 9)] }),
+    PP(U.closer, {}),
+    PP(U.gestor, { papel: null, na_equipe: false, respondidas: 11, dentro_meta: 6, tmr_mediana: 48, tmr_util_mediana: 40,
+      mensagens: 40, conversas: 17, primeira_hora: "08:30", ultima_hora: "19:12", resolvidas: 21,
+      por_hora: { 8: 5, 10: 9, 12: 6, 15: 8, 18: 7, 19: 5 },
+      por_numero: [PN("n-disparos", 40, 17, 11, 21)] }),
+  ],
+});
+
 export const RPC_FX: Record<string, unknown> = {
   carbo_atend_ao_vivo: AO_VIVO,
+  carbo_atend_producao: PRODUCAO,
   carbo_atend_alerta_config_definir: { ok: true },
   carbo_atend_escalados_lista: (a: { p_status?: string; p_por_pagina?: number }) => ({
     gestor: true, eu: "u-gestor", status: (a?.p_status ?? "aberto") === "aberto" ? "aberto" : "fechado",

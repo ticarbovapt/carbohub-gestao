@@ -538,11 +538,55 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
    não aparece nos dados); quem não tem escala fica FORA da conta e aparece
    listado. Conferência: `supabase/consultas/celula_dimensionamento_conferencia.sql`.
 
+### Etapa 10 — Produção do dia e revisão das telas do gestor (21/12)
+Pedido do dono do processo: ver no Admin quantas mensagens cada atendente envia
+no dia, e uma revisão crítica do Admin → Atendimento contra sistemas
+consolidados (Zendesk, Intercom, Front, Gorgias, Freshdesk, HubSpot, Zenvia;
+ICMI e HDI para o risco de gerir por contagem).
+1. ✅ **Produção do dia** (`20261285000000`, Admin → Ao vivo, seção "Produção",
+   `?producao=ontem`): `carbo_atend_producao(de, ate)` (jsonb, gestão) devolve
+   por PESSOA respondidas, na meta, tempo, conversas, enviadas (com as que
+   falharam), resolvidas, marketplace, mensagens por hora e o recorte por
+   número; e por número o dia (pediram · respondidas · esperando · enviadas).
+   ⚠️ As contas são as do `carbo_atendimento_painel` (Resumo das Conversas), com
+   a MESMA janela de contexto das rodadas — mudou lá, mude aqui. ⚠️ Conta TODOS
+   os números (o Painel da célula conta só os da célula): "N no CarboZé" sob
+   Enviadas mostra o que foi fora. ⚠️ Aparece quem fez algo, da equipe ou não
+   (o gestor pelo nome), e o membro ativo com zero. Regras puras em
+   `apps/admin/src/lib/producaoAtendimento.ts` (teste
+   `src/test/atendimento/producao.test.ts`). Referência: os sistemas põem o
+   "hoje por agente" na visão ao vivo, e o período no relatório.
+2. **Achados da revisão (NÃO corrigidos; decisão do dono do processo):**
+   - TRÊS conjuntos de números: filas (só SAC: Painel da célula, metas, 1:1,
+     resumo semanal, monitoria, "Abertos" da Equipe) · `atendimento` (SAC,
+     CarboVAPT, Grupo Carbo: Ao vivo, Dimensionamento, Motivos) · CSAT (só
+     SAC). Nenhum inclui o CarboZé (disparos), onde em 21/12 estava a maior
+     parte do trabalho. As telas não fecham entre si.
+   - O trabalho de quem não é membro (o gestor) entra só em "Time" no Painel da
+     célula; em CSAT e Motivos aparece pelo nome.
+   - Mesmo rótulo, contas diferentes: "Sem resposta" (cartão = perdidas +
+     fechadas; coluna = só fechadas) · "Dentro da meta" (três denominadores; no
+     1:1 o marketplace entra no divisor) · "Casos" (encerrados no Painel,
+     abertos no Ao vivo) · "semana" (domingo a sábado × N×7 dias corridos no
+     Dimensionamento) · carga (Equipe × "No limite" do Ao vivo).
+   - "Respondidas" entra pelo dia em que o cliente ESCREVEU e "Enviadas" pelo
+     dia do envio: na mesma linha, duas datas.
+   - Rodada escalada some das métricas de todos, inclusive do gestor que a
+     resolveu.
+   - Marketplace entra pela metade (respondidas e tempo; fora de meta de tempo,
+     1º contato, monitoria, CSAT, motivos).
+   - Não existe: tempo online/em pausa somado, evolução do "esperando" (não há
+     série guardada), métricas de escalados, idade dos casos abertos na tela.
+3. Possíveis próximos passos, na ordem sugerida: (a) uma régua ÚNICA de "quais
+   números são da célula" para todas as telas; (b) os rótulos que colidem;
+   (c) a série diária do "esperando"; (d) números de escalados.
+
 ## Pendências e perguntas em aberto
 - Resultado do prompt do Business Manager (WABA Carboflix para o número
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 21/12 — Etapa 10: Produção do dia por pessoa no Ao vivo (`20261285000000`, `carbo_atend_producao`) e a revisão das nove telas contra sistemas consolidados; achados e próximos passos na Etapa 10. PENDENTE: o dono do processo decidir a régua única dos números da célula.
 - 21/12 — **TUDO LIGADO às 10h43 (13:43:53 UTC)**, pelo BLOCO 2 de `celula_ligar_tudo.sql`, conferido pelo BLOCO 3: aviso do SAC, distribuição das quatro filas (SAC, pós-venda, ML Full, Shopee), alertas, CSAT, motivos e resumo semanal, todos com o mesmo marco. Equipe no instante: 1 atendente (Lorran Barba, as quatro filas, sem limite, seg–sex 08:00–17:00), sem Líder — fora do horário o que chega fica sem dono. Alertas e resumo vão para três gestores (Emmily Moreira, Lucas Padilha, Peterson Oliveira): conferir com o dono do processo se são esses. Primeiro resumo semanal: segunda 28/12.
 - 21/12 — Estado medido: ligados a saudação do SAC, o sorteio da monitoria e o responder do ML e da Shopee; desligados o aviso do SAC (Etapa 0), a distribuição das quatro filas, alertas, CSAT, motivos e resumo semanal; 1 atendente ativo. Decisão do dono do processo: ligar TUDO no mesmo instante (marcos iguais para as métricas). Blocos em `supabase/consultas/celula_ligar_tudo.sql` (conferir antes, ligar, conferir depois, desligar). PENDENTE: ele rodar o BLOCO 2. O texto do aviso do SAC ficou sem travessão.
 - 02/12 — Minicurso "Gestão da célula de atendimento" no Academy (`docs/treinamento-atendimento/gestor`, SQL `201` no produtos, 6 vídeos). Documentação do Admin: a meta proporcional dizia "vira 40" — o certo é 60 (3 de 5 dias).

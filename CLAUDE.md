@@ -3795,6 +3795,20 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ⚠️ A régua de "chegada" é a do Painel da célula (`carbo_atendimento_rodadas`
    com `pede`) e a do placar do marketplace (`carbo_atend_mkt_respostas`):
    mudou lá, confira aqui. ⚠️ Sem escala = fora da conta (listado na tela).
+26. **Produção do dia por pessoa** (`20261285`, 21/12/2026, Admin → Atendimento
+   → Ao vivo, seção "Produção", `?producao=ontem`; `components/atendimento/
+   ProducaoDoDia.tsx`, `lib/producaoAtendimento.ts`): respondidas, tempo,
+   conversas, enviadas, por conversa, resolvidas, marketplace e a faixa por
+   hora. `carbo_atend_producao(de, ate)` (jsonb, gestão) repete as contas do
+   `carbo_atendimento_painel` (o Resumo das Conversas), com a MESMA janela de
+   contexto das rodadas: mudou lá, mude aqui — as duas telas são comparadas
+   lado a lado. ⚠️ Conta TODOS os números de WhatsApp (o Painel da célula só os
+   da célula) e mostra "N no CarboZé" sob Enviadas. ⚠️ Enviadas nunca vira
+   ranking nem meta: vai sempre com "Por conversa" (o mesmo total pode ser
+   muitos clientes ou muito vai-e-vem). ⚠️ As telas do Admin → Atendimento usam
+   TRÊS conjuntos de números diferentes (filas · `atendimento` · CSAT) e não
+   fecham entre si — os achados da revisão estão na Etapa 10 do PLANO. Antes
+   de aplicar o plano de segurança por app, regere o `carbo_seg_uso`.
 11. **Escalar para o gestor** (`20261225`): `carbo_atend_escalados`; o
    atendente escala (motivo), os gestores (`carbo_is_gestor` + app) recebem
    `atend_escalado`, a aba `atendimento…/escalados` lista, só GESTOR resolve.
