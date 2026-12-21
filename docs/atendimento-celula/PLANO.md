@@ -50,11 +50,12 @@ também criador/admin do sistema e tem a flag do Admin.
 
 Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
 
-### Etapa 0 — Número dos disparos manda para o SAC ✅ (DESLIGADA)
+### Etapa 0 — Número dos disparos manda para o SAC ✅ (LIGADA em 21/12/2026)
 - Feito: PR #973, migração `20261214000000_carboze_redireciona_para_o_sac.sql`,
   webhook `whatsapp-meta-webhook`. Detalhe no `CLAUDE.md` ("O número dos
   DISPAROS manda o cliente para o SAC").
-- ⚠️ **Decisão de 30/11: fica DESLIGADA** até o dono do processo apresentar a
+- ✅ **Ligada em 21/12/2026, 10h43**, junto com todo o resto (ver o Diário).
+  Antes — decisão de 30/11: ficava desligada até o dono do processo apresentar a
   equipe e montar as rotinas (quando escalar casos para ele etc.). Ligar =
   BLOCO 2 de `supabase/consultas/carboze_redireciona_sac.sql`. Ligar marca o
   início da operação real da célula.
@@ -102,7 +103,7 @@ Legenda: ⬜ não começada · 🟨 em andamento · ✅ no ar (merge na `main`)
   - O atendente não vê nada disso ainda (é a Etapa 2: "Minha fila").
 - Falta: nada da Etapa 1. O dono do processo monta a equipe pela tela.
 
-### Etapa 2 — Distribuição automática + "Minha fila" ✅ (DESLIGADA; PR desta etapa, 30/11)
+### Etapa 2 — Distribuição automática + "Minha fila" ✅ (LIGADA em 21/12/2026 nas quatro filas; PR de 30/11)
 - **Decisão do dono do processo (regra C)**: quem entra em AUSÊNCIA ou sai da
   equipe tem o que está aberto devolvido ao rodízio; PAUSA mantém o que está
   com a pessoa. E o gestor pode redistribuir à mão ("jogar na fila de novo").
@@ -542,6 +543,7 @@ gestor?". Ordem combinada: 1, depois 2 e 3, depois 4; 5 e 6 quando a equipe cres
   Grupo Carbo) — o dono do processo ainda vai mandar.
 
 ## Diário (mais recente em cima)
+- 21/12 — **TUDO LIGADO às 10h43 (13:43:53 UTC)**, pelo BLOCO 2 de `celula_ligar_tudo.sql`, conferido pelo BLOCO 3: aviso do SAC, distribuição das quatro filas (SAC, pós-venda, ML Full, Shopee), alertas, CSAT, motivos e resumo semanal, todos com o mesmo marco. Equipe no instante: 1 atendente (Lorran Barba, as quatro filas, sem limite, seg–sex 08:00–17:00), sem Líder — fora do horário o que chega fica sem dono. Alertas e resumo vão para três gestores (Emmily Moreira, Lucas Padilha, Peterson Oliveira): conferir com o dono do processo se são esses. Primeiro resumo semanal: segunda 28/12.
 - 21/12 — Estado medido: ligados a saudação do SAC, o sorteio da monitoria e o responder do ML e da Shopee; desligados o aviso do SAC (Etapa 0), a distribuição das quatro filas, alertas, CSAT, motivos e resumo semanal; 1 atendente ativo. Decisão do dono do processo: ligar TUDO no mesmo instante (marcos iguais para as métricas). Blocos em `supabase/consultas/celula_ligar_tudo.sql` (conferir antes, ligar, conferir depois, desligar). PENDENTE: ele rodar o BLOCO 2. O texto do aviso do SAC ficou sem travessão.
 - 02/12 — Minicurso "Gestão da célula de atendimento" no Academy (`docs/treinamento-atendimento/gestor`, SQL `201` no produtos, 6 vídeos). Documentação do Admin: a meta proporcional dizia "vira 40" — o certo é 60 (3 de 5 dias).
 - 02/12 — Fotos e arquivos do ML e da Shopee na tela (`20261248000000`, `ml-posvenda` acao `anexo`, cofre `marketplace-anexos`). Sonda 2 do ML: caminho do download e busca do código diário de devolução (`supabase/consultas/ml_fotos_e_codigo_sonda.sql`).
