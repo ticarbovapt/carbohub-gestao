@@ -15,7 +15,7 @@ select numero_id, para_numero_id, ativo, intervalo, oferta_dias, texto
 update public.carbo_wa_redirecionamento
    set ativo = true,
        texto = 'Oi{nome}! Este número é só para os avisos automáticos dos seus pedidos 📦' || E'\n\n'
-            || 'Para dúvidas, reclamações ou qualquer ajuda, fale com o nosso SAC — lá uma pessoa do nosso time te atende:' || E'\n'
+            || 'Precisa de ajuda ou tem alguma dúvida? Chama o nosso SAC, que lá uma pessoa do time te atende:' || E'\n'
             || '{link}',
        atualizado_em = now()
  where numero_id = '1255756280958635';
