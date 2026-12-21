@@ -3468,6 +3468,21 @@ webhook com log cru e reprocessamento.
    ⚠️ **Editar/apagar mensagem enviada NÃO existe na Cloud API** (conferido em
    08/12/2026): só há o webhook de edição/apagamento do CLIENTE, e só em
    coexistência. Erro se corrige com nova mensagem (de preferência citando).
+27. **Produção = o dia da RESPOSTA; o Resumo das Conversas lê a mesma conta**
+   (`20261287`, 21/12/2026). `carbo_atend_producao_base(de, ate, numero)`
+   (interna) serve `carbo_atend_producao` (Admin → Ao vivo, gestão) e
+   `carbo_atendimento_producao` (tabela "Por atendente" do Resumo das Conversas,
+   quem tem o app; `useProducaoConversas`, sem a função cai na lista do
+   painel). ⚠️ São DUAS perguntas: PROCURA (o que houve com quem escreveu no
+   período — `carbo_atendimento_painel`, cartões "No período", Painel da
+   célula) e PRODUÇÃO (o que cada pessoa respondeu no período — esta). A soma
+   da tabela pode diferir do cartão "Respondidas", e a documentação diz.
+   ⚠️ O item 26 dizia "as contas do painel": vale para enviadas, conversas e
+   resolvidas; respondidas e tempo passaram a ser pelo dia da resposta.
+   E os rótulos que colidiam: tabela do Painel da célula "Fechadas sem
+   resposta" (o cartão "Sem resposta" soma as perdidas) e "Casos encerrados";
+   Ao vivo "casos abertos"; no 1:1 o "Dentro da meta" divide só pelas
+   respondidas do WhatsApp (`respondidas_whatsapp`; foto antiga não tem).
 13e. ⭐ **A bolinha do menu conta as NÃO LIDAS, e a aba chama "Abertas"**
    (`20261286`, 21/12/2026, dono do processo: "a ideia é sempre ter zero não
    lidas; não adianta ter 0 abertas e 100 não lidas"). A bolinha de cada número

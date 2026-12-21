@@ -235,9 +235,9 @@ export default function AtendimentoPainel() {
                       <TableHead className="text-right">Tempo de resposta</TableHead>
                       <TableHead className="text-right">Dentro da meta</TableHead>
                       <TableHead className="text-right">1º contato</TableHead>
-                      <TableHead className="text-right">Sem resposta</TableHead>
+                      <TableHead className="text-right">Fechadas sem resposta</TableHead>
                       <TableHead className="text-right">Reabertas</TableHead>
-                      <TableHead className="text-right">Casos</TableHead>
+                      <TableHead className="text-right">Casos encerrados</TableHead>
                       <TableHead className="text-right">Reembolsos</TableHead>
                       <TableHead className="text-right">Monitoria</TableHead>
                     </TableRow>

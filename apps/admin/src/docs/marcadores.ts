@@ -296,8 +296,8 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     5: { x: 66.59, y: 62.25, w: 27.83, h: 17.5 },
   },
   "atend-painel-exportar": {
-    1: { x: 8.84, y: 43.07, w: 82.32, h: 21.95 },
-    2: { x: 8.84, y: 65.02, w: 82.32, h: 21.95 },
+    1: { x: 8.82, y: 43.07, w: 82.21, h: 21.95 },
+    2: { x: 8.82, y: 65.02, w: 82.21, h: 21.95 },
   },
   "atend-painel-resumo": {
     1: { x: 4.88, y: 13.85, w: 90.23, h: 5.63 },

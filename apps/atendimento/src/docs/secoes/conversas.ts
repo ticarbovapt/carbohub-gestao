@@ -81,7 +81,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 1, titulo: "Agora", texto: "Quantas conversas estão esperando resposta (e há quanto tempo espera a mais antiga), em atendimento, aguardando o cliente, sem dono e com você. Clique num quadro para filtrar a lista ao lado." },
           { n: 2, titulo: "Período", texto: "Hoje, Ontem, Esta semana (de domingo até hoje) ou Este mês. Vale para os números abaixo." },
           { n: 3, titulo: "No período", texto: "Quantas vezes clientes pediram resposta, quantas foram respondidas, o tempo de resposta (mediana, contando só o horário de atendimento), quantas conversas foram resolvidas e quantas ficaram sem resposta. As mesmas contas do Painel do atendimento, só deste número." },
-          { n: 4, titulo: "Por atendente", texto: "Respondidas, mensagens enviadas (o que a própria pessoa escreveu no número: texto, foto, áudio e documento — avisos automáticos não contam), resolvidas e tempo de resposta de cada pessoa no período. A sua linha aparece em verde, mesmo sem nenhuma resposta ainda." },
+          { n: 4, titulo: "Por atendente", texto: "Respondidas, mensagens enviadas (o que a própria pessoa escreveu no número: texto, foto, áudio e documento — avisos automáticos não contam), resolvidas e tempo de resposta de cada pessoa no período. Aqui a resposta conta no dia em que foi dada (a mensagem da noite respondida de manhã é trabalho da manhã); nos cartões de cima ela conta no dia em que o cliente escreveu, por isso a soma pode diferir. A sua linha aparece em verde, mesmo sem nenhuma resposta ainda." },
         ],
       },
       {
