@@ -18,6 +18,14 @@
 //   O gatilho `bling2_contas_nao_apaga_pagamento` impede que a listagem dele,
 //   que não traz data de pagamento, apague a data que o borderô deu.
 //
+// ⚠️ O HISTÓRICO (22/12/2026, "igual ao Bling"). Ler só os abertos deixava o
+// passado como estava: título quitado antes de 22/10 nunca teve o borderô lido
+// (sem data de baixa), e número do documento, histórico e saldo de quem não
+// "saiu da lista" nunca vinham do detalhe. Depois dos abertos, cada rodada usa
+// o tempo que sobra para RELER títulos pelo detalhe (`historico`): primeiro
+// quitado sem data de baixa, depois o resto em rodízio do detalhe mais antigo
+// (em aberto a cada 30 min, quitado a cada 12 h). 404 ⇒ `excluido`.
+//
 // ⚠️ A BAIXA vai PRIMEIRO ao Bling, ao contrário da matriz: a filial não tem
 // título próprio aqui (só o espelho), então "baixado aqui e recusado lá" não
 // existe — se o Bling recusa, nada mudou, e a tela diz o motivo. Mesmas travas
@@ -33,6 +41,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   censoBorderos, conferirBaixa, decidirBaixa, diaBrasilia, ultimoBordero, dataDaBaixa, estaAberta, idsDeBordero, lerAjustes, planejarEspelho,
+  baixaDoBordero, SITUACAO_EXCLUIDO,
   type LocalConta, type ListadaConta, type TipoConta,
 } from "../_shared/blingContasRegra.ts";
 
@@ -313,12 +322,143 @@ async function espelho(db: Db, token: string, cfg: Awaited<ReturnType<typeof ler
       if (naoEncontrados) r.nao_encontrados_no_bling = naoEncontrados;
       r.faltam_detalhe = Math.max(0, plano.sumiram.length - detalhados - naoEncontrados);
       if (naoEncontrados) r.marcados_excluidos = naoEncontrados;
+      // O tempo que sobrou do tipo vai para o histórico (nunca derruba os abertos).
+      try { r.historico = await historico(db, token, tipo, inicio); }
+      catch (e) {
+        if (e instanceof BlingRecusou && e.status === 401) throw e;
+        r.historico = { erro: e instanceof Error ? e.message : String(e) };
+      }
     } catch (e) {
       r.erro = e instanceof Error ? e.message : String(e);
       if (e instanceof BlingRecusou && e.status === 401) break;   // token morto: não insiste no outro tipo
     }
   }
   return resumo;
+}
+
+// ── O histórico: relê pelo DETALHE o que a lista de abertos não cobre ───────
+const HISTORICO_POR_RODADA = 60;
+const INTERVALO_ABERTO_MS = 30 * 60 * 1000;
+const INTERVALO_RESTO_MS = 12 * 60 * 60 * 1000;
+// ⚠️ `bordero`/`bordero_em` nascem na 20261295; a função pode subir antes dela.
+// Recusou por causa delas ⇒ grava sem elas e segue (ver o mesmo na matriz).
+let guardaBordero = true;
+
+/** Relê UM título no Bling 2 e grava o que o detalhe e o borderô dizem. */
+async function relerTitulo(db: Db, token: string, tipo: TipoConta, id: number,
+                           antes: { data_pagamento: string | null; bordero: number | null }) {
+  const tabela = TABELA[tipo];
+  const agora = () => new Date().toISOString();
+  let d: any;
+  try {
+    d = (await bling(token, "GET", `/contas/${tipo}/${id}`))?.data ?? {};
+  } catch (e) {
+    if (e instanceof BlingRecusou && e.status === 404) {
+      const { error } = await db.from(tabela)
+        .update({ situacao: SITUACAO_EXCLUIDO, detalhe_em: agora(), synced_at: agora(), updated_at: agora() }).eq("bling_id", id);
+      if (error) throw new Error(`marcar excluído ${tabela} ${id}: ${error.message}`);
+      return "excluido" as const;
+    }
+    throw e;
+  }
+  const situacao = d.situacao != null ? String(d.situacao) : null;
+  const quitado = situacao === "2" || situacao === "3";
+  const numero = d.numeroDocumento ? String(d.numeroDocumento) : null;
+  let baixa: Record<string, unknown> = {};
+  let leuBordero = false;
+  const idBordero = ultimoBordero(d.borderos);
+  if (quitado && idBordero && (idBordero !== antes.bordero || !antes.data_pagamento)) {
+    try {
+      await dormir(PAUSA_MS);
+      const bo = (await bling(token, "GET", `/borderos/${idBordero}`))?.data ?? {};
+      const lida = baixaDoBordero(bo, { numero, contato_id: numOuNull(d.contato?.id) });
+      leuBordero = true;
+      if (lida.data) baixa = { data_pagamento: lida.data, bordero: bo, bordero_em: agora() };
+    } catch (e) {
+      if (e instanceof BlingRecusou && e.status === 401) throw e;   // a data fica para a próxima volta
+    }
+  }
+  const campos: Record<string, unknown> = {
+    ...(situacao ? { situacao } : {}),
+    ...(numOuNull(d.valor) != null ? { valor: numOuNull(d.valor) } : {}),
+    ...(numOuNull(d.saldo) != null ? { saldo: numOuNull(d.saldo) } : {}),
+    ...(dataOuNull(d.vencimento) ? { vencimento: dataOuNull(d.vencimento) } : {}),
+    ...(dataOuNull(d.dataEmissao) ? { data_emissao: dataOuNull(d.dataEmissao) } : {}),
+    ...(numero ? { numero } : {}),
+    ...(d.historico ? { historico: String(d.historico) } : {}),
+    // Voltou a aberto (baixa estornada no Bling) perde a data.
+    ...(estaAberta(situacao) ? { data_pagamento: null } : {}),
+    detalhe: d, detalhe_em: agora(), synced_at: agora(), updated_at: agora(),
+  };
+  const { bordero, bordero_em, ...resto } = baixa as { bordero?: unknown; bordero_em?: unknown } & Record<string, unknown>;
+  if (guardaBordero && bordero !== undefined) {
+    const { error } = await db.from(tabela).update({ ...campos, ...resto, bordero, bordero_em }).eq("bling_id", id);
+    if (!error) return leuBordero ? "com_bordero" as const : "ok" as const;
+    if (!/bordero/i.test(error.message ?? "")) throw new Error(`reler ${tabela} ${id}: ${error.message}`);
+    guardaBordero = false;
+  }
+  const { error } = await db.from(tabela).update({ ...campos, ...resto }).eq("bling_id", id);
+  if (error) throw new Error(`reler ${tabela} ${id}: ${error.message}`);
+  return leuBordero ? "com_bordero" as const : "ok" as const;
+}
+
+/**
+ * Com o tempo que sobrou do tipo, relê pelo detalhe: quitado/parcial sem data
+ * de baixa primeiro (é o passado que nunca teve borderô lido), depois quem tem
+ * o detalhe mais antigo. ⚠️ Fila do BANCO (ordem por `detalhe_em`), nunca a
+ * tabela inteira em memória: o custo da rodada não cresce com o histórico.
+ */
+async function historico(db: Db, token: string, tipo: TipoConta, inicio: number) {
+  const tabela = TABELA[tipo];
+  const r = { relidos: 0, borderos_lidos: 0, excluidos_no_bling: 0, erros: 0, primeiro_erro: null as string | null, parou_por_tempo: false };
+  const cols = "bling_id, situacao, data_pagamento, detalhe_em, borderos:detalhe->borderos";
+  const limiteAberto = new Date(Date.now() - INTERVALO_ABERTO_MS).toISOString();
+  const limiteResto = new Date(Date.now() - INTERVALO_RESTO_MS).toISOString();
+  const fila: any[] = [];
+  const posto = new Set<number>();
+  const juntar = (linhas: any[] | null, teto: number) => {
+    for (const l of linhas ?? []) {
+      if (fila.length >= teto) break;
+      if (posto.has(Number(l.bling_id))) continue;
+      posto.add(Number(l.bling_id)); fila.push(l);
+    }
+  };
+  const ler = async (q: any, n: number) => {
+    const { data, error } = await q.order("detalhe_em", { ascending: true, nullsFirst: true }).order("bling_id").limit(n);
+    if (error) throw new Error(`fila do histórico (${tabela}): ${error.message}`);
+    return data as any[] | null;
+  };
+  // 1. quitado/parcial sem data de baixa (metade da rodada, no máximo)
+  juntar(await ler(db.from(tabela).select(cols).in("situacao", ["2", "3"]).is("data_pagamento", null)
+    .or(`detalhe_em.is.null,detalhe_em.lt.${limiteAberto}`), HISTORICO_POR_RODADA / 2), HISTORICO_POR_RODADA / 2);
+  // 2. nunca detalhado
+  juntar(await ler(db.from(tabela).select(cols).is("detalhe_em", null).neq("situacao", SITUACAO_EXCLUIDO), HISTORICO_POR_RODADA), HISTORICO_POR_RODADA);
+  // 3. em aberto, do detalhe mais antigo (a lista de abertos não traz saldo nem edição)
+  const sobra = HISTORICO_POR_RODADA - fila.length;
+  if (sobra > 0) {
+    juntar(await ler(db.from(tabela).select(cols).in("situacao", ["1", "3"]).lt("detalhe_em", limiteAberto), Math.ceil(sobra * 0.7) + fila.length),
+           fila.length + Math.ceil(sobra * 0.7));
+  }
+  // 4. o resto do histórico, em rodízio
+  if (fila.length < HISTORICO_POR_RODADA) {
+    juntar(await ler(db.from(tabela).select(cols).not("situacao", "in", `("1","3","${SITUACAO_EXCLUIDO}")`).lt("detalhe_em", limiteResto),
+                     HISTORICO_POR_RODADA), HISTORICO_POR_RODADA);
+  }
+  for (const l of fila) {
+    if (Date.now() - inicio > ORCAMENTO_MS[tipo]) { r.parou_por_tempo = true; break; }
+    await dormir(PAUSA_MS);
+    try {
+      const desfecho = await relerTitulo(db, token, tipo, Number(l.bling_id),
+        { data_pagamento: l.data_pagamento ?? null, bordero: ultimoBordero(l.borderos) });
+      if (desfecho === "excluido") r.excluidos_no_bling++; else r.relidos++;
+      if (desfecho === "com_bordero") r.borderos_lidos++;
+    } catch (e) {
+      if (e instanceof BlingRecusou && e.status === 401) throw e;
+      r.erros++;
+      if (!r.primeiro_erro) r.primeiro_erro = e instanceof Error ? e.message : String(e);
+    }
+  }
+  return { fila: fila.length, ...r };
 }
 
 // ── Ensaio: só lê ───────────────────────────────────────────────────────────

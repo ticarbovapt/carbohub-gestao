@@ -471,3 +471,130 @@ export function ultimoBordero(borderos: unknown): number | null {
   const ids = borderos.map((x: any) => Number(typeof x === "object" ? x?.id : x)).filter((n) => n > 0);
   return ids.length ? Math.max(...ids) : null;
 }
+
+// ── O espelho IGUAL ao Bling: o que reler, e quando ─────────────────────────
+// A listagem do Bling só traz id, situação, valor e vencimento. Saldo (baixa
+// parcial), número do documento, histórico, conta financeira e os borderôs (a
+// data e o valor de cada baixa) vêm do DETALHE — que antes era lido UMA vez,
+// quando o título nascia ou mudava de situação. Segunda baixa parcial, título
+// editado no Bling e baixa refeita com outra data ficavam para sempre com o
+// dado velho. Aqui se decide a fila de releitura de cada rodada.
+
+/** Uma linha do espelho, só com o que a fila precisa. */
+export interface LinhaEspelho {
+  bling_id: number;
+  situacao: string | null;
+  detalhe_em: string | null;
+  visto_em: string | null;
+  data_pagamento: string | null;
+}
+
+export interface PlanoReleitura {
+  /** Os títulos a reler nesta rodada, na ordem. */
+  fila: number[];
+  /** Estão no espelho e a listagem COMPLETA não trouxe: podem ter sido excluídos no Bling. */
+  naoVistos: number[];
+  /** Muita coisa fora da lista: a listagem provavelmente não é a lista inteira. */
+  suspeita: boolean;
+}
+
+export const SITUACAO_EXCLUIDO = "excluido";
+/** Título em aberto é relido no máximo a cada 30 min; o resto, a cada 12 h. */
+export const INTERVALO_ABERTO_MS = 30 * 60 * 1000;
+export const INTERVALO_RESTO_MS = 12 * 60 * 60 * 1000;
+/** Por rodada: quantos "não vistos" e quantos "quitado sem data" entram na fila. */
+export const NAO_VISTOS_POR_RODADA = 15;
+export const SEM_DATA_POR_RODADA = 15;
+
+const instante = (s: string | null) => (s ? new Date(s).getTime() : 0);
+const maisAntigoPrimeiro = (a: LinhaEspelho, b: LinhaEspelho) =>
+  instante(a.detalhe_em) - instante(b.detalhe_em) || a.bling_id - b.bling_id;
+
+/**
+ * A fila de releitura do detalhe, por prioridade:
+ *   1. novo ou mudou de situação na listagem (`urgentes`);
+ *   2. nunca teve detalhe (os mais recentes primeiro);
+ *   3. não veio na listagem completa (o GET diz se foi excluído: 404);
+ *   4. quitado ou parcial sem data de baixa;
+ *   5. o resto em rodízio, do detalhe mais antigo: 70% para os em aberto (é onde
+ *      o saldo muda), 30% para os demais — sem a cota, com muitos títulos em
+ *      aberto o histórico quitado nunca seria relido.
+ * ⚠️ `naoVistos` só existe com a listagem COMPLETA: lista cortada não prova nada.
+ * ⚠️ Nada é relido antes do intervalo mínimo: com poucos títulos a rodada
+ * releria tudo a cada 10 min, gastando a cota da API do Bling à toa.
+ */
+export function planejarReleitura(o: {
+  linhas: LinhaEspelho[];
+  urgentes: number[];
+  listagemCompleta: boolean;
+  inicioDaListagem: string;
+  agora: string;
+  teto: number;
+}): PlanoReleitura {
+  const agora = instante(o.agora);
+  const vivas = o.linhas.filter((l) => l.situacao !== SITUACAO_EXCLUIDO);
+  const naoVistosLinhas = o.listagemCompleta
+    ? vivas.filter((l) => instante(l.visto_em) < instante(o.inicioDaListagem)).sort(maisAntigoPrimeiro)
+    : [];
+  const suspeita = naoVistosLinhas.length > Math.max(20, Math.floor(vivas.length * 0.1));
+
+  const fila: number[] = [];
+  const posto = new Set<number>();
+  const por = (id: number) => {
+    if (fila.length >= o.teto || posto.has(id)) return false;
+    posto.add(id); fila.push(id); return true;
+  };
+
+  o.urgentes.forEach(por);
+  vivas.filter((l) => !l.detalhe_em).sort((a, b) => b.bling_id - a.bling_id).forEach((l) => por(l.bling_id));
+  naoVistosLinhas.slice(0, NAO_VISTOS_POR_RODADA).forEach((l) => por(l.bling_id));
+  vivas.filter((l) => (l.situacao === "2" || l.situacao === "3") && !l.data_pagamento && l.detalhe_em)
+    .sort(maisAntigoPrimeiro).slice(0, SEM_DATA_POR_RODADA).forEach((l) => por(l.bling_id));
+
+  const vencida = (l: LinhaEspelho, intervalo: number) => !!l.detalhe_em && agora - instante(l.detalhe_em) >= intervalo;
+  const abertos = vivas.filter((l) => estaAberta(l.situacao) && vencida(l, INTERVALO_ABERTO_MS)).sort(maisAntigoPrimeiro);
+  const resto = vivas.filter((l) => !estaAberta(l.situacao) && vencida(l, INTERVALO_RESTO_MS)).sort(maisAntigoPrimeiro);
+  const sobra = Math.max(0, o.teto - fila.length);
+  const cotaAbertos = Math.ceil(sobra * 0.7);
+  let postosAbertos = 0;
+  for (const l of abertos) { if (postosAbertos >= cotaAbertos) break; if (por(l.bling_id)) postosAbertos++; }
+  for (const l of resto) if (!por(l.bling_id) && fila.length >= o.teto) break;
+  for (const l of abertos) if (!por(l.bling_id) && fila.length >= o.teto) break;
+
+  return { fila, naoVistos: naoVistosLinhas.map((l) => l.bling_id), suspeita };
+}
+
+/** O que o borderô diz desta baixa: o dia e, quando dá para saber qual é a linha do título, os valores. */
+export interface BaixaDoBordero {
+  id: number | null;
+  data: string | null;
+  valorPago: number | null;
+  juros: number | null;
+  desconto: number | null;
+  acrescimo: number | null;
+  tarifa: number | null;
+}
+
+/**
+ * Lê o borderô de um título. O borderô pode cobrir VÁRIOS títulos e as linhas
+ * (`pagamentos`) não trazem o id do título — só contato e número do documento.
+ * Uma linha só ⇒ é ela. Várias ⇒ a que casa por número do documento (e contato,
+ * se o número repetir); sem casamento ÚNICO os valores ficam nulos e só a data
+ * vale. ⚠️ Escolher uma linha "parecida" poria o valor pago de outro título aqui.
+ */
+export function baixaDoBordero(bordero: any, titulo: { numero?: string | null; contato_id?: number | null }): BaixaDoBordero {
+  const dia = typeof bordero?.data === "string" ? bordero.data.slice(0, 10) : "";
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(dia) && dia !== "0000-00-00" ? dia : null;
+  const vazio: BaixaDoBordero = { id: Number(bordero?.id) || null, data, valorPago: null, juros: null, desconto: null, acrescimo: null, tarifa: null };
+  const pags: any[] = Array.isArray(bordero?.pagamentos) ? bordero.pagamentos : [];
+  let linha: any = pags.length === 1 ? pags[0] : null;
+  if (!linha && pags.length > 1) {
+    const numero = String(titulo.numero ?? "").trim();
+    let cands = numero ? pags.filter((p) => String(p?.numeroDocumento ?? "").trim() === numero) : [];
+    if (cands.length > 1 && titulo.contato_id) cands = cands.filter((p) => Number(p?.contato?.id) === Number(titulo.contato_id));
+    if (cands.length === 1) linha = cands[0];
+  }
+  if (!linha) return vazio;
+  const n = (v: unknown) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
+  return { ...vazio, valorPago: n(linha.valorPago), juros: n(linha.juros), desconto: n(linha.desconto), acrescimo: n(linha.acrescimo), tarifa: n(linha.tarifa) };
+}
