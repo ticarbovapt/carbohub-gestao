@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
-  esperaCurta, estadoDaFila, filaPorEspera, hojeNoAtendimento, minutosDeEspera, periodoDoCsat, primeiroNome, rotuloDoPrazo,
+  canalDaOrigem, csatDeAntes, diaDeComparacao, esperaCurta, esperandoPorCanal, estadoDaFila, hojeNoAtendimento, mensagensPorHora,
+  minutosDeEspera, periodoDoCsat, primeiroNome, rotuloDoPrazo,
 } from "../../../apps/admin/src/lib/projecaoAtendimento";
 
 const AGORA = Date.parse("2026-12-22T15:00:00Z");
@@ -28,9 +29,16 @@ describe("projeção · atendimento: a espera", () => {
     expect(rotuloDoPrazo(120)).toBe("2 h");
     expect(rotuloDoPrazo(90)).toBe("90 min");
   });
-  it("a fila vem de quem espera há mais tempo; sem data fica no fim", () => {
-    const f = filaPorEspera([item("b", 10), item("sem", null), item("a", 95), item("c", 10, true)]);
-    expect(f.map((i) => i.ref)).toEqual(["a", "c", "b", "sem"]);
+  it("divide quem espera por canal, e só quando a fila veio inteira", () => {
+    expect(canalDaOrigem("whatsapp")).toBe("whatsapp");
+    expect(canalDaOrigem("ml_reclamacao")).toBe("ml");
+    expect(canalDaOrigem("ml_conversa")).toBe("ml");
+    expect(canalDaOrigem("shopee_devolucao")).toBe("shopee");
+    expect(canalDaOrigem("shopee_conversa")).toBe("shopee");
+    const fila = [item("a", 1), { ...item("b", 2), origem: "ml_conversa" as const }, { ...item("c", 3), origem: "shopee_conversa" as const }, item("d", 4)];
+    expect(esperandoPorCanal(fila, 4)).toEqual({ canais: { whatsapp: 2, ml: 1, shopee: 1 }, completo: true });
+    expect(esperandoPorCanal(fila, 40).completo).toBe(false);
+    expect(esperandoPorCanal([], 0)).toEqual({ canais: { whatsapp: 0, ml: 0, shopee: 0 }, completo: true });
   });
 });
 
@@ -50,29 +58,65 @@ describe("projeção · atendimento: o que vai para a TV", () => {
 });
 
 describe("projeção · atendimento: hoje", () => {
-  const pessoa = (chave: string, x: Record<string, number>) => ({
+  const pessoa = (chave: string, x: Record<string, unknown>) => ({
     chave, nome: chave, avatar_url: null, papel: "atendente" as const, na_equipe: true,
     respondidas: 0, dentro_meta: 0, tmr_mediana: null, tmr_util_mediana: null, mensagens: 0, falharam: 0, conversas: 0,
     primeira_hora: null, ultima_hora: null, resolvidas: 0, mkt_ml: 0, mkt_shopee: 0, por_hora: {}, por_numero: [], ...x,
   });
-  const base = { gerado_em: "", de: "2026-12-22", ate: "2026-12-22", config: { meta_resposta_min: 15, hora_inicio: "08:00", hora_fim: "17:00" }, numeros: [] };
+  const num = (id: string, celula: boolean, pedem: number, aguardando: number) => ({ id, rotulo: id, celula, pedem, respondidas: 0, aguardando, mensagens: 0 });
+  const base = { gerado_em: "", de: "2026-12-22", ate: "2026-12-22", config: { meta_resposta_min: 15, hora_inicio: "08:00", hora_fim: "17:00" }, numeros: [] as ReturnType<typeof num>[] };
 
   it("soma WhatsApp e marketplace; o prazo é só do WhatsApp", () => {
-    const h = hojeNoAtendimento({ ...base, pessoas: [
-      pessoa("a", { respondidas: 20, dentro_meta: 15, resolvidas: 12, mkt_ml: 3, mkt_shopee: 1 }),
-      pessoa("b", { respondidas: 10, dentro_meta: 9, resolvidas: 4 }),
+    const h = hojeNoAtendimento({ ...base, numeros: [num("sac", true, 34, 3), num("disparos", false, 21, 5)], pessoas: [
+      pessoa("a", { respondidas: 20, dentro_meta: 15, resolvidas: 12, mkt_ml: 3, mkt_shopee: 1, mensagens: 70, tmr_mediana: 12, tmr_util_mediana: 9 }),
+      pessoa("b", { respondidas: 10, dentro_meta: 9, resolvidas: 4, mensagens: 30, tmr_mediana: 20 }),
     ] });
     expect(h.respondidas).toBe(34);
+    expect(h.marketplace).toBe(4);
     expect(h.resolvidas).toBe(16);
+    expect(h.mensagens).toBe(100);
     expect(h.noPrazo).toBe(80); // 24 de 30
     expect(h.metaMin).toBe(15);
-    expect(h.porPessoa).toEqual({ a: 24, b: 10 });
+    // só os números da célula contam em "pediram resposta"
+    expect(h.pediram).toBe(34);
+    expect(h.aguardando).toBe(3);
+    // o tempo da pessoa é o útil; sem ele, o corrido
+    expect(h.porPessoa.a).toEqual({ respondidas: 24, resolvidas: 12, mensagens: 70, tempo: 9 });
+    expect(h.porPessoa.b.tempo).toBe(20);
   });
   it("dia sem resposta: zero, e o prazo não vira 0% nem 100%", () => {
     const h = hojeNoAtendimento({ ...base, pessoas: [pessoa("a", {})] });
     expect(h.respondidas).toBe(0);
     expect(h.noPrazo).toBeNull();
-    expect(hojeNoAtendimento(null)).toMatchObject({ respondidas: 0, resolvidas: 0, noPrazo: null, metaMin: null });
+    // sem número marcado como da célula, "pediram" não é zero: não há medida
+    expect(h.pediram).toBeNull();
+    expect(hojeNoAtendimento(null)).toMatchObject({ respondidas: 0, resolvidas: 0, noPrazo: null, metaMin: null, pediram: null });
+  });
+  it("o dia de comparação é o dia útil anterior", () => {
+    expect(diaDeComparacao("2026-12-22")).toEqual({ dia: "2026-12-21", rotulo: "ontem" }); // terça
+    expect(diaDeComparacao("2026-12-21")).toEqual({ dia: "2026-12-18", rotulo: "sexta" }); // segunda
+    expect(diaDeComparacao("2026-12-20")).toEqual({ dia: "2026-12-18", rotulo: "sexta" }); // domingo
+    expect(diaDeComparacao("2027-01-01")).toEqual({ dia: "2026-12-31", rotulo: "ontem" });
+  });
+  it("mensagens por hora: hoje contra o dia de comparação, na mesma faixa", () => {
+    const h = { ...base, pessoas: [pessoa("a", { por_hora: { 8: 4, 9: 6 } }), pessoa("b", { por_hora: { 9: 1 } })] };
+    const o = { ...base, pessoas: [pessoa("a", { por_hora: { 9: 5, 18: 2 } })] };
+    const p = mensagensPorHora(h, o);
+    expect(p[0]).toEqual({ hora: 8, rotulo: "8h", hoje: 4, antes: 0 });
+    expect(p[1]).toEqual({ hora: 9, rotulo: "9h", hoje: 7, antes: 5 });
+    // a faixa alarga até onde houve envio no outro dia (18h), além do horário (até 16h)
+    expect(p[p.length - 1]).toEqual({ hora: 18, rotulo: "18h", hoje: 0, antes: 2 });
+    expect(mensagensPorHora(h, null)[0].antes).toBeNull();
+    expect(mensagensPorHora(null, o)).toEqual([]);
+  });
+});
+
+describe("projeção · atendimento: a satisfação de antes", () => {
+  const k = (respondidos: number, satisfeitos: number) => ({ enviados: 10, falharam: 0, respondidos, satisfeitos, insatisfeitos: 0, media: 4 });
+  it("só existe quando houve resposta no período anterior", () => {
+    expect(csatDeAntes(k(20, 18))).toBe(90);
+    expect(csatDeAntes(k(0, 0))).toBeNull();
+    expect(csatDeAntes(undefined)).toBeNull();
   });
 });
 

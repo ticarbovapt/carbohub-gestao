@@ -5006,19 +5006,32 @@ hooks/useProjecaoRastreio.ts           a leitura dos pedidos
    função recusa; o bloco faz a conta pelas `_base`). Regere o `carbo_seg_uso`
    antes de aplicar o plano de segurança (o Admin usa a função nova).
 10. **Atendimento** (22/12/2026, quinta tela, `?tela=atendimento`, sem migração):
-   quem espera resposta agora, o dia e a satisfação
+   quem espera agora (e por canal), o dia contra o dia útil anterior, a equipe,
+   mensagens por hora, "esperando ao fim do dia", CSAT, últimas notas e motivos
    (`components/projecao/AtendimentoProjecao.tsx`, `lib/projecaoAtendimento.ts`,
    `hooks/useProjecaoAtendimento.ts`, teste `src/test/projecao/atendimento.test.ts`).
    ⚠️ NÃO tem conta própria: lê `carbo_atend_ao_vivo`, `carbo_atend_producao`
-   (hoje) e `carbo_atend_csat_resumo` (30 dias), as funções do Admin →
-   Atendimento. Mudou a régua lá, esta tela muda junto.
+   (hoje e o dia útil anterior), `carbo_atend_csat_resumo` (30 dias),
+   `carbo_atend_esperando_serie` (14 dias) e `carbo_atend_tab_resumo` (7 dias),
+   as funções do Admin → Atendimento. Mudou a régua lá, esta tela muda junto.
    ⚠️ Leituras PRÓPRIAS (chave `projecao-atendimento`), não os hooks das telas:
-   em cena, 30 s (fila) e 60 s (dia); fora de cena, 3 e 5 min; CSAT 10 min.
-   ⚠️ Na TV só o PRIMEIRO NOME do cliente e nunca o texto da mensagem
-   (`primeiroNome`; o teste do navegador confere que o texto não aparece).
-   ⚠️ "Respondidas" e "resolvidas" de hoje somam TODOS (inclusive quem não é
-   da equipe); "em até N min" divide só pelas respostas do WhatsApp.
-   A fila não rola: o que não cabe vira "+ N", contando pelo `fila_total`.
+   em cena, 30 s (agora) e 60 s (dia); fora de cena, 3 e 5 min; o resto, 10–60 min.
+   ⚠️ Na TV só o PRIMEIRO NOME do cliente e nunca o texto da mensagem. A LISTA
+   de quem espera SAIU (dono do processo: não interessa na TV); a fila só é
+   lida inteira para dividir o "esperando" por canal — fila incompleta ⇒ a
+   divisão não aparece.
+   ⚠️ O tempo de resposta só aparece POR PESSOA (a mediana do time não sai das
+   medianas individuais). "Pediram resposta" = só os números da célula.
+   ⚠️ A equipe cabe em cartões ou vira linhas finas (`emCartoes`); série e
+   motivos somem quando não há dado (a série começou em 21/12/2026).
+11. **O pódio das Metas é pela % da meta** (22/12/2026, queixa do dono do
+   processo: 461% da meta mal se distinguia do 2º e 3º). `escalaDoPodio`
+   (`lib/projecao.ts`, testada): altura LINEAR do zero até o líder, com teto de
+   3× a meta (`TETO_DO_PODIO`); quem passa bate no teto com as setas e o número
+   de verdade escrito em cima ("4,6× a meta"). Linha tracejada = a meta (e 2×,
+   3×); sem ninguém na meta, não há linha. ⚠️ Não troque por escala comprimida
+   (raiz/log): o degrau deixaria de ser proporcional. O topo do 1º é MEDIDO
+   (`topoRef`), não estimado.
 
 ### Admin: o tema "cara do Hub" foi TENTADO e RETIRADO (18/12/2026)
 O dono do processo escolheu a prévia "cara do Hub" para o Admin (fundo escuro

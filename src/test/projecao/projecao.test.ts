@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { POSVENDA_STAGES, ETAPA_ANTIGA } from "../../../packages/posvenda/src";
 import {
   COLUNA_DA_ETAPA, COLUNAS_PROJECAO, FORA_DAS_COLUNAS, haQuanto, montarQuadro,
-  proximaTela, quantosCabem, tempoDaUrl, type PedidoProjecao,
+  proximaTela, quantosCabem, tempoDaUrl, type PedidoProjecao, TETO_DO_PODIO, escalaDoPodio, vezesAMeta,
 } from "../../../apps/admin/src/lib/projecao";
 
 const pedido = (id: string, etapa: string | null, total = 100, quando = "2026-12-18T12:00:00Z"): PedidoProjecao => ({
@@ -87,5 +87,43 @@ describe("projeção: a troca de telas", () => {
     expect(tempoDaUrl("5")).toBe(60);
     expect(tempoDaUrl("abc")).toBe(60);
     expect(tempoDaUrl("9999")).toBe(60);
+  });
+});
+
+describe("projeção · metas: a escala do pódio", () => {
+  it("altura linear pela % da meta; o líder é o topo enquanto não passa de 3×", () => {
+    const e = escalaDoPodio([120, 240, 60]);
+    expect(e.teto).toBe(240);
+    expect(e.degraus.map((d) => d.fracao)).toEqual([0.5, 1, 0.25]);
+    expect(e.degraus.every((d) => !d.estourou)).toBe(true);
+    // a meta e o 2× cabem na escala
+    expect(e.linhas).toEqual([{ vezes: 1, fracao: 100 / 240 }, { vezes: 2, fracao: 200 / 240 }]);
+  });
+  it("quem passa de 3× a meta bate no teto e é marcado; os outros seguem proporcionais", () => {
+    const e = escalaDoPodio([124, 461, 150]);
+    expect(e.teto).toBe(TETO_DO_PODIO);
+    expect(e.degraus[1]).toEqual({ fracao: 1, estourou: true });
+    expect(e.degraus[0].fracao).toBeCloseTo(124 / 300);
+    expect(e.degraus[2].fracao).toBeCloseTo(0.5);
+    expect(e.linhas.map((l) => l.vezes)).toEqual([1, 2, 3]);
+    // o líder fica pelo menos 2× mais alto que o segundo
+    expect(e.degraus[1].fracao / e.degraus[2].fracao).toBeGreaterThanOrEqual(2);
+  });
+  it("ninguém bateu a meta: sem linha da meta, e o líder é a altura inteira", () => {
+    const e = escalaDoPodio([30, 45, 15]);
+    expect(e.linhas).toEqual([]);
+    expect(e.degraus.map((d) => d.fracao)).toEqual([30 / 45, 1, 15 / 45]);
+  });
+  it("sem venda ou valor inválido não quebra", () => {
+    expect(escalaDoPodio([0, 0, 0])).toEqual({ teto: 0, degraus: [0, 0, 0].map(() => ({ fracao: 0, estourou: false })), linhas: [] });
+    expect(escalaDoPodio([null, undefined, NaN, -5]).degraus.every((d) => d.fracao === 0)).toBe(true);
+    expect(escalaDoPodio([]).degraus).toEqual([]);
+  });
+  it("\"vezes a meta\" só a partir de 1,5×", () => {
+    expect(vezesAMeta(461)).toBe("4,6× a meta");
+    expect(vezesAMeta(200)).toBe("2× a meta");
+    expect(vezesAMeta(150)).toBe("1,5× a meta");
+    expect(vezesAMeta(149)).toBeNull();
+    expect(vezesAMeta(null)).toBeNull();
   });
 });

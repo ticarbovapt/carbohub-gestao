@@ -1,11 +1,12 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getDate, getDaysInMonth, startOfMonth } from "date-fns";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronsUp, TrendingDown, TrendingUp } from "lucide-react";
 import { ErroDeLeitura, brlCompacto, inicialMaiuscula, pct as pctFmt } from "@carbo/shell";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import {
   useMetasFilial, useMetasSemMeta, useMetasVendedores, useMetasVendido,
 } from "@/hooks/useMetasVendedores";
+import { escalaDoPodio, vezesAMeta } from "@/lib/projecao";
 
 // Metas dos vendedores para a TV: os MESMOS números do Placar de Metas
 // (`crm_metas_board` + filial + sem meta + vendido), numa tela só, sem rolagem.
@@ -57,6 +58,107 @@ function Lugar({ n }: { n: number }) {
     <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${medalha || "text-muted-foreground"}`}>
       {n}
     </span>
+  );
+}
+
+// O pódio: a altura de cada degrau é a % da meta (escala linear, do zero até o
+// líder, com teto de 3× a meta — `escalaDoPodio`). A linha tracejada é a meta;
+// o trecho do degrau acima dela vem mais forte. Quem passa do teto ganha as
+// setas no topo, e o número de verdade está sempre escrito em cima do degrau.
+const MEDALHA: Record<number, { cor: string; borda: string }> = {
+  1: { cor: "250 204 21", borda: "border-yellow-400" },
+  2: { cor: "203 213 225", borda: "border-slate-300" },
+  3: { cor: "217 119 6", borda: "border-amber-600" },
+};
+interface NoPodio { id: string; nome: string | null; avatar: string | null; pct: number; valor: number | null; lugar: number }
+
+function Podio({ itens, esperado }: { itens: NoPodio[]; esperado: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const medir = () => setH(el.clientHeight);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const grande = h >= 430;
+  // o que fica em cima do degrau do 1º (foto, nome, valor e a %) é MEDIDO:
+  // o degrau mais alto usa exatamente o que sobra
+  const topoRef = useRef<HTMLDivElement>(null);
+  const [topo, setTopo] = useState(grande ? 200 : 140);
+  useEffect(() => {
+    const el = topoRef.current;
+    if (!el) return;
+    const medir = () => setTopo(el.offsetHeight);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [h > 0, grande, itens.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const area = Math.max(0, h - topo - 2);
+  const esc = escalaDoPodio(itens.map((x) => x.pct));
+  const metaPx = esc.linhas[0] ? Math.round(esc.linhas[0].fracao * area) : null;
+
+  return (
+    <div ref={ref} className="relative min-h-[15rem] flex-1 lg:min-h-0" data-podio>
+      {h > 0 && (
+        <>
+          {esc.linhas.map((l) => (
+            <div key={l.vezes} className="pointer-events-none absolute inset-x-0 flex items-end" style={{ bottom: Math.round(l.fracao * area) }} aria-hidden>
+              <span className={`pr-2 text-[10px] font-semibold uppercase leading-none tracking-wider ${l.vezes === 1 ? "text-foreground/70" : "text-muted-foreground/50"}`}>
+                {l.vezes === 1 ? "meta" : `${l.vezes}×`}
+              </span>
+              <span className={`flex-1 border-t border-dashed ${l.vezes === 1 ? "border-foreground/45" : "border-border"}`} />
+            </div>
+          ))}
+          <div className="absolute inset-0 flex items-end justify-center gap-4 border-b border-border px-10 min-[1500px]:gap-6">
+            {itens.map((x, i) => {
+              const m = MEDALHA[x.lugar];
+              const d = esc.degraus[i];
+              const alto = Math.max(28, Math.round(d.fracao * area));
+              const acima = metaPx != null && alto > metaPx;
+              const vezes = vezesAMeta(x.pct);
+              const corPct = COR[corDoRitmo(x.pct, true, esperado)].texto;
+              const foto = grande ? (x.lugar === 1 ? 92 : 72) : x.lugar === 1 ? 56 : 46;
+              return (
+                <div key={x.id} className="flex min-w-0 max-w-[10rem] flex-1 flex-col items-center" data-podio-lugar={x.lugar}>
+                  {/* fundo do cartão: as linhas da escala passam por trás, não por cima do texto */}
+                  <div ref={x.lugar === 1 ? topoRef : undefined} className="flex w-full flex-col items-center bg-card pt-1">
+                  <div className={`overflow-hidden rounded-xl border-2 ${m.borda}`}
+                       style={x.lugar === 1 && x.pct >= 100 ? { boxShadow: `0 0 28px -4px rgb(${m.cor} / 0.55)` } : undefined}>
+                    <ProfileAvatar avatarUrl={x.avatar} fullName={x.nome} userId={x.id} size={foto} square />
+                  </div>
+                  <p className={`mt-1 max-w-full truncate font-semibold text-foreground ${grande ? "text-base" : "text-sm"}`}>{x.nome?.split(" ")[0] || "—"}</p>
+                  {x.valor != null && <p className="text-xs tabular-nums leading-tight text-muted-foreground">{brl0(x.valor)}</p>}
+                  <p className={`font-black tabular-nums leading-none ${corPct} ${grande ? "mb-1.5 mt-1.5 text-4xl" : "mb-1.5 mt-1 text-2xl"}`} data-podio-pct>{pctFmt(x.pct)}</p>
+                  </div>
+                  <div className="relative flex w-full flex-col items-center justify-between overflow-hidden rounded-t-lg border-t-2 px-1 pb-1.5 pt-1.5"
+                       data-podio-degrau
+                       style={{
+                         height: alto,
+                         borderColor: `rgb(${m.cor})`,
+                         background: acima
+                           ? `linear-gradient(to top, rgb(${m.cor} / 0.16) 0, rgb(${m.cor} / 0.16) ${metaPx}px, rgb(${m.cor} / 0.5) ${metaPx}px, rgb(${m.cor} / 0.62) 100%)`
+                           : `rgb(${m.cor} / 0.16)`,
+                       }}>
+                    <div className="flex flex-col items-center">
+                      {d.estourou && <ChevronsUp className="h-5 w-5 text-white" aria-label="Passou do topo da escala" />}
+                      {vezes && alto >= 70 && (
+                        <span className={`whitespace-nowrap font-bold leading-tight text-white ${grande ? "text-sm" : "text-[11px]"}`}>{vezes}</span>
+                      )}
+                    </div>
+                    <span className="text-sm font-black leading-none text-foreground/70">{x.lugar}º</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -194,28 +296,12 @@ export function MetasProjecao({ ativa }: { ativa: boolean }) {
 
             {podio.length > 0 && (
               <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-border bg-card p-4">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Top 3 do mês</p>
-                <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden pt-3">
-                <div className="flex origin-center items-end justify-center gap-6 [@media(min-height:900px)]:scale-[1.35]">
-                  {podio.map(({ m, lugar }) => {
-                    const borda = lugar === 1 ? "border-yellow-400" : lugar === 2 ? "border-slate-300" : "border-amber-600";
-                    const degrau = lugar === 1 ? "h-12 bg-yellow-400/15" : lugar === 2 ? "h-8 bg-slate-300/15" : "h-6 bg-amber-600/15";
-                    return (
-                      <div key={m.vendedor_id} className="flex w-24 flex-col items-center">
-                        <div className={`overflow-hidden rounded-xl border-2 ${borda}`}>
-                          <ProfileAvatar avatarUrl={m.avatar_url} fullName={m.full_name} userId={m.vendedor_id} size={lugar === 1 ? 76 : 58} square />
-                        </div>
-                        <p className="mt-1.5 max-w-full truncate text-sm font-semibold text-foreground">{m.full_name?.split(" ")[0] || "—"}</p>
-                        <p className="text-xs tabular-nums text-muted-foreground">
-                          {veValores ? brl0(m.actual_amount || 0) : pctFmt(m.pct_amount || 0)}
-                        </p>
-                        <div className={`mt-1.5 flex w-full items-start justify-center rounded-t-lg border-t-2 pt-1 [@media(max-height:820px)]:hidden ${borda} ${degrau}`}>
-                          <span className="text-sm font-black leading-none text-foreground/60">{lugar}º</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Top 3 do mês · % da meta</p>
+                <div className="flex min-h-0 flex-1 flex-col pt-3">
+                  <Podio esperado={esperado} itens={podio.map(({ m, lugar }) => ({
+                    id: m.vendedor_id, nome: m.full_name, avatar: m.avatar_url, pct: m.pct_amount || 0,
+                    valor: veValores ? m.actual_amount || 0 : null, lugar,
+                  }))} />
                 </div>
               </section>
             )}

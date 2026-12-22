@@ -4,6 +4,7 @@
 import * as comercial from "./fx_comercial";
 import * as painelcom from "./fx_painelcom";
 import * as paineis from "./fx_paineis";
+import * as atendimento from "./fx_atendimento";
 
 const rota = () => { try { return location.pathname; } catch { return ""; } };
 const aqui = () => rota().startsWith("/projecao");
@@ -52,7 +53,32 @@ export const FX: Record<string, unknown> = {
 
 // Vendido, filial e "sem meta" só existem na projeção (o Placar segue sem eles).
 const board = () => resolve((comercial as { RPC_FX: Record<string, unknown> }).RPC_FX.crm_metas_board) as { vendedor_id: string; actual_amount: number | null; team_target: number | null; team_actual: number | null }[];
+const ATD = (atendimento as { RPC_FX: Record<string, unknown> }).RPC_FX;
+const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+type Prod = { pessoas: Record<string, unknown>[]; numeros: Record<string, unknown>[] };
 export const RPC_FX: Record<string, unknown> = {
+  // Na projeção o líder passa MUITO da meta (para o pódio mostrar a escala); fora dela, o Placar de sempre.
+  crm_metas_board: () => {
+    const b = board() as unknown as Record<string, number | null>[];
+    if (!aqui()) return b;
+    return b.map((v, i) => (i === 1 && v.target_amount ? {
+      ...v, actual_amount: Math.round((v.target_amount as number) * 3.42), pct_amount: 342,
+    } : v));
+  },
+  // O dia de comparação (ontem) vem um pouco diferente de hoje, com outro ritmo por hora.
+  carbo_atend_producao: (a: { p_de?: string }) => {
+    const base = resolve(ATD.carbo_atend_producao, a) as Prod;
+    if (!aqui() || !a?.p_de || a.p_de === hojeIso()) return base;
+    const f = (n: unknown, k: number) => Math.round((Number(n) || 0) * k);
+    return {
+      ...base,
+      numeros: base.numeros.map((n) => ({ ...n, pedem: f(n.pedem, 1.2), respondidas: f(n.respondidas, 1.15), aguardando: 0, mensagens: f(n.mensagens, 1.1) })),
+      pessoas: base.pessoas.map((p) => ({
+        ...p, respondidas: f(p.respondidas, 1.15), dentro_meta: f(p.dentro_meta, 0.95), mensagens: f(p.mensagens, 1.1), resolvidas: f(p.resolvidas, 1.25),
+        por_hora: Object.fromEntries(Object.entries((p.por_hora ?? {}) as Record<string, number>).map(([h, v]) => [String(Number(h) + (Number(h) % 2 ? 1 : 0)), f(v, Number(h) > 12 ? 1.4 : 0.8)])),
+      })),
+    };
+  },
   crm_metas_vendido: () => {
     if (!aqui()) return null;
     const b = board(); const meta = b[0]?.team_target ?? 0; const fat = b[0]?.team_actual ?? 0;
