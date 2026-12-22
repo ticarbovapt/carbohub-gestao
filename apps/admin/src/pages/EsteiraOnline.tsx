@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, type AtalhoPeriodo } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
+import { juntarPorPessoa } from "@/lib/carrinhoPessoa";
 import { CarboBadge } from "@/components/ui/carbo-badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ import {
   type EsteiraRow, type EtapaEsteira, type RastreioCard, type AguardandoRow,
   type ParadoRow,
   type RecompraRow, type ColunaRecompra,
-  type CarrinhoRow, type ColunaCarrinho,
+  type CarrinhoRow, type ColunaCarrinho, chaveDoFone,
 } from "@/hooks/useEsteiraOnline";
 import { useTemplatesMsg, ORDEM_ETAPAS, type EnvioMsg, type EtapaMsg } from "@/hooks/useMensagensCliente";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
@@ -1290,7 +1291,7 @@ function CardRecompra({ row, cor, erro }: { row: RecompraRow; cor: string; erro?
 // ⚠️ O produto aparece no card, e não só na mensagem. Sem ele o quadro vira uma
 // lista de valores anônimos — e a primeira pergunta de quem olha ("o que essa
 // gente estava comprando?") exigiria abrir a loja para responder.
-function CardCarrinho({ row, cor, erro, resposta }: { row: CarrinhoRow; cor: string; erro?: EnvioMsg; resposta?: RespostaCarrinho }) {
+function CardCarrinho({ row, cor, erro, resposta, tentativas = 1 }: { row: CarrinhoRow; cor: string; erro?: EnvioMsg; resposta?: RespostaCarrinho; tentativas?: number }) {
   const min = row.minutos_parado;
   const idade = min < 60 ? `há ${Math.max(1, Math.round(min))} min`
               : min < 60 * 48 ? `há ${Math.floor(min / 60)}h`
@@ -1326,7 +1327,9 @@ function CardCarrinho({ row, cor, erro, resposta }: { row: CarrinhoRow; cor: str
             `checkout_id` negativo (migração 20261052), o da Nuvemshop é
             positivo. O link "abrir o carrinho" leva a lojas diferentes, e
             quem atende precisa saber em qual o cliente estava. */}
-        <span className="min-w-0 flex-1 truncate">{row.checkout_id < 0 ? "PayT" : "Nuvemshop"} · {idade}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {row.checkout_id < 0 ? "PayT" : "Nuvemshop"} · {idade}{tentativas > 1 ? ` · ${tentativas} tentativas` : ""}
+        </span>
         {/* Quem respondeu não tem "próxima": a sequência parou. */}
         {proxima && !resposta && (
           <span className="flex shrink-0 items-center gap-1 tabular-nums">
@@ -1799,13 +1802,21 @@ export default function EsteiraOnline() {
 
   // Carrinho: `historico`, `ignorado` e `duplicado` caem em "Perdido"
   // (`colunaCarrinhoNaTela`) — nenhum recebe mensagem.
-  const porColunaCarrinho = useMemo(() => {
+  const { porColunaCarrinho, tentativas } = useMemo(() => {
     const m = new Map<ColunaCarrinho, CarrinhoRow[]>();
+    const tentativas = new Map<number, number>();
     for (const c of [...COLUNAS_CARRINHO, ...COLUNAS_CARRINHO_RECOLHIDAS]) m.set(c.key, []);
-    for (const r of carrinhos) {
-      m.get(colunaCarrinhoNaTela(r, enviosCarrinho?.get(r.checkout_id), respostasCarrinho?.get(r.checkout_id), naoContatar))?.push(r);
+    // Uma pessoa, um cartão: as tentativas antigas se juntam ao carrinho mais
+    // novo dela (`lib/carrinhoPessoa.ts`); o cartão diz quantas foram.
+    const linhas = carrinhos.map((r) => ({
+      row: r,
+      coluna: colunaCarrinhoNaTela(r, enviosCarrinho?.get(r.checkout_id), respostasCarrinho?.get(r.checkout_id), naoContatar),
+    }));
+    for (const l of juntarPorPessoa(linhas, (r) => chaveDoFone(r.telefone))) {
+      m.get(l.coluna as ColunaCarrinho)?.push(l.row);
+      if (l.tentativas > 1) tentativas.set(l.row.checkout_id, l.tentativas);
     }
-    return m;
+    return { porColunaCarrinho: m, tentativas };
   }, [carrinhos, enviosCarrinho, respostasCarrinho, naoContatar]);
 
   /* Os números do topo, quando o quadro é o do carrinho.
@@ -1826,8 +1837,10 @@ export default function EsteiraOnline() {
     return {
       ativos: ativos.length,
       valor: ativos.reduce((s, r) => s + (r.total || 0), 0),
-      recuperados: carrinhos.filter((r) => r.coluna === "recuperado").length,
-      semFone: carrinhos.filter((r) => r.coluna === "sem_telefone").length,
+      // Pessoas, como no quadro (as tentativas repetidas já foram juntadas).
+      recuperados: (porColunaCarrinho.get("recuperado") ?? []).length,
+      pessoas: [...porColunaCarrinho.values()].reduce((s, v) => s + v.length, 0),
+      semFone: (porColunaCarrinho.get("sem_telefone") ?? []).length,
     };
   }, [carrinhos, porColunaCarrinho]);
 
@@ -1959,7 +1972,8 @@ export default function EsteiraOnline() {
                 <Indicador icon={Package} cor="text-carbo-green"
                            rotulo="parados no carrinho" valor={erroCarrinhos ? "—" : brl(carrinhoResumo.valor)} />
                 <Indicador icon={CheckCircle2} cor="text-emerald-500"
-                           rotulo="recuperados" valor={erroCarrinhos ? "—" : String(carrinhoResumo.recuperados)} />
+                           rotulo="recuperados" valor={erroCarrinhos ? "—"
+                             : `${carrinhoResumo.recuperados}${carrinhoResumo.pessoas ? ` · ${Math.round((carrinhoResumo.recuperados / carrinhoResumo.pessoas) * 100)}%` : ""}`} />
                 {/* Aqui a ausência de telefone não é detalhe: é a taxa de perda
                     da pipeline inteira. Cada um destes é um carrinho que nunca
                     vai avançar, e o número mede o custo de a loja não pedir o
@@ -2149,7 +2163,9 @@ export default function EsteiraOnline() {
               const valor = cards.reduce((s, r) => s + (r.total || 0), 0);
               return (
                 <div key={col.key}
-                     className="flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 grow basis-0 sm:min-w-[240px] sm:max-w-[400px] flex-col overflow-hidden rounded-xl border bg-muted/20">
+                     className={`flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 flex-col overflow-hidden rounded-xl border bg-muted/20 ${
+                       // Coluna sem ninguém fica estreita: o espaço vai para onde há gente.
+                       cards.length === 0 ? "sm:min-w-[156px] sm:max-w-[156px]" : "grow basis-0 sm:min-w-[240px] sm:max-w-[400px]"}`}>
                   <div className="shrink-0 border-b bg-muted/40 px-3 py-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="flex min-w-0 items-center gap-1.5">
@@ -2168,7 +2184,7 @@ export default function EsteiraOnline() {
                   </div>
                   <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2">
                     <Cortada itens={cards} render={(r) => (
-                      <CardCarrinho key={r.checkout_id} row={r} cor={col.color}
+                      <CardCarrinho key={r.checkout_id} row={r} cor={col.color} tentativas={tentativas.get(r.checkout_id)}
                                     resposta={col.key === "respondeu" ? respostasCarrinho?.get(r.checkout_id) : undefined} />
                     )} />
                     {cards.length === 0 && (
@@ -2182,7 +2198,7 @@ export default function EsteiraOnline() {
               abertas={abertas} alternar={alternarColuna}
               chave={(r) => r.checkout_id}
               card={(r, col) => (
-                <CardCarrinho row={r} cor={col.color}
+                <CardCarrinho row={r} cor={col.color} tentativas={tentativas.get(r.checkout_id)}
                               erro={col.key === "erro_envio" ? enviosCarrinho?.get(r.checkout_id) : undefined} />
               )} />
           </QuadroRolavel>

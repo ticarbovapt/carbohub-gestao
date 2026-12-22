@@ -8249,6 +8249,24 @@ comprou na outra loja  20261053  passo 3 do carbo_payt_carrinhos_sincronizar
    carrinhos da PayT anteriores ao marco caem em "fora da régua" junto com os
    da Nuvemshop.
 
+### Esteira de carrinho: quem comprou sai do "Perdido", e uma pessoa é um cartão (22/12/2026, `20261305`)
+Pedido do dono do processo ("ajeita a esteira de carrinho"), depois de medir que
+271 de 1.838 pessoas com carrinho em aberto já tinham comprado.
+1. **`carbo_carrinho_marcar_compras()`** (cron `carbo-carrinho-marcar-compras-5min`,
+   2-59/5, SQL puro): preenche `completado_em` do carrinho cujo dono comprou na
+   loja própria (Nuvemshop ou PayT) depois do abandono, por telefone
+   (`carbo_fone_chave`) ou e-mail — o MESMO campo e o mesmo critério frouxo do
+   passo 3 do sync da PayT (que só olhava compra da PayT). ⚠️ A view e a fila
+   NÃO foram tocadas: `completado_em` já é "Recuperado" antes de tudo, então a
+   Esteira e as mensagens mudam juntas (quem comprou para de receber).
+2. **Uma pessoa, um cartão** (`lib/carrinhoPessoa.ts`, PURO e IDÊNTICO em
+   admin·mkt·atendimento, teste `src/test/esteira/`): as tentativas antigas
+   que estão em "Perdido" (ou na mesma coluna) se juntam ao carrinho mais novo
+   da pessoa, que diz "N tentativas". Carrinho antigo recuperado, respondido
+   ou com erro continua aparecendo. As contagens das colunas e o "recuperados"
+   do topo passam a ser de PESSOAS, com a taxa ao lado.
+3. Coluna sem ninguém fica estreita (só no quadro de carrinho).
+
 ### Hub: a tela inicial (`carbohub-landing`, `/home`) — 18/12/2026
 Pedido do dono do processo: tela "moderna de verdade, com efeitos", sem
 dashboard, com o acesso aos sistemas como é hoje. ⚠️ **É a tela inicial do
