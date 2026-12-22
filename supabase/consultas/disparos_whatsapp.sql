@@ -11,7 +11,7 @@ select l.alvo, l.ok, l.detalhe,
        (select count(*) from cron.job j where j.jobname = 'whatsapp-disparo-1min') as agendado
   from public.carbo_migracao_log l
  where l.migracao = '20261299'
- order by l.id;
+ order by l.feito_em;
 
 -- ── BLOCO 2 — o tamanho de cada público, sem criar nada ─────────────────────
 select 'carrinho' as publico, public.carbo_campanha_previa('carrinho') - 'amostra' as resultado
