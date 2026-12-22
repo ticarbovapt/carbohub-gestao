@@ -5499,6 +5499,20 @@ filial   quitado antes de 22/10 sem borderô lido (sem data de baixa); a varredu
    pelo valor cheio. ⚠️ Na conferência, "baixado/cancelado aqui e aberto no Bling"
    só vale com o título NO espelho (`20261297`): sem linha, o CASE dizia
    "programado" e 60 cancelados antigos viravam divergência falsa.
+8c. ⭐ **Cancelado aqui e em aberto no Bling REABRE; o Cancelar da matriz EXCLUI
+   no Bling** (22/12/2026, `20261298`, dono do processo: "o Bling é a fonte de
+   verdade… daqui para trás usa o Bling"). Medido: 9 a receber cancelados aqui
+   em 17 e 21/12, sem nota, abertos no Bling — o aplicador tratava todo
+   cancelado daqui como definitivo. Com `bling_e_a_fonte` ligado ele reabre
+   (nota "reaberto: em aberto no Bling 1"). ⚠️ Isso REVOGA o "cancelamento
+   feito aqui fica" da seção do espelho. Para o botão não virar ação que se
+   desfaz sozinha, o ⋯ da matriz mostra "Excluir no Bling" para todo título que
+   vive no Bling (`viveNoBling`), e a `fin-contas-pagar` aceita excluir título
+   vindo do Bling na MATRIZ (prova: linha no espelho; travas de sempre: em
+   aberto e sem baixa). A filial segue só com o que nasceu aqui. ⚠️ O contas a
+   receber não tem auditoria (`fn_audit_changes` cobre só o a pagar): não dá
+   para saber quem cancelou os 9. ⚠️ Os prints da Documentação do Finanças
+   ainda mostram "Cancelar conta" no ⋯ (texto atualizado, print não).
 9. **Mutirão de releitura** (`20261296`, mesmo dia: o Financeiro precisava até
    o meio-dia): modo `{"acao":"mutirao","marco":…}` nas duas funções (só relê,
    em aberto primeiro, 100 s por chamada, a MESMA `relerUm`/`relerTitulo` da

@@ -8,7 +8,8 @@
 //   acao "cadastros"    formas de pagamento (com juros/multa), categorias e vendedores
 //   acao "fornecedores" busca no cadastro de contatos daquela conta (nome, fantasia, CNPJ)
 //   acao "criar"        uma conta por parcela, no Bling, e o espelho na hora
-//   acao "excluir"      só conta criada AQUI e ainda em aberto lá
+//   acao "excluir"      conta ainda em aberto lá: criada AQUI (as duas empresas)
+//                       ou vinda do Bling (só a matriz, onde o Hub tem título próprio)
 //   { ensaio: true }    SQL Editor (X-Cron-Secret): lê os portadores e mostra o
 //                        corpo que SERIA enviado — não escreve em lugar nenhum
 //
@@ -497,7 +498,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
         ({ data: nasceu } = await db.from("fin_contas_pagar_log").select("id")
           .eq("conta", conta).eq("acao", "criar").eq("ok", true).eq("bling_id", blingId).limit(1).maybeSingle());
       }
-      if (!nasceu) return json({ ok: false, mensagem: "Esta conta não foi criada pelo sistema — exclua no Bling." }, 400);
+      // ⚠️ MATRIZ (22/12/2026, "o Bling é a fonte"): o Cancelar da tela exclui no
+      // Bling também o título que VEIO de lá — cancelar só aqui deixava o Hub
+      // diferente do Bling. A prova de que o título é desta empresa e deste tipo
+      // é a linha no espelho; as travas de baixo (em aberto, sem baixa) valem
+      // igual. A filial segue como era: só o que nasceu aqui.
+      if (!nasceu) {
+        let veioDoBling = false;
+        if (conta === 1) {
+          const { data: noEspelho } = await db.from(ESPELHO[1][tipo]).select("bling_id").eq("bling_id", blingId).limit(1).maybeSingle();
+          veioDoBling = !!noEspelho;
+        }
+        if (!veioDoBling) return json({ ok: false, mensagem: "Esta conta não foi criada pelo sistema — exclua no Bling." }, 400);
+      }
       const token = await tokenValido(db, conta, auth);
       let d: any = null;
       try { d = (await bling(token, "GET", `/contas/${tipo}/${blingId}`))?.data ?? {}; }

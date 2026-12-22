@@ -40,7 +40,7 @@ export const SECOES_CONTAS: Secao[] = [
           { n: 12, titulo: "Parcial", texto: "O título teve uma baixa parcial no Bling. O valor grande é o que falta pagar; embaixo, o valor original." },
           { n: 13, titulo: "criada por", texto: "A conta foi lançada no Bling por esta tela, e diz por quem." },
           { n: 14, titulo: "Pagar", texto: "Abre a baixa: banco, data, juros, multa, desconto e o valor pago. Veja a seção “Dar baixa”." },
-          { n: 15, titulo: "Menu ⋯", texto: "Cancelar conta (vale só aqui; no Bling o título continua em aberto) ou, na conta que nasceu por esta tela, Excluir no Bling (exclui lá e cancela aqui)." },
+          { n: 15, titulo: "Menu ⋯", texto: "Excluir no Bling, na conta que está no Bling (exclui lá e cancela aqui; se o Bling recusar, nada muda), ou Cancelar conta, na conta lançada só aqui." },
           { n: 16, titulo: "Páginas", texto: "Quantos títulos por página e as setas para avançar. O tamanho da página fica guardado no seu navegador." },
           { n: 17, titulo: "Planilha", texto: "Baixa um arquivo que abre no Excel com TODAS as contas que os filtros estão mostrando, não só a página da tela: Status, Origem, Banco, Vencimento e a ordem valem. Para baixar um mês ou uma semana, escolha o período em Vencimento antes. Com algo digitado na busca, baixa o que a busca achou. O nome do arquivo diz o recorte. Na Filial SP o botão é o mesmo, com as contas do Bling 2." },
         ],
@@ -157,7 +157,7 @@ export const SECOES_CONTAS: Secao[] = [
         itens: [
           { titulo: "A conta nasce no Bling primeiro", texto: "Por isso ela aparece aqui já com o número do Bling. Na maior parte das vezes ela entra na lista na hora; se a mensagem disser que a tela leva até 10 minutos, ela está no Bling e só falta a lista atualizar." },
           { titulo: "“O Bling não guardou: …”", texto: "Depois de criar, o sistema relê a conta no Bling. Se ele não guardou algum campo (forma de pagamento, conta financeira, categoria ou vendedor), o aviso diz qual — abra a conta no Bling e complete por lá." },
-          { titulo: "Excluir no Bling", texto: "A conta lançada por esta tela, enquanto estiver em aberto, pode ser excluída pelo menu ⋯ da linha: ela some do Bling e é cancelada aqui. Se o Bling recusar, nada muda." },
+          { titulo: "Excluir no Bling", texto: "A conta que está no Bling, enquanto estiver em aberto e sem baixa, pode ser excluída pelo menu ⋯ da linha: ela some do Bling e é cancelada aqui. Se o Bling recusar, nada muda. Na filial, só a conta lançada por esta tela." },
           { titulo: "Contas a receber da matriz sem o botão", texto: "Quando o lançamento no Bling não está ligado para a matriz, o botão da tela de Contas a receber é “Novo título”: ele cria o título só aqui (cliente, valor, vencimento e observação), sem ir ao Bling." },
         ],
       },

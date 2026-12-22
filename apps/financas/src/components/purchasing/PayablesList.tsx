@@ -308,10 +308,11 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
     updateStatus.mutate({ id: p.id, status: "programado" }, { onSuccess: () => salvarAjustes("purchase_payables", p.id, null) });
   };
 
+  const viveNoBling = (p: PurchasePayable) => !!p.bling_id && (!!p.criado_aqui_por || p.source === "bling");
   const cancelar = async (p: PurchasePayable) => {
-    // ⚠️ Conta que NASCEU aqui (criada pelo Finanças no Bling): cancelar é
-    // EXCLUIR no Bling — senão ela ficaria aberta lá e cancelada aqui.
-    if (p.criado_aqui_por && p.bling_id) {
+    // ⚠️ Conta que VIVE no Bling (criada pelo Finanças lá, ou vinda de lá):
+    // cancelar é EXCLUIR no Bling — senão ela ficaria aberta lá e cancelada aqui.
+    if (viveNoBling(p)) {
       const ok = await confirmar({
         titulo: "Excluir esta conta no Bling?",
         mensagem: `${p.supplier_name} · ${formatCurrency(p.amount)} · venc. ${dataBR(p.due_date)}\n\n` +
@@ -466,7 +467,7 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
                             <Button variant="outline" size="sm" className="h-8 px-3" onClick={() => setPayingId(p.id)}>
                               Pagar
                             </Button>
-                            <MenuAcoes itens={[{ l: p.criado_aqui_por ? "Excluir no Bling" : "Cancelar conta", onClick: () => cancelar(p), perigo: true }]} />
+                            <MenuAcoes itens={[{ l: viveNoBling(p) ? "Excluir no Bling" : "Cancelar conta", onClick: () => cancelar(p), perigo: true }]} />
                           </>
                         )}
                       </div>

@@ -78,8 +78,8 @@ select jsonb_pretty(public.fin_bling1_contas_aplicar(true, true));
 -- daqui passa a ser a do Bling quando o dia é outro. Nada é apagado.
 -- Espera: o jsonb da rodada com `ensaio: false` e `bling_e_a_fonte: true`.
 -- Desligar: `update public.fin_bling_baixa_config set bling_e_a_fonte = false;`
--- (as datas já trocadas não voltam sozinhas; os cancelados reabrem se o título
--- reaparecer no Bling).
+-- (as datas já trocadas não voltam sozinhas). Desde a 20261298, ligado, o título
+-- cancelado aqui e em aberto no Bling reabre sozinho.
 -- ════════════════════════════════════════════════════════════════════════════
 update public.fin_bling_baixa_config set bling_e_a_fonte = true, atualizado_em = now();
 select jsonb_pretty(public.fin_bling1_contas_aplicar(false));
