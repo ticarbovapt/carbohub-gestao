@@ -86,7 +86,13 @@ export const supabase: Record<string, unknown> = {
     remove: async () => ({ data: [], error: null }),
     list: async () => ({ data: [], error: null }),
   }) },
-  functions: { invoke: async () => ({ data: null, error: null }) },
+  // `functions.invoke(nome, { body })` lê FIXTURES["fn:<nome>"] — valor ou
+  // função do corpo. Sem fixture, devolve null (como antes).
+  functions: { invoke: async (nome: string, opts?: { body?: unknown }) => {
+    LOG.push(`fn ${nome}`);
+    const f = FIXTURES[`fn:${nome}`];
+    return { data: typeof f === "function" ? (f as (b: unknown) => unknown)(opts?.body ?? {}) : f ?? null, error: null };
+  } },
   auth: {
     getSession: async () => ({ data: { session: sessao } }),
     getUser: async () => ({ data: { user: (sessao as { user?: unknown } | null)?.user ?? null }, error: null }),

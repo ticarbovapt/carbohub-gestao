@@ -1,0 +1,130 @@
+// Regras PURAS da tela de Disparos (Admin → E-commerce → Disparos). O banco é
+// quem decide o público e as travas (`carbo_campanha_*`, migração 20261299);
+// aqui só rótulo, prévia e conta de tela. Teste: `src/test/disparos/tela.test.ts`.
+
+export type Publico = "carrinho" | "clientes" | "recompra" | "todos";
+
+/** ⚠️ Os ids são os que `carbo_campanha_publico_base` aceita: id novo aqui sem o banco é recusado lá. */
+export const PUBLICOS: { id: Publico; rotulo: string }[] = [
+  { id: "carrinho", rotulo: "Carrinho abandonado" },
+  { id: "clientes", rotulo: "Clientes" },
+  { id: "recompra", rotulo: "Recompra" },
+  { id: "todos", rotulo: "Clientes e carrinhos" },
+];
+
+export type OrigemVar = "primeiro_nome" | "nome" | "fixo";
+export const ORIGENS: { id: OrigemVar; rotulo: string }[] = [
+  { id: "primeiro_nome", rotulo: "Primeiro nome" },
+  { id: "nome", rotulo: "Nome completo" },
+  { id: "fixo", rotulo: "Texto fixo" },
+];
+
+/** O formato do `montarPayload` do servidor: `fixo` é a reserva de uma origem que não existe. */
+export interface VarDisparo { nome: string; de: OrigemVar; fallback?: string }
+
+export interface ParamsPublico { dias?: number; sem_comprar_dias?: number; pular_dias?: number }
+
+const inteiro = (v: string | number | null | undefined): number | null => {
+  const n = Math.floor(Number(String(v ?? "").trim()));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
+/** O que vai ao banco: só o que foi preenchido, e `sem_comprar_dias` só na recompra. */
+export function paramsDoPublico(publico: Publico, campos: { dias?: string; semComprar?: string; pular?: string }): ParamsPublico {
+  const p: ParamsPublico = {};
+  const dias = inteiro(campos.dias);
+  if (dias) p.dias = dias;
+  if (publico === "recompra") p.sem_comprar_dias = inteiro(campos.semComprar) ?? 30;
+  const pular = inteiro(campos.pular);
+  if (pular) p.pular_dias = pular;
+  return p;
+}
+
+export function rotuloDoPublico(publico: string, params: ParamsPublico | null | undefined): string {
+  const base = PUBLICOS.find((x) => x.id === publico)?.rotulo ?? publico;
+  const partes = [base];
+  if (publico === "recompra") partes.push(`sem comprar há ${params?.sem_comprar_dias ?? 30} dias`);
+  if (params?.dias) partes.push(`últimos ${params.dias} dias`);
+  return partes.join(" · ");
+}
+
+/** Variáveis iniciais de um modelo: a primeira é o nome de quem recebe. */
+export function variaveisIniciais(nomes: string[]): VarDisparo[] {
+  return nomes.map((nome, i) => (i === 0
+    ? { nome, de: "primeiro_nome" as const, fallback: "" }
+    : { nome, de: "fixo" as const, fallback: "" }));
+}
+
+/** O que falta para as variáveis poderem sair; nulo = pode. */
+export function faltaNasVariaveis(vars: VarDisparo[]): string | null {
+  for (const v of vars) {
+    if (v.de === "fixo" && !(v.fallback ?? "").trim()) return `Preencha o texto da variável {{${v.nome}}}.`;
+  }
+  return null;
+}
+
+/** O corpo com um exemplo no lugar das variáveis — a prévia do balão. */
+export function previaDoTexto(texto: string | null | undefined, vars: VarDisparo[], nomeExemplo: string): string {
+  const nome = nomeExemplo.trim();
+  const primeiro = nome.split(/\s+/)[0] ?? "";
+  return String(texto ?? "").replace(/\{\{\s*([\w.]+)\s*\}\}/g, (inteiro_, chave) => {
+    const v = vars.find((x) => x.nome === chave);
+    if (!v) return inteiro_;
+    const valor = v.de === "primeiro_nome" ? primeiro : v.de === "nome" ? nome : "";
+    return valor || (v.fallback ?? "").trim() || inteiro_;
+  });
+}
+
+/** O teto de conversas por dia que a Meta dá ao número (`TIER_2K` → 2000); nulo = sem teto ou desconhecido. */
+export function limiteDoNumero(tier: string | null | undefined): number | null {
+  const m = /^TIER_(\d+)(K)?$/i.exec(String(tier ?? "").trim());
+  if (!m) return null;
+  return Number(m[1]) * (m[2] ? 1000 : 1);
+}
+
+export type StatusDisparo = "rascunho" | "enviando" | "pausado" | "concluido" | "cancelado";
+export const STATUS: Record<StatusDisparo, { rotulo: string; classe: string }> = {
+  rascunho:  { rotulo: "Rascunho",  classe: "bg-muted text-muted-foreground" },
+  enviando:  { rotulo: "Enviando",  classe: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  pausado:   { rotulo: "Pausado",   classe: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  concluido: { rotulo: "Concluído", classe: "bg-sky-500/15 text-sky-700 dark:text-sky-300" },
+  cancelado: { rotulo: "Cancelado", classe: "bg-destructive/15 text-destructive" },
+};
+
+export const SITUACOES: { id: string; rotulo: string }[] = [
+  { id: "todos", rotulo: "Todos" },
+  { id: "pendente", rotulo: "Na fila" },
+  { id: "enviado", rotulo: "Enviado" },
+  { id: "entregue", rotulo: "Entregue" },
+  { id: "lido", rotulo: "Lido" },
+  { id: "respondeu", rotulo: "Respondeu" },
+  { id: "falhou", rotulo: "Falhou" },
+  { id: "pulado", rotulo: "Pulado" },
+];
+export const rotuloDaSituacao = (s: string) => SITUACOES.find((x) => x.id === s)?.rotulo ?? s;
+
+/** Quanto do disparo já teve desfecho (enviado, falhou ou pulado), de 0 a 100. */
+export function progresso(total: number, naFila: number): number {
+  if (!total) return 0;
+  return Math.max(0, Math.min(100, Math.round(((total - naFila) / total) * 100)));
+}
+
+/** "≈ 1 h 02 min" para esvaziar a fila no ritmo do disparo. */
+export function previsao(naFila: number, porMinuto: number): string | null {
+  if (!naFila || !porMinuto) return null;
+  const min = Math.ceil(naFila / porMinuto);
+  if (min < 60) return `≈ ${min} min`;
+  return `≈ ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+}
+
+/** O erro da Meta que o time mais vê, em português. */
+export function motivoLegivel(motivo: string | null | undefined, codigo: number | null | undefined): string {
+  const c = Number(codigo);
+  if (c === 131049) return "A Meta segurou (limite de marketing por pessoa)";
+  if (c === 131026) return "Número sem WhatsApp ou não entregável";
+  if (c === 131050) return "A pessoa bloqueou marketing no WhatsApp";
+  if (c === 131048) return "A Meta freou a conta (taxa de spam)";
+  const texto = (motivo ?? "").trim();
+  if (texto) return texto.charAt(0).toUpperCase() + texto.slice(1);
+  return codigo ? `Recusado pela Meta (${codigo})` : "Sem detalhe";
+}

@@ -216,6 +216,11 @@ jobs:
           # atendimento (cron whatsapp-csat-2min). Nasce DESLIGADA no banco.
           # --no-verify-jwt: quem chama é pg_cron com o X-Cron-Secret; FECHA sem ele.
           dep whatsapp-csat --no-verify-jwt
+          # Disparos do Admin (campanha para um público, 22/12/2026): a tela
+          # chama `modelos` e `testar` com o JWT de quem tem o Admin (conferido
+          # por dentro) e o cron `whatsapp-disparo-1min` chama `drenar` com o
+          # X-Cron-Secret. --no-verify-jwt por causa do cron; FECHA sem os dois.
+          dep whatsapp-disparo --no-verify-jwt
           # NFS-e Nacional (ADN) — fase 0, a SONDA: só LÊ, não grava nada.
           # --no-verify-jwt porque quem chama é curl/pg_cron com o X-Cron-Secret,
           # sem Authorization. A portaria é o CRON_SECRET, validado por dentro.

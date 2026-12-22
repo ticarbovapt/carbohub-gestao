@@ -1,0 +1,591 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin → E-commerce → Disparos (`/ecommerce/disparos`). Campanha de WhatsApp:
+// um modelo aprovado na Meta para um público (migração 20261299, função
+// `whatsapp-disparo`). O que sai aparece nas Conversas do Atendimento.
+//
+// Estado na URL: ?novo=1 (formulário) · ?disparo=<id> (um disparo aberto, com
+// ?situacao= e ?pagina= das pessoas).
+// ⚠️ A tela não decide público nem trava: quem decide é o banco. Criar grava o
+// RASCUNHO com a foto do público; só o "Iniciar" (com confirmação) envia.
+// ─────────────────────────────────────────────────────────────────────────────
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Loader2, Pause, Play, Plus, RefreshCw, Send, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { CaixaTabela, ErroDeLeitura, confirmar, numero as fmtNumero, useParamUrl } from "@carbo/shell";
+import { CarboPageHeader } from "@/components/ui/carbo-page-header";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  ORIGENS, PUBLICOS, SITUACOES, STATUS, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
+  previaDoTexto, previsao, progresso, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
+  type OrigemVar, type Publico, type StatusDisparo, type VarDisparo,
+} from "@/lib/disparos";
+import {
+  useAcaoDisparo, useCriarDisparo, useDisparo, useDisparos, useModelos, useNumerosWa, usePessoas, usePrevia,
+  useTestarDisparo, type DisparoDetalhe, type NumeroWa,
+} from "@/hooks/useDisparos";
+
+const ATENDIMENTO = "https://atendimento.carbohub.com.br";
+const NUMERO_PADRAO = "1255756280958635";   // CarboZé (o número dos avisos e das ofertas)
+
+const dataHora = (iso: string | null | undefined) => (iso
+  ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+  : "—");
+
+function Selo({ status }: { status: StatusDisparo }) {
+  const s = STATUS[status] ?? STATUS.rascunho;
+  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${s.classe}`}>{s.rotulo}</span>;
+}
+
+function Balao({ texto }: { texto: string }) {
+  return (
+    <div className="rounded-xl bg-muted/40 p-4">
+      <div className="ml-auto max-w-sm whitespace-pre-wrap break-words rounded-lg rounded-tr-sm bg-emerald-100 px-3 py-2 text-sm text-emerald-950 shadow-sm dark:bg-emerald-900/60 dark:text-emerald-50">
+        {texto || "—"}
+      </div>
+    </div>
+  );
+}
+
+export default function Disparos() {
+  const [novo, setNovo] = useParamUrl("novo", "");
+  const [aberto, setAberto] = useParamUrl("disparo", "");
+  if (aberto) return <UmDisparo id={aberto} voltar={() => setAberto(null)} />;
+  if (novo) return <NovoDisparo cancelar={() => setNovo(null)} criado={(id) => { setNovo(null); setAberto(id); }} />;
+  return <Lista />;
+}
+
+// ── A lista ─────────────────────────────────────────────────────────────────
+function Lista() {
+  const q = useDisparos();
+  return (
+    <div className="mx-auto max-w-[1400px] space-y-5 p-4 md:p-6">
+      <CarboPageHeader
+        title="Disparos" icon={Send}
+        actions={<Button asChild><Link to="?novo=1"><Plus className="mr-1.5 h-4 w-4" />Novo disparo</Link></Button>}
+      />
+      {q.error ? <ErroDeLeitura erro={q.error} tentar={() => q.refetch()} o="os disparos" />
+        : q.isLoading ? <Skeleton className="h-40 w-full" />
+        : !q.data?.length ? (
+          <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">Nenhum disparo ainda.</div>
+        ) : (
+          <div className="rounded-xl border bg-card">
+            <CaixaTabela className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Disparo</th>
+                    <th className="px-4 py-2.5 font-medium">Público</th>
+                    <th className="px-4 py-2.5 font-medium">Situação</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Enviados</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Falharam</th>
+                    <th className="px-4 py-2.5 font-medium">Criado</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {q.data.map((d) => (
+                    <tr key={d.id} className="hover:bg-muted/40">
+                      <td className="px-4 py-3">
+                        <Link to={`?disparo=${d.id}`} className="font-medium hover:underline">{d.nome}</Link>
+                        <span className="block text-xs text-muted-foreground">{d.modelo_nome} · {d.numero ?? d.numero_id}</span>
+                      </td>
+                      <td className="px-4 py-3">{rotuloDoPublico(d.publico, d.publico_params)}</td>
+                      <td className="px-4 py-3"><Selo status={d.status} /></td>
+                      <td className="px-4 py-3 text-right tabular-nums">{fmtNumero(d.enviados)} de {fmtNumero(d.total)}</td>
+                      <td className="px-4 py-3 text-right tabular-nums">{fmtNumero(d.falharam)}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{dataHora(d.criado_em)}{d.criado_por_nome ? ` · ${d.criado_por_nome}` : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </CaixaTabela>
+          </div>
+        )}
+    </div>
+  );
+}
+
+// ── O teste no próprio celular ──────────────────────────────────────────────
+function Teste({ numeroId, modelo, idioma, variaveis, bloqueio }: {
+  numeroId: string; modelo: string; idioma: string; variaveis: VarDisparo[]; bloqueio: string | null;
+}) {
+  const [para, setPara] = useState("");
+  const [nome, setNome] = useState("");
+  const [feito, setFeito] = useState<string | null>(null);
+  const testar = useTestarDisparo();
+  const enviar = async () => {
+    try {
+      const r = await testar.mutateAsync({ numero_id: numeroId, modelo_nome: modelo, modelo_idioma: idioma, variaveis, para, nome });
+      setFeito(`Teste enviado para ${r.para} às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`);
+      if (r.aviso) toast.warning(r.aviso); else toast.success("Teste enviado.");
+    } catch (e) {
+      setFeito(null);
+      toast.error((e as Error).message);
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <div className="space-y-1.5">
+          <Label htmlFor="teste-para">Celular do teste</Label>
+          <Input id="teste-para" inputMode="tel" placeholder="DDD + número" value={para} onChange={(e) => setPara(e.target.value)} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="teste-nome">Nome no teste</Label>
+          <Input id="teste-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
+        </div>
+        <Button variant="outline" onClick={() => void enviar()} disabled={testar.isPending || !!bloqueio || para.replace(/\D/g, "").length < 10}>
+          {testar.isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Send className="mr-1.5 h-4 w-4" />}
+          Enviar teste
+        </Button>
+      </div>
+      {bloqueio ? <p className="text-xs text-amber-600 dark:text-amber-400">{bloqueio}</p>
+        : feito ? <p className="text-xs text-emerald-600 dark:text-emerald-400">{feito}</p> : null}
+    </div>
+  );
+}
+
+const rotuloNumero = (n: NumeroWa) => `${n.rotulo}${n.numero_exibicao ? ` · ${n.numero_exibicao}` : ""}`;
+
+function Bloco({ titulo, children, acao }: { titulo: string; children: React.ReactNode; acao?: React.ReactNode }) {
+  return (
+    <section className="rounded-xl border bg-card p-4 sm:p-5">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold">{titulo}</h2>
+        {acao}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// ── Novo disparo ────────────────────────────────────────────────────────────
+function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: string) => void }) {
+  const numeros = useNumerosWa();
+  const [nome, setNome] = useState("");
+  const [numeroId, setNumeroId] = useState("");
+  const [modeloChave, setModeloChave] = useState("");
+  const [vars, setVars] = useState<VarDisparo[]>([]);
+  const [publico, setPublico] = useState<Publico | "">("");
+  const [dias, setDias] = useState("");
+  const [semComprar, setSemComprar] = useState("30");
+  const [pular, setPular] = useState("");
+  const [porMinuto, setPorMinuto] = useState("40");
+
+  useEffect(() => {
+    if (numeroId || !numeros.data?.length) return;
+    setNumeroId((numeros.data.find((n) => n.phone_number_id === NUMERO_PADRAO) ?? numeros.data[0]).phone_number_id);
+  }, [numeros.data, numeroId]);
+
+  const modelos = useModelos(numeroId);
+  const modelo = useMemo(
+    () => (modelos.data ?? []).find((m) => `${m.nome}|${m.idioma}` === modeloChave) ?? null,
+    [modelos.data, modeloChave],
+  );
+  const escolherModelo = (chave: string) => {
+    setModeloChave(chave);
+    const m = (modelos.data ?? []).find((x) => `${x.nome}|${x.idioma}` === chave);
+    setVars(variaveisIniciais(m?.variaveis ?? []));
+  };
+  const mudarVar = (nomeVar: string, troca: Partial<VarDisparo>) =>
+    setVars((atual) => atual.map((v) => (v.nome === nomeVar ? { ...v, ...troca } : v)));
+
+  const params = useMemo(() => (publico ? paramsDoPublico(publico, { dias, semComprar, pular }) : {}), [publico, dias, semComprar, pular]);
+  const previa = usePrevia(publico, params);
+  const numeroSel = (numeros.data ?? []).find((n) => n.phone_number_id === numeroId) ?? null;
+  const limite = limiteDoNumero(numeroSel?.qualidade_limite);
+  const faltaVar = faltaNasVariaveis(vars);
+  const criar = useCriarDisparo();
+
+  const falta = !nome.trim() ? "Dê um nome ao disparo."
+    : !modelo ? "Escolha o modelo."
+    : faltaVar ? faltaVar
+    : !publico ? "Escolha o público."
+    : previa.data && previa.data.total === 0 ? "Este público está vazio."
+    : null;
+
+  const salvar = async () => {
+    if (falta || !modelo || !publico) return;
+    try {
+      const r = await criar.mutateAsync({
+        nome: nome.trim(), numero_id: numeroId, modelo_nome: modelo.nome, modelo_idioma: modelo.idioma,
+        variaveis: vars, publico, params, por_minuto: Math.min(120, Math.max(1, Math.floor(Number(porMinuto)) || 40)),
+      });
+      toast.success(`Disparo criado com ${fmtNumero(r.total)} pessoas.`);
+      criado(r.id);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-[1400px] space-y-5 p-4 md:p-6">
+      <CarboPageHeader
+        title="Novo disparo" icon={Send}
+        actions={<Button variant="ghost" onClick={cancelar}><ArrowLeft className="mr-1.5 h-4 w-4" />Voltar</Button>}
+      />
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="space-y-5">
+          <Bloco titulo="Disparo">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="disparo-nome">Nome</Label>
+                <Input id="disparo-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Sai pelo número</Label>
+                {numeros.error ? <ErroDeLeitura compacto erro={numeros.error} tentar={() => numeros.refetch()} o="os números" /> : (
+                  <Select value={numeroId} onValueChange={(v) => { setNumeroId(v); setModeloChave(""); setVars([]); }}>
+                    <SelectTrigger><SelectValue placeholder="Número" /></SelectTrigger>
+                    <SelectContent>
+                      {(numeros.data ?? []).map((n) => <SelectItem key={n.phone_number_id} value={n.phone_number_id}>{rotuloNumero(n)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            </div>
+          </Bloco>
+
+          <Bloco
+            titulo="Modelo"
+            acao={(
+              <Button variant="ghost" size="sm" onClick={() => modelos.refetch()} disabled={modelos.isFetching || !numeroId}>
+                <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${modelos.isFetching ? "animate-spin" : ""}`} />Atualizar
+              </Button>
+            )}
+          >
+            {modelos.error ? <ErroDeLeitura erro={modelos.error} tentar={() => modelos.refetch()} o="os modelos da Meta" />
+              : modelos.isLoading ? <Skeleton className="h-10 w-full" /> : (
+                <Select value={modeloChave} onValueChange={escolherModelo}>
+                  <SelectTrigger><SelectValue placeholder="Modelo aprovado na Meta" /></SelectTrigger>
+                  <SelectContent>
+                    {(modelos.data ?? []).map((m) => (
+                      <SelectItem key={`${m.nome}|${m.idioma}`} value={`${m.nome}|${m.idioma}`} disabled={!m.enviavel}>
+                        {m.nome}{m.idioma !== "pt_BR" ? ` (${m.idioma})` : ""}{m.enviavel ? "" : ` · ${m.motivo}`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            {vars.length > 0 && (
+              <div className="mt-4 space-y-3">
+                {vars.map((v) => (
+                  <div key={v.nome} className="grid gap-2 sm:grid-cols-[5rem_minmax(0,11rem)_minmax(0,1fr)] sm:items-center">
+                    <span className="font-mono text-sm text-muted-foreground">{`{{${v.nome}}}`}</span>
+                    <Select value={v.de} onValueChange={(de) => mudarVar(v.nome, { de: de as OrigemVar })}>
+                      <SelectTrigger aria-label={`Origem da variável ${v.nome}`}><SelectValue /></SelectTrigger>
+                      <SelectContent>{ORIGENS.map((o) => <SelectItem key={o.id} value={o.id}>{o.rotulo}</SelectItem>)}</SelectContent>
+                    </Select>
+                    <Input
+                      aria-label={v.de === "fixo" ? `Texto da variável ${v.nome}` : `Reserva da variável ${v.nome}`}
+                      placeholder={v.de === "fixo" ? "Texto" : "Se não tiver nome"}
+                      value={v.fallback ?? ""} onChange={(e) => mudarVar(v.nome, { fallback: e.target.value })}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </Bloco>
+
+          <Bloco titulo="Público">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className={`space-y-1.5 ${publico === "recompra" ? "" : "sm:col-span-2"}`}>
+                <Label>Quem recebe</Label>
+                <Select value={publico} onValueChange={(v) => setPublico(v as Publico)}>
+                  <SelectTrigger><SelectValue placeholder="Público" /></SelectTrigger>
+                  <SelectContent>{PUBLICOS.map((p) => <SelectItem key={p.id} value={p.id}>{p.rotulo}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              {publico === "recompra" && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="pub-sem">Sem comprar há (dias)</Label>
+                  <Input id="pub-sem" inputMode="numeric" value={semComprar} onChange={(e) => setSemComprar(e.target.value.replace(/\D/g, ""))} />
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="pub-dias">Só dos últimos (dias)</Label>
+                <Input id="pub-dias" inputMode="numeric" placeholder="Todos" value={dias} onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pub-pular">Pular quem recebeu disparo há menos de (dias)</Label>
+                <Input id="pub-pular" inputMode="numeric" placeholder="Não pular" value={pular} onChange={(e) => setPular(e.target.value.replace(/\D/g, ""))} />
+              </div>
+            </div>
+            {publico && (
+              <div className="mt-4">
+                {previa.error ? <ErroDeLeitura erro={previa.error} tentar={() => previa.refetch()} o="o público" />
+                  : !previa.data ? <Skeleton className="h-16 w-full" /> : (
+                    <>
+                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <span className="text-3xl font-semibold tabular-nums">{fmtNumero(previa.data.total)}</span>
+                        <span className="text-sm text-muted-foreground">{previa.data.total === 1 ? "pessoa" : "pessoas"}</span>
+                        {previa.isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {[
+                          publico === "todos" ? `${fmtNumero(previa.data.clientes)} clientes · ${fmtNumero(previa.data.carrinhos)} carrinhos` : null,
+                          previa.data.nao_contatar ? `${fmtNumero(previa.data.nao_contatar)} em "não contatar"` : null,
+                          previa.data.recebeu_recente ? `${fmtNumero(previa.data.recebeu_recente)} já receberam` : null,
+                          previa.data.sem_nome ? `${fmtNumero(previa.data.sem_nome)} sem nome` : null,
+                        ].filter(Boolean).join(" · ")}
+                      </p>
+                      {limite != null && previa.data.total > limite && (
+                        <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                          Passa do limite diário deste número na Meta ({fmtNumero(limite)}).
+                        </p>
+                      )}
+                      {previa.data.amostra.length > 0 && (
+                        <ul className="mt-3 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
+                          {previa.data.amostra.map((a) => (
+                            <li key={a.telefone} className="flex justify-between gap-3">
+                              <span className="truncate">{a.nome ?? "Sem nome"}</span>
+                              <span className="shrink-0 tabular-nums">{a.telefone}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+              </div>
+            )}
+          </Bloco>
+        </div>
+
+        <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
+          <Bloco titulo="Mensagem">
+            <Balao texto={modelo ? previaDoTexto(modelo.texto, vars, previa.data?.amostra.find((a) => a.nome)?.nome ?? "Maria Souza") : ""} />
+          </Bloco>
+          <Bloco titulo="Teste">
+            <Teste
+              numeroId={numeroId} modelo={modelo?.nome ?? ""} idioma={modelo?.idioma ?? "pt_BR"} variaveis={vars}
+              bloqueio={!modelo ? "Escolha o modelo." : faltaVar}
+            />
+          </Bloco>
+          <Bloco titulo="Envio">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="por-minuto">Mensagens por minuto</Label>
+                <Input id="por-minuto" className="w-28" inputMode="numeric" value={porMinuto} onChange={(e) => setPorMinuto(e.target.value.replace(/\D/g, ""))} />
+              </div>
+              <Button onClick={() => void salvar()} disabled={!!falta || criar.isPending}>
+                {criar.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Criar disparo
+              </Button>
+            </div>
+            {falta && <p className="mt-2 text-xs text-muted-foreground">{falta}</p>}
+          </Bloco>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Um disparo aberto ───────────────────────────────────────────────────────
+function Cartao({ titulo, valor, tom }: { titulo: string; valor: number; tom?: "bom" | "ruim" }) {
+  const cor = tom === "bom" ? "text-emerald-600 dark:text-emerald-400" : tom === "ruim" && valor > 0 ? "text-destructive" : "";
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <span className="text-xs font-medium text-muted-foreground">{titulo}</span>
+      <span className={`mt-1 block text-2xl font-semibold tabular-nums ${cor}`}>{fmtNumero(valor)}</span>
+    </div>
+  );
+}
+
+function Acoes({ d }: { d: DisparoDetalhe }) {
+  const acao = useAcaoDisparo();
+  const [, setAberto] = useParamUrl("disparo", "");
+  const rodar = async (qual: "iniciar" | "pausar" | "cancelar" | "excluir", total?: number) => {
+    try {
+      await acao.mutateAsync({ id: d.id, acao: qual, total });
+      if (qual === "excluir") { toast.success("Rascunho excluído."); setAberto(null); }
+    } catch (e) { toast.error((e as Error).message); }
+  };
+  const iniciar = async () => {
+    const ok = await confirmar({
+      titulo: `Enviar para ${fmtNumero(d.contagem.na_fila)} ${d.contagem.na_fila === 1 ? "pessoa" : "pessoas"}?`,
+      mensagem: `Modelo ${d.modelo_nome}, pelo número ${d.numero ?? d.numero_id}. O que já saiu não volta.`,
+      confirmar: d.status === "pausado" ? "Retomar disparo" : "Iniciar disparo",
+    });
+    if (ok) await rodar("iniciar", d.total);
+  };
+  const cancelar = async () => {
+    const ok = await confirmar({
+      titulo: "Cancelar este disparo?",
+      mensagem: `${fmtNumero(d.contagem.na_fila)} ${d.contagem.na_fila === 1 ? "pessoa ainda na fila não recebe" : "pessoas ainda na fila não recebem"}.`,
+      confirmar: "Cancelar disparo", perigo: true,
+    });
+    if (ok) await rodar("cancelar");
+  };
+  const excluir = async () => {
+    if (await confirmar({ titulo: "Excluir este rascunho?", confirmar: "Excluir", perigo: true })) await rodar("excluir");
+  };
+  const ocupado = acao.isPending;
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {(d.status === "rascunho" || d.status === "pausado") && (
+        <Button onClick={() => void iniciar()} disabled={ocupado || d.contagem.na_fila === 0}>
+          <Play className="mr-1.5 h-4 w-4" />{d.status === "pausado" ? "Retomar" : "Iniciar disparo"}
+        </Button>
+      )}
+      {d.status === "enviando" && (
+        <Button variant="outline" onClick={() => void rodar("pausar")} disabled={ocupado}><Pause className="mr-1.5 h-4 w-4" />Pausar</Button>
+      )}
+      {(d.status === "enviando" || d.status === "pausado") && (
+        <Button variant="ghost" onClick={() => void cancelar()} disabled={ocupado}><X className="mr-1.5 h-4 w-4" />Cancelar</Button>
+      )}
+      {d.status === "rascunho" && (
+        <Button variant="ghost" onClick={() => void excluir()} disabled={ocupado}><Trash2 className="mr-1.5 h-4 w-4" />Excluir</Button>
+      )}
+    </div>
+  );
+}
+
+function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
+  const q = useDisparo(id);
+  const [situacao, setSituacao] = useParamUrl("situacao", "todos");
+  const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
+  const pagina = Math.max(1, Number(paginaUrl) || 1);
+  const d = q.data;
+  const pessoas = usePessoas(id, situacao, pagina, d?.status === "enviando");
+  const paginas = Math.max(1, Math.ceil((pessoas.data?.total ?? 0) / 50));
+
+  return (
+    <div className="mx-auto max-w-[1400px] space-y-5 p-4 md:p-6">
+      <CarboPageHeader
+        title={d?.nome ?? "Disparo"} icon={Send}
+        actions={(
+          <div className="flex flex-wrap items-center gap-2">
+            {d && <Acoes d={d} />}
+            <Button variant="ghost" onClick={voltar}><ArrowLeft className="mr-1.5 h-4 w-4" />Disparos</Button>
+          </div>
+        )}
+      />
+      {q.error ? <ErroDeLeitura erro={q.error} tentar={() => q.refetch()} o="o disparo" />
+        : q.isLoading ? <Skeleton className="h-48 w-full" />
+        : !d ? <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">Disparo não encontrado.</div>
+        : (
+          <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <Selo status={d.status} />
+              <span>{d.numero ?? d.numero_id}</span><span>·</span>
+              <span>{d.modelo_nome}</span><span>·</span>
+              <span>{rotuloDoPublico(d.publico, d.publico_params)}</span><span>·</span>
+              <span>{fmtNumero(d.total)} pessoas</span>
+              {d.status === "enviando" && previsao(d.contagem.na_fila, d.por_minuto) && (
+                <><span>·</span><span>{previsao(d.contagem.na_fila, d.por_minuto)}</span></>
+              )}
+            </div>
+            {(d.pausa_motivo && d.status !== "enviando") || d.espera_motivo ? (
+              <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+                {d.status === "enviando" ? `Aguardando: ${d.espera_motivo}` : d.pausa_motivo}
+              </p>
+            ) : null}
+
+            {d.status !== "rascunho" && (
+              <div className="h-2 overflow-hidden rounded-full bg-muted" aria-label={`${progresso(d.total, d.contagem.na_fila)}% concluído`}>
+                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progresso(d.total, d.contagem.na_fila)}%` }} />
+              </div>
+            )}
+            {d.status !== "rascunho" && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
+              <Cartao titulo="Na fila" valor={d.contagem.na_fila} />
+              <Cartao titulo="Enviados" valor={d.contagem.aceitos} />
+              <Cartao titulo="Entregues" valor={d.contagem.entregue} />
+              <Cartao titulo="Lidos" valor={d.contagem.lido} />
+              <Cartao titulo="Responderam" valor={d.contagem.respondeu} tom="bom" />
+              <Cartao titulo="Falharam" valor={d.contagem.falhou} tom="ruim" />
+              <Cartao titulo="Pulados" valor={d.contagem.pulado} />
+            </div>
+            )}
+
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+              <div className="space-y-5">
+                <Bloco titulo="Mensagem"><Balao texto={previaDoTexto(d.modelo_texto, d.variaveis, "Maria Souza")} /></Bloco>
+                {d.status === "rascunho" && (
+                  <Bloco titulo="Teste">
+                    <Teste numeroId={d.numero_id} modelo={d.modelo_nome} idioma={d.modelo_idioma} variaveis={d.variaveis} bloqueio={null} />
+                  </Bloco>
+                )}
+                {d.falhas.length > 0 && (
+                  <Bloco titulo="Por que não saiu">
+                    <ul className="space-y-1.5 text-sm">
+                      {d.falhas.map((f) => (
+                        <li key={`${f.motivo}|${f.codigo}`} className="flex justify-between gap-3">
+                          <span className="min-w-0 break-words">{motivoLegivel(f.motivo, f.codigo)}</span>
+                          <span className="shrink-0 tabular-nums text-muted-foreground">{fmtNumero(f.qtd)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Bloco>
+                )}
+              </div>
+
+              <section className="rounded-xl border bg-card">
+                <div className="flex flex-wrap items-center gap-1.5 border-b p-3">
+                  {SITUACOES.map((s) => (
+                    <button
+                      key={s.id} type="button"
+                      onClick={() => { setSituacao(s.id === "todos" ? null : s.id); setPagina(null); }}
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${situacao === s.id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+                    >{s.rotulo}</button>
+                  ))}
+                </div>
+                {pessoas.error ? <div className="p-4"><ErroDeLeitura erro={pessoas.error} tentar={() => pessoas.refetch()} o="as pessoas" /></div>
+                  : !pessoas.data ? <Skeleton className="m-4 h-40" />
+                  : pessoas.data.linhas.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ninguém nesta situação.</p>
+                  : (
+                    <CaixaTabela className="overflow-x-auto">
+                      <table className="w-full text-sm">
+                        <thead className="border-b text-left text-xs text-muted-foreground">
+                          <tr>
+                            <th className="px-4 py-2.5 font-medium">Pessoa</th>
+                            <th className="px-4 py-2.5 font-medium">Situação</th>
+                            <th className="px-4 py-2.5 font-medium">Enviado</th>
+                            <th className="px-4 py-2.5 font-medium">Conversa</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                          {pessoas.data.linhas.map((p) => (
+                            <tr key={p.chave}>
+                              <td className="px-4 py-2.5">
+                                <span className="font-medium">{p.nome ?? "Sem nome"}</span>
+                                <span className="block text-xs tabular-nums text-muted-foreground">{p.telefone}</span>
+                              </td>
+                              <td className="px-4 py-2.5">
+                                {p.respondeu ? "Respondeu" : rotuloDaSituacao(p.situacao)}
+                                {(p.situacao === "falhou" || p.situacao === "pulado") && (
+                                  <span className="block text-xs text-muted-foreground">{motivoLegivel(p.motivo, p.codigo)}</span>
+                                )}
+                              </td>
+                              <td className="px-4 py-2.5 text-muted-foreground">{dataHora(p.enviado_em)}</td>
+                              <td className="px-4 py-2.5">
+                                {p.wa_id ? (
+                                  <a className="text-primary hover:underline" target="_blank" rel="noreferrer"
+                                    href={`${ATENDIMENTO}/conversas?numero=${d.numero_id}&de=${p.wa_id}`}>Abrir</a>
+                                ) : "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </CaixaTabela>
+                  )}
+                {paginas > 1 && (
+                  <div className="flex items-center justify-between gap-3 border-t p-3 text-xs text-muted-foreground">
+                    <span>Página {pagina} de {paginas} · {fmtNumero(pessoas.data?.total ?? 0)} pessoas</span>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1 <= 1 ? null : String(pagina - 1))}>Anterior</Button>
+                      <Button variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>Próxima</Button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            </div>
+          </>
+        )}
+    </div>
+  );
+}
