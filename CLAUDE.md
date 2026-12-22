@@ -4936,7 +4936,7 @@ SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
 ### Admin: Projeção — a tela da TV que troca sozinha (18/12/2026)
 Pedido do dono do processo: uma tela que alterna, a cada 60 s, entre telas do
 sistema — Mapa ao vivo → Metas dos vendedores → Rastreio de vendas —, SEM mudar
-as telas originais. `admin…/projecao` (menu Dashboards), `?tela=mapa|metas|rastreio`
+as telas originais. `admin…/projecao` (menu Dashboards), `?tela=mapa|faturamento|metas|rastreio`
 (a troca grava com `replace`, não empilha histórico) e `?tempo=` (10–600 s).
 ```
 pages/Projecao.tsx                     a troca, o rodapé (nomes, tempo, pausar, tela cheia), o teclado
@@ -4983,6 +4983,28 @@ hooks/useProjecaoRastreio.ts           a leitura dos pedidos
    novo na seguinte e pulava uma (pego no teste do navegador).
 7. Antes de APLICAR o plano de segurança por app, regere o mapa
    (`carbo_seg_uso`): o Admin passou a usar `crm_metas_vendido`.
+9. **Faturamento do mês** (`20261294`, 22/12/2026, pedido do dono do processo:
+   quanto já foi faturado no mês pelas NOTAS, em On-line, B2B e CarboVAPT, e a
+   soma). Quarta tela, depois do Mapa (`?tela=faturamento`;
+   `components/projecao/FaturamentoProjecao.tsx`, `lib/projecaoFaturamento.ts`,
+   `hooks/useProjecaoFaturamento.ts`, teste `src/test/projecao/faturamento.test.ts`).
+   `carbo_projecao_faturamento(de, ate)` (jsonb, DONO, guarda `carbo_admin`,
+   ≤ 62 dias) devolve valor e notas por DIA e CANAL: a conta é a do Finanças →
+   NFs do mês (nota de venda que soma, dia da emissão, valor da nota).
+   ⚠️ **A regra das NFs do mês mora nas `_base`**: `carbo_nfs_do_mes` e
+   `carbo_nfse_do_mes` viraram casca (guarda do Finanças + chamada) sobre
+   `carbo_nfs_do_mes_base`/`carbo_nfse_do_mes_base` (só o servidor executa).
+   Mexer na regra = mexer na `_base`; `create or replace` com o corpo inteiro na
+   de fora cria a segunda cópia e a Projeção fica com a regra velha, calada.
+   ⚠️ A comparação é com o mês anterior ATÉ O MESMO DIA (`resumirFaturamento`).
+   ⚠️ Duas leituras: o mês corrente a cada minuto em cena (e ao entrar em cena),
+   o anterior de hora em hora. Fica FORA do `useProjecaoAoVivo` (a função lê as
+   notas do mês inteiro; reler a cada pedido que muda seria custo sem ganho).
+   ⚠️ O On-line daqui é só o que tem NOTA no Bling: o ML Full (nota no ML) e a
+   venda paga ainda sem nota não entram — é menor que a Vendas Online.
+   Conferir: `supabase/consultas/projecao_faturamento.sql` (no SQL Editor a
+   função recusa; o bloco faz a conta pelas `_base`). Regere o `carbo_seg_uso`
+   antes de aplicar o plano de segurança (o Admin usa a função nova).
 
 ### Admin: o tema "cara do Hub" foi TENTADO e RETIRADO (18/12/2026)
 O dono do processo escolheu a prévia "cara do Hub" para o Admin (fundo escuro
@@ -5200,6 +5222,9 @@ por pedido (`lib/nfsDoMes.ts`, teste `src/test/financas/nfsDoMes.test.ts`).
    `NotaDoMes` com `nfse` preenchido (`normalizarNfse`, `chaveDaNota`,
    `rotuloNfse`); baixar = `BaixarNfseButton` (PDF do `lib/nfsePdf.ts`, XML do
    espelho ou da emissão). Conferir: `supabase/consultas/nfse_no_nfs_do_mes.sql`.
+8. ⚠️ **Desde a `20261294` (22/12/2026) a regra mora em `carbo_nfs_do_mes_base` e
+   `carbo_nfse_do_mes_base`**; as duas de fora são só a guarda do Finanças. A
+   Projeção do Admin lê as mesmas bases (ver "Admin: Projeção", item 9).
 
 ### Contas a receber NASCE da NF — e o banco dá baixa por IDENTIDADE (21/10/2026)
 Decisão do dono do processo: *"quando é faturado (emitido a NF) já gera o contas
