@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  classificarEnvio, primeiroNome, renderizar, suporteDoModelo, variaveisDoCorpo,
+  classificarEnvio, nomeDeModelo, primeiroNome, renderizar, suporteDoModelo, validarModelo, variaveisDoCorpo,
 } from "../../../supabase/functions/_shared/disparoRegra";
 import { montarPayload } from "../../../supabase/functions/_shared/metaTemplate";
 
@@ -85,5 +85,38 @@ describe("disparos: o que fazer com a recusa da Meta", () => {
     expect(classificarEnvio(400, 131049)).toBe("pessoa");
     expect(classificarEnvio(400, 131050)).toBe("pessoa");
     expect(classificarEnvio(400, 100, "Invalid parameter")).toBe("pessoa");
+  });
+});
+
+describe("disparos: criar modelo para a Meta analisar", () => {
+  const base = { nome: "Última chamada Noronha!", categoria: "MARKETING", corpo: "Oi, {{1}}! Última chamada.", exemplos: ["Lucas"] };
+  it("nome técnico sem acento, espaço ou símbolo", () => {
+    expect(nomeDeModelo("Última chamada Noronha!")).toBe("ultima_chamada_noronha");
+    expect(nomeDeModelo("  __ ")).toBe("");
+  });
+  it("monta o pedido como a Meta espera", () => {
+    const v = validarModelo({ ...base, rodape: "CarboZé" });
+    expect(v.erro).toBeNull();
+    expect(v.pedido).toEqual({
+      name: "ultima_chamada_noronha", language: "pt_BR", category: "MARKETING",
+      components: [
+        { type: "BODY", text: "Oi, {{1}}! Última chamada.", example: { body_text: [["Lucas"]] } },
+        { type: "FOOTER", text: "CarboZé" },
+      ],
+    });
+    expect((validarModelo({ ...base, corpo: "Sem variável.", exemplos: [] }).pedido as { components: unknown[] }).components)
+      .toEqual([{ type: "BODY", text: "Sem variável." }]);
+  });
+  it("recusa o que a Meta recusaria", () => {
+    expect(validarModelo({ ...base, corpo: "{{1}}, última chamada." }).erro).toMatch(/começar nem terminar/);
+    expect(validarModelo({ ...base, corpo: "Oi, {{1}}" }).erro).toMatch(/começar nem terminar/);
+    expect(validarModelo({ ...base, corpo: "Oi, {{2}}! Tchau." }).erro).toMatch(/sem pular/);
+    expect(validarModelo({ ...base, corpo: "Oi, {{nome}}! Tchau." }).erro).toMatch(/numeradas/);
+    expect(validarModelo({ ...base, corpo: "Oi, {{1}}{{2}} tchau.", exemplos: ["a", "b"] }).erro).toMatch(/coladas/);
+    expect(validarModelo({ ...base, exemplos: [] }).erro).toMatch(/exemplo/);
+    expect(validarModelo({ ...base, corpo: "Oi, {{1}}!\n\n\nTchau." }).erro).toMatch(/linha em branco/);
+    expect(validarModelo({ ...base, categoria: "OUTRA" }).erro).toMatch(/categoria/);
+    expect(validarModelo({ ...base, rodape: "x".repeat(61) }).erro).toMatch(/60/);
+    expect(validarModelo({ ...base, corpo: "x".repeat(1025) }).erro).toMatch(/1\.024/);
   });
 });

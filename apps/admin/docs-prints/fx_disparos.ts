@@ -79,7 +79,13 @@ export const FX: Record<string, unknown> = {
   },
   "fn:whatsapp-disparo": (body: { acao?: string }) => (body?.acao === "testar"
     ? { ok: true, para: "5584900000000", numero: "CarboZé" }
-    : { ok: true, modelos: [
+    : { ok: true, todos: [
+      { nome: "carboze_ultima_chamada", idioma: "pt_BR", categoria: "MARKETING", status: "APPROVED", texto: TEXTO, motivo_recusa: null },
+      { nome: "carboze_recompra_lembrete", idioma: "pt_BR", categoria: "MARKETING", status: "APPROVED", texto: "Oi, {{1}}! Já está na hora de repor o seu CarboZé?", motivo_recusa: null },
+      { nome: "natal_frete_gratis", idioma: "pt_BR", categoria: "MARKETING", status: "PENDING", texto: "Oi, {{1}}! O frete grátis de Natal vai até sexta.", motivo_recusa: null },
+      { nome: "pedido_confirmado", idioma: "pt_BR", categoria: "UTILITY", status: "APPROVED", texto: "Recebemos o seu pedido {{1}}.", motivo_recusa: null },
+      { nome: "promo_relampago", idioma: "pt_BR", categoria: "MARKETING", status: "REJECTED", texto: "{{1}}, corre!", motivo_recusa: "INVALID_FORMAT" },
+    ], modelos: [
       { nome: "carboze_ultima_chamada", idioma: "pt_BR", categoria: "MARKETING", texto: TEXTO, variaveis: ["1"], enviavel: true, motivo: null },
       { nome: "carboze_recompra_lembrete", idioma: "pt_BR", categoria: "MARKETING", texto: "Oi, {{1}}! Já está na hora de repor o seu CarboZé?", variaveis: ["1"], enviavel: true, motivo: null },
       { nome: "carrinho_cupom_volta", idioma: "pt_BR", categoria: "MARKETING", texto: "Oi, {{1}}! Seu cupom {{2}} vale até hoje.", variaveis: ["1", "2"], enviavel: true, motivo: null },

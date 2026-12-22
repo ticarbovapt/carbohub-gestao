@@ -19,13 +19,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   ORIGENS, PUBLICOS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
-  csvDasPessoas, duracao, podeReenviarDepois, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
+  csvDasPessoas, duracao, motivoDaRecusa, nomeTecnico, podeReenviarDepois, statusDoModelo, variaveisNumeradas, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
   type OrigemVar, type Publico, type StatusDisparo, type VarDisparo,
 } from "@/lib/disparos";
 import {
-  PESSOAS_POR_PAGINA, lerTodasAsPessoas, useAcaoDisparo, useCriarDisparo, useDisparo, useDisparos, useModelos, useNumerosWa, usePessoas,
+  PESSOAS_POR_PAGINA, lerTodasAsPessoas, useAcaoDisparo, useCriarDisparo, useCriarModelo, useModelosDaConta, useDisparo, useDisparos, useModelos, useNumerosWa, usePessoas,
   usePrevia, useTestarDisparo, type DisparoDetalhe, type NumeroWa,
 } from "@/hooks/useDisparos";
 
@@ -62,13 +64,27 @@ export default function Disparos() {
 // ── A lista ─────────────────────────────────────────────────────────────────
 function Lista() {
   const q = useDisparos();
+  const [abaUrl, setAba] = useParamUrl("aba", "");
+  const aba = abaUrl === "modelos" ? "modelos" : "disparos";
+  const [novoModelo, setNovoModelo] = useState(false);
   return (
     <div className="mx-auto max-w-[1400px] space-y-5 p-4 md:p-6">
       <CarboPageHeader
         title="Disparos" icon={Send}
-        actions={<Button asChild><Link to="?novo=1"><Plus className="mr-1.5 h-4 w-4" />Novo disparo</Link></Button>}
+        actions={aba === "modelos"
+          ? <Button onClick={() => setNovoModelo(true)}><Plus className="mr-1.5 h-4 w-4" />Novo modelo</Button>
+          : <Button asChild><Link to="?novo=1"><Plus className="mr-1.5 h-4 w-4" />Novo disparo</Link></Button>}
       />
-      {q.error ? <ErroDeLeitura erro={q.error} tentar={() => q.refetch()} o="os disparos" />
+      <div className="flex w-fit gap-1 rounded-lg border p-1">
+        {([["disparos", "Disparos"], ["modelos", "Modelos"]] as const).map(([id, rotulo]) => (
+          <button
+            key={id} type="button" onClick={() => setAba(id === "disparos" ? null : id)}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${aba === id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >{rotulo}</button>
+        ))}
+      </div>
+      {aba === "modelos" ? <Modelos novo={novoModelo} fecharNovo={() => setNovoModelo(false)} />
+        : q.error ? <ErroDeLeitura erro={q.error} tentar={() => q.refetch()} o="os disparos" />
         : q.isLoading ? <Skeleton className="h-40 w-full" />
         : !q.data?.length ? (
           <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">Nenhum disparo ainda.</div>
@@ -106,6 +122,140 @@ function Lista() {
           </div>
         )}
     </div>
+  );
+}
+
+// ── Os modelos da conta e o envio de um novo para a Meta analisar ───────────
+function Modelos({ novo, fecharNovo }: { novo: boolean; fecharNovo: () => void }) {
+  const numeros = useNumerosWa();
+  const [numeroUrl, setNumero] = useParamUrl("numero", "");
+  const numeroId = numeroUrl || (numeros.data?.find((n) => n.phone_number_id === NUMERO_PADRAO) ?? numeros.data?.[0])?.phone_number_id || "";
+  const q = useModelosDaConta(numeroId);
+  const [aberto, setAberto] = useState<string | null>(null);
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={numeroId} onValueChange={(v) => setNumero(v === NUMERO_PADRAO ? null : v)}>
+          <SelectTrigger className="w-72" aria-label="Número"><SelectValue placeholder="Número" /></SelectTrigger>
+          <SelectContent>
+            {(numeros.data ?? []).map((n) => <SelectItem key={n.phone_number_id} value={n.phone_number_id}>{rotuloNumero(n)}</SelectItem>)}
+          </SelectContent>
+        </Select>
+        <Button variant="ghost" size="sm" onClick={() => q.refetch()} disabled={q.isFetching || !numeroId}>
+          <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${q.isFetching ? "animate-spin" : ""}`} />Atualizar
+        </Button>
+      </div>
+      {q.error ? <ErroDeLeitura erro={q.error} tentar={() => q.refetch()} o="os modelos da Meta" />
+        : q.isLoading || !q.data ? <Skeleton className="h-40 w-full" />
+        : q.data.length === 0 ? <div className="rounded-xl border bg-card p-10 text-center text-sm text-muted-foreground">Nenhum modelo nesta conta.</div>
+        : (
+          <div className="rounded-xl border bg-card">
+            <CaixaTabela className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b text-left text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Modelo</th>
+                    <th className="px-4 py-2.5 font-medium">Categoria</th>
+                    <th className="px-4 py-2.5 font-medium">Situação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {q.data.map((m) => {
+                    const chave = `${m.nome}|${m.idioma}`;
+                    const st = statusDoModelo(m.status);
+                    return (
+                      <tr key={chave} className="align-top">
+                        <td className="px-4 py-3">
+                          <button type="button" className="font-medium hover:underline" onClick={() => setAberto(aberto === chave ? null : chave)} aria-expanded={aberto === chave}>
+                            {m.nome}
+                          </button>
+                          {m.idioma !== "pt_BR" && <span className="ml-2 text-xs text-muted-foreground">{m.idioma}</span>}
+                          {aberto === chave && <div className="mt-2 max-w-xl"><Balao texto={m.texto ?? ""} /></div>}
+                        </td>
+                        <td className="px-4 py-3 text-muted-foreground">{m.categoria === "MARKETING" ? "Marketing" : m.categoria === "UTILITY" ? "Utilidade" : m.categoria ?? "—"}</td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${st.classe}`}>{st.rotulo}</span>
+                          {motivoDaRecusa(m.motivo_recusa) && <span className="mt-1 block text-xs text-muted-foreground">{motivoDaRecusa(m.motivo_recusa)}</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </CaixaTabela>
+          </div>
+        )}
+      {novo && <NovoModelo numeroId={numeroId} fechar={fecharNovo} />}
+    </>
+  );
+}
+
+function NovoModelo({ numeroId, fechar }: { numeroId: string; fechar: () => void }) {
+  const [nome, setNome] = useState("");
+  const [categoria, setCategoria] = useState<"MARKETING" | "UTILITY">("MARKETING");
+  const [corpo, setCorpo] = useState("");
+  const [rodape, setRodape] = useState("");
+  const [exemplos, setExemplos] = useState<Record<string, string>>({});
+  const vars = variaveisNumeradas(corpo);
+  const criar = useCriarModelo();
+  const enviar = async () => {
+    try {
+      const r = await criar.mutateAsync({ numero_id: numeroId, nome, categoria, corpo, rodape, exemplos: vars.map((v) => exemplos[v] ?? "") });
+      toast.success(`Modelo ${r.nome} enviado para a análise da Meta.`);
+      fechar();
+    } catch (e) { toast.error((e as Error).message); }
+  };
+  const previa = corpo.replace(/\{\{\s*(\d+)\s*\}\}/g, (inteiro, n) => exemplos[n]?.trim() || inteiro);
+  return (
+    <Dialog open onOpenChange={(v) => { if (!v) fechar(); }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader><DialogTitle>Novo modelo</DialogTitle></DialogHeader>
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="modelo-nome">Nome</Label>
+              <Input id="modelo-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} />
+              {nomeTecnico(nome) && <p className="font-mono text-xs text-muted-foreground">{nomeTecnico(nome)}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label>Categoria</Label>
+              <Select value={categoria} onValueChange={(v) => setCategoria(v as "MARKETING" | "UTILITY")}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="MARKETING">Marketing</SelectItem>
+                  <SelectItem value="UTILITY">Utilidade</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="modelo-corpo">Mensagem</Label>
+              <Textarea id="modelo-corpo" rows={9} value={corpo} onChange={(e) => setCorpo(e.target.value)} maxLength={1024} placeholder="Oi, {{1}}! …" />
+              <p className="text-right text-xs tabular-nums text-muted-foreground">{corpo.length} de 1.024</p>
+            </div>
+            {vars.map((v) => (
+              <div key={v} className="space-y-1.5">
+                <Label htmlFor={`modelo-ex-${v}`}>Exemplo de {`{{${v}}}`}</Label>
+                <Input id={`modelo-ex-${v}`} value={exemplos[v] ?? ""} onChange={(e) => setExemplos((x) => ({ ...x, [v]: e.target.value }))} />
+              </div>
+            ))}
+            <div className="space-y-1.5">
+              <Label htmlFor="modelo-rodape">Rodapé (opcional)</Label>
+              <Input id="modelo-rodape" value={rodape} onChange={(e) => setRodape(e.target.value)} maxLength={60} />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Balao texto={previa} />
+            {rodape.trim() && <p className="text-right text-xs text-muted-foreground">{rodape.trim()}</p>}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="ghost" onClick={fechar}>Cancelar</Button>
+          <Button onClick={() => void enviar()} disabled={criar.isPending || !nomeTecnico(nome) || !corpo.trim() || !numeroId}>
+            {criar.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Enviar para análise
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

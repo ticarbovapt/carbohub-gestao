@@ -7968,6 +7968,15 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
    as do filtro (`lerTodasAsPessoas`, páginas de 200). ⚠️ `p_busca` é
    assinatura nova: a de 4 argumentos foi APAGADA; o hook cai nela sem a busca
    se a migração ainda não chegou (PGRST202).
+8d. **Modelos pela tela** (aba "Modelos", `?aba=modelos`, sem migração): lista
+   TODOS os modelos da conta do número com a situação na Meta (lida na hora;
+   o motivo da recusa vem numa leitura à parte, que pode faltar) e "Novo
+   modelo" manda um modelo de TEXTO (corpo com `{{1}}`…, exemplos, rodapé
+   opcional) para a análise (`whatsapp-disparo` `acao: "criar_modelo"`,
+   `validarModelo` em `_shared/disparoRegra.ts`: as recusas que a Meta dá na
+   hora são barradas antes). ⚠️ Não cria cabeçalho com mídia nem botão — isso
+   continua no painel da Meta. Aprovado, aparece sozinho no "Novo disparo".
+   ⚠️ Não avisa quando aprova: a situação aparece ao abrir a aba.
 9. PENDENTE: 131050 (a pessoa desligou marketing na Meta) vindo de disparo não
    vira "não contatar" sozinho (o `carbo_wa_optout_automatico` lê
    `carbo_msg_envios`); o "parar/sair" digitado vira. Documentação do Admin

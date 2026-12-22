@@ -72,14 +72,34 @@ export function useNumerosWa() {
   });
 }
 
+export interface ModeloDaConta {
+  nome: string; idioma: string; categoria: string | null; status: string | null; texto: string | null; motivo_recusa: string | null;
+}
+interface LeituraDeModelos { modelos: ModeloDisparo[]; todos?: ModeloDaConta[] }
+const lerModelos = (numeroId: string) => ({
+  queryKey: ["disparos", "modelos", numeroId],
+  enabled: !!numeroId,
+  retry: false,
+  staleTime: 2 * 60 * 1000,
+  queryFn: () => chamar<LeituraDeModelos>({ acao: "modelos", numero_id: numeroId }),
+});
+
 /** Os modelos APROVADOS da conta do número, lidos da Meta agora. */
 export function useModelos(numeroId: string) {
-  return useQuery({
-    queryKey: ["disparos", "modelos", numeroId],
-    enabled: !!numeroId,
-    retry: false,
-    staleTime: 2 * 60 * 1000,
-    queryFn: async () => (await chamar<{ modelos: ModeloDisparo[] }>({ acao: "modelos", numero_id: numeroId })).modelos ?? [],
+  return useQuery({ ...lerModelos(numeroId), select: (d: LeituraDeModelos) => d.modelos ?? [] });
+}
+
+/** TODOS os modelos da conta, com a situação na Meta (aba Modelos). Mesma leitura, mesmo cache. */
+export function useModelosDaConta(numeroId: string) {
+  return useQuery({ ...lerModelos(numeroId), select: (d: LeituraDeModelos) => d.todos ?? [] });
+}
+
+export interface NovoModeloTela { numero_id: string; nome: string; categoria: "MARKETING" | "UTILITY"; corpo: string; exemplos: string[]; rodape?: string }
+export function useCriarModelo() {
+  const qc = useQueryClient();
+  return useMutation<{ ok: boolean; nome: string; status: string }, Error, NovoModeloTela>({
+    mutationFn: (m) => chamar({ acao: "criar_modelo", ...m }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["disparos", "modelos"] }),
   });
 }
 
