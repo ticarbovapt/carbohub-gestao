@@ -74,7 +74,8 @@ describe("projeção: rastreio resumido", () => {
 
 describe("projeção: a troca de telas", () => {
   it("anda em círculo, nos dois sentidos", () => {
-    expect(proximaTela("mapa")).toBe("metas");
+    expect(proximaTela("mapa")).toBe("faturamento");
+    expect(proximaTela("faturamento")).toBe("metas");
     expect(proximaTela("metas")).toBe("rastreio");
     expect(proximaTela("rastreio")).toBe("mapa");
     expect(proximaTela("mapa", -1)).toBe("rastreio");

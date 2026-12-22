@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, X } from "lucide-react";
 import { useParamUrl } from "@carbo/shell";
 import MapaAoVivo from "./MapaAoVivo";
+import { FaturamentoProjecao } from "@/components/projecao/FaturamentoProjecao";
 import { MetasProjecao } from "@/components/projecao/MetasProjecao";
 import { RastreioProjecao } from "@/components/projecao/RastreioProjecao";
 import { useProjecaoAoVivo } from "@/hooks/useProjecaoAoVivo";
@@ -11,9 +12,10 @@ import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/li
 // ─────────────────────────────────────────────────────────────────────────────
 // Projeção — `/projecao` (18/12/2026, pedido do dono do processo). Uma tela
 // para ficar aberta na TV, que troca sozinha a cada 60 s entre telas do
-// sistema: Mapa ao vivo → Metas dos vendedores → Rastreio de vendas.
+// sistema: Mapa ao vivo → Faturamento do mês → Metas dos vendedores → Rastreio
+// de vendas (o Faturamento entrou em 22/12/2026).
 //
-//   ?tela=mapa|metas|rastreio   a tela em cena (a troca grava sem empilhar histórico)
+//   ?tela=mapa|faturamento|metas|rastreio   a tela em cena (a troca grava sem empilhar histórico)
 //   ?tempo=90                   segundos por tela (10 a 600; padrão 60)
 //
 // ⚠️ Mora FORA do `Layout` (rota própria no `App.tsx`): sem barra lateral nem
@@ -24,8 +26,8 @@ import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/li
 // leitura mantém o próprio intervalo como rede de segurança.
 //
 // As telas originais NÃO mudam: o mapa é a própria página (`MapaAoVivo`, com a
-// prop `projecao`); metas e rastreio são versões compactas feitas para a TV.
-// As três ficam MONTADAS o tempo todo (só a visível aparece): o mapa guarda o
+// prop `projecao`); faturamento, metas e rastreio são telas feitas para a TV.
+// Todas ficam MONTADAS o tempo todo (só a visível aparece): o mapa guarda o
 // que já caiu e, ao voltar, solta as gotas das vendas que chegaram enquanto
 // outra tela estava em cena.
 //
@@ -185,6 +187,9 @@ export default function Projecao() {
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <div className={camada(tela === "mapa")} aria-hidden={tela !== "mapa"}>
           <MapaAoVivo projecao={{ ativa: tela === "mapa" }} />
+        </div>
+        <div className={camada(tela === "faturamento")} aria-hidden={tela !== "faturamento"}>
+          <FaturamentoProjecao ativa={tela === "faturamento"} />
         </div>
         <div className={camada(tela === "metas")} aria-hidden={tela !== "metas"}>
           <MetasProjecao ativa={tela === "metas"} />

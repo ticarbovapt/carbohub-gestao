@@ -121,6 +121,7 @@ export function quantosCabem(altura: number, alturaCard: number, vao: number, to
 // ── A troca de telas ─────────────────────────────────────────────────────────
 export const TELAS_PROJECAO = [
   { key: "mapa", label: "Mapa ao vivo" },
+  { key: "faturamento", label: "Faturamento" },
   { key: "metas", label: "Metas" },
   { key: "rastreio", label: "Rastreio de vendas" },
 ] as const;

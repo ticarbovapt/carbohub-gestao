@@ -128,14 +128,14 @@ export const SECOES_PAINEIS: Secao[] = [
     titulo: "Projeção",
     rota: "/projecao",
     resumo:
-      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, as Metas dos vendedores e o Rastreio de vendas. Abre sem o menu e sem o cabeçalho do Admin, ocupa a janela inteira, fica sempre no tema escuro e atualiza ao vivo. " + SO_LEITURA,
+      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, o Faturamento do mês, as Metas dos vendedores e o Rastreio de vendas. Abre sem o menu e sem o cabeçalho do Admin, ocupa a janela inteira, fica sempre no tema escuro e atualiza ao vivo. " + SO_LEITURA,
     regras: {
       colaborador: [
-        "A tela é do Admin: quem entra no Admin vê as três telas.",
+        "A tela é do Admin: quem entra no Admin vê as quatro telas.",
         "Os valores em R$ das metas só aparecem para gestor; sem eles a tela mostra os percentuais.",
       ],
       gestor: [
-        "Vê as três telas com os valores.",
+        "Vê as quatro telas com os valores.",
       ],
     },
     blocos: [
@@ -146,7 +146,7 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 1, titulo: "Total do time", texto: "O faturado do mês contra a meta do time, com a barra verde (faturado) e a azul (vendido = faturado mais o que espera faturamento). O risco nas barras é onde o time deveria estar hoje. Embaixo: dias que restam, quantos já bateram a meta, quanto precisa por dia e a projeção para o fim do mês." },
           { n: 2, titulo: "Top 3 do mês", texto: "Os três com o maior percentual da meta." },
           { n: 3, titulo: "Um vendedor por linha", texto: "Na ordem do percentual da meta: a barra com o risco do esperado para hoje, o faturado e a meta, o percentual, a projeção para o fim do mês e a comparação com o mês anterior. Sob o nome, quanto falta e quanto precisa por dia; em roxo, quanto veio de nota da Filial SP. Verde = no ritmo, âmbar = até 15 pontos atrás, vermelho = mais que isso." },
-          { n: 4, titulo: "As três telas", texto: "Mapa ao vivo, Metas e Rastreio de vendas, nessa ordem. A linha verde sob o nome mostra o tempo correndo; quando enche, entra a próxima. Clique num nome para ir direto a ele." },
+          { n: 4, titulo: "As quatro telas", texto: "Mapa ao vivo, Faturamento, Metas e Rastreio de vendas, nessa ordem. A linha verde sob o nome mostra o tempo correndo; quando enche, entra a próxima. Clique num nome para ir direto a ele." },
           { n: 5, titulo: "Ao vivo", texto: "A tela é avisada pelo sistema quando um pedido é criado, faturado ou muda de etapa, e quando entra uma venda on-line, e se atualiza em poucos segundos. Verde = ligada ao vivo. Âmbar (“Reconectando”) = a ligação caiu; a tela continua se atualizando sozinha, de meio em meio minuto, até voltar. Ao lado, a hora." },
           { n: 6, titulo: "Pausar e setas", texto: "Pausar segura a tela atual até você continuar. As setas vão para a tela anterior ou a próxima. No teclado: ← e → trocam, a barra de espaço pausa e F abre a tela cheia. Com o mouse parado por alguns segundos, os botões e o ponteiro somem; mexa o mouse para voltarem." },
           { n: 7, titulo: "Tela cheia", texto: "Esconde também a barra do navegador; é o modo para a TV. Esc sai. Na TV, a tecla F11 do navegador faz o mesmo e continua valendo depois de recarregar a página. Com a Projeção aberta, a tela do computador não apaga sozinha (nos navegadores que permitem)." },
@@ -154,6 +154,20 @@ export const SECOES_PAINEIS: Secao[] = [
           { titulo: "Mudar o tempo", texto: "Para outro tempo por tela, acrescente o número de segundos no endereço: /projecao?tempo=90 (de 10 a 600)." },
           { titulo: "De onde vêm os números das metas", texto: "São os mesmos do Placar de Metas, do mês corrente. A tela relê cada vez que entra em cena." },
           { titulo: "Mapa ao vivo", texto: "É o mesmo Mapa ao vivo do menu, sem os botões de tela cheia e de voltar. As vendas que chegam enquanto outra tela está em cena caem como gota quando o mapa volta." },
+        ],
+      },
+      {
+        titulo: "Faturamento do mês",
+        texto:
+          "Quanto já foi faturado no mês, pelas notas emitidas do dia 1 até hoje. É a mesma conta do Finanças → NFs do mês: só nota de venda válida, pelo dia da emissão e pelo valor da nota.",
+        print: { chave: "projecao-faturamento", legenda: "O faturamento do mês por canal e o acumulado dia a dia." },
+        itens: [
+          { n: 1, titulo: "Total faturado", texto: "A soma dos três canais. Embaixo, a comparação com o mês anterior até o mesmo dia do mês (dia 22 contra dia 22), para a conta ser justa com o mês que ainda não acabou." },
+          { n: 2, titulo: "Hoje, notas e o mês anterior", texto: "Quanto foi faturado hoje, quantas notas entraram no mês e em quanto o mês anterior fechou." },
+          { n: 3, titulo: "On-line, B2B e CarboVAPT", texto: "On-line são as notas dos pedidos das lojas on-line; B2B, as notas das vendas do time (matriz e filial); CarboVAPT, as notas de serviço do Portal Nacional. Cada um traz o valor, a parte dele no total, quantas notas, o que entrou hoje e a comparação com o mês anterior até o mesmo dia." },
+          { n: 4, titulo: "Acumulado no mês", texto: "O faturamento somado dia a dia, com as cores dos três canais. A linha tracejada é o mês anterior: enquanto a área colorida está acima dela, o mês está na frente. A linha “hoje” marca até onde o mês chegou." },
+          { titulo: "O que não entra", texto: "Nota de bonificação e de remessa, nota de pedido cancelado e nota cancelada. Venda que ainda não tem nota não aparece aqui: ela está em Metas, na linha Vendido. O Mercado Livre Full emite a nota dentro do Mercado Livre, então não entra no On-line desta tela." },
+          { titulo: "Quando atualiza", texto: "A cada minuto enquanto a tela está em cena, e na hora em que ela volta." },
         ],
       },
       {

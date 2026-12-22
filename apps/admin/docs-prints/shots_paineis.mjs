@@ -116,6 +116,14 @@ export const SHOTS = [
     [7, btn("Tela cheia")],
     [8, (p) => p.getByRole("link", { name: "Sair da projeção" })],
   ] },
+  { chave: "projecao-faturamento", papel: "gestor", url: "/projecao?tela=faturamento", viewport: { width: 1600, height: 900 }, espera: 1800,
+    // o mouse para FORA do gráfico: em cima dele abriria a dica do dia
+    antes: async (p) => { await p.mouse.move(300, 20); await p.mouse.move(320, 24); }, marcas: [
+    [1, sel("[data-fat-total]")],
+    [2, sel("[data-fat-hoje]")],
+    [3, sel("[data-fat-canais]")],
+    [4, sel("[data-fat-curva]")],
+  ] },
   { chave: "projecao-rastreio", papel: "gestor", url: "/projecao?tela=rastreio", viewport: { width: 1600, height: 900 }, espera: 1500,
     antes: async (p) => { await p.mouse.move(800, 400); await p.mouse.move(820, 420); }, marcas: [
     [1, (p) => p.locator("[data-projecao] section").filter({ has: p.locator("header", { hasText: "Produzindo" }) }).first()],
