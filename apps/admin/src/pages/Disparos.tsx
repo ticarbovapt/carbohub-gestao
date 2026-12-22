@@ -10,7 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Loader2, Pause, Play, Plus, RefreshCw, RotateCcw, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, Loader2, Pause, Play, Plus, RefreshCw, RotateCcw, Search, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaTabela, ErroDeLeitura, confirmar, numero as fmtNumero, useParamUrl } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -21,12 +21,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   ORIGENS, PUBLICOS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
-  podeReenviarDepois, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
+  csvDasPessoas, duracao, podeReenviarDepois, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
   type OrigemVar, type Publico, type StatusDisparo, type VarDisparo,
 } from "@/lib/disparos";
 import {
-  useAcaoDisparo, useCriarDisparo, useDisparo, useDisparos, useModelos, useNumerosWa, usePessoas, usePrevia,
-  useTestarDisparo, type DisparoDetalhe, type NumeroWa,
+  PESSOAS_POR_PAGINA, lerTodasAsPessoas, useAcaoDisparo, useCriarDisparo, useDisparo, useDisparos, useModelos, useNumerosWa, usePessoas,
+  usePrevia, useTestarDisparo, type DisparoDetalhe, type NumeroWa,
 } from "@/hooks/useDisparos";
 
 const ATENDIMENTO = "https://atendimento.carbohub.com.br";
@@ -386,12 +386,15 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
 }
 
 // ── Um disparo aberto ───────────────────────────────────────────────────────
-function Cartao({ titulo, valor, tom }: { titulo: string; valor: number; tom?: "bom" | "ruim" }) {
+function Cartao({ titulo, valor, tom, detalhe }: { titulo: string; valor: number; tom?: "bom" | "ruim"; detalhe?: string }) {
   const cor = tom === "bom" ? "text-emerald-600 dark:text-emerald-400" : tom === "ruim" && valor > 0 ? "text-destructive" : "";
   return (
     <div className="rounded-xl border bg-card p-4">
       <span className="text-xs font-medium text-muted-foreground">{titulo}</span>
-      <span className={`mt-1 block text-2xl font-semibold tabular-nums ${cor}`}>{fmtNumero(valor)}</span>
+      <span className="mt-1 flex items-baseline gap-2">
+        <span className={`text-2xl font-semibold tabular-nums ${cor}`}>{fmtNumero(valor)}</span>
+        {detalhe && <span className="text-xs tabular-nums text-muted-foreground">{detalhe}</span>}
+      </span>
     </div>
   );
 }
@@ -462,14 +465,160 @@ function Acoes({ d }: { d: DisparoDetalhe }) {
   );
 }
 
+function Mensagem({ texto }: { texto: string }) {
+  const [aberta, setAberta] = useState(false);
+  const longa = texto.length > 320 || texto.split("\n").length > 7;
+  return (
+    <div>
+      <div className={`relative ${longa && !aberta ? "max-h-44 overflow-hidden" : ""}`}>
+        <Balao texto={texto} />
+        {longa && !aberta && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 rounded-b-xl bg-gradient-to-t from-card to-transparent" />}
+      </div>
+      {longa && (
+        <Button variant="ghost" size="sm" className="mt-1" onClick={() => setAberta((v) => !v)}>
+          {aberta ? "Recolher" : "Ver a mensagem inteira"}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function Resumo({ d }: { d: DisparoDetalhe }) {
+  const linhas: [string, string][] = [
+    ["Número", `${d.numero ?? d.numero_id}${d.numero_exibicao ? ` · ${d.numero_exibicao}` : ""}`],
+    ["Modelo", d.modelo_nome],
+    ["Público", rotuloDoPublico(d.publico, d.publico_params)],
+    ["Ritmo", `${fmtNumero(d.por_minuto)} por minuto · das ${d.hora_inicio}h às ${d.hora_fim}h`],
+    ["Criado", `${dataHora(d.criado_em)}${d.criado_por_nome ? ` · ${d.criado_por_nome}` : ""}`],
+  ];
+  if (d.iniciado_em) linhas.push(["Iniciado", dataHora(d.iniciado_em)]);
+  if (d.concluido_em) linhas.push([d.status === "cancelado" ? "Cancelado" : "Concluído", `${dataHora(d.concluido_em)}${duracao(d.iniciado_em, d.concluido_em) ? ` · levou ${duracao(d.iniciado_em, d.concluido_em)}` : ""}`]);
+  return (
+    <dl className="grid gap-x-6 gap-y-2.5 text-sm sm:grid-cols-[7rem_minmax(0,1fr)]">
+      {linhas.map(([k, v]) => (
+        <div key={k} className="contents">
+          <dt className="text-muted-foreground">{k}</dt>
+          <dd className="min-w-0 break-words">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Pessoas({ d }: { d: DisparoDetalhe }) {
+  const [situacao, setSituacao] = useParamUrl("situacao", "");
+  const [buscaUrl, setBuscaUrl] = useParamUrl("busca", "", { replace: true });
+  const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
+  const [busca, setBusca] = useState(buscaUrl);
+  const [baixando, setBaixando] = useState(false);
+  useEffect(() => {
+    if (busca.trim() === buscaUrl) return;
+    const t = setTimeout(() => { setBuscaUrl(busca.trim() || null); setPagina(null); }, 350);
+    return () => clearTimeout(t);
+  }, [busca, buscaUrl, setBuscaUrl, setPagina]);
+
+  const aberto = !!situacao || !!buscaUrl;
+  const filtro = situacao || "todos";
+  const pagina = Math.max(1, Number(paginaUrl) || 1);
+  const pessoas = usePessoas(d.id, filtro, pagina, buscaUrl, aberto, d.status === "enviando");
+  const paginas = Math.max(1, Math.ceil((pessoas.data?.total ?? 0) / PESSOAS_POR_PAGINA));
+  const c = d.contagem;
+  const qtd: Record<string, number> = {
+    todos: d.total, pendente: c.na_fila, enviado: c.enviado, entregue: c.entregue, lido: c.lido,
+    respondeu: c.respondeu, falhou: c.falhou, pulado: c.pulado,
+  };
+  const escolher = (id: string) => { setSituacao(situacao === id ? null : id); setPagina(null); };
+  const planilha = async () => {
+    setBaixando(true);
+    try {
+      const linhas = await lerTodasAsPessoas(d.id, filtro, buscaUrl);
+      const url = URL.createObjectURL(new Blob([csvDasPessoas(linhas)], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = `disparo-${d.nome.replace(/[^\p{L}\p{N}]+/gu, "-").toLowerCase()}-${filtro}.csv`;
+      a.click(); URL.revokeObjectURL(url);
+    } catch (e) { toast.error((e as Error).message); } finally { setBaixando(false); }
+  };
+
+  return (
+    <section className="rounded-xl border bg-card">
+      <div className="flex flex-wrap items-center gap-2 p-3 sm:p-4">
+        <h2 className="mr-1 text-sm font-semibold">Pessoas</h2>
+        {SITUACOES.filter((s) => s.id === "todos" || (qtd[s.id] ?? 0) > 0).map((s) => (
+          <button
+            key={s.id} type="button" onClick={() => escolher(s.id)} aria-pressed={situacao === s.id}
+            className={`rounded-full px-2.5 py-1 text-xs font-medium tabular-nums ${situacao === s.id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
+          >{s.rotulo} {fmtNumero(qtd[s.id] ?? 0)}</button>
+        ))}
+        <div className="ml-auto flex items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input className="h-9 w-52 pl-8" placeholder="Nome ou telefone" value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Buscar pessoa" />
+          </div>
+          <Button variant="outline" size="sm" onClick={() => void planilha()} disabled={baixando}>
+            {baixando ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <FileSpreadsheet className="mr-1.5 h-3.5 w-3.5" />}Planilha
+          </Button>
+        </div>
+      </div>
+      {aberto && (
+        <div className="border-t">
+          {pessoas.error ? <div className="p-4"><ErroDeLeitura erro={pessoas.error} tentar={() => pessoas.refetch()} o="as pessoas" /></div>
+            : !pessoas.data ? <Skeleton className="m-4 h-40" />
+            : pessoas.data.linhas.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ninguém encontrado.</p>
+            : (
+              <CaixaTabela className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b text-left text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-2 font-medium">Pessoa</th>
+                      <th className="px-4 py-2 font-medium">Telefone</th>
+                      <th className="px-4 py-2 font-medium">Situação</th>
+                      <th className="px-4 py-2 font-medium">Enviado</th>
+                      <th className="px-4 py-2 font-medium">Conversa</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {pessoas.data.linhas.map((p) => (
+                      <tr key={p.chave}>
+                        <td className="px-4 py-2 font-medium">{p.nome ?? "Sem nome"}</td>
+                        <td className="px-4 py-2 tabular-nums text-muted-foreground">{p.telefone}</td>
+                        <td className="px-4 py-2">
+                          {p.respondeu ? "Respondeu" : rotuloDaSituacao(p.situacao)}
+                          {(p.situacao === "falhou" || p.situacao === "pulado") && (
+                            <span className="ml-2 text-xs text-muted-foreground">{motivoLegivel(p.motivo, p.codigo)}</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2 text-muted-foreground">{dataHora(p.enviado_em)}</td>
+                        <td className="px-4 py-2">
+                          {p.wa_id ? (
+                            <a className="text-primary hover:underline" target="_blank" rel="noreferrer"
+                              href={`${ATENDIMENTO}/conversas?numero=${d.numero_id}&de=${p.wa_id}`}>Abrir</a>
+                          ) : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CaixaTabela>
+            )}
+          {(pessoas.data?.total ?? 0) > PESSOAS_POR_PAGINA && (
+            <div className="flex items-center justify-between gap-3 border-t p-3 text-xs text-muted-foreground">
+              <span>Página {pagina} de {paginas} · {fmtNumero(pessoas.data?.total ?? 0)} pessoas</span>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1 <= 1 ? null : String(pagina - 1))}>Anterior</Button>
+                <Button variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>Próxima</Button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
   const q = useDisparo(id);
-  const [situacao, setSituacao] = useParamUrl("situacao", "todos");
-  const [paginaUrl, setPagina] = useParamUrl("pagina", "1");
-  const pagina = Math.max(1, Number(paginaUrl) || 1);
   const d = q.data;
-  const pessoas = usePessoas(id, situacao, pagina, d?.status === "enviando");
-  const paginas = Math.max(1, Math.ceil((pessoas.data?.total ?? 0) / 50));
+  const pc = (parte: number, todo: number) => (todo > 0 ? `${Math.round((parte / todo) * 100)}%` : undefined);
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-5 p-4 md:p-6">
@@ -489,13 +638,13 @@ function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <Selo status={d.status} />
-              <span>{d.numero ?? d.numero_id}</span><span>·</span>
-              <span>{d.modelo_nome}</span><span>·</span>
-              <span>{rotuloDoPublico(d.publico, d.publico_params)}</span><span>·</span>
-              <span>{fmtNumero(d.total)} pessoas</span>
-              {d.status === "rascunho" && <><span>·</span><span className="font-medium text-foreground">Nada foi enviado ainda</span></>}
-              {d.status === "enviando" && previsao(d.contagem.na_fila, d.por_minuto) && (
-                <><span>·</span><span>{previsao(d.contagem.na_fila, d.por_minuto)}</span></>
+              <span>{fmtNumero(d.total)} {d.total === 1 ? "pessoa" : "pessoas"}</span>
+              {d.status === "rascunho" && (
+                <><span>·</span><span className="font-medium text-foreground">Nada foi enviado ainda</span>
+                  <span>·</span><span>{previsao(d.total, d.por_minuto)} para enviar a todos</span></>
+              )}
+              {d.status === "enviando" && !d.espera_motivo && previsao(d.contagem.na_fila, d.por_minuto) && (
+                <><span>·</span><span>{previsao(d.contagem.na_fila, d.por_minuto)} para terminar</span></>
               )}
             </div>
             {(d.pausa_motivo && d.status !== "enviando") || d.espera_motivo ? (
@@ -505,33 +654,35 @@ function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
             ) : null}
 
             {d.status !== "rascunho" && (
-              <div className="h-2 overflow-hidden rounded-full bg-muted" aria-label={`${progresso(d.total, d.contagem.na_fila)}% concluído`}>
-                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progresso(d.total, d.contagem.na_fila)}%` }} />
-              </div>
-            )}
-            {d.status !== "rascunho" && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
-              <Cartao titulo="Na fila" valor={d.contagem.na_fila} />
-              <Cartao titulo="Enviados" valor={d.contagem.aceitos} />
-              <Cartao titulo="Entregues" valor={d.contagem.entregue} />
-              <Cartao titulo="Lidos" valor={d.contagem.lido} />
-              <Cartao titulo="Responderam" valor={d.contagem.respondeu} tom="bom" />
-              <Cartao titulo="Falharam" valor={d.contagem.falhou} tom="ruim" />
-              <Cartao titulo="Pulados" valor={d.contagem.pulado} />
-            </div>
+              <>
+                <div className="flex items-center gap-3">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${progresso(d.total, d.contagem.na_fila)}%` }} />
+                  </div>
+                  <span className="text-sm tabular-nums text-muted-foreground">{progresso(d.total, d.contagem.na_fila)}%</span>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                  <Cartao titulo="Na fila" valor={d.contagem.na_fila} />
+                  <Cartao titulo="Enviados" valor={d.contagem.aceitos} detalhe={pc(d.contagem.aceitos, d.total)} />
+                  <Cartao titulo="Entregues" valor={d.contagem.entregue} detalhe={pc(d.contagem.entregue, d.contagem.aceitos)} />
+                  <Cartao titulo="Lidos" valor={d.contagem.lido} detalhe={pc(d.contagem.lido, d.contagem.entregue)} />
+                  <Cartao titulo="Responderam" valor={d.contagem.respondeu} detalhe={pc(d.contagem.respondeu, d.contagem.entregue)} tom="bom" />
+                  <Cartao titulo="Não receberam" valor={d.contagem.falhou + d.contagem.pulado} detalhe={pc(d.contagem.falhou + d.contagem.pulado, d.total)} tom="ruim" />
+                </div>
+              </>
             )}
 
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
+            <div className="grid gap-5 lg:grid-cols-2">
               <div className="space-y-5">
-                <Bloco titulo="Mensagem"><Balao texto={previaDoTexto(d.modelo_texto, d.variaveis, "Maria Souza")} /></Bloco>
+                <Bloco titulo="Resumo"><Resumo d={d} /></Bloco>
                 {d.status === "rascunho" && (
                   <Bloco titulo="Teste">
                     <Teste numeroId={d.numero_id} modelo={d.modelo_nome} idioma={d.modelo_idioma} variaveis={d.variaveis} bloqueio={null} />
                   </Bloco>
                 )}
                 {d.falhas.length > 0 && (
-                  <Bloco titulo="Por que não saiu">
-                    <ul className="space-y-1.5 text-sm">
+                  <Bloco titulo="Por que não receberam">
+                    <ul className="space-y-2 text-sm">
                       {d.falhas.map((f) => (
                         <li key={`${f.motivo}|${f.codigo}`} className="flex justify-between gap-3">
                           <span className="min-w-0 break-words">
@@ -549,68 +700,10 @@ function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
                   </Bloco>
                 )}
               </div>
-
-              <section className="rounded-xl border bg-card">
-                <div className="flex flex-wrap items-center gap-1.5 border-b p-3">
-                  {SITUACOES.map((s) => (
-                    <button
-                      key={s.id} type="button"
-                      onClick={() => { setSituacao(s.id === "todos" ? null : s.id); setPagina(null); }}
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${situacao === s.id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}
-                    >{s.rotulo}</button>
-                  ))}
-                </div>
-                {pessoas.error ? <div className="p-4"><ErroDeLeitura erro={pessoas.error} tentar={() => pessoas.refetch()} o="as pessoas" /></div>
-                  : !pessoas.data ? <Skeleton className="m-4 h-40" />
-                  : pessoas.data.linhas.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">Ninguém nesta situação.</p>
-                  : (
-                    <CaixaTabela className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead className="border-b text-left text-xs text-muted-foreground">
-                          <tr>
-                            <th className="px-4 py-2.5 font-medium">Pessoa</th>
-                            <th className="px-4 py-2.5 font-medium">Situação</th>
-                            <th className="px-4 py-2.5 font-medium">Enviado</th>
-                            <th className="px-4 py-2.5 font-medium">Conversa</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y">
-                          {pessoas.data.linhas.map((p) => (
-                            <tr key={p.chave}>
-                              <td className="px-4 py-2.5">
-                                <span className="font-medium">{p.nome ?? "Sem nome"}</span>
-                                <span className="block text-xs tabular-nums text-muted-foreground">{p.telefone}</span>
-                              </td>
-                              <td className="px-4 py-2.5">
-                                {p.respondeu ? "Respondeu" : rotuloDaSituacao(p.situacao)}
-                                {(p.situacao === "falhou" || p.situacao === "pulado") && (
-                                  <span className="block text-xs text-muted-foreground">{motivoLegivel(p.motivo, p.codigo)}</span>
-                                )}
-                              </td>
-                              <td className="px-4 py-2.5 text-muted-foreground">{dataHora(p.enviado_em)}</td>
-                              <td className="px-4 py-2.5">
-                                {p.wa_id ? (
-                                  <a className="text-primary hover:underline" target="_blank" rel="noreferrer"
-                                    href={`${ATENDIMENTO}/conversas?numero=${d.numero_id}&de=${p.wa_id}`}>Abrir</a>
-                                ) : "—"}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </CaixaTabela>
-                  )}
-                {paginas > 1 && (
-                  <div className="flex items-center justify-between gap-3 border-t p-3 text-xs text-muted-foreground">
-                    <span>Página {pagina} de {paginas} · {fmtNumero(pessoas.data?.total ?? 0)} pessoas</span>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1 <= 1 ? null : String(pagina - 1))}>Anterior</Button>
-                      <Button variant="outline" size="sm" disabled={pagina >= paginas} onClick={() => setPagina(String(pagina + 1))}>Próxima</Button>
-                    </div>
-                  </div>
-                )}
-              </section>
+              <Bloco titulo="Mensagem"><Mensagem texto={previaDoTexto(d.modelo_texto, d.variaveis, "Maria Souza")} /></Bloco>
             </div>
+
+            <Pessoas d={d} />
           </>
         )}
     </div>

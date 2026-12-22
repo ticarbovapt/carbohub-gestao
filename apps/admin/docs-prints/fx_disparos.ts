@@ -1,7 +1,7 @@
 // Fixture dos Disparos (Admin → E-commerce → Disparos): dados FICTÍCIOS.
 import { FX as FX_ESTEIRA } from "./fx_esteira";
 const ha = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
-const TEXTO = "Oi, {{1}}! 💚\n\nÚltima chamada: o kit de 5 frascos do CarboZé com frete grátis sai do ar hoje à meia-noite.\n\nQuer garantir o seu? É só responder esta mensagem.";
+const TEXTO = "Oi, {{1}}! 💚\n\nÚltima chamada: o kit de 5 frascos do CarboZé com frete grátis sai do ar hoje à meia-noite.\n\nO que vem no kit:\n\n• 5 frascos de 100 ml\n• Frete grátis para todo o Brasil\n• Nota fiscal e rastreio\n\nA oferta vale só para quem já passou pela loja.\n\nQuer garantir o seu? É só responder esta mensagem.";
 const NOMES = ["Luana Pereira", "Carlos Menezes", "Fernanda Souza", "Paulo Ribeiro", "Beatriz Teixeira", "Diego Antunes", "Renata Campos", "Igor Fonseca", null, "Sílvia Prado", "Otávio Lins", "Camila Rocha"];
 const fone = (i: number) => `(84) 9${String(8100 + i).padStart(4, "0")}-${String(1200 + i * 37).padStart(4, "0")}`;
 

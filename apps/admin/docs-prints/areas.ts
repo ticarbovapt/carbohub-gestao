@@ -11,7 +11,8 @@ import * as paineis from "./fx_paineis";
 import * as atendimento from "./fx_atendimento";
 import * as projecao from "./fx_projecao";
 import * as disparos from "./fx_disparos";
+import * as recuperacao from "./fx_recuperacao";
 
-const AREAS = [comercial, ecommerce, esteira, painelcom, paineis, atendimento, projecao, disparos] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
+const AREAS = [comercial, ecommerce, esteira, painelcom, paineis, atendimento, projecao, disparos, recuperacao] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
 export const FX_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.FX ?? {}));
 export const RPC_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.RPC_FX ?? {}));

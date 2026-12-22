@@ -13,6 +13,7 @@ import EsteiraOnline from "./pages/EsteiraOnline";
 import MensagensCliente from "./pages/MensagensCliente";
 import EcommerceAtribuicao from "./pages/EcommerceAtribuicao";
 import Disparos from "./pages/Disparos";
+import RecuperacaoRecompra from "./pages/RecuperacaoRecompra";
 import MapaConquista from "./pages/MapaConquista";
 import MapaAoVivo from "./pages/MapaAoVivo";
 import Projecao from "./pages/Projecao";
@@ -97,6 +98,7 @@ export default function App() {
         <Route path="/ecommerce/mensagens" element={<MensagensCliente />} />
         <Route path="/ecommerce/anuncios" element={<EcommerceAtribuicao />} />
         <Route path="/ecommerce/disparos" element={<Disparos />} />
+        <Route path="/ecommerce/recuperacao" element={<RecuperacaoRecompra />} />
         <Route path="/ecommerce/avisos-de-venda" element={<IrParaTi para="/notificacoes?aba=venda_online" />} />
         <Route path="/configurar-metas" element={<MetaConfig />} />
         <Route path="/vender" element={<Vender />} />
