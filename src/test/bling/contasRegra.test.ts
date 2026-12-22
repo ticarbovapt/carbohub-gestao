@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   censoBorderos, ultimoBordero,
   decidirBaixa, dataDaBaixa, planejarEspelho, idsDeBordero, diaBrasilia, conferirBaixa, lerAjustes,
-  type LocalConta, type ListadaConta,
+  planejarReleitura, baixaDoBordero,
+  type LocalConta, type ListadaConta, type LinhaEspelho,
 } from "../../../supabase/functions/_shared/blingContasRegra";
 
 /**
@@ -294,5 +295,114 @@ describe("censoBorderos (raio-x do ensaio)", () => {
   it("último borderô = o maior id, aceitando objeto ou número", () => {
     expect(ultimoBordero([{ id: 5 }, { id: 12 }, 3])).toBe(12);
     expect(ultimoBordero(null)).toBeNull();
+  });
+});
+
+describe("planejarReleitura — o que o espelho relê em cada rodada", () => {
+  const AGORA = "2026-12-22T15:00:00.000Z";
+  const INICIO = "2026-12-22T14:59:00.000Z";
+  const ha = (min: number) => new Date(new Date(AGORA).getTime() - min * 60000).toISOString();
+  const l = (id: number, situacao: string | null, detalheHaMin: number | null, x: Partial<LinhaEspelho> = {}): LinhaEspelho => ({
+    bling_id: id, situacao, detalhe_em: detalheHaMin == null ? null : ha(detalheHaMin), visto_em: AGORA, data_pagamento: null, ...x,
+  });
+  const base = { urgentes: [] as number[], listagemCompleta: true, inicioDaListagem: INICIO, agora: AGORA, teto: 80 };
+
+  it("ordem: urgente, nunca detalhado, não visto, quitado sem data, e só então o rodízio", () => {
+    const linhas = [
+      l(1, "1", 600), l(2, "2", 60, { data_pagamento: null }), l(3, "1", 45, { visto_em: ha(30) }),
+      l(4, "1", null), l(5, "2", 800, { data_pagamento: "2026-12-01" }), l(6, "1", 40),
+    ];
+    const p = planejarReleitura({ ...base, linhas, urgentes: [6] });
+    expect(p.fila).toEqual([6, 4, 3, 2, 1, 5]);
+    expect(p.naoVistos).toEqual([3]);
+    expect(p.suspeita).toBe(false);
+  });
+
+  it("título em aberto relido há menos de 30 min e quitado há menos de 12 h ficam de fora", () => {
+    const linhas = [l(1, "1", 10), l(2, "1", 31), l(3, "2", 11 * 60, { data_pagamento: "2026-12-01" }), l(4, "2", 13 * 60, { data_pagamento: "2026-12-01" })];
+    expect(planejarReleitura({ ...base, linhas }).fila).toEqual([2, 4]);
+  });
+
+  it("segunda baixa parcial: a situação continua 3 e mesmo assim o título volta à fila", () => {
+    const linhas = [l(1, "3", 45, { data_pagamento: "2026-12-10" })];
+    expect(planejarReleitura({ ...base, linhas }).fila).toEqual([1]);
+  });
+
+  it("muitos em aberto não deixam o histórico quitado sem releitura (cota de 70/30)", () => {
+    const linhas = [
+      ...Array.from({ length: 50 }, (_, i) => l(100 + i, "1", 120 + i)),
+      ...Array.from({ length: 50 }, (_, i) => l(500 + i, "2", 20 * 60 + i, { data_pagamento: "2026-11-01" })),
+    ];
+    const p = planejarReleitura({ ...base, linhas, teto: 10 });
+    expect(p.fila).toHaveLength(10);
+    expect(p.fila.filter((id) => id < 500)).toHaveLength(7);
+    expect(p.fila.filter((id) => id >= 500)).toHaveLength(3);
+    // do detalhe mais antigo para o mais novo
+    expect(p.fila.slice(0, 3)).toEqual([149, 148, 147]);
+  });
+
+  it("a cota que sobra de um grupo vai para o outro", () => {
+    const linhas = [l(1, "1", 60), ...Array.from({ length: 9 }, (_, i) => l(500 + i, "2", 20 * 60 + i, { data_pagamento: "2026-11-01" }))];
+    expect(planejarReleitura({ ...base, linhas, teto: 6 }).fila).toHaveLength(6);
+  });
+
+  it("listagem cortada não acusa ninguém de ter sumido", () => {
+    const linhas = [l(1, "1", 10, { visto_em: ha(600) })];
+    const p = planejarReleitura({ ...base, linhas, listagemCompleta: false });
+    expect(p.naoVistos).toEqual([]);
+    expect(p.fila).toEqual([]);
+  });
+
+  it("excluído no Bling não volta à fila", () => {
+    const linhas = [l(1, "excluido", 9000, { visto_em: ha(9000) })];
+    const p = planejarReleitura({ ...base, linhas });
+    expect(p.fila).toEqual([]);
+    expect(p.naoVistos).toEqual([]);
+  });
+
+  it("muita coisa fora da listagem vira suspeita, e só 15 são conferidos por rodada", () => {
+    const linhas = Array.from({ length: 100 }, (_, i) => l(i + 1, "2", 60, { visto_em: ha(500), data_pagamento: "2026-11-01" }));
+    const p = planejarReleitura({ ...base, linhas });
+    expect(p.suspeita).toBe(true);
+    expect(p.naoVistos).toHaveLength(100);
+    expect(p.fila).toHaveLength(15);
+  });
+
+  it("nunca passa do teto, nem com urgentes demais", () => {
+    const p = planejarReleitura({ ...base, linhas: [], urgentes: Array.from({ length: 200 }, (_, i) => i + 1), teto: 80 });
+    expect(p.fila).toHaveLength(80);
+  });
+});
+
+describe("baixaDoBordero — a data e os valores da baixa", () => {
+  it("borderô de um título só: a linha é dele", () => {
+    const bo = { id: 9, data: "2026-12-05", pagamentos: [{ contato: { id: 1 }, numeroDocumento: "A1", valorPago: 28.26, juros: 0, desconto: 0, acrescimo: 0, tarifa: 11.64 }] };
+    expect(baixaDoBordero(bo, { numero: "outro" })).toEqual({ id: 9, data: "2026-12-05", valorPago: 28.26, juros: 0, desconto: 0, acrescimo: 0, tarifa: 11.64 });
+  });
+
+  it("borderô de vários títulos: só a linha que casa pelo número do documento", () => {
+    const bo = { id: 9, data: "2026-12-05", pagamentos: [
+      { contato: { id: 1 }, numeroDocumento: "A1", valorPago: 10 },
+      { contato: { id: 2 }, numeroDocumento: "B2", valorPago: 20 },
+    ] };
+    expect(baixaDoBordero(bo, { numero: "B2" }).valorPago).toBe(20);
+  });
+
+  it("número repetido desempata pelo contato; sem casamento único, só a data vale", () => {
+    const bo = { id: 9, data: "2026-12-05", pagamentos: [
+      { contato: { id: 1 }, numeroDocumento: "X", valorPago: 10 },
+      { contato: { id: 2 }, numeroDocumento: "X", valorPago: 20 },
+    ] };
+    expect(baixaDoBordero(bo, { numero: "X", contato_id: 2 }).valorPago).toBe(20);
+    const semPar = baixaDoBordero(bo, { numero: "X" });
+    expect(semPar.valorPago).toBeNull();
+    expect(semPar.data).toBe("2026-12-05");
+    expect(baixaDoBordero(bo, { numero: null }).valorPago).toBeNull();
+  });
+
+  it("data inválida ou zerada vira nula", () => {
+    expect(baixaDoBordero({ id: 1, data: "0000-00-00", pagamentos: [] }, {}).data).toBeNull();
+    expect(baixaDoBordero({}, {}).data).toBeNull();
+    expect(baixaDoBordero(null, {}).id).toBeNull();
   });
 });

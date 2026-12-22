@@ -5437,6 +5437,61 @@ supabase/migrations/20261131000000_filial_baixa_e_espelho_ao_vivo.sql
    voltavam toda rodada e a fila parava; e o cartão "Em aberto" da filial
    somava título que não existe. A tela diz "Excluído no Bling".
 
+### Contas a pagar e a receber IGUAIS ao Bling (22/12/2026, `20261295`)
+Pedido do dono do processo: *"quero que fique exatamente igual ao Bling… divergência
+de valores, datas das baixas… o Bling é nossa fonte… sempre vai ser feita a
+comparação Bling × Hub"*. Quatro furos achados no código, nenhum dava erro:
+```
+matriz   título EXCLUÍDO no Bling nunca saía daqui (a listagem só acrescenta)
+os dois  o detalhe (saldo, nº do documento, histórico, conta, borderôs) era lido UMA vez:
+         2ª baixa parcial, título editado e baixa refeita com outra data ficavam velhos
+matriz   a data da baixa daqui vencia a do Bling (`coalesce(paid_at, …)`)
+filial   quitado antes de 22/10 sem borderô lido (sem data de baixa); a varredura do
+         `bling2-sync` regravava `numero = id` e `historico = null` a cada 30 min
+```
+1. **Fila de RELEITURA do detalhe em toda rodada** (`planejarReleitura` em
+   `_shared/blingContasRegra.ts`, testada): novo/mudou → nunca detalhado → fora
+   da listagem completa → quitado sem data → rodízio (em aberto a cada 30 min,
+   o resto a cada 12 h; 70/30, senão o histórico nunca seria relido). Matriz:
+   80 por tipo por rodada; filial: `historico()` com o tempo que sobra dos
+   abertos, fila do BANCO por `detalhe_em`. ⚠️ Campo novo que só o detalhe traz
+   entra no `campos` do robô, senão fica nulo calado.
+2. ⚠️ **`situacao = 'excluido'`** = o Bling devolveu 404 para um título que a
+   listagem COMPLETA não trouxe (matriz) ou que saiu da lista de abertos
+   (filial). Lista cortada não prova nada (`listagem_completa` no log).
+   `listagem_suspeita` = mais de 10% fora da lista: a listagem pode não ser a
+   inteira — os 404 continuam valendo, mas olhe o log.
+3. **O borderô é guardado cru** (`bordero`, `bordero_em` nos quatro espelhos) e
+   só é buscado quando é OUTRO borderô ou a data falta. `baixaDoBordero` acha a
+   linha do título (uma linha só, ou nº do documento + contato com casamento
+   ÚNICO); sem isso só a DATA vale. ⚠️ As funções gravam sem as colunas se a
+   migração ainda não chegou (`guardaBordero`).
+4. ⚠️ **"O Bling é a fonte" nasce DESLIGADO** (`fin_bling_baixa_config.
+   bling_e_a_fonte`). Ligado, o `fin_bling1_contas_aplicar`: excluído no Bling ⇒
+   `cancelado` aqui com a nota; o DIA da baixa passa a ser o do borderô quando
+   difere (mesmo dia mantém a hora daqui; parcial no Bling não troca nada).
+   A função ganhou `p_bling_manda` (2º argumento, só para o ENSAIO:
+   `fin_bling1_contas_aplicar(true, true)`); a de um argumento foi APAGADA
+   (o cron chama `(false)` e a sobrecarga seria ambígua). O texto de antes ficou
+   em `carbo_migracao_log`.
+5. ⚠️ **Continuam valendo e aparecem na conferência, sem mudar sozinhos**: baixa
+   feita aqui que não chegou ao Bling, cancelado só aqui, título que nasceu
+   aqui fora do Bling (`source <> 'bling'`). Resolver é decisão, com a lista na mão.
+6. **`fin_contas_conferencia(empresa, tipo, por_motivo)`** (jsonb, só leitura,
+   DONO com `carbo_exige_app(['carbo_financas'])`): matriz = Hub × espelho por
+   id do título, com o motivo de cada diferença (`so_no_bling`, `so_no_hub`,
+   `excluido_no_bling`, `baixado_aqui_aberto_no_bling`, `valor_diferente`,
+   `data_da_baixa_diferente`…) e os totais dos dois lados; filial = o que o
+   espelho ainda não sabe (a tela lê o próprio espelho). Blocos prontos em
+   `supabase/consultas/contas_iguais_ao_bling.sql` (medir, ensaiar, ligar).
+   ⚠️ Ainda sem tela: é consulta. ⚠️ Motivo novo entra na função e no arquivo.
+7. O gatilho `bling2_contas_nao_apaga_pagamento` passou a segurar também
+   `numero` (o id não apaga o nº do documento), `historico` e `data_emissao`.
+   O `bling2-sync` NÃO foi tocado (é quem renova o token).
+8. ⚠️ Custo: a matriz relê até 80 títulos por tipo por rodada de 10 min,
+   limitada pelo tempo (~100 no total, mais os borderôs novos); a filial ~120. Cabe na cota do Bling; se o
+   log mostrar 429 repetido, baixe `DETALHES_POR_RODADA`/`HISTORICO_POR_RODADA`.
+
 ### Contas a pagar e a receber: UMA cara para matriz e filial (22/10/2026)
 Queixa do dono do processo: *"muito feio… filial e matriz coisas diferentes…
 poluído, cheio de comentário de IA"*. Só FRONT — nenhuma consulta mudou.
