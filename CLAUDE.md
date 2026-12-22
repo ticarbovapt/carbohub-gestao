@@ -5499,6 +5499,15 @@ filial   quitado antes de 22/10 sem borderô lido (sem data de baixa); a varredu
    pelo valor cheio. ⚠️ Na conferência, "baixado/cancelado aqui e aberto no Bling"
    só vale com o título NO espelho (`20261297`): sem linha, o CASE dizia
    "programado" e 60 cancelados antigos viravam divergência falsa.
+8b2. **Os cartões seguem os FILTROS da tela** (22/12/2026, pedido do dono do
+   processo): origem, banco, vencimento e busca, nas quatro listas. O cartão é
+   "o que está EM ABERTO dentro do filtro" — a situação escolhida não entra,
+   porque os cartões SÃO a situação. ⚠️ Não têm consulta própria: releem a
+   MESMA função da lista com `soAbertos` (`usePagarAbertasDoFiltro`,
+   `useReceberAbertasDoFiltro`, `useBling2Resumo(tipo, filtros)`, via
+   `lib/lerPaginas.ts`). Filtro novo na lista vale nos cartões sozinho.
+   Clicar no cartão só troca a situação (mantém os outros filtros); com busca
+   digitada a lista ignora a situação, então o cartão não é clicável.
 8c. ⭐ **Cancelado aqui e em aberto no Bling REABRE; o Cancelar da matriz EXCLUI
    no Bling** (22/12/2026, `20261298`, dono do processo: "o Bling é a fonte de
    verdade… daqui para trás usa o Bling"). Medido: 9 a receber cancelados aqui

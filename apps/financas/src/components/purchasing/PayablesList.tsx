@@ -5,7 +5,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { CreditCard, Plus, RefreshCw } from "lucide-react";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Button } from "@/components/ui/button";
-import { usePurchasePayablesOpen, usePurchasePayablesPaged, useUpdatePayableStatus, invalidarContasAPagar, buscarPaginaPagar, type FiltroPagar } from "@/hooks/usePurchasing";
+import { usePagarAbertasDoFiltro, usePurchasePayablesPaged, useUpdatePayableStatus, invalidarContasAPagar, buscarPaginaPagar, type FiltroPagar } from "@/hooks/usePurchasing";
 import { useContasFinanceiras } from "@/hooks/useCaixas";
 import { BotaoPlanilha, SlotPlanilha } from "@/components/financeiro/BotaoPlanilha";
 import { lerTodasAsPaginas, nomeDoArquivo, tabelaPagarMatriz } from "@/lib/planilhaContas";
@@ -188,18 +188,18 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
   };
   const limparPeriodo = () => { setMes(null); setDe(null); setAte(null); setPagina(null); };
 
-  /** Atalho dos cartões: exatamente o filtro que reproduz o número. */
-  const aplicarCartao = (f: FiltroPagar) => {
-    setStatus(f); setMes(null); setDe(null); setAte(null); setBusca(null); setPagina(null); setBanco(null);
-    setBuscaTxt("");
-  };
+  /** Atalho dos cartões: o número já segue os outros filtros, então o clique só escolhe a situação. */
+  const aplicarCartao = (f: FiltroPagar) => { setStatus(f); setPagina(null); };
   const sairDaBusca = () => { setBuscaTxt(""); setBusca(null); setPagina(null); };
 
   const updateStatus = useUpdatePayableStatus();
   const qc = useQueryClient();
   const { data: cfgBling } = useBaixaBlingConfig();
   const [estornando, setEstornando] = useState<string | null>(null);
-  const { data: openRows, error: erroAbertas, refetch: relerAbertas } = usePurchasePayablesOpen(source);
+  // Cartões do topo: o que está em aberto DENTRO dos filtros da tela.
+  const { data: openRows, error: erroAbertas, refetch: relerAbertas } = usePagarAbertasDoFiltro({
+    source, from: periodo.de, to: periodo.ate, busca, banco,
+  });
   const { data: paged, isLoading, isError, error } = usePurchasePayablesPaged({
     source, status, from: periodo.de, to: periodo.ate, page, pageSize, busca, ordem, banco,
   });
@@ -215,7 +215,7 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
     return e?.situacao === "3" && e.saldo != null && e.saldo > 0 ? e.saldo : null;
   };
 
-  // Resumo (aging) sobre o que está EM ABERTO (respeita só o filtro de origem).
+  // Resumo (aging) sobre o que está EM ABERTO dentro dos filtros (origem, banco, vencimento, busca).
   // ⚠️ Soma só real: um título em USD somado em R$ seria número sem moeda.
   // ⚠️ Título com baixa parcial soma o SALDO do Bling, não o valor cheio.
   const { data: parciais } = useParciaisMatriz("pagar");
@@ -355,14 +355,14 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
         meta={cfgBling?.ativo ? <><RefreshCw className="h-3 w-3" /><span>Bling 1 · baixa vai para o Bling na hora</span></> : undefined}
       />
 
-      {/* Cada cartão é atalho para o filtro que reproduz o número dele. */}
+      {/* Os cartões seguem os filtros; clicar escolhe a situação. Com busca a lista ignora a situação, então não há clique. */}
       <KpiGrade>
         {cartoes.map((c) => (
           <Kpi
             key={c.filtro} titulo={c.titulo} valor={c.r.valor} qtd={c.r.qtd}
             tom={c.filtro === "vencido" ? "perigo" : c.filtro === "hoje" ? "alerta" : "neutro"}
             nota={c.r.outraMoeda > 0 ? `${c.r.outraMoeda} em outra moeda` : undefined}
-            ativo={semRecorte && status === c.filtro} onClick={() => aplicarCartao(c.filtro)}
+            ativo={!busca && status === c.filtro} onClick={busca ? undefined : () => aplicarCartao(c.filtro)}
             erro={!!erroAbertas}
           />
         ))}

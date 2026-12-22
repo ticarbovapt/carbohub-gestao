@@ -28,7 +28,7 @@ import { useBoletosDosTitulos } from "@/hooks/useBoletos";
 import { chamarContasPagar, useContaPagarConfig } from "@/lib/contaPagarBling";
 import { paraConta, type Bling2Conta } from "@/hooks/useBling2Contas";
 import {
-  useReceivablesOpen, useReceivablesPaged, buscarPaginaReceber, useUpdateReceivableStatus, useCreateReceivable,
+  useReceberAbertasDoFiltro, useReceivablesPaged, buscarPaginaReceber, useUpdateReceivableStatus, useCreateReceivable,
   useInvoicedOrdersNoReceivable, useGenerateReceivablesFromOrders, invalidarContasAReceber,
   RECEIVABLE_STATUS_LABELS, RECEIVABLE_SOURCE_LABELS, type Receivable, type ReceivableStatus, type FiltroStatusReceber, type TituloNovo,
 } from "@/hooks/useReceivables";
@@ -198,7 +198,10 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
   const qc = useQueryClient();
   const { data: cfgBling } = useBaixaBlingConfig();
   const [estornando, setEstornando] = useState<string | null>(null);
-  const { data: openRows, error: erroAbertas, refetch: relerAbertas } = useReceivablesOpen(source);
+  // Cartões do topo: o que está em aberto DENTRO dos filtros da tela.
+  const { data: openRows, error: erroAbertas, refetch: relerAbertas } = useReceberAbertasDoFiltro({
+    source, de: recorte.de, ate: recorte.ate, busca: buscaUrl, banco,
+  });
   const { data: paged, isLoading, isError, error } = useReceivablesPaged({
     source, status, de: recorte.de, ate: recorte.ate, busca: buscaUrl, page, pageSize, ordem, banco,
   });
@@ -327,13 +330,9 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
     setStatusUrl(null); setSourceUrl(null); setMesUrl(null); setDeUrl(null); setAteUrl(null);
     setBuscaUrl(null); setPaginaUrl(null); setBusca(""); definirOrdem(null); setBancoUrl(null);
   };
-  /** Atalho dos cartões: o filtro que reproduz o número, sem período, banco nem busca. */
-  const aplicarCartao = (v: FiltroStatusReceber) => {
-    setStatusUrl(v === "fila" ? null : v); setMesUrl(null); setDeUrl(null); setAteUrl(null);
-    setBuscaUrl(null); setPaginaUrl(null); setBusca(""); setBancoUrl(null);
-  };
+  /** Atalho dos cartões: o número já segue os outros filtros, então o clique só escolhe a situação. */
+  const aplicarCartao = (v: FiltroStatusReceber) => { setStatusUrl(v === "fila" ? null : v); setPaginaUrl(null); };
   const sairDaBusca = () => { setBusca(""); setBuscaUrl(null); setPaginaUrl(null); };
-  const semRecorte = !mes && !de && !ate && !buscaUrl && !banco;
 
   return (
     <div className="space-y-5">
@@ -356,12 +355,12 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
         meta={<><RefreshCw className="h-3 w-3" /><span>Bling 1 · atualizado a cada 10 min{cfgBling?.ativo ? "" : " · baixa só aqui"}</span></>}
       />
 
-      {/* Aging — sempre sobre TODO o em aberto, independente dos filtros da lista. */}
+      {/* Os cartões seguem os filtros; clicar escolhe a situação. Com busca a lista ignora a situação, então não há clique. */}
       <KpiGrade>
         <Kpi titulo="Em aberto" valor={sum(abertas)} qtd={abertas.length} erro={!!erroAbertas}
-          ativo={semRecorte && status === "aberto"} onClick={() => aplicarCartao("aberto")} />
+          ativo={!buscaUrl && status === "aberto"} onClick={buscaUrl ? undefined : () => aplicarCartao("aberto")} />
         <Kpi titulo="Vencido" tom="perigo" valor={sum(vencidas)} qtd={vencidas.length} erro={!!erroAbertas}
-          ativo={semRecorte && status === "atrasado"} onClick={() => aplicarCartao("atrasado")} />
+          ativo={!buscaUrl && status === "atrasado"} onClick={buscaUrl ? undefined : () => aplicarCartao("atrasado")} />
         <Kpi titulo="Vence hoje" tom="alerta" valor={sum(venceHoje)} qtd={venceHoje.length} erro={!!erroAbertas} />
         <Kpi titulo="Próximos 7 dias" valor={sum(vence7)} qtd={vence7.length} erro={!!erroAbertas} />
       </KpiGrade>

@@ -157,7 +157,8 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
     return () => clearTimeout(t);
   }, [busca, buscaUrl, setBuscaUrl, setPaginaUrl]);
 
-  const resumo = useBling2Resumo(tipo);
+  // Cartões do topo: o que está em aberto DENTRO dos filtros da tela.
+  const resumo = useBling2Resumo(tipo, { busca: buscaUrl, de: periodo.de, ate: periodo.ate, banco });
   // Só para a planilha escrever o banco pelo nome (a mesma lista do filtro).
   const { data: contasFin } = useContasFinanceiras(2);
   const bancosPorId = new Map((contasFin ?? []).map((c) => [String(c.id), c.nome]));
@@ -204,8 +205,8 @@ export function FilialBling2({ tipo, seletor, abrirBaixa, onBaixaAberta }: {
       ) : (
         <KpiGrade colunas={3}>
           <Kpi titulo="Em aberto" valor={resumo.data?.aberto.valor ?? 0} qtd={resumo.data?.aberto.qtd ?? 0}
-            ativo={filtro === "aberto" && !buscaUrl && !periodo.de && !periodo.ate && !banco}
-            onClick={() => { setBusca(""); setBuscaUrl(null); setBancoUrl(null); limparPeriodo(); aplicar("aberto"); }} />
+            ativo={filtro === "aberto" && !buscaUrl}
+            onClick={buscaUrl ? undefined : () => aplicar("aberto")} />
           <Kpi titulo="Vencido" tom="perigo" valor={resumo.data?.vencido.valor ?? 0} qtd={resumo.data?.vencido.qtd ?? 0} />
           <Kpi titulo="Hoje e próximos 7 dias" tom="alerta" valor={resumo.data?.semana.valor ?? 0} qtd={resumo.data?.semana.qtd ?? 0} />
         </KpiGrade>
