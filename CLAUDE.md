@@ -5497,6 +5497,11 @@ filial   quitado antes de 22/10 sem borderô lido (sem data de baixa); a varredu
    em aberto primeiro, 100 s por chamada, a MESMA `relerUm`/`relerTitulo` da
    rodada) e dois crons TEMPORÁRIOS (`contas-mutirao-matriz|filial`, a cada
    2 min) que se apagam quando não sobra título anterior ao marco, ou em 10 h.
+   O tempo de cada chamada (108 s) é dividido pelo que FALTA de cada tipo
+   (`prazosDoMutirao`): com tempo fixo por tipo, o que zerou primeiro deixava
+   metade da chamada parada. ⚠️ Mutirão que PULA (token da matriz vencido) grava
+   `mutirao.pulado` — sem a chave a linha sumia do acompanhamento e "pulou"
+   parecia "parou"; destrava em Finanças → Integrações → Bling → Renovar.
    Acompanhar: BLOCO 7 da consulta (`faltam` descendo). ⚠️ Releitura em massa
    de novo (regra de leitura mudou): migração nova no mesmo molde, com marco novo.
 

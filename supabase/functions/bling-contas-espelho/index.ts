@@ -188,10 +188,29 @@ async function relerUm(db: any, token: string, tipo: Tipo, id: number, a: Antes 
 // depois o resto do mais novo para o mais antigo — até 100 s por chamada.
 // ⚠️ Mesmo token só LIDO, mesma regra (`relerUm`). 404 marca excluído: aqui o
 // GET pelo id é a pergunta inteira ("este título existe no Bling?").
-const PAUSA_MUTIRAO_MS = 200;
-const ORCAMENTO_MUTIRAO_MS: Record<Tipo, number> = { receber: 50_000, pagar: 100_000 };
+// (22/12, 11h) A 1ª versão dava 50 s a cada tipo: com o de pagar da filial já
+// zerado, metade de cada chamada ficava parada. Hoje o tempo é dividido pelo
+// que FALTA de cada tipo (quem zerou cede tudo ao outro), a chamada usa 108 s
+// (o cron é de 2 em 2 min; a função morre aos 150) e a pausa caiu para 100 ms
+// (~2 chamadas/s, abaixo das 3/s do Bling).
+const PAUSA_MUTIRAO_MS = 100;
+const TEMPO_MUTIRAO_MS = 108_000;
+/** Até quando cada tipo pode ir, pela parte que falta de cada um (mínimo de 20% para quem ainda tem). */
+function prazosDoMutirao(faltaReceber: number, faltaPagar: number): Record<Tipo, number> {
+  if (faltaReceber <= 0) return { receber: 0, pagar: TEMPO_MUTIRAO_MS };
+  if (faltaPagar <= 0) return { receber: TEMPO_MUTIRAO_MS, pagar: TEMPO_MUTIRAO_MS };
+  const parte = Math.min(0.8, Math.max(0.2, faltaReceber / (faltaReceber + faltaPagar)));
+  return { receber: Math.round(TEMPO_MUTIRAO_MS * parte), pagar: TEMPO_MUTIRAO_MS };
+}
 async function mutirao(db: any, token: string, marco: string, inicio: number) {
   const saida: Record<string, unknown> = {};
+  const contar = async (tipo: Tipo) => {
+    const { count, error } = await db.from(TABELA[tipo]).select("bling_id", { count: "exact", head: true })
+      .neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
+    if (error) throw new Error(`contar pendentes (${TABELA[tipo]}): ${error.message}`);
+    return count ?? 0;
+  };
+  const prazo = prazosDoMutirao(await contar("receber"), await contar("pagar"));
   for (const tipo of ["receber", "pagar"] as Tipo[]) {
     const tabela = TABELA[tipo];
     const rel: Relido = { detalhados: 0, excluidos_no_bling: 0, borderos_lidos: 0, erros: 0, primeiro_erro: null, parou_por_tempo: false };
@@ -212,15 +231,13 @@ async function mutirao(db: any, token: string, marco: string, inicio: number) {
       fila = fila.concat((resto ?? []).filter((r: any) => !ja.has(Number(r.bling_id))));
     }
     for (const r of fila) {
-      if (Date.now() - inicio > ORCAMENTO_MUTIRAO_MS[tipo]) { rel.parou_por_tempo = true; break; }
+      if (Date.now() - inicio > prazo[tipo]) { rel.parou_por_tempo = true; break; }
       await relerUm(db, token, tipo, Number(r.bling_id), {
         numero: r.numero ?? null, contato_id: numOuNull(r.contato_id),
         data_pagamento: r.data_pagamento ?? null, bordero: ultimoBordero(r.borderos),
       }, true, rel, PAUSA_MUTIRAO_MS);
     }
-    const { count } = await db.from(tabela).select("bling_id", { count: "exact", head: true })
-      .neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
-    saida[tipo] = { fila: fila.length, ...rel, faltam: count ?? null };
+    saida[tipo] = { fila: fila.length, ...rel, faltam: await contar(tipo) };
   }
   return saida;
 }
@@ -238,21 +255,29 @@ Deno.serve(async (req) => {
     await db.from("bling_contas_espelho_log").delete().lt("rodou_em", new Date(Date.now() - 7 * 864e5).toISOString());
   };
 
+  const corpo = await req.json().catch(() => ({})) as Record<string, unknown>;
+  const ehMutirao = corpo.acao === "mutirao";
+  // ⚠️ O mutirão que PULA diz isso com a chave `mutirao`: sem ela a linha não
+  // aparecia no acompanhamento e "pulou" tinha a cara de "parou" (22/12, 10h50).
+  const pulou = (motivo: string, extra: Record<string, unknown> = {}) =>
+    ehMutirao ? { mutirao: { pulado: motivo, ...extra } } : { pulado: motivo, ...extra };
+
   // ── O token: SÓ LÊ. ────────────────────────────────────────────────────────
   const { data: integ } = await db.from("bling_integration")
     .select("access_token, expires_at").eq("is_active", true).maybeSingle();
   if (!integ?.access_token) {
-    await log(false, { pulado: "sem integração ativa com o Bling 1" });
+    await log(false, pulou("sem integração ativa com o Bling 1"));
     return json(200, { pulado: "sem integração ativa" });
   }
-  if (new Date(integ.expires_at).getTime() - Date.now() < MARGEM_TOKEN_MS) {
-    await log(true, { pulado: "token perto de vencer — quem renova é o bling-sync; esta rodada não usa" });
+  // O mutirão dura menos de 2 min: 3 min de margem bastam. A rodada mantém os 10.
+  if (new Date(integ.expires_at).getTime() - Date.now() < (ehMutirao ? 3 * 60 * 1000 : MARGEM_TOKEN_MS)) {
+    await log(true, pulou("token do Bling 1 vencido ou perto de vencer: quem renova é o bling-sync (Finanças → Integrações → Bling → Renovar)",
+                          { token_vence_em: integ.expires_at }));
     return json(200, { pulado: "token perto de vencer" });
   }
   const token = integ.access_token as string;
 
-  const corpo = await req.json().catch(() => ({})) as Record<string, unknown>;
-  if (corpo.acao === "mutirao") {
+  if (ehMutirao) {
     const marco = typeof corpo.marco === "string" && !isNaN(Date.parse(corpo.marco)) ? new Date(corpo.marco).toISOString() : null;
     if (!marco) return json(400, { erro: "mutirão sem marco" });
     try {
