@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico, previaDoTexto, previsao, progresso,
-  rotuloDoPublico, variaveisIniciais,
+  rotuloDoPublico, variaveisIniciais, ritmoValido, podeReenviarDepois,
 } from "../../../apps/admin/src/lib/disparos";
 
 describe("disparos (tela)", () => {
@@ -36,6 +36,13 @@ describe("disparos (tela)", () => {
     expect(previsao(100, 40)).toBe("≈ 3 min");
     expect(previsao(2500, 40)).toBe("≈ 1 h 03 min");
     expect(previsao(0, 40)).toBeNull();
+  });
+  it("ritmo: padrão 300, teto 600; só o 131049 volta depois", () => {
+    expect(ritmoValido("")).toBe(300);
+    expect(ritmoValido("9999")).toBe(600);
+    expect(ritmoValido("120")).toBe(120);
+    expect(podeReenviarDepois(131049)).toBe(true);
+    expect(podeReenviarDepois(131026)).toBe(false);
   });
   it("motivo da falha em português", () => {
     expect(motivoLegivel("x", 131049)).toMatch(/limite de marketing/);

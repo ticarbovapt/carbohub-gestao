@@ -31,7 +31,11 @@ export interface DisparoDetalhe extends Omit<DisparoLinha, "enviados" | "falhara
   numero_exibicao: string | null; qualidade: string | null; limite: string | null;
   modelo_idioma: string; modelo_texto: string; variaveis: VarDisparo[];
   por_minuto: number; hora_inicio: number; hora_fim: number;
-  contagem: { na_fila: number; aceitos: number; enviado: number; entregue: number; lido: number; falhou: number; pulado: number; respondeu: number };
+  contagem: {
+    na_fila: number; aceitos: number; enviado: number; entregue: number; lido: number; falhou: number; pulado: number; respondeu: number;
+    /** O que a Meta segurou pelo limite de marketing por pessoa, e quanto disso já dá para reenviar (20261300). */
+    seguradas?: number; reenviaveis?: number;
+  };
   falhas: { motivo: string; codigo: number | null; qtd: number }[];
 }
 export interface PessoaDisparo {
@@ -153,11 +157,11 @@ export function useCriarDisparo() {
 
 export function useAcaoDisparo() {
   const qc = useQueryClient();
-  return useMutation<unknown, Error, { id: string; acao: "iniciar" | "pausar" | "cancelar" | "excluir"; total?: number }>({
+  return useMutation<{ reenviados?: number } | null, Error, { id: string; acao: "iniciar" | "pausar" | "cancelar" | "excluir" | "reenviar"; total?: number }>({
     mutationFn: async ({ id, acao, total }) => {
       const { data, error } = await db.rpc("carbo_campanha_acao", { p_id: id, p_acao: acao, p_total: total ?? null });
       if (error) throw new Error(error.message);
-      return data;
+      return data as { reenviados?: number } | null;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["disparos"] }),
   });

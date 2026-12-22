@@ -7952,6 +7952,14 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
 8. Público novo: `carbo_campanha_publico_base` (+ a lista de ids nas funções
    `_previa`/`_criar`) **e** `PUBLICOS` em `lib/disparos.ts`. Cada cruzamento
    por IGUALDADE (telefone, e-mail), nunca `OR` num join.
+8b. **Ritmo e reenvio** (`20261300`, mesmo dia, depois do 1º teste): `por_minuto`
+   padrão 300, teto 600 (a tela espelha em `RITMO_PADRAO`/`RITMO_MAXIMO`). O
+   que protege o número não é a lentidão: a PRIMEIRA leva de cada disparo é de
+   100 e a pausa automática olha o que saiu há mais de 45 s. "Reenviar"
+   (`carbo_campanha_acao(id, 'reenviar')`) devolve à fila só o 131049 (limite
+   de marketing por pessoa) de dia ANTERIOR, no máximo 2 vezes por pessoa
+   (`reenvios`), e põe o disparo de volta em `enviando`. O botão do formulário
+   é "Salvar rascunho": salvar nunca envia.
 9. PENDENTE: 131050 (a pessoa desligou marketing na Meta) vindo de disparo não
    vira "não contatar" sozinho (o `carbo_wa_optout_automatico` lê
    `carbo_msg_envios`); o "parar/sair" digitado vira. Documentação do Admin
