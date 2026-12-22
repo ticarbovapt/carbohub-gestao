@@ -165,3 +165,41 @@ export function duracao(de: string | null | undefined, ate: string | null | unde
   if (min < 1) return "menos de 1 min";
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
 }
+
+/** A situação do modelo na Meta, em português. */
+export const STATUS_MODELO: Record<string, { rotulo: string; classe: string }> = {
+  APPROVED: { rotulo: "Aprovado", classe: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
+  PENDING: { rotulo: "Em análise", classe: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  IN_APPEAL: { rotulo: "Em recurso", classe: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
+  REJECTED: { rotulo: "Recusado", classe: "bg-destructive/15 text-destructive" },
+  PAUSED: { rotulo: "Pausado pela Meta", classe: "bg-destructive/15 text-destructive" },
+  DISABLED: { rotulo: "Desativado", classe: "bg-muted text-muted-foreground" },
+};
+export const statusDoModelo = (s: string | null | undefined) =>
+  STATUS_MODELO[String(s ?? "").toUpperCase()] ?? { rotulo: s || "Sem situação", classe: "bg-muted text-muted-foreground" };
+
+/** O nome técnico que a Meta aceita (espelho de `nomeDeModelo` do servidor, só para mostrar). */
+export function nomeTecnico(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 100);
+}
+
+/** As variáveis `{{1}}`, `{{2}}`… do texto, na ordem do número. */
+export function variaveisNumeradas(texto: string): string[] {
+  const v = new Set<string>();
+  for (const m of texto.matchAll(/\{\{\s*(\d+)\s*\}\}/g)) v.add(m[1]);
+  return [...v].sort((a, b) => Number(a) - Number(b));
+}
+
+/** Por que a Meta recusou o modelo, em português; nulo quando não há motivo. */
+export function motivoDaRecusa(codigo: string | null | undefined): string | null {
+  const c = String(codigo ?? "").toUpperCase();
+  if (!c || c === "NONE") return null;
+  const mapa: Record<string, string> = {
+    INVALID_FORMAT: "Formato inválido (variáveis, exemplos ou quebras de linha)",
+    ABUSIVE_CONTENT: "Conteúdo considerado abusivo",
+    PROMOTIONAL: "Conteúdo promocional fora da categoria Marketing",
+    TAG_CONTENT_MISMATCH: "A categoria não combina com o conteúdo",
+    SCAM: "Conteúdo considerado golpe",
+  };
+  return mapa[c] ?? c;
+}

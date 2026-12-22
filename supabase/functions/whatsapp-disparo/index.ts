@@ -38,7 +38,7 @@ import {
 } from "../_shared/waModelos.ts";
 import { comercialPausado } from "../_shared/metaQualidade.ts";
 import {
-  classificarEnvio, primeiroNome, renderizar, suporteDoModelo, variaveisDoCorpo,
+  classificarEnvio, primeiroNome, renderizar, suporteDoModelo, validarModelo, variaveisDoCorpo,
 } from "../_shared/disparoRegra.ts";
 
 const URL_SB  = Deno.env.get("SUPABASE_URL")!;
@@ -161,6 +161,17 @@ async function acaoModelos(body: any) {
   const { error: eGrav } = await supabase.rpc("carbo_wa_modelos_meta_gravar", {
     p_waba: waba, p_modelos: lido.modelos,
   });
+  // Todos os modelos da conta, com a situação — é a aba "Modelos" da tela.
+  // O motivo da recusa vem numa leitura À PARTE: se ela falhar, a lista sai sem ele.
+  const motivos = new Map<string, string>();
+  const rec = await graphGet(`${waba}/message_templates?fields=name,language,rejected_reason&status=REJECTED&limit=100`);
+  if (rec.ok) for (const x of rec.json?.data ?? []) motivos.set(`${x?.name}|${x?.language}`, String(x?.rejected_reason ?? ""));
+  const todos = lido.modelos
+    .map((m) => ({
+      nome: m.nome, idioma: m.idioma, categoria: m.categoria, status: m.status, texto: m.texto,
+      motivo_recusa: motivos.get(`${m.nome}|${m.idioma}`) || null,
+    }))
+    .sort((a, b) => a.nome.localeCompare(b.nome));
   const modelos = lido.modelos
     .filter((m) => m.status === "APPROVED")
     .map((m) => {
@@ -171,8 +182,42 @@ async function acaoModelos(body: any) {
       };
     })
     .sort((a, b) => a.nome.localeCompare(b.nome));
-  return { status: 200, corpo: { ok: true, numero: num.rotulo, modelos,
+  return { status: 200, corpo: { ok: true, numero: num.rotulo, modelos, todos,
     ...(eGrav ? { aviso: `catálogo não atualizado: ${eGrav.message}` } : {}) } };
+}
+
+// ── criar_modelo ────────────────────────────────────────────────────────────
+// Manda um modelo NOVO para a análise da Meta (corpo de texto, com rodapé
+// opcional). Ele só pode ser usado num disparo depois de APROVADO.
+async function acaoCriarModelo(body: any) {
+  const num = await numeroDoCadastro(String(body?.numero_id ?? ""));
+  if (!num) return { status: 400, corpo: { error: "Número de WhatsApp desconhecido." } };
+  const waba = String(num.waba_id || WABA_ID);
+  const v = validarModelo({
+    nome: String(body?.nome ?? ""), categoria: String(body?.categoria ?? ""), idioma: "pt_BR",
+    corpo: String(body?.corpo ?? ""), exemplos: Array.isArray(body?.exemplos) ? body.exemplos.map(String) : [],
+    rodape: body?.rodape ? String(body.rodape) : null,
+  });
+  if (v.erro || !v.pedido) return { status: 400, corpo: { error: v.erro } };
+  let r: { ok: boolean; status: number; json: any };
+  try {
+    const res = await fetch(`https://graph.facebook.com/${VERSAO}/${waba}/message_templates`, {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify(v.pedido),
+    });
+    r = { ok: res.ok, status: res.status, json: await res.json().catch(() => ({})) };
+  } catch (e) {
+    return { status: 502, corpo: { error: `Não consegui falar com a Meta: ${String((e as Error)?.message ?? e)}` } };
+  }
+  if (!r.ok) {
+    const e = r.json?.error ?? {};
+    return { status: 502, corpo: {
+      error: `A Meta não aceitou o modelo (${e.code ?? r.status}): ${e.error_user_msg ?? e.error_user_title ?? e.message ?? "sem detalhe"}`,
+      ...(ehFaltaDePermissao(e.code, e.message) ? { como_resolver: COMO_DAR_A_CONTA } : {}),
+    } };
+  }
+  return { status: 200, corpo: { ok: true, nome: (v.pedido as any).name, id: r.json?.id ?? null, status: r.json?.status ?? "PENDING" } };
 }
 
 /** O modelo aprovado, do catálogo da conta do número. */
@@ -402,6 +447,7 @@ Deno.serve(async (req) => {
     if (!TOKEN) return responder({ status: 500, corpo: { error: "Falta o secret WHATSAPP_ACCESS_TOKEN no servidor." } });
 
     if (acao === "modelos") return responder(await acaoModelos(body));
+    if (acao === "criar_modelo") return responder(await acaoCriarModelo(body));
     if (acao === "testar") {
       const { data: perfil } = await supabase.from("profiles").select("full_name").eq("id", u.user.id).maybeSingle();
       return responder(await acaoTestar(body, { id: u.user.id, nome: (perfil as any)?.full_name ?? null }));

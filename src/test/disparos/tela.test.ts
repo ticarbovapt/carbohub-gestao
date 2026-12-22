@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico, previaDoTexto, previsao, progresso,
-  rotuloDoPublico, variaveisIniciais, ritmoValido, podeReenviarDepois,
+  rotuloDoPublico, variaveisIniciais, ritmoValido, podeReenviarDepois, motivoDaRecusa, nomeTecnico, variaveisNumeradas, statusDoModelo, duracao,
 } from "../../../apps/admin/src/lib/disparos";
 
 describe("disparos (tela)", () => {
@@ -43,6 +43,18 @@ describe("disparos (tela)", () => {
     expect(ritmoValido("120")).toBe(120);
     expect(podeReenviarDepois(131049)).toBe(true);
     expect(podeReenviarDepois(131026)).toBe(false);
+  });
+  it("modelos: situação, motivo da recusa, nome técnico e variáveis", () => {
+    expect(statusDoModelo("approved").rotulo).toBe("Aprovado");
+    expect(statusDoModelo("PENDING").rotulo).toBe("Em análise");
+    expect(statusDoModelo(null).rotulo).toBe("Sem situação");
+    expect(motivoDaRecusa("NONE")).toBeNull();
+    expect(motivoDaRecusa("INVALID_FORMAT")).toMatch(/Formato/);
+    expect(motivoDaRecusa("OUTRO")).toBe("OUTRO");
+    expect(nomeTecnico("Natal frete grátis!")).toBe("natal_frete_gratis");
+    expect(variaveisNumeradas("Oi {{2}} e {{1}}, {{1}}")).toEqual(["1", "2"]);
+    expect(duracao("2026-12-22T10:00:00Z", "2026-12-22T11:12:00Z")).toBe("1 h 12 min");
+    expect(duracao(null, "2026-12-22T11:12:00Z")).toBeNull();
   });
   it("motivo da falha em português", () => {
     expect(motivoLegivel("x", 131049)).toMatch(/limite de marketing/);
