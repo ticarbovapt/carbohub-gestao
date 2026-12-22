@@ -118,6 +118,37 @@ export function quantosCabem(altura: number, alturaCard: number, vao: number, to
   return Math.max(0, cabem - 1);
 }
 
+// ── O pódio das Metas ────────────────────────────────────────────────────────
+// A altura de cada degrau é a % da meta, em escala LINEAR a partir do zero.
+// O topo da escala é o líder, até 3× a meta: quem passa disso bate no teto e o
+// degrau é marcado como "estourou" (o número de verdade vai escrito em cima).
+// Enquanto ninguém bateu a meta não há linha da meta (ela ficaria fora da escala).
+export const TETO_DO_PODIO = 300;
+export interface EscalaDoPodio {
+  /** % da meta que corresponde à altura inteira. */
+  teto: number;
+  degraus: { fracao: number; estourou: boolean }[];
+  /** Linhas de referência dentro da escala: a meta (1×) e os múltiplos inteiros. */
+  linhas: { vezes: number; fracao: number }[];
+}
+export function escalaDoPodio(pcts: (number | null | undefined)[]): EscalaDoPodio {
+  const v = pcts.map((p) => (Number.isFinite(p) && (p as number) > 0 ? (p as number) : 0));
+  const maior = Math.max(0, ...v);
+  const teto = Math.min(TETO_DO_PODIO, maior);
+  const linhas: EscalaDoPodio["linhas"] = [];
+  for (let x = 1; x * 100 <= teto; x++) linhas.push({ vezes: x, fracao: (x * 100) / teto });
+  return {
+    teto,
+    degraus: v.map((p) => ({ fracao: teto > 0 ? Math.min(1, p / teto) : 0, estourou: p > TETO_DO_PODIO })),
+    linhas,
+  };
+}
+/** "4,6× a meta" a partir de 1,5×; abaixo disso a % já diz tudo. */
+export function vezesAMeta(pct: number | null | undefined): string | null {
+  if (!Number.isFinite(pct) || (pct as number) < 150) return null;
+  return `${((pct as number) / 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}× a meta`;
+}
+
 // ── A troca de telas ─────────────────────────────────────────────────────────
 export const TELAS_PROJECAO = [
   { key: "mapa", label: "Mapa ao vivo" },

@@ -137,7 +137,10 @@ export const SHOTS = [
     [2, sel("[data-atd-hoje]")],
     [3, sel("[data-atd-csat]")],
     [4, sel("[data-atd-equipe]")],
-    [5, sel("[data-atd-fila]")],
+    [5, sel("[data-atd-horas]")],
+    [6, sel("[data-atd-serie]")],
+    [7, sel("[data-atd-notas]")],
+    [8, sel("[data-atd-motivos]")],
   ] },
 
   // ── Portal de Vendas ──
