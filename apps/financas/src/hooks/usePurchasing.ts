@@ -3,8 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import { lerSemTeto } from "@carbo/shell";
+import { lerPaginas } from "@/lib/lerPaginas";
 import { hojeISO, somarDias, instanteDoDia } from "@/lib/datas";
-import { COLUNAS_BAIXA_BLING, faltaColunaDaBaixa } from "@/lib/blingBaixa";
 import type { QueryClient } from "@tanstack/react-query";
 import type { ColunaOrdem, Ordem } from "@/components/financeiro/ContasUI";
 import type {
@@ -488,34 +488,6 @@ export function invalidarContasAPagar(qc: QueryClient) {
   });
 }
 
-// Contas EM ABERTO (pra o resumo de aging) — poucas linhas, opcionalmente
-// filtradas por origem. Separado da lista paginada pra o aging refletir o total.
-export function usePurchasePayablesOpen(source?: string) {
-  return useQuery({
-    queryKey: ["purchase-payables-open", source ?? "all"],
-    queryFn: async () => {
-      const ler = (colunas: string) => lerSemTeto(() => {
-        let q = (supabase.from("purchase_payables") as any)
-          .select(colunas)
-          .in("status", STATUS_EM_ABERTO as any)
-          .order("due_date")
-          .order("id");
-        if (source && source !== "all") q = q.eq("source", source as any);
-        return q;
-      });
-      const antigas = "id, amount, due_date, status, source, currency";
-      // ⚠️ As colunas da baixa no Bling podem ainda não existir (front antes do
-      // SQL): aí repete com as antigas, em vez de o resumo sumir.
-      try {
-        return ((await ler(`${antigas}, bling_id, paid_by, ${COLUNAS_BAIXA_BLING}`)) || []) as any[];
-      } catch (e) {
-        if (!faltaColunaDaBaixa(e)) throw e;
-        return ((await ler(antigas)) || []) as any[];
-      }
-    },
-  });
-}
-
 /**
  * Filtros de status da lista (valor da URL `?status=`):
  *   fila      (padrão) vencidos + vence hoje + próximos 7 dias
@@ -542,6 +514,30 @@ export interface ParamsPagarPaged {
   ordem?: Ordem;
   /** Portador (banco) do Bling: id, "sem" ou vazio = todos. */
   banco?: string;
+  /** Cartões do topo: os MESMOS filtros, sobre o que está EM ABERTO (o status da tela não entra). */
+  soAbertos?: boolean;
+  /** Colunas a ler (padrão: todas). Os cartões leem só o que somam. */
+  colunas?: string;
+}
+
+/** Os filtros da tela que os cartões do topo seguem (o status não: os cartões SÃO o status). */
+export interface FiltrosDosCartoesPagar { source: string; from: string; to: string; busca?: string; banco?: string }
+
+/**
+ * Em aberto DENTRO dos filtros da tela (origem, banco, vencimento, busca), para
+ * os cartões do topo. É a MESMA consulta da lista (`buscarPaginaPagar`), lida
+ * até o fim: filtro novo na lista vale aqui sem mexer em nada.
+ */
+export function usePagarAbertasDoFiltro(f: FiltrosDosCartoesPagar) {
+  return useQuery({
+    queryKey: ["purchase-payables-open", "filtro", f, hojeISO()],
+    queryFn: () => lerPaginas<any>((page, pageSize) => buscarPaginaPagar({
+      ...f, status: "aberto", soAbertos: true, page, pageSize,
+      colunas: "id, amount, due_date, status, source, currency, bling_id",
+    })),
+    // Trocar um filtro não zera os cartões enquanto a leitura nova não chega.
+    placeholderData: (anterior) => anterior,
+  });
 }
 
 export function usePurchasePayablesPaged(paramsTela: ParamsPagarPaged) {
@@ -559,10 +555,11 @@ export function usePurchasePayablesPaged(paramsTela: ParamsPagarPaged) {
 export async function buscarPaginaPagar(paramsTela: ParamsPagarPaged): Promise<{ rows: PurchasePayable[]; count: number }> {
       const hoje = hojeISO();
       // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
-      const params = (paramsTela.busca ?? "").replace(/[,()*%\\]/g, " ").trim()
+      const daTela = (paramsTela.busca ?? "").replace(/[,()*%\\]/g, " ").trim()
         ? { ...paramsTela, source: "all", status: "all", from: "", to: "", banco: "" }
         : paramsTela;
-      let q = supabase.from("purchase_payables").select("*", { count: "exact" });
+      const params = paramsTela.soAbertos ? { ...daTela, status: "aberto" } : daTela;
+      let q: any = supabase.from("purchase_payables").select(paramsTela.colunas ?? "*", { count: "exact" });
       if (params.source !== "all") q = q.eq("source", params.source as any);
       const aberto = () => { q = q.in("status", STATUS_EM_ABERTO as any); };
       switch (params.status) {

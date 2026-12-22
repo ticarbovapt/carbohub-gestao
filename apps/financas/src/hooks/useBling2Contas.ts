@@ -1,3 +1,4 @@
+import { lerPaginas } from "@/lib/lerPaginas";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { lerSemTeto } from "@carbo/shell";
@@ -114,49 +115,39 @@ export interface ResumoBling2 {
   ultimaSincronizacao: string | null;
 }
 
+/** Os filtros da tela que os cartões do topo seguem (o filtro de situação não: os cartões SÃO a situação). */
+export interface FiltrosDosCartoesBling2 { busca: string; de?: string; ate?: string; banco?: string }
+
 /**
- * Cartões do topo. Contagem no BANCO; valor somado sobre TODO o em aberto
- * (lido sem teto). "Semana" = vence de hoje até hoje + 7 — somado ao vencido,
- * fecha exatamente com a fila.
+ * Cartões do topo: o que está EM ABERTO dentro dos filtros da tela (banco,
+ * vencimento, busca). É a MESMA consulta da lista (`buscarPaginaBling2`), lida
+ * até o fim — filtro novo na lista vale aqui sem mexer em nada. "Semana" =
+ * vence de hoje até hoje + 7; somada ao vencido, fecha exatamente com a fila.
  */
-export function useBling2Resumo(tipo: Bling2Tipo) {
+export function useBling2Resumo(tipo: Bling2Tipo, f: FiltrosDosCartoesBling2 = { busca: "" }) {
   return useQuery({
-    queryKey: ["bling2-contas-resumo", tipo, hojeISO()],
+    queryKey: ["bling2-contas-resumo", tipo, f, hojeISO()],
     queryFn: async (): Promise<ResumoBling2> => {
       const hoje = hojeISO();
       const ate7 = somarDias(hoje, 7);
-      const tabela = tabelaBling2(tipo);
-      const contar = async (montar: (q: any) => any) => {
-        const { count, error } = await montar(
-          db.from(tabela).select("id", { count: "exact", head: true }).in("situacao", SITUACOES_ABERTAS as unknown as string[]),
-        );
-        if (error) falhou(error);
-        return count ?? 0;
-      };
-      const [qAberto, qVencido, qSemana, abertas, ultima] = await Promise.all([
-        contar((q) => q),
-        contar((q) => q.lt("vencimento", hoje)),
-        contar((q) => q.gte("vencimento", hoje).lte("vencimento", ate7)),
-        lerSemTeto<any>(() =>
-          db.from(tabela).select("id, valor, saldo, vencimento, situacao")
-            .in("situacao", SITUACOES_ABERTAS as unknown as string[])
-            .order("vencimento", { ascending: true }).order("id", { ascending: true })),
-        db.from(tabela).select("synced_at").order("synced_at", { ascending: false }).limit(1),
+      const [abertas, ultima] = await Promise.all([
+        lerPaginas<Bling2Conta>((page, pageSize) => buscarPaginaBling2({
+          tipo, filtro: "aberto", soAbertos: true, busca: f.busca, de: f.de, ate: f.ate, banco: f.banco, page, pageSize,
+        })),
+        db.from(tabelaBling2(tipo)).select("synced_at").order("synced_at", { ascending: false }).limit(1),
       ]);
       if (ultima?.error) falhou(ultima.error);
-      const soma = (arr: any[]) => arr.reduce((s, r) => s + valorEmAberto({
-        situacao: r.situacao == null ? null : String(r.situacao),
-        valor: r.valor == null ? null : Number(r.valor),
-        saldo: r.saldo == null ? null : Number(r.saldo),
-      }), 0);
-      const venc = (r: any) => (r.vencimento ? String(r.vencimento).slice(0, 10) : null);
+      const parte = (arr: Bling2Conta[]) => ({ qtd: arr.length, valor: arr.reduce((s, r) => s + valorEmAberto(r), 0) });
+      const venc = (r: Bling2Conta) => (r.vencimento ? String(r.vencimento).slice(0, 10) : null);
       return {
-        aberto: { qtd: qAberto, valor: soma(abertas) },
-        vencido: { qtd: qVencido, valor: soma(abertas.filter((r) => { const v = venc(r); return v != null && v < hoje; })) },
-        semana: { qtd: qSemana, valor: soma(abertas.filter((r) => { const v = venc(r); return v != null && v >= hoje && v <= ate7; })) },
+        aberto: parte(abertas),
+        vencido: parte(abertas.filter((r) => { const v = venc(r); return v != null && v < hoje; })),
+        semana: parte(abertas.filter((r) => { const v = venc(r); return v != null && v >= hoje && v <= ate7; })),
         ultimaSincronizacao: ultima?.data?.[0]?.synced_at ?? null,
       };
     },
+    // Trocar um filtro não zera os cartões enquanto a leitura nova não chega.
+    placeholderData: (anterior) => anterior,
   });
 }
 
@@ -171,6 +162,8 @@ export interface ParamsBling2Paged {
   de?: string; ate?: string;
   /** Portador (banco) do Bling 2: id, "sem" ou vazio = todos. */
   banco?: string;
+  /** Cartões do topo: os MESMOS filtros, sobre o que está EM ABERTO (o filtro de situação não entra). */
+  soAbertos?: boolean;
 }
 
 export function useBling2ContasPaged(paramsTela: ParamsBling2Paged) {
@@ -185,9 +178,10 @@ export async function buscarPaginaBling2(paramsTela: ParamsBling2Paged): Promise
       const hoje = hojeISO();
       // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
       const buscando = !!limparBusca(paramsTela.busca);
-      const params = buscando
+      const daTela = buscando
         ? { ...paramsTela, filtro: "todos" as FiltroBling2, de: "", ate: "", banco: "" }
         : paramsTela;
+      const params = paramsTela.soAbertos ? { ...daTela, filtro: "aberto" as FiltroBling2 } : daTela;
       // O número do pedido leva aos títulos do cliente dele (`lib/buscaPedido.ts`).
       const doPedido = paramsTela.tipo === "receber" ? await titulosReceberDoPedido(limparBusca(params.busca), 2) : [];
       const nome = colunaNomeBling2(params.tipo);

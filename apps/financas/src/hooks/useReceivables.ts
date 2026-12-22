@@ -2,8 +2,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { lerSemTeto } from "@carbo/shell";
+import { lerPaginas } from "@/lib/lerPaginas";
 import { diaBrasilia, hojeISO, instanteDoDia, somarDias } from "@/lib/datas";
-import { COLUNAS_BAIXA_BLING, faltaColunaDaBaixa } from "@/lib/blingBaixa";
 import type { ColunaOrdem, Ordem } from "@/components/financeiro/ContasUI";
 import { titulosReceberDoPedido } from "@/lib/buscaPedido";
 
@@ -74,29 +74,6 @@ export const RECEIVABLE_STATUS_LABELS: Record<ReceivableStatus, string> = {
 };
 
 // Recebíveis EM ABERTO (aging) — poucas linhas, opcional filtro por origem.
-export function useReceivablesOpen(source?: string) {
-  return useQuery({
-    queryKey: ["receivables-open", source ?? "all"],
-    queryFn: async () => {
-      const ler = (colunas: string) => lerSemTeto<any>(() => {
-        let q = db.from("receivables").select(colunas)
-          .neq("status", "recebido").neq("status", "cancelado").order("id");
-        if (source && source !== "all") q = q.eq("source", source);
-        return q;
-      });
-      const antigas = "id, amount, due_date, status, source";
-      // ⚠️ As colunas da baixa no Bling podem ainda não existir (front antes do
-      // SQL): aí repete com as antigas, em vez de o resumo sumir.
-      try {
-        return ((await ler(`${antigas}, bling_id, received_by, ${COLUNAS_BAIXA_BLING}`)) || []) as any[];
-      } catch (e) {
-        if (!faltaColunaDaBaixa(e)) throw e;
-        return ((await ler(antigas)) || []) as any[];
-      }
-    },
-  });
-}
-
 export type FiltroStatusReceber = "fila" | "aberto" | "programado" | "atrasado" | "recebido" | "cancelado" | "all";
 
 /** O texto da busca vai dentro de um `.or()` do PostgREST: vírgula, parêntese e curinga quebram a sintaxe. */
@@ -121,6 +98,30 @@ export interface ParamsReceberPaged {
   ordem?: Ordem;
   /** Portador (banco) do Bling: id, "sem" ou vazio = todos. */
   banco?: string;
+  /** Cartões do topo: os MESMOS filtros, sobre o que está EM ABERTO (o status da tela não entra). */
+  soAbertos?: boolean;
+  /** Colunas a ler (padrão: todas). Os cartões leem só o que somam. */
+  colunas?: string;
+}
+
+/** Os filtros da tela que os cartões do topo seguem (o status não: os cartões SÃO o status). */
+export interface FiltrosDosCartoesReceber { source: string; de: string; ate: string; busca: string; banco?: string }
+
+/**
+ * Em aberto DENTRO dos filtros da tela (origem, banco, vencimento, busca), para
+ * os cartões do topo. É a MESMA consulta da lista (`buscarPaginaReceber`), lida
+ * até o fim: filtro novo na lista vale aqui sem mexer em nada.
+ */
+export function useReceberAbertasDoFiltro(f: FiltrosDosCartoesReceber) {
+  return useQuery({
+    queryKey: ["receivables-open", "filtro", f, hojeISO()],
+    queryFn: () => lerPaginas<any>((page, pageSize) => buscarPaginaReceber({
+      ...f, status: "aberto", soAbertos: true, page, pageSize,
+      colunas: "id, amount, due_date, status, source, bling_id",
+    })),
+    // Trocar um filtro não zera os cartões enquanto a leitura nova não chega.
+    placeholderData: (anterior) => anterior,
+  });
 }
 
 export function useReceivablesPaged(paramsTela: ParamsReceberPaged) {
@@ -133,9 +134,10 @@ export function useReceivablesPaged(paramsTela: ParamsReceberPaged) {
 /** UMA página da lista, com os filtros da tela — a MESMA consulta da lista e da planilha. */
 export async function buscarPaginaReceber(paramsTela: ParamsReceberPaged): Promise<{ rows: Receivable[]; count: number }> {
       // ⚠️ Com BUSCA, os outros filtros não valem: procura em tudo (16/12/2026).
-      const params = limparBusca(paramsTela.busca)
+      const daTela = limparBusca(paramsTela.busca)
         ? { ...paramsTela, source: "all", status: "all" as FiltroStatusReceber, de: "", ate: "", banco: "" }
         : paramsTela;
+      const params = paramsTela.soAbertos ? { ...daTela, status: "aberto" as FiltroStatusReceber } : daTela;
       // O número do pedido leva aos títulos do cliente dele (`lib/buscaPedido.ts`).
       const doPedido = await titulosReceberDoPedido(limparBusca(params.busca), 1);
       // ⚠️ A busca passou a olhar pedido, NF e documento — colunas da migração
@@ -155,10 +157,10 @@ const COLUNA_ORDEM_RECEBER: Record<ColunaOrdem, string> = {
 
 async function montarPaginaReceber(params: {
   source: string; status: FiltroStatusReceber; de: string; ate: string; busca: string; page: number; pageSize: number;
-  ordem?: Ordem; banco?: string;
+  ordem?: Ordem; banco?: string; colunas?: string;
 }, colunasNovas: boolean, doPedido: number[] = []): Promise<{ error: any; resultado: { rows: Receivable[]; count: number } }> {
   const hoje = hojeISO();
-  let q = db.from("receivables").select("*", { count: "exact" });
+  let q = db.from("receivables").select(params.colunas ?? "*", { count: "exact" });
   if (params.source !== "all") q = q.eq("source", params.source);
   const aberto = () => q.neq("status", "recebido").neq("status", "cancelado");
   switch (params.status) {

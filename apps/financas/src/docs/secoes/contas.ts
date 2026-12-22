@@ -29,7 +29,7 @@ export const SECOES_CONTAS: Secao[] = [
           { n: 1, titulo: "Nova conta a pagar", texto: "Lança a conta direto no Bling da empresa escolhida. Veja a seção “Conta nova no Bling”. Se o botão não aparecer para uma das empresas, o lançamento pelo sistema ainda não foi ligado para ela — fale com o TI." },
           { n: 2, titulo: "Matriz / Filial SP", texto: "Troca a tela inteira de empresa. A matriz é o Bling 1 e a filial é o Bling 2. As duas nunca se somam: cada uma tem os próprios números." },
           { n: 3, titulo: "De onde vêm os dados", texto: "Diz qual Bling a tela está mostrando e se a baixa feita aqui vai para o Bling na hora." },
-          { n: 4, titulo: "Cartões", texto: "Em aberto, Vencido, Vence hoje e Próximos 7 dias, sempre sobre tudo o que está em aberto. Clicar num cartão aplica o filtro que mostra exatamente aqueles títulos." },
+          { n: 4, titulo: "Cartões", texto: "Em aberto, Vencido, Vence hoje e Próximos 7 dias, sobre o que está em aberto dentro dos filtros escolhidos (origem, banco, vencimento e busca). Clicar num cartão mostra aqueles títulos na lista, mantendo os outros filtros." },
           { n: 5, titulo: "Buscar", texto: "Pelo nome do fornecedor ou pelo número do documento. Com algo digitado, a busca procura em TODAS as contas — Status, Origem, Banco e Vencimento ficam apagados e não valem. Mexer num deles apaga a busca." },
           { n: 6, titulo: "Status", texto: "Fila de trabalho (o padrão), Vencidos, Vencem hoje, Próximos 7 dias, A vencer, Em aberto, Pagos, Cancelados ou Todos." },
           { n: 7, titulo: "Origem", texto: "Bling (veio do Bling) ou Sistema (lançada só aqui, sem Bling)." },
@@ -284,7 +284,7 @@ export const SECOES_CONTAS: Secao[] = [
         itens: [
           { n: 1, titulo: "Nova conta a receber", texto: "Lança no Bling da empresa escolhida, com cliente, vendedor e categoria de receita. Veja “Conta nova no Bling”. Sem o lançamento ligado para a matriz, o botão é “Novo título” (só aqui)." },
           { n: 2, titulo: "Matriz / Filial SP", texto: "Troca a tela inteira de empresa." },
-          { n: 3, titulo: "Cartões", texto: "Em aberto, Vencido, Vence hoje e Próximos 7 dias. Os dois primeiros são atalhos de filtro." },
+          { n: 3, titulo: "Cartões", texto: "Em aberto, Vencido, Vence hoje e Próximos 7 dias, sobre o que está em aberto dentro dos filtros escolhidos (origem, banco, vencimento e busca). Os dois primeiros são atalhos de filtro." },
           { n: 4, titulo: "Buscar", texto: "Por cliente, número do pedido (do sistema, do Bling ou da loja — Mercado Livre, Amazon, PayT…), número da NF ou CNPJ (com ou sem pontuação). Pelo número do pedido aparecem os títulos do cliente daquele pedido. Com algo digitado, a busca procura em TODOS os títulos — Status, Origem, Banco e período ficam apagados e não valem. Mexer num deles apaga a busca." },
           { n: 5, titulo: "Status", texto: "Fila de trabalho, Em aberto, Vencidos, A vencer, Recebidos, Cancelados ou Todos. Em Recebidos, o filtro de período passa a ser pela data do recebimento." },
           { n: 6, titulo: "Origem", texto: "Bling, NF (título gerado a partir da nota) ou Sistema." },
