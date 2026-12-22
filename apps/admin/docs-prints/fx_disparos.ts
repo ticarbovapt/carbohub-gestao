@@ -21,7 +21,33 @@ const DISPAROS = [
 ];
 const SIT = ["lido", "entregue", "enviado", "lido", "falhou", "entregue", "lido", "pendente", "pulado", "entregue", "lido", "pendente"];
 
+// Custo e resultado: pessoas FICTÍCIAS.
+const haH = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+const COMPRAS = [
+  ["Luana Pereira", "5584981001200", 2, 119.6, "CarboZé Kit 5 Frascos 100ml", "payt", 0.4],
+  ["Carlos Menezes", "5584981011237", 5, 167.52, "CarboZé Kit 5 Frascos 100ml + CarboZé Sachê 10ml", "payt", 1.2],
+  ["Fernanda Souza", "5584981021274", 9, 47.92, "CarboZé Sachê 10ml", "nuvemshop", 3.5],
+  ["Paulo Ribeiro", "5584981031311", 20, 119.6, "CarboZé Kit 5 Frascos 100ml", "payt", 18],
+  ["Beatriz Teixeira", "5584981041348", 27, 119.6, "CarboZé Kit 5 Frascos 100ml", "payt", 25],
+  ["Diego Antunes", "5584981051385", 30, 47.92, "CarboZé Sachê 10ml", "payt", 28],
+  ["Renata Campos", "5584981061422", 44, 239.2, "CarboZé Kit 5 Frascos 100ml", "nuvemshop", 41],
+  ["Igor Fonseca", "5584981071459", 50, 119.6, "CarboZé Kit 5 Frascos 100ml", "payt", 49],
+  ["Sara Nogueira", "5584981081496", 52, 47.92, "CarboZé Sachê 10ml", "payt", 51],
+  ["Tiago Barros", "5584981091533", 60, 119.6, "CarboZé Kit 5 Frascos 100ml", "payt", 58],
+].map(([nome, telefone, h, valor, produtos, plataforma, horas]) => ({ nome, telefone, quando: haH(Number(h)), valor, produtos, plataforma, horas }));
+const dia = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+const RESULTADO = {
+  janela_dias: 7, custo_msg: 0.4, desde: haH(72), ate: haH(-96), encerrada: false,
+  aceitos: 1435, entregues: 1373, lidos: 453, compradores: 10, compradores_leram: 7, compradores_responderam: 3,
+  pedidos: 10, valor: 1148.48, pendentes: { pedidos: 3, valor: 287.12 }, carrinhos: 21,
+  produtos: [{ nome: "CarboZé Kit 5 Frascos 100ml", qtd: 8, valor: 956.8, pedidos: 7 }, { nome: "CarboZé Sachê 10ml", qtd: 4, valor: 191.68, pedidos: 4 }],
+  dias: [{ dia: dia(2), pedidos: 3, valor: 406.72 }, { dia: dia(1), pedidos: 4, valor: 406.72 }, { dia: dia(0), pedidos: 3, valor: 335.04 }],
+  compras: COMPRAS,
+};
+
 export const RPC_FX: Record<string, unknown> = {
+  carbo_campanha_resultado: () => RESULTADO,
+  carbo_campanha_custo_definir: (a: { p_custo?: number }) => a.p_custo ?? 0.4,
   carbo_campanha_lista: () => DISPAROS,
   carbo_campanha_detalhe: (a: { p_id?: string }) => {
     const d = DISPAROS.find((x) => x.id === a?.p_id) ?? DISPAROS[0];

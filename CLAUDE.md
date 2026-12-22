@@ -7994,6 +7994,24 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
    disparo não monta esses parâmetros — `suporteDoModelo`), EDITAR e EXCLUIR
    modelo (excluir um modelo que a fila usa derrubaria os avisos do pedido;
    só com trava contra `carbo_msg_templates`/`carbo_wa_modelos_atendimento`).
+8e. **Custo e resultado do disparo** (`20261306`, pedido do dono do processo
+   depois do 1º disparo: 1.564 pessoas, 88% entregues): bloco no disparo
+   aberto (`components/disparos/ResultadoDoDisparo.tsx`, `?janela=1|3|7|15|30`).
+   `carbo_campanha_resultado(p_id, p_dias)` (jsonb, guarda `carbo_admin`):
+   base = quem RECEBEU (entregue ou lido); compra = pedido PAGO na loja própria
+   (Nuvemshop/PayT) da mesma pessoa (`carbo_fone_chave`) DEPOIS da mensagem
+   dela e dentro da janela; pedido e valor pela régua da Vendas Online (raiz,
+   carrinho na PayT, só linha que é venda, sem frete). Também: aguardando
+   pagamento (`pending`, não soma), quem abriu carrinho depois e não concluiu,
+   por produto, por dia e a lista de quem comprou (200 mais recentes).
+   ⚠️ Custo = ENTREGUES × `carbo_campanhas.custo_msg` (padrão 0,40; campo na
+   tela, `carbo_campanha_custo_definir`); retorno, saldo e conversão são conta
+   da tela (`lib/disparoResultado.ts`, testado). O saldo só desconta as
+   mensagens — não produto, frete nem taxa.
+   ⚠️ É OBSERVAÇÃO, não atribuição (recebeu e comprou depois). Só casa por
+   telefone: pedido sem telefone não entra. Mudou a régua de pedido da Vendas
+   Online (`chavePedido`, `ecommerce_status_e_venda`), confira aqui.
+   ⚠️ Front antes do SQL: sem a função (PGRST202) o bloco não aparece.
 9. PENDENTE: 131050 (a pessoa desligou marketing na Meta) vindo de disparo não
    vira "não contatar" sozinho (o `carbo_wa_optout_automatico` lê
    `carbo_msg_envios`); o "parar/sair" digitado vira. Documentação do Admin

@@ -141,6 +141,8 @@ export function motivoLegivel(motivo: string | null | undefined, codigo: number 
   if (c === 131026) return "Número sem WhatsApp ou não entregável";
   if (c === 131050) return "A pessoa bloqueou marketing no WhatsApp";
   if (c === 131048) return "A Meta freou a conta (taxa de spam)";
+  if (c === 130472) return "A Meta não entregou (número em teste de marketing da Meta)";
+  if (c === 131000) return "Falha da Meta ao enviar";
   const texto = (motivo ?? "").trim();
   if (texto) return texto.charAt(0).toUpperCase() + texto.slice(1);
   return codigo ? `Recusado pela Meta (${codigo})` : "Sem detalhe";
