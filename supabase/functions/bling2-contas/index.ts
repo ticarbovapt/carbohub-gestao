@@ -465,10 +465,24 @@ async function historico(db: Db, token: string, tipo: TipoConta, inicio: number)
 // Igual ao da matriz (`bling-contas-espelho`): cron TEMPORÁRIO a cada 2 min, que
 // se apaga quando a fila zera. Em aberto primeiro, depois o resto do mais novo
 // para o mais antigo, até 100 s por chamada. Só relê (`relerTitulo`).
-const PAUSA_MUTIRAO_MS = 200;
-const ORCAMENTO_MUTIRAO_MS: Record<TipoConta, number> = { receber: 50_000, pagar: 100_000 };
+// O tempo é dividido pelo que FALTA de cada tipo (ver o mesmo na matriz).
+const PAUSA_MUTIRAO_MS = 100;
+const TEMPO_MUTIRAO_MS = 108_000;
+function prazosDoMutirao(faltaReceber: number, faltaPagar: number): Record<TipoConta, number> {
+  if (faltaReceber <= 0) return { receber: 0, pagar: TEMPO_MUTIRAO_MS };
+  if (faltaPagar <= 0) return { receber: TEMPO_MUTIRAO_MS, pagar: TEMPO_MUTIRAO_MS };
+  const parte = Math.min(0.8, Math.max(0.2, faltaReceber / (faltaReceber + faltaPagar)));
+  return { receber: Math.round(TEMPO_MUTIRAO_MS * parte), pagar: TEMPO_MUTIRAO_MS };
+}
 async function mutirao(db: Db, token: string, marco: string, inicio: number) {
   const saida: Record<string, unknown> = {};
+  const contar = async (tipo: TipoConta) => {
+    const { count, error } = await db.from(TABELA[tipo]).select("bling_id", { count: "exact", head: true })
+      .neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
+    if (error) throw new Error(`contar pendentes (${TABELA[tipo]}): ${error.message}`);
+    return count ?? 0;
+  };
+  const prazo = prazosDoMutirao(await contar("receber"), await contar("pagar"));
   for (const tipo of ["receber", "pagar"] as TipoConta[]) {
     const tabela = TABELA[tipo];
     const r = { relidos: 0, borderos_lidos: 0, excluidos_no_bling: 0, erros: 0, primeiro_erro: null as string | null, parou_por_tempo: false };
@@ -488,7 +502,7 @@ async function mutirao(db: Db, token: string, marco: string, inicio: number) {
       fila = fila.concat((resto ?? []).filter((x: any) => !ja.has(Number(x.bling_id))));
     }
     for (const l of fila) {
-      if (Date.now() - inicio > ORCAMENTO_MUTIRAO_MS[tipo]) { r.parou_por_tempo = true; break; }
+      if (Date.now() - inicio > prazo[tipo]) { r.parou_por_tempo = true; break; }
       await dormir(PAUSA_MUTIRAO_MS);
       try {
         const desfecho = await relerTitulo(db, token, tipo, Number(l.bling_id),
@@ -501,9 +515,7 @@ async function mutirao(db: Db, token: string, marco: string, inicio: number) {
         if (!r.primeiro_erro) r.primeiro_erro = e instanceof Error ? e.message : String(e);
       }
     }
-    const { count } = await db.from(tabela).select("bling_id", { count: "exact", head: true })
-      .neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
-    saida[tipo] = { fila: fila.length, ...r, faltam: count ?? null };
+    saida[tipo] = { fila: fila.length, ...r, faltam: await contar(tipo) };
   }
   return saida;
 }
