@@ -125,6 +125,33 @@ export function useEspelhoMatriz(tipo: "pagar" | "receber", blingIds: (number | 
 }
 
 /**
+ * Saldo dos títulos com baixa PARCIAL no Bling 1 (situação 3), de todos, não só
+ * os da página: é o que os cartões do topo somam. Sem isso o "Em aberto" somava
+ * o valor cheio e ficava acima do Bling (22/12/2026: R$ 30 mil em 6 títulos).
+ * ⚠️ Falhou a leitura = mapa vazio: o cartão soma o valor cheio, como antes.
+ */
+export function useParciaisMatriz(tipo: "pagar" | "receber") {
+  return useQuery({
+    queryKey: ["espelho-matriz", tipo, "parciais"],
+    staleTime: 30_000,
+    queryFn: async (): Promise<Map<number, number>> => {
+      const { data, error } = await db.from(tipo === "pagar" ? "bling_contas_pagar" : "bling_contas_receber")
+        .select("bling_id, saldo").eq("situacao", "3").gt("saldo", 0).order("bling_id").limit(1000);
+      const m = new Map<number, number>();
+      if (error) return m;
+      for (const r of (data ?? []) as any[]) m.set(Number(r.bling_id), Number(r.saldo));
+      return m;
+    },
+  });
+}
+
+/** O que falta do título: o saldo do Bling quando há baixa parcial, senão o valor cheio. */
+export function valorEmAberto(p: { amount?: number | string | null; bling_id?: number | string | null }, parciais?: Map<number, number>): number {
+  const saldo = p.bling_id ? parciais?.get(Number(p.bling_id)) : undefined;
+  return saldo != null ? saldo : Number(p.amount || 0);
+}
+
+/**
  * Guarda (ou limpa) os ajustes no título da matriz. ⚠️ Coluna da 20261133: antes
  * do SQL o update falha, e a baixa NÃO pode falhar por isso — o erro é ignorado.
  */

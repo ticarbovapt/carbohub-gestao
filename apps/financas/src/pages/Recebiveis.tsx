@@ -18,7 +18,7 @@ import {
 } from "@/components/financeiro/ContasUI";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { DialogoBaixa, type ConfirmacaoBaixa } from "@/components/financeiro/DialogoBaixa";
-import { lerReais, resumoAjustes, salvarAjustes, useEspelhoMatriz } from "@/lib/baixaDialogo";
+import { lerReais, resumoAjustes, salvarAjustes, useEspelhoMatriz, useParciaisMatriz, valorEmAberto } from "@/lib/baixaDialogo";
 import { BaixaNoBling } from "@/components/financeiro/BaixaNoBling";
 import { toast } from "@/hooks/use-toast";
 import { useBaixaBlingConfig, vaiAoBling, enviarAoBling, avisarBaixaNoBling } from "@/lib/blingBaixa";
@@ -219,7 +219,9 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
   };
 
   const abertas = openRows ?? [];
-  const sum = (arr: any[]) => arr.reduce((s, p) => s + Number(p.amount || 0), 0);
+  // ⚠️ Título com baixa parcial soma o SALDO do Bling, não o valor cheio.
+  const { data: parciais } = useParciaisMatriz("receber");
+  const sum = (arr: any[]) => arr.reduce((s, p) => s + valorEmAberto(p, parciais), 0);
   const vencidas = abertas.filter((p) => estaVencido(p, hoje));
   const venceHoje = abertas.filter((p) => p.due_date?.slice(0, 10) === hoje);
   const vence7 = abertas.filter((p) => { const d = diasAte(p.due_date, hoje); return d != null && d >= 1 && d <= 7; });
