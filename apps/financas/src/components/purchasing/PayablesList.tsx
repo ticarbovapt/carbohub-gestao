@@ -15,7 +15,7 @@ import {
   LimparFiltros, LinhaEstado, MenuAcoes, Paginacao, SituacaoBadge, Valor, useOrdemUrl,
 } from "@/components/financeiro/ContasUI";
 import { DialogoBaixa, type ConfirmacaoBaixa } from "@/components/financeiro/DialogoBaixa";
-import { resumoAjustes, salvarAjustes, useEspelhoMatriz } from "@/lib/baixaDialogo";
+import { resumoAjustes, salvarAjustes, useEspelhoMatriz, useParciaisMatriz, valorEmAberto } from "@/lib/baixaDialogo";
 import { BaixaNoBling } from "@/components/financeiro/BaixaNoBling";
 import { NovaConta, type ContaCriada } from "@/components/financeiro/NovaConta";
 import { paraConta, type Bling2Conta } from "@/hooks/useBling2Contas";
@@ -217,10 +217,12 @@ function PayablesMatriz({ seletor, abrirBaixa, onBaixaAberta }: {
 
   // Resumo (aging) sobre o que está EM ABERTO (respeita só o filtro de origem).
   // ⚠️ Soma só real: um título em USD somado em R$ seria número sem moeda.
-  const abertas = (openRows ?? []) as Array<{ amount: number; due_date: string; status: PayableStatus; currency?: string }>;
+  // ⚠️ Título com baixa parcial soma o SALDO do Bling, não o valor cheio.
+  const { data: parciais } = useParciaisMatriz("pagar");
+  const abertas = (openRows ?? []) as Array<{ amount: number; due_date: string; status: PayableStatus; currency?: string; bling_id?: number | string | null }>;
   const resumo = (arr: typeof abertas) => {
     const brl = arr.filter((p) => (p.currency ?? "BRL") === "BRL");
-    return { qtd: arr.length, valor: brl.reduce((s, p) => s + Number(p.amount || 0), 0), outraMoeda: arr.length - brl.length };
+    return { qtd: arr.length, valor: brl.reduce((s, p) => s + valorEmAberto(p, parciais), 0), outraMoeda: arr.length - brl.length };
   };
   const cartoes: { filtro: FiltroPagar; titulo: string; tom: string; r: ReturnType<typeof resumo> }[] = [
     { filtro: "aberto", titulo: "Em aberto", tom: "border-border", r: resumo(abertas) },

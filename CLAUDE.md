@@ -5492,6 +5492,13 @@ filial   quitado antes de 22/10 sem borderô lido (sem data de baixa); a varredu
    limitada pelo tempo (~100 no total, mais os borderôs novos); a filial ~120. Cabe na cota do Bling; se o
    log mostrar 429 repetido, baixe `DETALHES_POR_RODADA`/`HISTORICO_POR_RODADA`.
 
+8b. **Os cartões do topo somam o SALDO na baixa parcial** (22/12/2026):
+   `useParciaisMatriz` + `valorEmAberto` (`lib/baixaDialogo.ts`) nas duas telas
+   da matriz. A 1ª conferência de produção fechou em títulos (312 = 312 a pagar)
+   e não em valor: R$ 30 mil a mais no Hub, de 6 títulos com baixa parcial somados
+   pelo valor cheio. ⚠️ Na conferência, "baixado/cancelado aqui e aberto no Bling"
+   só vale com o título NO espelho (`20261297`): sem linha, o CASE dizia
+   "programado" e 60 cancelados antigos viravam divergência falsa.
 9. **Mutirão de releitura** (`20261296`, mesmo dia: o Financeiro precisava até
    o meio-dia): modo `{"acao":"mutirao","marco":…}` nas duas funções (só relê,
    em aberto primeiro, 100 s por chamada, a MESMA `relerUm`/`relerTitulo` da
