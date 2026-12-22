@@ -47,6 +47,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cors } from "../_shared/cors.ts";
 import { hostShopee, ID_TOKEN_SHOPEE } from "../_shared/shopee.ts";
 import { urlAssinada } from "../_shared/shopeeAssina.ts";
+import { corpoMarcarLida, erroDaShopee, MAX_TEXTO, protegerIdsGrandes, soDigitos } from "../_shared/shopeeChat.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -352,23 +353,132 @@ function json(corpo: unknown, h: Record<string, string>, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: h });
 }
 
-async function postarShopee(c: Creds, caminho: string, corpo: Obj) {
+async function postarShopee(c: Creds, caminho: string, corpo: Obj | string) {
   let status: number | null = null;
   let j: Obj | null = null;
   let erro: string | null = null;
   try {
     const url = await urlAssinada(hostShopee(), caminho, c.partnerId, c.partnerKey,
       { access_token: c.accessToken, shop_id: c.shopId }, c.accessToken, c.shopId);
-    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: typeof corpo === "string" ? corpo : JSON.stringify(corpo) });
     status = res.status;
     const t = await res.text();
-    try { j = JSON.parse(t); } catch { erro = `HTTP ${res.status}: ${curto(t, 200)}`; }
+    try { j = JSON.parse(protegerIdsGrandes(t)); } catch { erro = `HTTP ${res.status}: ${curto(t, 200)}`; }
     if (j && j.error) erro = `${j.error} — ${curto(j.message, 200)}`;
     else if (!res.ok && !erro) erro = `HTTP ${res.status}`;
   } catch (e) {
     erro = curto((e as Error).message, 300);
   }
   return { status, j, erro };
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// A tela pede: ler AGORA, marcar como lida, tirar da fila (22/12/2026)
+// ═══════════════════════════════════════════════════════════════════════════
+function comoQuemClicou(jwt: string) {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: `Bearer ${jwt}` } },
+    auth: { persistSession: false },
+  });
+}
+
+/** As mensagens mais recentes de UMA conversa (e a linha dela na lista), direto da Shopee. */
+async function relerConversa(c: Creds, conversa: string): Promise<{ mensagens: number; ultima: string | null }> {
+  // A linha da conversa (não lidas, última mensagem). Falhou: seguem as mensagens.
+  try {
+    const um = await chamar(c, "/api/v2/sellerchat/get_one_conversation", { conversation_id: conversa });
+    if (um && um.conversation_id != null) await rpc("shopee_posvenda_conversas_gravar", { p: [um] });
+  } catch { /* o robô atualiza a linha na rodada dele */ }
+  const r = await chamar(c, "/api/v2/sellerchat/get_message", { conversation_id: conversa, page_size: "50" });
+  const msgs = Array.isArray(r.messages) ? r.messages as Obj[] : [];
+  await rpc("shopee_posvenda_msgs_gravar", { p_conversa: conversa, p: msgs, p_ate: new Date().toISOString() });
+  let ultima: string | null = null;
+  let ts = -1;
+  for (const m of msgs) {
+    const t = Number(m.created_timestamp ?? 0);
+    if (m.message_id != null && t >= ts) { ts = t; ultima = String(m.message_id); }
+  }
+  return { mensagens: msgs.length, ultima };
+}
+
+/** Marca a conversa como lida NA SHOPEE (e no espelho). Devolve o erro em português, ou null. */
+async function marcarLida(c: Creds, conversa: string, ultimaMensagem: unknown, por: string | null): Promise<string | null> {
+  const corpo = corpoMarcarLida(conversa, ultimaMensagem);
+  if (!corpo) return "Ainda não há mensagem lida desta conversa para marcar.";
+  const r = await postarShopee(c, "/api/v2/sellerchat/read_conversation", corpo);
+  if (r.erro) return erroDaShopee(r.j?.error, r.j?.message ?? r.erro).texto;
+  await supabase.rpc("shopee_posvenda_conversa_marcar", { p_conversa: conversa, p_bloqueada: null, p_lida: true, p_por: por });
+  return null;
+}
+
+async function atualizar(h: Record<string, string>, corpo: Obj, jwt: string) {
+  const conversa = corpo.conversation_id == null || corpo.conversation_id === "" ? null : soDigitos(corpo.conversation_id);
+  if (corpo.conversation_id != null && corpo.conversation_id !== "" && !conversa) {
+    return json({ ok: false, erro: "conversa inválida" }, h, 400);
+  }
+  // Quem pode: o banco, com o JWT de quem clicou.
+  const { error: ep } = await comoQuemClicou(jwt).rpc("carbo_shopee_posvenda_preparar_leitura", { p_conversa: conversa });
+  if (ep) return json({ ok: false, erro: ep.message }, h);
+  // O freio: várias abas e atendentes pedem ao mesmo tempo; uma leitura serve a todos.
+  const { data: pode } = await supabase.rpc("shopee_posvenda_tela_marca", { p_conversa: conversa, p_min: conversa ? 8 : 25 });
+  if (pode !== true) return json({ ok: true, pulou: true }, h);
+
+  const { c, motivo } = await credsSemRenovar();
+  if (!c) return json({ ok: true, pulou: true, motivo }, h);
+
+  if (conversa) {
+    const r = await relerConversa(c, conversa);
+    return json({ ok: true, mensagens: r.mensagens }, h);
+  }
+
+  // A lista: a página mais recente e as mensagens de quem mudou (até ~12 s).
+  const inicio = Date.now();
+  const r = await chamar(c, "/api/v2/sellerchat/get_conversation_list",
+    { type: "all", page_size: "50", direction: "latest" });
+  const lista = Array.isArray(r.conversations) ? r.conversations as Obj[] : [];
+  if (lista.length) await rpc("shopee_posvenda_conversas_gravar", { p: lista });
+  const fila = (await rpc("shopee_posvenda_conversas_a_ler", { p_limite: 12 }) ?? []) as { conversation_id: string }[];
+  let lidas = 0;
+  for (const cv of fila) {
+    if (Date.now() - inicio > 12_000) break;
+    try { await relerConversa(c, cv.conversation_id); lidas++; } catch { /* a próxima rodada relê */ }
+  }
+  return json({ ok: true, conversas: lista.length, relidas: lidas }, h);
+}
+
+async function lida(h: Record<string, string>, corpo: Obj, jwt: string, userId: string) {
+  const conversa = soDigitos(corpo.conversation_id);
+  if (!conversa) return json({ ok: false, erro: "pedido incompleto" }, h, 400);
+  const { data: prep, error: ep } = await comoQuemClicou(jwt).rpc("carbo_shopee_posvenda_preparar_leitura", { p_conversa: conversa });
+  if (ep || !prep) return json({ ok: false, erro: ep?.message ?? "não foi possível ler a conversa" }, h);
+  const { c, motivo } = await credsSemRenovar();
+  if (!c) return json({ ok: false, erro: `Shopee indisponível agora: ${motivo}. Tente de novo em alguns minutos.` }, h);
+  const erro = await marcarLida(c, conversa, (prep as Obj).ultima_msg_id, userId);
+  return json(erro ? { ok: false, erro } : { ok: true }, h);
+}
+
+async function tratar(h: Record<string, string>, corpo: Obj, jwt: string, userId: string) {
+  const conversa = soDigitos(corpo.conversation_id);
+  if (!conversa) return json({ ok: false, erro: "pedido incompleto" }, h, 400);
+  const como = comoQuemClicou(jwt);
+  const desfazer = corpo.desfazer === true;
+  const { data, error } = await como.rpc("carbo_shopee_posvenda_conversa_tratar",
+    { p_conversa: conversa, p_motivo: corpo.motivo == null ? null : String(corpo.motivo), p_desfazer: desfazer });
+  if (error) return json({ ok: false, erro: error.message }, h);
+  // Tratada = lida: tira o "não lida" do painel da Shopee também. Se a Shopee
+  // recusar, a conversa continua tratada aqui e a resposta diz que não marcou.
+  let lidaNaShopee: boolean | null = null;
+  if (!desfazer) {
+    try {
+      const { data: prep } = await como.rpc("carbo_shopee_posvenda_preparar_leitura", { p_conversa: conversa });
+      const { c } = await credsSemRenovar();
+      if (c && prep && Number((prep as Obj).nao_lidas ?? 0) > 0) {
+        lidaNaShopee = (await marcarLida(c, conversa, (prep as Obj).ultima_msg_id, userId)) == null;
+      }
+    } catch { lidaNaShopee = false; }
+  }
+  return json({ ok: true, situacao: (data as Obj | null)?.situacao ?? null, lida_na_shopee: lidaNaShopee }, h);
 }
 
 const OPERACOES: Record<string, string> = {
@@ -450,6 +560,9 @@ async function responder(req: Request, h: Record<string, string>) {
   let corpo: Obj = {};
   try { corpo = await req.json(); } catch { /* sem corpo */ }
   if (corpo.acao === "devolucao") return await devolucao(req, h, corpo, jwt, u.user.id);
+  if (corpo.acao === "atualizar") return await atualizar(h, corpo, jwt);
+  if (corpo.acao === "lida") return await lida(h, corpo, jwt, u.user.id);
+  if (corpo.acao === "tratar") return await tratar(h, corpo, jwt, u.user.id);
   if (corpo.acao !== "responder") return json({ ok: false, erro: "ação desconhecida" }, h, 400);
   const conversa = String(corpo.conversation_id ?? "");
   const texto = String(corpo.texto ?? "").trim();
@@ -457,15 +570,12 @@ async function responder(req: Request, h: Record<string, string>) {
   if (!texto) return json({ ok: false, erro: "Escreva a mensagem." }, h);
 
   // Quem pode e para quem: o banco responde, COM o JWT de quem clicou.
-  const comoUsuario = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: `Bearer ${jwt}` } },
-    auth: { persistSession: false },
-  });
+  const comoUsuario = comoQuemClicou(jwt);
   const { data: prep, error: ep } = await comoUsuario.rpc("carbo_shopee_posvenda_preparar_resposta",
     { p_conversa: conversa });
   if (ep || !prep) return json({ ok: false, erro: ep?.message ?? "não foi possível preparar a resposta" }, h);
   const p = prep as Obj;
-  const max = Number(p.max_caracteres ?? 1000);
+  const max = Math.min(Number(p.max_caracteres ?? MAX_TEXTO), MAX_TEXTO);
   if (texto.length > max) return json({ ok: false, erro: `A mensagem passa de ${max} caracteres.` }, h);
 
   const { c, motivo } = await credsSemRenovar();
@@ -497,19 +607,27 @@ async function responder(req: Request, h: Record<string, string>) {
     p_conversa: conversa, p_por: u.user.id, p_texto: texto, p_ok: ok, p_http: status,
     p_resposta: j ?? (erro ? { erro } : null),
   });
-  if (!ok) return json({ ok: false, erro, http: status }, h);
+  if (!ok) {
+    // A recusa em português; comprador que bloqueou a loja sai da fila.
+    const e = erroDaShopee(j?.error, j?.message ?? erro);
+    if (e.bloqueado) {
+      await supabase.rpc("shopee_posvenda_conversa_marcar",
+        { p_conversa: conversa, p_bloqueada: true, p_lida: null, p_por: u.user.id });
+    }
+    return json({ ok: false, erro: e.texto, codigo: j?.error ?? null, bloqueado: e.bloqueado, http: status }, h);
+  }
 
-  // Relê as mensagens da conversa: a enviada aparece como a Shopee a guardou.
+  // Relê a conversa (a enviada aparece como a Shopee a guardou) e marca como
+  // lida na Shopee: quem respondeu leu.
   try {
-    const r = await chamar(c, "/api/v2/sellerchat/get_message", { conversation_id: conversa, page_size: "50" });
-    const msgs = Array.isArray(r.messages) ? r.messages as Obj[] : [];
-    await rpc("shopee_posvenda_msgs_gravar", { p_conversa: conversa, p: msgs, p_ate: new Date().toISOString() });
-  } catch { /* o robô relê em até 15 min */ }
+    const r = await relerConversa(c, conversa);
+    if (r.ultima) await marcarLida(c, conversa, r.ultima, u.user.id);
+  } catch { /* o robô relê na rodada dele */ }
   return json({ ok: true }, h);
 }
 
 Deno.serve(async (req: Request) => {
-  // A TELA (sem segredo de cron): só o "responder", com o JWT de quem clicou.
+  // A TELA (sem segredo de cron): responder, ler agora, marcar como lida e tratar, com o JWT de quem clicou.
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
   if (!req.headers.get("x-cron-secret") && !new URL(req.url).searchParams.get("secret")) {
     const h = { "Content-Type": "application/json", ...cors(req) };

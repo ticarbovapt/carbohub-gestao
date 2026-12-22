@@ -633,3 +633,12 @@ ICMI e HDI para o risco de gerir por contagem).
 - 30/11 — Etapa 1 no ar (PR #974; migração `20261215000000`, tela `/atendimento/equipe`). Check do Supabase veio `skipped`: conferir no banco com o bloco do chat.
 - 30/11 — Plano escrito. Decisões: Etapa 0 desligada; Painel do atendimento
   fica; gestão no Admin; começar pela Etapa 1.
+- **6d (22/12) — a aba Mensagens com a regra certa** (`20261307`, PR desta data):
+  quem espera resposta é `shopee_conversa_situacao` (cartão do anúncio e
+  resposta automática não contam; tratada e comprador que bloqueou saem da
+  fila), a tela relê a Shopee ao vivo (`acao: "atualizar"`), responder e tratar
+  marcam como lida na Shopee, a recusa do envio vem em português e fica na
+  tela, limite de 600 caracteres. Documentação e prints refeitos. Conferência:
+  `supabase/consultas/shopee_mensagens_conferencia.sql`. NÃO feito: push da
+  Shopee (código 10), enviar imagem pelo chat, fixar/silenciar conversa.
+
