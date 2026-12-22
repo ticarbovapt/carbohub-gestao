@@ -49,7 +49,13 @@ export function rotuloDoPublico(publico: string, params: ParamsPublico | null | 
 }
 
 /** Variáveis iniciais de um modelo: a primeira é o nome de quem recebe. */
-export function variaveisIniciais(nomes: string[]): VarDisparo[] {
+export function variaveisIniciais(nomes: string[], origens?: { nome: string; de: string }[] | null): VarDisparo[] {
+  const guardada = (nome: string) => {
+    const de = origens?.find((o) => o.nome === nome)?.de;
+    return de === "primeiro_nome" || de === "nome" || de === "fixo" ? de : null;
+  };
+  // Quem criou o modelo pela tela já disse o que é cada variável: vale isso.
+  if (origens?.length) return nomes.map((nome) => ({ nome, de: guardada(nome) ?? "fixo", fallback: "" }));
   return nomes.map((nome, i) => (i === 0
     ? { nome, de: "primeiro_nome" as const, fallback: "" }
     : { nome, de: "fixo" as const, fallback: "" }));
@@ -178,24 +184,13 @@ export const STATUS_MODELO: Record<string, { rotulo: string; classe: string }> =
 export const statusDoModelo = (s: string | null | undefined) =>
   STATUS_MODELO[String(s ?? "").toUpperCase()] ?? { rotulo: s || "Sem situação", classe: "bg-muted text-muted-foreground" };
 
-/** O nome técnico que a Meta aceita (espelho de `nomeDeModelo` do servidor, só para mostrar). */
-export function nomeTecnico(texto: string): string {
-  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 100);
-}
-
-/** As variáveis `{{1}}`, `{{2}}`… do texto, na ordem do número. */
-export function variaveisNumeradas(texto: string): string[] {
-  const v = new Set<string>();
-  for (const m of texto.matchAll(/\{\{\s*(\d+)\s*\}\}/g)) v.add(m[1]);
-  return [...v].sort((a, b) => Number(a) - Number(b));
-}
-
 /** Por que a Meta recusou o modelo, em português; nulo quando não há motivo. */
 export function motivoDaRecusa(codigo: string | null | undefined): string | null {
   const c = String(codigo ?? "").toUpperCase();
   if (!c || c === "NONE") return null;
   const mapa: Record<string, string> = {
     INVALID_FORMAT: "Formato inválido (variáveis, exemplos ou quebras de linha)",
+    INCORRECT_CATEGORY: "Categoria errada para este conteúdo",
     ABUSIVE_CONTENT: "Conteúdo considerado abusivo",
     PROMOTIONAL: "Conteúdo promocional fora da categoria Marketing",
     TAG_CONTENT_MISMATCH: "A categoria não combina com o conteúdo",

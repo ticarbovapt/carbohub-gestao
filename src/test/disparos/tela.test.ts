@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico, previaDoTexto, previsao, progresso,
-  rotuloDoPublico, variaveisIniciais, ritmoValido, podeReenviarDepois, motivoDaRecusa, nomeTecnico, variaveisNumeradas, statusDoModelo, duracao,
+  rotuloDoPublico, variaveisIniciais, ritmoValido, podeReenviarDepois, motivoDaRecusa, statusDoModelo, duracao,
 } from "../../../apps/admin/src/lib/disparos";
 
 describe("disparos (tela)", () => {
@@ -51,8 +51,7 @@ describe("disparos (tela)", () => {
     expect(motivoDaRecusa("NONE")).toBeNull();
     expect(motivoDaRecusa("INVALID_FORMAT")).toMatch(/Formato/);
     expect(motivoDaRecusa("OUTRO")).toBe("OUTRO");
-    expect(nomeTecnico("Natal frete grátis!")).toBe("natal_frete_gratis");
-    expect(variaveisNumeradas("Oi {{2}} e {{1}}, {{1}}")).toEqual(["1", "2"]);
+    expect(variaveisIniciais(["1", "2"], [{ nome: "1", de: "nome" }, { nome: "2", de: "xis" }]).map((v) => v.de)).toEqual(["nome", "fixo"]);
     expect(duracao("2026-12-22T10:00:00Z", "2026-12-22T11:12:00Z")).toBe("1 h 12 min");
     expect(duracao(null, "2026-12-22T11:12:00Z")).toBeNull();
   });
