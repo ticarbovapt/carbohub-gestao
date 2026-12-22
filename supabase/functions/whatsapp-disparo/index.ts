@@ -366,6 +366,12 @@ async function acaoDrenar() {
   const sobras = new Map<string, string[]>();
   const sobra = (l: Pego) => { const a = sobras.get(l.disparo_id) ?? []; a.push(l.chave); sobras.set(l.disparo_id, a); };
   const cabe = new Map<string, Promise<string | null>>();
+  // ⚠️ Recusas SEGUIDAS da Meta com o mesmo código, sem nenhum envio aceito no
+  // meio: não é aquela pessoa, é o disparo (limite do número, conta, modelo).
+  // Sem isto, um código que `classificarEnvio` não conhece marcaria a lista
+  // inteira como "falhou" em dois minutos. Quinze seguidas pausam.
+  const seguidas = new Map<string, { n: number; codigo: number | null }>();
+  const RECUSAS_SEGUIDAS = 15;
   let proximo = 0;
 
   const trabalhar = async () => {
@@ -400,6 +406,7 @@ async function acaoDrenar() {
           wamid, wa_id: waId, texto: renderizar(l.modelo_texto, m.valores ?? {}), payload: m.body,
         });
         if (gravou) resumo.enviados++; else resumo.nao_registrados++;
+        seguidas.delete(l.disparo_id);
       } else {
         const codigo = Number(r.json?.error?.code) || null;
         const detalhe = detalheDoErro(r.json) || `HTTP ${r.status}`;
@@ -413,6 +420,12 @@ async function acaoDrenar() {
           if (await registrar(l, "repetir", { codigo, motivo: detalhe })) resumo.repetir++; else resumo.nao_registrados++;
         } else {
           if (await registrar(l, "falhou", { codigo, motivo: detalhe })) resumo.falharam++; else resumo.nao_registrados++;
+          const s0 = seguidas.get(l.disparo_id);
+          const s1 = s0 && s0.codigo === codigo ? { n: s0.n + 1, codigo } : { n: 1, codigo };
+          seguidas.set(l.disparo_id, s1);
+          if (s1.n >= RECUSAS_SEGUIDAS && !parados.has(l.disparo_id)) {
+            parados.set(l.disparo_id, `a Meta recusou ${s1.n} envios seguidos (${codigo ?? r.status}): ${detalhe}`);
+          }
         }
       }
       await dormir(40);
