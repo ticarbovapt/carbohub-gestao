@@ -8005,6 +8005,12 @@ séries DIÁRIAS do período e do anterior de mesmo tamanho; a tela junta e soma
    CPF/CNPJ no Bling 2 com data ≥ a da oferta; valor = o desse pedido.
 4. ⚠️ Os dias recentes ainda sobem (quem abandonou ontem ainda pode comprar).
    Taxa sem base é "—", nunca 0%.
+5. **A taxa em destaque** (`20261303`): este período × período anterior ×
+   HISTÓRICO na mesma régua (`carbo_recuperacao_historico()`, leitura à parte:
+   falhou ou sem a migração, a barra fica "—" e a tela segue). "Todo o
+   período" = `?de=tudo` (do primeiro dado até hoje, sem comparação). Recompra
+   ganhou ticket, receita por ofertado, dias até recomprar (média,
+   `soma_dias`), recompra entre quem respondeu e "Por kit" (`recompra_fluxo`).
 
 ### Disparo PONTUAL de template para uma lista (24/11/2026, `20261194`)
 Pedido do dono do processo: os pedidos que atrasaram muito e estão saindo agora
