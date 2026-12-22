@@ -461,6 +461,53 @@ async function historico(db: Db, token: string, tipo: TipoConta, inicio: number)
   return { fila: fila.length, ...r };
 }
 
+// ── MUTIRÃO: relê tudo o que ainda não foi relido desde o `marco` ───────────
+// Igual ao da matriz (`bling-contas-espelho`): cron TEMPORÁRIO a cada 2 min, que
+// se apaga quando a fila zera. Em aberto primeiro, depois o resto do mais novo
+// para o mais antigo, até 100 s por chamada. Só relê (`relerTitulo`).
+const PAUSA_MUTIRAO_MS = 200;
+const ORCAMENTO_MUTIRAO_MS: Record<TipoConta, number> = { receber: 50_000, pagar: 100_000 };
+async function mutirao(db: Db, token: string, marco: string, inicio: number) {
+  const saida: Record<string, unknown> = {};
+  for (const tipo of ["receber", "pagar"] as TipoConta[]) {
+    const tabela = TABELA[tipo];
+    const r = { relidos: 0, borderos_lidos: 0, excluidos_no_bling: 0, erros: 0, primeiro_erro: null as string | null, parou_por_tempo: false };
+    const cols = "bling_id, situacao, data_pagamento, borderos:detalhe->borderos";
+    const pendentes = (soAbertos: boolean) => {
+      let q: any = db.from(tabela).select(cols).neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
+      if (soAbertos) q = q.in("situacao", ["1", "3"]);
+      return q.order("bling_id", { ascending: false }).limit(300);
+    };
+    const { data: abertos, error: e1 } = await pendentes(true);
+    if (e1) throw new Error(`fila do mutirão (${tabela}): ${e1.message}`);
+    let fila: any[] = abertos ?? [];
+    if (fila.length < 300) {
+      const { data: resto, error: e2 } = await pendentes(false);
+      if (e2) throw new Error(`fila do mutirão (${tabela}): ${e2.message}`);
+      const ja = new Set(fila.map((x) => Number(x.bling_id)));
+      fila = fila.concat((resto ?? []).filter((x: any) => !ja.has(Number(x.bling_id))));
+    }
+    for (const l of fila) {
+      if (Date.now() - inicio > ORCAMENTO_MUTIRAO_MS[tipo]) { r.parou_por_tempo = true; break; }
+      await dormir(PAUSA_MUTIRAO_MS);
+      try {
+        const desfecho = await relerTitulo(db, token, tipo, Number(l.bling_id),
+          { data_pagamento: l.data_pagamento ?? null, bordero: ultimoBordero(l.borderos) });
+        if (desfecho === "excluido") r.excluidos_no_bling++; else r.relidos++;
+        if (desfecho === "com_bordero") r.borderos_lidos++;
+      } catch (e) {
+        if (e instanceof BlingRecusou && e.status === 401) throw e;
+        r.erros++;
+        if (!r.primeiro_erro) r.primeiro_erro = e instanceof Error ? e.message : String(e);
+      }
+    }
+    const { count } = await db.from(tabela).select("bling_id", { count: "exact", head: true })
+      .neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
+    saida[tipo] = { fila: fila.length, ...r, faltam: count ?? null };
+  }
+  return saida;
+}
+
 // ── Ensaio: só lê ───────────────────────────────────────────────────────────
 async function ensaio(db: Db, b: Record<string, unknown>) {
   const saida: Record<string, unknown> = { marcador: "bling2-contas-ensaio", escreveu: false };
@@ -594,6 +641,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (corpo.ensaio === true) {
       try { return json(await ensaio(db, corpo)); }
       catch (e) { return json({ marcador, ok: false, mensagem: e instanceof Error ? e.message : String(e) }, 500); }
+    }
+    if (corpo.acao === "mutirao") {
+      const inicioM = Date.now();
+      const marco = typeof corpo.marco === "string" && !isNaN(Date.parse(corpo.marco)) ? new Date(corpo.marco).toISOString() : null;
+      if (!marco) return json({ ok: false, mensagem: "mutirão sem marco" }, 400);
+      const gravarLog = (ok: boolean, resumo: Record<string, unknown>) =>
+        db.from("bling2_contas_espelho_log").insert({ ok, ms: Date.now() - inicioM, resumo });
+      try {
+        const { token, motivo } = await lerToken(db, MARGEM_ESPELHO_MS);
+        if (!token) { await gravarLog(true, { mutirao: { pulado: motivo } }); return json({ pulado: motivo }); }
+        const m = await mutirao(db, token, marco, inicioM);
+        await gravarLog(true, { mutirao: m });
+        return json({ ok: true, mutirao: m });
+      } catch (e) {
+        const m = e instanceof Error ? e.message : String(e);
+        await gravarLog(false, { mutirao: { erro: m } });
+        return json({ ok: false, erro: m }, 500);
+      }
     }
     if (corpo.acao !== "espelho") return json({ ok: false, mensagem: 'Com o segredo: {"acao":"espelho"} ou {"ensaio":true}.' }, 400);
 

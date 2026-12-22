@@ -117,3 +117,25 @@ select 'filial · receber', count(*), count(*) filter (where detalhe_em is null)
        min(detalhe_em) at time zone 'America/Sao_Paulo',
        (select jsonb_object_agg(coalesce(situacao, 'nula'), n) from (select situacao, count(*) n from public.bling2_contas_receber group by 1) s)
   from public.bling2_contas_receber;
+
+
+-- ════════════════════════════════════════════════════════════════════════════
+-- BLOCO 7 — o MUTIRÃO de releitura (20261296) está andando? (só leitura)
+-- Dois agendamentos temporários relêem tudo a cada 2 min e se apagam sozinhos.
+-- Espera: a 1ª linha diz se foi agendado; depois, as últimas chamadas de cada
+-- conta com `faltam` DESCENDO (títulos ainda não relidos, por tipo). `faltam`
+-- em zero nos dois tipos = acabou, e o agendamento some da última linha.
+-- `erros` alto ou `faltam` parado = cole no chat.
+-- ════════════════════════════════════════════════════════════════════════════
+select * from (
+  select 0 as ordem, 'agendamento' as o_que, feito_em at time zone 'America/Sao_Paulo' as quando, ok, detalhe::jsonb as resumo
+    from (select feito_em, ok, to_jsonb(detalhe) as detalhe from public.carbo_migracao_log where migracao = '20261296') m
+  union all
+  (select 1, 'matriz', rodou_em at time zone 'America/Sao_Paulo', ok, resumo -> 'mutirao'
+     from public.bling_contas_espelho_log where resumo ? 'mutirao' order by rodou_em desc limit 4)
+  union all
+  (select 2, 'filial', rodou_em at time zone 'America/Sao_Paulo', ok, resumo -> 'mutirao'
+     from public.bling2_contas_espelho_log where resumo ? 'mutirao' order by rodou_em desc limit 4)
+  union all
+  select 3, 'ainda agendado: ' || jobname, null, active, to_jsonb(schedule) from cron.job where jobname like 'contas-mutirao-%'
+) x order by ordem, quando desc;

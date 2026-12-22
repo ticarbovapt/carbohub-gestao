@@ -105,6 +105,126 @@ async function gravarTitulo(db: any, tabela: string, id: number, campos: Record<
   if (error) throw new Error(`gravar ${tabela} ${id}: ${error.message}`);
 }
 
+type Antes = { numero: string | null; contato_id: number | null; data_pagamento: string | null; bordero: number | null };
+type Relido = { detalhados: number; excluidos_no_bling: number; borderos_lidos: number; erros: number; primeiro_erro: string | null; parou_por_tempo: boolean };
+
+/**
+ * Relê UM título no Bling (detalhe e, se a baixa é outra, o borderô) e grava.
+ * A MESMA função serve à rodada de 10 min e ao mutirão — duas cópias da regra
+ * fariam o mutirão gravar diferente do que a rodada grava depois.
+ */
+async function relerUm(db: any, token: string, tipo: Tipo, id: number, a: Antes | undefined,
+                       podeTerSidoExcluido: boolean, rel: Relido, pausa: number) {
+  const tabela = TABELA[tipo];
+    await dormir(pausa);
+    let d: any;
+    try {
+      d = (await blingGet(token, `/contas/${tipo}/${id}`))?.data ?? {};
+    } catch (e) {
+      if (e instanceof BlingRecusou && e.status === 401) throw e;   // token morto: a rodada para
+      // ⚠️ 404 em quem a listagem COMPLETA não trouxe = excluído no Bling.
+      // Marcar é o que o tira do "em aberto" daqui; só pular o deixaria para sempre.
+      if (e instanceof BlingRecusou && e.status === 404 && podeTerSidoExcluido) {
+        const { error } = await db.from(tabela)
+          .update({ situacao: SITUACAO_EXCLUIDO, detalhe_em: new Date().toISOString() }).eq("bling_id", id);
+        if (error) throw new Error(`marcar excluído ${tabela} ${id}: ${error.message}`);
+        rel.excluidos_no_bling++;
+        return;
+      }
+      rel.erros++;
+      if (!rel.primeiro_erro) rel.primeiro_erro = e instanceof Error ? e.message : String(e);
+      return;
+    }
+    const situacao = d.situacao != null ? String(d.situacao) : null;
+    const numero = d.numeroDocumento ?? d.numero ?? null;
+    const contatoId = numOuNull(d.contato?.id);
+
+    // A data (e os valores) da baixa: o borderô mais recente. Só é buscado
+    // quando é OUTRO borderô ou a data ainda falta — borderô igual não muda.
+    let baixa: Record<string, unknown> = {};
+    const quitado = situacao === "2" || situacao === "3";
+    const idBordero = ultimoBordero(d.borderos);
+    if (quitado && idBordero && (idBordero !== a?.bordero || !a?.data_pagamento)) {
+      try {
+        await dormir(pausa);
+        const bo = (await blingGet(token, `/borderos/${idBordero}`))?.data ?? {};
+        const lida = baixaDoBordero(bo, { numero, contato_id: contatoId });
+        rel.borderos_lidos++;
+        if (lida.data) baixa = { data_pagamento: lida.data, bordero: bo, bordero_em: new Date().toISOString() };
+      } catch (e) {
+        if (e instanceof BlingRecusou && e.status === 401) throw e;
+        rel.erros++;
+        if (!rel.primeiro_erro) rel.primeiro_erro = e instanceof Error ? e.message : String(e);
+      }
+    }
+    const campos: Record<string, unknown> = {
+      ...(situacao ? { situacao } : {}),
+      ...(numOuNull(d.valor) != null ? { valor: numOuNull(d.valor) } : {}),
+      ...(dataOuNull(d.vencimento) ? { vencimento: dataOuNull(d.vencimento) } : {}),
+      ...(contatoId ? { contato_id: contatoId } : {}),
+      numero,
+      contato_nome: d.contato?.nome ?? null,
+      contato_documento: d.contato?.numeroDocumento ? String(d.contato.numeroDocumento).replace(/\D/g, "") : null,
+      saldo: numOuNull(d.saldo),
+      data_emissao: dataOuNull(d.dataEmissao),
+      // Título que voltou a aberto (baixa estornada no Bling) perde a data;
+      // quitado sem borderô legível mantém a que já tinha.
+      ...(quitado ? {} : { data_pagamento: null }),
+      origem_id: numOuNull(d.origem?.id),
+      origem_tipo: d.origem?.tipoOrigem ?? null,
+      origem_numero: d.origem?.numero != null ? String(d.origem.numero) : null,
+      historico: d.historico ?? null,
+      detalhe: d,
+      detalhe_em: new Date().toISOString(),
+    };
+    await gravarTitulo(db, tabela, id, campos, baixa);
+    rel.detalhados++;
+}
+
+// ── MUTIRÃO: relê tudo o que ainda não foi relido desde o `marco` ───────────
+// A rodada de 10 min relê ~100 títulos; o histórico inteiro levaria ~12 h. O
+// mutirão é chamado por um cron TEMPORÁRIO (20261296, a cada 2 min, que se
+// apaga sozinho quando a fila zera): não lista, só relê — em aberto primeiro,
+// depois o resto do mais novo para o mais antigo — até 100 s por chamada.
+// ⚠️ Mesmo token só LIDO, mesma regra (`relerUm`). 404 marca excluído: aqui o
+// GET pelo id é a pergunta inteira ("este título existe no Bling?").
+const PAUSA_MUTIRAO_MS = 200;
+const ORCAMENTO_MUTIRAO_MS: Record<Tipo, number> = { receber: 50_000, pagar: 100_000 };
+async function mutirao(db: any, token: string, marco: string, inicio: number) {
+  const saida: Record<string, unknown> = {};
+  for (const tipo of ["receber", "pagar"] as Tipo[]) {
+    const tabela = TABELA[tipo];
+    const rel: Relido = { detalhados: 0, excluidos_no_bling: 0, borderos_lidos: 0, erros: 0, primeiro_erro: null, parou_por_tempo: false };
+    const cols = "bling_id, situacao, numero, contato_id, data_pagamento, borderos:detalhe->borderos";
+    // ⚠️ Filtro ANTES de ordenar e limitar (depois do `.limit()` não há mais `.in()`).
+    const pendentes = (soAbertos: boolean) => {
+      let q = db.from(tabela).select(cols).neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
+      if (soAbertos) q = q.in("situacao", ["1", "3"]);
+      return q.order("bling_id", { ascending: false }).limit(300);
+    };
+    const { data: abertos, error: e1 } = await pendentes(true);
+    if (e1) throw new Error(`fila do mutirão (${tabela}): ${e1.message}`);
+    let fila: any[] = abertos ?? [];
+    if (fila.length < 300) {
+      const { data: resto, error: e2 } = await pendentes(false);
+      if (e2) throw new Error(`fila do mutirão (${tabela}): ${e2.message}`);
+      const ja = new Set(fila.map((r) => Number(r.bling_id)));
+      fila = fila.concat((resto ?? []).filter((r: any) => !ja.has(Number(r.bling_id))));
+    }
+    for (const r of fila) {
+      if (Date.now() - inicio > ORCAMENTO_MUTIRAO_MS[tipo]) { rel.parou_por_tempo = true; break; }
+      await relerUm(db, token, tipo, Number(r.bling_id), {
+        numero: r.numero ?? null, contato_id: numOuNull(r.contato_id),
+        data_pagamento: r.data_pagamento ?? null, bordero: ultimoBordero(r.borderos),
+      }, true, rel, PAUSA_MUTIRAO_MS);
+    }
+    const { count } = await db.from(tabela).select("bling_id", { count: "exact", head: true })
+      .neq("situacao", SITUACAO_EXCLUIDO).or(`detalhe_em.is.null,detalhe_em.lt.${marco}`);
+    saida[tipo] = { fila: fila.length, ...rel, faltam: count ?? null };
+  }
+  return saida;
+}
+
 Deno.serve(async (req) => {
   if (!CRON_SECRET) return json(500, { erro: "CRON_SECRET ausente no servidor — configure em Edge Functions → Secrets." });
   if (req.headers.get("x-cron-secret") !== CRON_SECRET) return json(401, { erro: "não autorizado" });
@@ -130,6 +250,21 @@ Deno.serve(async (req) => {
     return json(200, { pulado: "token perto de vencer" });
   }
   const token = integ.access_token as string;
+
+  const corpo = await req.json().catch(() => ({})) as Record<string, unknown>;
+  if (corpo.acao === "mutirao") {
+    const marco = typeof corpo.marco === "string" && !isNaN(Date.parse(corpo.marco)) ? new Date(corpo.marco).toISOString() : null;
+    if (!marco) return json(400, { erro: "mutirão sem marco" });
+    try {
+      const m = await mutirao(db, token, marco, inicio);
+      await log(true, { mutirao: m });
+      return json(200, { mutirao: m });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      await log(false, { mutirao: { erro: msg }, status: e instanceof BlingRecusou ? e.status : null });
+      return json(500, { erro: msg });
+    }
+  }
 
   try {
     for (const tipo of ["receber", "pagar"] as Tipo[]) {
@@ -201,74 +336,10 @@ Deno.serve(async (req) => {
         }
       }
 
-      const rel = { detalhados: 0, excluidos_no_bling: 0, borderos_lidos: 0, erros: 0, primeiro_erro: null as string | null,
-                    parou_por_tempo: false };
+      const rel: Relido = { detalhados: 0, excluidos_no_bling: 0, borderos_lidos: 0, erros: 0, primeiro_erro: null, parou_por_tempo: false };
       for (const id of plano.fila) {
         if (Date.now() - inicio > ORCAMENTO_MS[tipo]) { rel.parou_por_tempo = true; break; }
-        await dormir(PAUSA_MS);
-        let d: any;
-        try {
-          d = (await blingGet(token, `/contas/${tipo}/${id}`))?.data ?? {};
-        } catch (e) {
-          if (e instanceof BlingRecusou && e.status === 401) throw e;   // token morto: a rodada para
-          // ⚠️ 404 em quem a listagem COMPLETA não trouxe = excluído no Bling.
-          // Marcar é o que o tira do "em aberto" daqui; só pular o deixaria para sempre.
-          if (e instanceof BlingRecusou && e.status === 404 && foraDaLista.has(id)) {
-            const { error } = await db.from(tabela)
-              .update({ situacao: SITUACAO_EXCLUIDO, detalhe_em: new Date().toISOString() }).eq("bling_id", id);
-            if (error) throw new Error(`marcar excluído ${tabela} ${id}: ${error.message}`);
-            rel.excluidos_no_bling++;
-            continue;
-          }
-          rel.erros++;
-          if (!rel.primeiro_erro) rel.primeiro_erro = e instanceof Error ? e.message : String(e);
-          continue;
-        }
-        const situacao = d.situacao != null ? String(d.situacao) : null;
-        const numero = d.numeroDocumento ?? d.numero ?? null;
-        const contatoId = numOuNull(d.contato?.id);
-        const a = antes.get(id);
-
-        // A data (e os valores) da baixa: o borderô mais recente. Só é buscado
-        // quando é OUTRO borderô ou a data ainda falta — borderô igual não muda.
-        let baixa: Record<string, unknown> = {};
-        const quitado = situacao === "2" || situacao === "3";
-        const idBordero = ultimoBordero(d.borderos);
-        if (quitado && idBordero && (idBordero !== a?.bordero || !a?.data_pagamento)) {
-          try {
-            await dormir(PAUSA_MS);
-            const bo = (await blingGet(token, `/borderos/${idBordero}`))?.data ?? {};
-            const lida = baixaDoBordero(bo, { numero, contato_id: contatoId });
-            rel.borderos_lidos++;
-            if (lida.data) baixa = { data_pagamento: lida.data, bordero: bo, bordero_em: new Date().toISOString() };
-          } catch (e) {
-            if (e instanceof BlingRecusou && e.status === 401) throw e;
-            rel.erros++;
-            if (!rel.primeiro_erro) rel.primeiro_erro = e instanceof Error ? e.message : String(e);
-          }
-        }
-        const campos: Record<string, unknown> = {
-          ...(situacao ? { situacao } : {}),
-          ...(numOuNull(d.valor) != null ? { valor: numOuNull(d.valor) } : {}),
-          ...(dataOuNull(d.vencimento) ? { vencimento: dataOuNull(d.vencimento) } : {}),
-          ...(contatoId ? { contato_id: contatoId } : {}),
-          numero,
-          contato_nome: d.contato?.nome ?? null,
-          contato_documento: d.contato?.numeroDocumento ? String(d.contato.numeroDocumento).replace(/\D/g, "") : null,
-          saldo: numOuNull(d.saldo),
-          data_emissao: dataOuNull(d.dataEmissao),
-          // Título que voltou a aberto (baixa estornada no Bling) perde a data;
-          // quitado sem borderô legível mantém a que já tinha.
-          ...(quitado ? {} : { data_pagamento: null }),
-          origem_id: numOuNull(d.origem?.id),
-          origem_tipo: d.origem?.tipoOrigem ?? null,
-          origem_numero: d.origem?.numero != null ? String(d.origem.numero) : null,
-          historico: d.historico ?? null,
-          detalhe: d,
-          detalhe_em: new Date().toISOString(),
-        };
-        await gravarTitulo(db, tabela, id, campos, baixa);
-        rel.detalhados++;
+        await relerUm(db, token, tipo, id, antes.get(id), foraDaLista.has(id), rel, PAUSA_MS);
       }
       // ── A data de pagamento: o borderô mais recente do título quitado ─────
       // ⚠️ Só lê. Borderô pode cobrir vários títulos; aqui ele só dá a DATA.
