@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ModelosDaMeta } from "@/components/disparos/ModelosDaMeta";
+import { ResultadoDoDisparo } from "@/components/disparos/ResultadoDoDisparo";
 import {
   ORIGENS, PUBLICOS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
   csvDasPessoas, duracao, podeReenviarDepois, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
@@ -686,6 +687,8 @@ function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
                 </div>
               </>
             )}
+
+            {d.status !== "rascunho" && d.contagem.aceitos > 0 && <ResultadoDoDisparo id={d.id} />}
 
             <div className="grid gap-5 lg:grid-cols-2">
               <div className="space-y-5">

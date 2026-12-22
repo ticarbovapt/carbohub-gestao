@@ -1,6 +1,7 @@
 // Admin → E-commerce → Disparos. Só IO: a regra mora no banco
 // (`carbo_campanha_*`, migração 20261299) e o envio em `whatsapp-disparo`.
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ResultadoDisparo } from "@/lib/disparoResultado";
 import { supabase } from "@/integrations/supabase/client";
 import type { ParamsPublico, Publico, StatusDisparo, VarDisparo } from "@/lib/disparos";
 
@@ -224,5 +225,33 @@ export interface TesteDisparo {
 export function useTestarDisparo() {
   return useMutation<{ ok: boolean; para: string; numero: string; aviso?: string }, Error, TesteDisparo>({
     mutationFn: (t) => chamar({ acao: "testar", ...t }),
+  });
+}
+
+/** Custo × resultado do disparo (20261306). `null` = a função ainda não existe no banco. */
+export function useResultadoDoDisparo(id: string, dias: number) {
+  return useQuery({
+    queryKey: ["disparos", "resultado", id, dias],
+    enabled: !!id,
+    queryFn: async (): Promise<ResultadoDisparo | null> => {
+      const { data, error } = await db.rpc("carbo_campanha_resultado", { p_id: id, p_dias: dias });
+      if (error?.code === "PGRST202") return null;
+      if (error) throw error;
+      return (data ?? null) as ResultadoDisparo | null;
+    },
+    // As compras chegam aos poucos: relê de 2 em 2 minutos com a tela aberta.
+    refetchInterval: 120_000,
+  });
+}
+
+export function useDefinirCusto(id: string) {
+  const qc = useQueryClient();
+  return useMutation<number, Error, number>({
+    mutationFn: async (custo) => {
+      const { data, error } = await db.rpc("carbo_campanha_custo_definir", { p_id: id, p_custo: custo });
+      if (error) throw new Error(error.message);
+      return Number(data);
+    },
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["disparos", "resultado", id] }); },
   });
 }
