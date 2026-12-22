@@ -32,7 +32,7 @@ export const RPC_FX: Record<string, unknown> = {
       por_minuto: 40, hora_inicio: 8, hora_fim: 21,
       contagem: rasc
         ? { na_fila: d.total, aceitos: 0, enviado: 0, entregue: 0, lido: 0, falhou: 0, pulado: 0, respondeu: 0 }
-        : { na_fila: d.na_fila, aceitos: d.enviados, enviado: 96, entregue: d.enviados - 96 - 58, lido: Math.round(d.enviados * 0.61), falhou: d.falharam + 58, pulado: d.pulados, respondeu: Math.round(d.enviados * 0.07) },
+        : { na_fila: d.na_fila, aceitos: d.enviados, enviado: 96, entregue: d.enviados - 96 - 58, lido: Math.round(d.enviados * 0.61), falhou: d.falharam + 58, pulado: d.pulados, respondeu: Math.round(d.enviados * 0.07), seguradas: 58, reenviaveis: d.status === "concluido" ? 58 : 0 },
       falhas: rasc ? [] : [
         { motivo: "healthy ecosystem", codigo: 131049, qtd: 58 },
         { motivo: "undeliverable", codigo: 131026, qtd: d.falharam },

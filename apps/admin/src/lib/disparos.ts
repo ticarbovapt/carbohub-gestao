@@ -117,6 +117,17 @@ export function previsao(naFila: number, porMinuto: number): string | null {
   return `≈ ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
 }
 
+/** O ritmo: padrão e teto (os mesmos do banco, `carbo_campanhas.por_minuto`). */
+export const RITMO_PADRAO = 300;
+export const RITMO_MAXIMO = 600;
+export function ritmoValido(v: string | number): number {
+  const n = Math.floor(Number(v));
+  return Number.isFinite(n) && n > 0 ? Math.min(RITMO_MAXIMO, n) : RITMO_PADRAO;
+}
+
+/** Dá para tentar de novo depois? Só o que a Meta segurou pelo limite de marketing por pessoa. */
+export const podeReenviarDepois = (codigo: number | null | undefined) => Number(codigo) === 131049;
+
 /** O erro da Meta que o time mais vê, em português. */
 export function motivoLegivel(motivo: string | null | undefined, codigo: number | null | undefined): string {
   const c = Number(codigo);

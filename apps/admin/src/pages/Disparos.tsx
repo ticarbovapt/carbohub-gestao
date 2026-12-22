@@ -10,7 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Loader2, Pause, Play, Plus, RefreshCw, Send, Trash2, X } from "lucide-react";
+import { ArrowLeft, Loader2, Pause, Play, Plus, RefreshCw, RotateCcw, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { CaixaTabela, ErroDeLeitura, confirmar, numero as fmtNumero, useParamUrl } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -20,8 +20,8 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  ORIGENS, PUBLICOS, SITUACOES, STATUS, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
-  previaDoTexto, previsao, progresso, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
+  ORIGENS, PUBLICOS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
+  podeReenviarDepois, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
   type OrigemVar, type Publico, type StatusDisparo, type VarDisparo,
 } from "@/lib/disparos";
 import {
@@ -174,7 +174,7 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
   const [dias, setDias] = useState("");
   const [semComprar, setSemComprar] = useState("30");
   const [pular, setPular] = useState("");
-  const [porMinuto, setPorMinuto] = useState("40");
+  const [porMinuto, setPorMinuto] = useState(String(RITMO_PADRAO));
 
   useEffect(() => {
     if (numeroId || !numeros.data?.length) return;
@@ -213,9 +213,9 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
     try {
       const r = await criar.mutateAsync({
         nome: nome.trim(), numero_id: numeroId, modelo_nome: modelo.nome, modelo_idioma: modelo.idioma,
-        variaveis: vars, publico, params, por_minuto: Math.min(120, Math.max(1, Math.floor(Number(porMinuto)) || 40)),
+        variaveis: vars, publico, params, por_minuto: ritmoValido(porMinuto),
       });
-      toast.success(`Disparo criado com ${fmtNumero(r.total)} pessoas.`);
+      toast.success(`Rascunho salvo com ${fmtNumero(r.total)} pessoas. Nada foi enviado ainda.`);
       criado(r.id);
     } catch (e) {
       toast.error((e as Error).message);
@@ -368,14 +368,16 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
           <Bloco titulo="Envio">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="por-minuto">Mensagens por minuto</Label>
+                <Label htmlFor="por-minuto">Mensagens por minuto (até {RITMO_MAXIMO})</Label>
                 <Input id="por-minuto" className="w-28" inputMode="numeric" value={porMinuto} onChange={(e) => setPorMinuto(e.target.value.replace(/\D/g, ""))} />
               </div>
               <Button onClick={() => void salvar()} disabled={!!falta || criar.isPending}>
-                {criar.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Criar disparo
+                {criar.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}Salvar rascunho
               </Button>
             </div>
-            {falta && <p className="mt-2 text-xs text-muted-foreground">{falta}</p>}
+            <p className="mt-2 text-xs text-muted-foreground">
+              {falta ?? (previa.data ? `${previsao(previa.data.total, ritmoValido(porMinuto))} para enviar a todos. Salvar não envia: o envio começa no Iniciar.` : "Salvar não envia: o envio começa no Iniciar.")}
+            </p>
           </Bloco>
         </div>
       </div>
@@ -394,14 +396,26 @@ function Cartao({ titulo, valor, tom }: { titulo: string; valor: number; tom?: "
   );
 }
 
+const reenviaveisDe = (d: DisparoDetalhe) => d.contagem.reenviaveis ?? 0;
+
 function Acoes({ d }: { d: DisparoDetalhe }) {
   const acao = useAcaoDisparo();
   const [, setAberto] = useParamUrl("disparo", "");
-  const rodar = async (qual: "iniciar" | "pausar" | "cancelar" | "excluir", total?: number) => {
+  const rodar = async (qual: "iniciar" | "pausar" | "cancelar" | "excluir" | "reenviar", total?: number) => {
     try {
-      await acao.mutateAsync({ id: d.id, acao: qual, total });
+      const r = await acao.mutateAsync({ id: d.id, acao: qual, total });
       if (qual === "excluir") { toast.success("Rascunho excluído."); setAberto(null); }
+      if (qual === "reenviar") toast.success(`${fmtNumero(r?.reenviados ?? 0)} de volta à fila.`);
     } catch (e) { toast.error((e as Error).message); }
+  };
+  const reenviaveis = d.contagem.reenviaveis ?? 0;
+  const reenviar = async () => {
+    const ok = await confirmar({
+      titulo: `Reenviar para ${fmtNumero(reenviaveis)} ${reenviaveis === 1 ? "pessoa" : "pessoas"}?`,
+      mensagem: "São as que a Meta segurou pelo limite de marketing por pessoa. Cada uma recebe no máximo dois reenvios.",
+      confirmar: "Reenviar",
+    });
+    if (ok) await rodar("reenviar");
   };
   const iniciar = async () => {
     const ok = await confirmar({
@@ -435,6 +449,11 @@ function Acoes({ d }: { d: DisparoDetalhe }) {
       )}
       {(d.status === "enviando" || d.status === "pausado") && (
         <Button variant="ghost" onClick={() => void cancelar()} disabled={ocupado}><X className="mr-1.5 h-4 w-4" />Cancelar</Button>
+      )}
+      {d.status !== "rascunho" && d.status !== "cancelado" && reenviaveis > 0 && (
+        <Button variant="outline" onClick={() => void reenviar()} disabled={ocupado}>
+          <RotateCcw className="mr-1.5 h-4 w-4" />Reenviar {fmtNumero(reenviaveis)}
+        </Button>
       )}
       {d.status === "rascunho" && (
         <Button variant="ghost" onClick={() => void excluir()} disabled={ocupado}><Trash2 className="mr-1.5 h-4 w-4" />Excluir</Button>
@@ -474,6 +493,7 @@ function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
               <span>{d.modelo_nome}</span><span>·</span>
               <span>{rotuloDoPublico(d.publico, d.publico_params)}</span><span>·</span>
               <span>{fmtNumero(d.total)} pessoas</span>
+              {d.status === "rascunho" && <><span>·</span><span className="font-medium text-foreground">Nada foi enviado ainda</span></>}
               {d.status === "enviando" && previsao(d.contagem.na_fila, d.por_minuto) && (
                 <><span>·</span><span>{previsao(d.contagem.na_fila, d.por_minuto)}</span></>
               )}
@@ -514,7 +534,14 @@ function UmDisparo({ id, voltar }: { id: string; voltar: () => void }) {
                     <ul className="space-y-1.5 text-sm">
                       {d.falhas.map((f) => (
                         <li key={`${f.motivo}|${f.codigo}`} className="flex justify-between gap-3">
-                          <span className="min-w-0 break-words">{motivoLegivel(f.motivo, f.codigo)}</span>
+                          <span className="min-w-0 break-words">
+                            {motivoLegivel(f.motivo, f.codigo)}
+                            {podeReenviarDepois(f.codigo) && (
+                              <span className="block text-xs text-muted-foreground">
+                                {reenviaveisDe(d) > 0 ? `${fmtNumero(reenviaveisDe(d))} já podem ser reenviadas` : "Dá para reenviar a partir de amanhã"}
+                              </span>
+                            )}
+                          </span>
                           <span className="shrink-0 tabular-nums text-muted-foreground">{fmtNumero(f.qtd)}</span>
                         </li>
                       ))}

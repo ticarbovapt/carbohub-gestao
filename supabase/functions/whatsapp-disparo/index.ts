@@ -54,7 +54,7 @@ const supabase = createClient(URL_SB, SERVICE);
 /** Quanto tempo uma rodada do cron pode gastar enviando (o cron espera 58 s). */
 const ORCAMENTO_MS = 40_000;
 /** Quantas pessoas, no máximo, uma rodada pega (somando os disparos). */
-const LEVA = 120;
+const LEVA = 600;
 
 const dormir = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -339,13 +339,14 @@ async function acaoDrenar() {
           if (await registrar(l, "falhou", { codigo, motivo: detalhe })) resumo.falharam++; else resumo.nao_registrados++;
         }
       }
-      await dormir(120);
+      await dormir(40);
     }
   };
 
-  // Até 4 envios de cada vez: a Cloud API aguenta muito mais; o freio de
-  // verdade é o `por_minuto` de cada disparo, aplicado no banco.
-  const operarios = Math.min(4, Math.max(1, Math.ceil(fila.length / 30)));
+  // Até 12 envios de cada vez (~20 por segundo; a Cloud API aceita 80). O
+  // freio de verdade é o `por_minuto` de cada disparo, aplicado no banco, e a
+  // primeira leva de 100 — é ela que dá tempo de a Meta dizer se recusa.
+  const operarios = Math.min(12, Math.max(1, Math.ceil(fila.length / 30)));
   await Promise.all(Array.from({ length: operarios }, trabalhar));
 
   for (const [id, chaves] of sobras) {
