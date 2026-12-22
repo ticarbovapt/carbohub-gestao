@@ -1,0 +1,173 @@
+// Admin → E-commerce → Disparos. Só IO: a regra mora no banco
+// (`carbo_campanha_*`, migração 20261299) e o envio em `whatsapp-disparo`.
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { ParamsPublico, Publico, StatusDisparo, VarDisparo } from "@/lib/disparos";
+
+// deno/postgrest: as funções novas não estão nos tipos gerados.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const db = supabase as any;
+
+export interface NumeroWa {
+  phone_number_id: string; rotulo: string; numero_exibicao: string | null; funcao: string | null;
+  qualidade: string | null; qualidade_limite: string | null;
+}
+export interface ModeloDisparo {
+  nome: string; idioma: string; categoria: string | null; texto: string | null;
+  variaveis: string[]; enviavel: boolean; motivo: string | null;
+}
+export interface Previa {
+  encontrados: number; nao_contatar: number; recebeu_recente: number; total: number; sem_nome: number;
+  clientes: number; carrinhos: number;
+  amostra: { nome: string | null; telefone: string; origem: string; quando: string | null }[];
+}
+export interface DisparoLinha {
+  id: string; nome: string; status: StatusDisparo; pausa_motivo: string | null; espera_motivo: string | null;
+  numero_id: string; numero: string | null; modelo_nome: string; publico: string; publico_params: ParamsPublico;
+  total: number; criado_em: string; criado_por_nome: string | null; iniciado_em: string | null; concluido_em: string | null;
+  enviados: number; falharam: number; pulados: number; na_fila: number;
+}
+export interface DisparoDetalhe extends Omit<DisparoLinha, "enviados" | "falharam" | "pulados" | "na_fila"> {
+  numero_exibicao: string | null; qualidade: string | null; limite: string | null;
+  modelo_idioma: string; modelo_texto: string; variaveis: VarDisparo[];
+  por_minuto: number; hora_inicio: number; hora_fim: number;
+  contagem: { na_fila: number; aceitos: number; enviado: number; entregue: number; lido: number; falhou: number; pulado: number; respondeu: number };
+  falhas: { motivo: string; codigo: number | null; qtd: number }[];
+}
+export interface PessoaDisparo {
+  chave: string; nome: string | null; telefone: string; origem: string | null; situacao: string;
+  enviado_em: string | null; entregue_em: string | null; lido_em: string | null; wa_id: string | null;
+  codigo: number | null; motivo: string | null; respondeu: boolean;
+}
+
+/**
+ * ⚠️ Em resposta não-2xx o `functions.invoke` devolve só "non-2xx status code",
+ * e é no corpo que a função diz o que houve ("A Meta recusou o teste (132001)…").
+ */
+async function chamar<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("whatsapp-disparo", { body });
+  if (error) {
+    const ctx = (error as { context?: Response }).context;
+    const corpo = ctx && typeof ctx.json === "function" ? await ctx.json().catch(() => null) : null;
+    throw new Error([corpo?.error ?? error.message, corpo?.como_resolver].filter(Boolean).join(" "));
+  }
+  return data as T;
+}
+
+export function useNumerosWa() {
+  return useQuery({
+    queryKey: ["disparos", "numeros"],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<NumeroWa[]> => {
+      const { data, error } = await db.from("carbo_wa_numeros")
+        .select("phone_number_id, rotulo, numero_exibicao, funcao, qualidade, qualidade_limite")
+        .eq("ativo", true).order("rotulo");
+      if (error) throw error;
+      return (data ?? []) as NumeroWa[];
+    },
+  });
+}
+
+/** Os modelos APROVADOS da conta do número, lidos da Meta agora. */
+export function useModelos(numeroId: string) {
+  return useQuery({
+    queryKey: ["disparos", "modelos", numeroId],
+    enabled: !!numeroId,
+    retry: false,
+    staleTime: 2 * 60 * 1000,
+    queryFn: async () => (await chamar<{ modelos: ModeloDisparo[] }>({ acao: "modelos", numero_id: numeroId })).modelos ?? [],
+  });
+}
+
+export function usePrevia(publico: Publico | "", params: ParamsPublico) {
+  return useQuery({
+    queryKey: ["disparos", "previa", publico, params],
+    enabled: !!publico,
+    staleTime: 30 * 1000,
+    placeholderData: (anterior) => anterior,
+    queryFn: async (): Promise<Previa> => {
+      const { data, error } = await db.rpc("carbo_campanha_previa", { p_publico: publico, p_params: params });
+      if (error) throw error;
+      return data as Previa;
+    },
+  });
+}
+
+export function useDisparos() {
+  return useQuery({
+    queryKey: ["disparos", "lista"],
+    queryFn: async (): Promise<DisparoLinha[]> => {
+      const { data, error } = await db.rpc("carbo_campanha_lista");
+      if (error) throw error;
+      return (data ?? []) as DisparoLinha[];
+    },
+    refetchInterval: (q) => ((q.state.data ?? []).some((d) => d.status === "enviando") ? 10_000 : false),
+  });
+}
+
+export function useDisparo(id: string) {
+  return useQuery({
+    queryKey: ["disparos", "detalhe", id],
+    enabled: !!id,
+    queryFn: async (): Promise<DisparoDetalhe | null> => {
+      const { data, error } = await db.rpc("carbo_campanha_detalhe", { p_id: id });
+      if (error) throw error;
+      return (data ?? null) as DisparoDetalhe | null;
+    },
+    // Enviando: de 5 em 5 s. Depois: entregue e lido ainda chegam por um tempo.
+    refetchInterval: (q) => (q.state.data?.status === "enviando" ? 5_000
+      : q.state.data && q.state.data.status !== "rascunho" ? 60_000 : false),
+  });
+}
+
+export function usePessoas(id: string, filtro: string, pagina: number, vivo: boolean) {
+  return useQuery({
+    queryKey: ["disparos", "pessoas", id, filtro, pagina],
+    enabled: !!id,
+    placeholderData: (anterior) => anterior,
+    refetchInterval: vivo ? 10_000 : false,
+    queryFn: async (): Promise<{ total: number; linhas: PessoaDisparo[] }> => {
+      const { data, error } = await db.rpc("carbo_campanha_pessoas", { p_id: id, p_filtro: filtro, p_pagina: pagina, p_por_pagina: 50 });
+      if (error) throw error;
+      return (data ?? { total: 0, linhas: [] }) as { total: number; linhas: PessoaDisparo[] };
+    },
+  });
+}
+
+export interface NovoDisparo {
+  nome: string; numero_id: string; modelo_nome: string; modelo_idioma: string;
+  variaveis: VarDisparo[]; publico: Publico; params: ParamsPublico; por_minuto: number;
+}
+
+export function useCriarDisparo() {
+  const qc = useQueryClient();
+  return useMutation<{ id: string; total: number }, Error, NovoDisparo>({
+    mutationFn: async (p) => {
+      const { data, error } = await db.rpc("carbo_campanha_criar", { p });
+      if (error) throw new Error(error.message);
+      return data as { id: string; total: number };
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["disparos"] }),
+  });
+}
+
+export function useAcaoDisparo() {
+  const qc = useQueryClient();
+  return useMutation<unknown, Error, { id: string; acao: "iniciar" | "pausar" | "cancelar" | "excluir"; total?: number }>({
+    mutationFn: async ({ id, acao, total }) => {
+      const { data, error } = await db.rpc("carbo_campanha_acao", { p_id: id, p_acao: acao, p_total: total ?? null });
+      if (error) throw new Error(error.message);
+      return data;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["disparos"] }),
+  });
+}
+
+export interface TesteDisparo {
+  numero_id: string; modelo_nome: string; modelo_idioma: string; variaveis: VarDisparo[]; para: string; nome: string;
+}
+export function useTestarDisparo() {
+  return useMutation<{ ok: boolean; para: string; numero: string; aviso?: string }, Error, TesteDisparo>({
+    mutationFn: (t) => chamar({ acao: "testar", ...t }),
+  });
+}

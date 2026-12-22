@@ -7904,6 +7904,60 @@ supabase/consultas/recompra_7_dias.sql   conferir, cadastrar os links, ligar
    dos números, teste real no próprio celular, quando frasco/sachê entram,
    pausa manual). Teste do banco: `docs/whatsapp/recompra/teste-local/qualidade.sql`.
 
+### Disparos de WhatsApp — campanha para um PÚBLICO, pela tela (22/12/2026, `20261299`)
+Pedido do dono do processo: tela no Admin para escolher um modelo aprovado na
+Meta, o público (carrinho abandonado não recuperado, clientes, recompra),
+testar no próprio celular e disparar; o que sai aparece nas Conversas.
+`admin…/ecommerce/disparos` (`pages/Disparos.tsx`, `hooks/useDisparos.ts`,
+`lib/disparos.ts`; `?novo=1`, `?disparo=<id>`), função `whatsapp-disparo`,
+regras puras em `_shared/disparoRegra.ts` (teste `src/test/disparos/`),
+conferir em `supabase/consultas/disparos_whatsapp.sql`.
+```
+carbo_campanhas                   o disparo (rascunho → enviando → pausado/concluido/cancelado)
+carbo_campanha_destinatarios      a FOTO do público: uma linha por PESSOA (carbo_fone_chave)
+carbo_campanha_publico_base       quem é cada público (só Nuvemshop e PayT)
+carbo_campanha_previa/_criar/_acao/_lista/_detalhe/_pessoas   a tela (guarda carbo_admin)
+carbo_campanha_pegar/_registrar/_devolver                     o robô (só service role)
+cron `whatsapp-disparo-1min`      só chama a função quando há disparo `enviando`
+```
+1. ⚠️ **Tabelas PRÓPRIAS, nunca `carbo_msg_envios`/`carbo_msg_fila`.** A campanha
+   é por pessoa, não por pedido; etapa nova no CHECK e `bling_id` inventado
+   seriam lidos como pedido pela fila, pela Esteira e pelas Conversas. O
+   disparo pontual da `20261194` (lista dada pelo time) continua como é.
+2. **Nada dispara sozinho**: criar grava o RASCUNHO com a foto do público; só o
+   "Iniciar" (confirmação com o tamanho da lista, conferido no banco) envia.
+3. **O balão** vai para `carbo_wa_mensagens` como aviso automático (saída,
+   `template`, sem autor, `payload.automatico = 'campanha'`): não é resposta de
+   gente e a conversa fica nas quietas até o cliente escrever. Entregue, lido e
+   falhou chegam pelo webhook de sempre (`carbo_msg_status_meta`, pelo wamid) —
+   os números do disparo aberto leem de lá.
+4. **Travas**: "não contatar" na criação E antes de cada rodada; número com a
+   nota caindo ou `comercial_pausado` ESPERA (`comercialPausado`, a regra da
+   fila); janela 8h–21h de Brasília (`hora_inicio`/`hora_fim`); erro do
+   DISPARO (modelo, token, conta — `classificarEnvio`) pausa sozinho e devolve
+   a leva; a Meta recusando ≥ 60% das últimas 100 (≥ 50 medidas) pausa sozinho;
+   pego e não registrado em 10 min vira `falhou` (indeterminado), nunca reenvia.
+5. ⚠️ **Quem responde a um disparo NÃO recebe o "fale com o SAC"**: a
+   `carbo_wa_redirecionar_decidir` ganhou `carbo_campanha_ofertou(...)` (troca
+   no texto vivo; não bateu ⇒ `carbo_migracao_log` 20261299 com ok = false, e a
+   resposta ao disparo recebe o aviso do SAC e é resolvida sozinha).
+6. ⚠️ **Só modelo com variável no CORPO** (`suporteDoModelo`): cabeçalho com
+   mídia ou variável e botão de link variável aparecem desabilitados com o
+   motivo. As variáveis do corpo têm de bater com as dadas (`criar` recusa:
+   é o 132000). Origem = primeiro nome, nome ou texto fixo (o fixo é o
+   `fallback` de uma origem que não existe, formato do `montarPayload`).
+7. ⚠️ A lista de modelos é lida da Meta AGORA e regrava o catálogo
+   (`carbo_wa_modelos_meta_gravar`): é o que faz modelo aprovado há pouco
+   passar no `carbo_wa_modelo_cabe`.
+8. Público novo: `carbo_campanha_publico_base` (+ a lista de ids nas funções
+   `_previa`/`_criar`) **e** `PUBLICOS` em `lib/disparos.ts`. Cada cruzamento
+   por IGUALDADE (telefone, e-mail), nunca `OR` num join.
+9. PENDENTE: 131050 (a pessoa desligou marketing na Meta) vindo de disparo não
+   vira "não contatar" sozinho (o `carbo_wa_optout_automatico` lê
+   `carbo_msg_envios`); o "parar/sair" digitado vira. Documentação do Admin
+   sem a seção dos Disparos. Antes de aplicar o plano de segurança por app,
+   regere o `carbo_seg_uso` (o Admin usa as funções novas).
+
 ### Disparo PONTUAL de template para uma lista (24/11/2026, `20261194`)
 Pedido do dono do processo: os pedidos que atrasaram muito e estão saindo agora
 recebem UM aviso (template aprovado, `{{1}}` nome · `{{2}}` link do rastreio ·
