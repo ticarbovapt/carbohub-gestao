@@ -124,18 +124,36 @@ export function useDisparo(id: string) {
   });
 }
 
-export function usePessoas(id: string, filtro: string, pagina: number, vivo: boolean) {
+/** Uma página das pessoas. ⚠️ Antes da 20261302 a função não conhece `p_busca`: aí vai sem ela. */
+async function paginaDePessoas(id: string, filtro: string, pagina: number, porPagina: number, busca: string) {
+  const base = { p_id: id, p_filtro: filtro, p_pagina: pagina, p_por_pagina: porPagina };
+  let r = await db.rpc("carbo_campanha_pessoas", busca ? { ...base, p_busca: busca } : base);
+  if (r.error?.code === "PGRST202" && busca) r = await db.rpc("carbo_campanha_pessoas", base);
+  if (r.error) throw r.error;
+  return (r.data ?? { total: 0, linhas: [] }) as { total: number; linhas: PessoaDisparo[] };
+}
+
+export const PESSOAS_POR_PAGINA = 10;
+
+export function usePessoas(id: string, filtro: string, pagina: number, busca: string, aberto: boolean, vivo: boolean) {
   return useQuery({
-    queryKey: ["disparos", "pessoas", id, filtro, pagina],
-    enabled: !!id,
+    queryKey: ["disparos", "pessoas", id, filtro, pagina, busca],
+    enabled: !!id && aberto,
     placeholderData: (anterior) => anterior,
     refetchInterval: vivo ? 10_000 : false,
-    queryFn: async (): Promise<{ total: number; linhas: PessoaDisparo[] }> => {
-      const { data, error } = await db.rpc("carbo_campanha_pessoas", { p_id: id, p_filtro: filtro, p_pagina: pagina, p_por_pagina: 50 });
-      if (error) throw error;
-      return (data ?? { total: 0, linhas: [] }) as { total: number; linhas: PessoaDisparo[] };
-    },
+    queryFn: () => paginaDePessoas(id, filtro, pagina, PESSOAS_POR_PAGINA, busca),
   });
+}
+
+/** Todas as pessoas do filtro, para a planilha: páginas de 200 até o fim. */
+export async function lerTodasAsPessoas(id: string, filtro: string, busca: string): Promise<PessoaDisparo[]> {
+  const tudo: PessoaDisparo[] = [];
+  for (let pagina = 1; pagina <= 500; pagina++) {
+    const r = await paginaDePessoas(id, filtro, pagina, 200, busca);
+    tudo.push(...r.linhas);
+    if (r.linhas.length < 200 || tudo.length >= r.total) break;
+  }
+  return tudo;
 }
 
 export interface NovoDisparo {

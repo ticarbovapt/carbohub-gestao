@@ -7960,11 +7960,42 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
    de marketing por pessoa) de dia ANTERIOR, no máximo 2 vezes por pessoa
    (`reenvios`), e põe o disparo de volta em `enviando`. O botão do formulário
    é "Salvar rascunho": salvar nunca envia.
+8c. **O disparo aberto não despeja a lista** (`20261302`, queixa do dono do
+   processo: 50 pessoas na tela e mensagem longa obrigavam a rolar): resumo,
+   mensagem recolhida ("Ver a mensagem inteira") e as PESSOAS só abrem ao
+   clicar numa situação (as pílulas levam a contagem) ou buscar (nome, ou
+   telefone com 4+ dígitos, `p_busca`), 10 por página; "Planilha" baixa todas
+   as do filtro (`lerTodasAsPessoas`, páginas de 200). ⚠️ `p_busca` é
+   assinatura nova: a de 4 argumentos foi APAGADA; o hook cai nela sem a busca
+   se a migração ainda não chegou (PGRST202).
 9. PENDENTE: 131050 (a pessoa desligou marketing na Meta) vindo de disparo não
    vira "não contatar" sozinho (o `carbo_wa_optout_automatico` lê
    `carbo_msg_envios`); o "parar/sair" digitado vira. Documentação do Admin
    sem a seção dos Disparos. Antes de aplicar o plano de segurança por app,
    regere o `carbo_seg_uso` (o Admin usa as funções novas).
+
+### Recuperação e recompra, dia a dia (22/12/2026, `20261301`)
+Pedido do dono do processo: ver a recuperação de carrinho e a recompra por dia,
+semana, mês e período, contra o período anterior. `admin…/ecommerce/recuperacao`
+(`pages/RecuperacaoRecompra.tsx`, `hooks/useRecuperacao.ts`,
+`lib/recuperacao.ts`, teste `src/test/recuperacao/`; `?aba=carrinho|recompra`,
+`?de&ate`, `?por=dia|semana|mes`). `carbo_recuperacao_painel(de, ate)` (jsonb,
+DONO com `carbo_exige_app(['carbo_admin','carbo_mkt'])`, ≤ 400 dias) devolve as
+séries DIÁRIAS do período e do anterior de mesmo tamanho; a tela junta e soma.
+1. ⚠️ **Carrinho conta PESSOAS**, pelo ÚLTIMO carrinho de cada uma no período
+   (telefone; sem telefone, e-mail), no dia do abandono. "Recuperado" =
+   checkout concluído OU compra paga na loja própria depois daquele carrinho,
+   por telefone ou e-mail — a régua do público "Carrinho abandonado" dos
+   Disparos. NÃO é a coluna "Recuperado" da Esteira (carrinhos, só e-mail): os
+   dois números não são para bater. Medido em 22/12: 271 de 1.838 pessoas com
+   carrinho aberto já tinham comprado depois.
+2. "Após mensagem" = recebeu mensagem da régua ANTES de comprar. É observação,
+   não atribuição (a mesma ressalva do "recomprou").
+3. **Recompra conta CLIENTES ofertados**, no dia da 1ª mensagem da régua
+   (`recompra` ou `recompra_*`); recomprou = pedido novo Atendido do mesmo
+   CPF/CNPJ no Bling 2 com data ≥ a da oferta; valor = o desse pedido.
+4. ⚠️ Os dias recentes ainda sobem (quem abandonou ontem ainda pode comprar).
+   Taxa sem base é "—", nunca 0%.
 
 ### Disparo PONTUAL de template para uma lista (24/11/2026, `20261194`)
 Pedido do dono do processo: os pedidos que atrasaram muito e estão saindo agora

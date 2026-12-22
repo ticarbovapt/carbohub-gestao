@@ -139,3 +139,29 @@ export function motivoLegivel(motivo: string | null | undefined, codigo: number 
   if (texto) return texto.charAt(0).toUpperCase() + texto.slice(1);
   return codigo ? `Recusado pela Meta (${codigo})` : "Sem detalhe";
 }
+
+/** A planilha das pessoas de um disparo: `;`, BOM e data de Brasília (abre no Excel). */
+export function csvDasPessoas(linhas: {
+  nome: string | null; telefone: string; origem: string | null; situacao: string; respondeu: boolean;
+  enviado_em: string | null; entregue_em: string | null; lido_em: string | null; codigo: number | null; motivo: string | null;
+}[]): string {
+  const quando = (iso: string | null) => (iso
+    ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "")
+    : "");
+  const celula = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const cab = ["Nome", "Telefone", "Origem", "Situação", "Respondeu", "Enviado em", "Entregue em", "Lido em", "Motivo"];
+  const corpo = linhas.map((l) => [
+    l.nome ?? "", l.telefone, l.origem === "carrinho" ? "Carrinho" : l.origem === "cliente" ? "Cliente" : (l.origem ?? ""),
+    rotuloDaSituacao(l.situacao), l.respondeu ? "Sim" : "Não", quando(l.enviado_em), quando(l.entregue_em), quando(l.lido_em),
+    l.situacao === "falhou" || l.situacao === "pulado" ? motivoLegivel(l.motivo, l.codigo) : "",
+  ].map(celula).join(";"));
+  return "\uFEFF" + [cab.join(";"), ...corpo].join("\r\n");
+}
+
+/** "1 h 12 min" entre dois instantes; nulo sem os dois. */
+export function duracao(de: string | null | undefined, ate: string | null | undefined): string | null {
+  if (!de || !ate) return null;
+  const min = Math.max(0, Math.round((new Date(ate).getTime() - new Date(de).getTime()) / 60_000));
+  if (min < 1) return "menos de 1 min";
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+}

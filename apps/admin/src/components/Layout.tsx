@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   Globe, Target,
   Store, Building2, LineChart, Trophy, BarChart3, BadgePercent, Tags, MessagesSquare,
-  Boxes, Truck, Map as MapIcon, Megaphone, Send, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio, MonitorPlay, ListChecks, Handshake, Gauge,
+  Boxes, Truck, Map as MapIcon, Megaphone, Send, Repeat2, BookOpen, Headset, ClipboardCheck, Activity, Star, ArrowUpCircle, Radio, MonitorPlay, ListChecks, Handshake, Gauge,
 } from "lucide-react";
 import { useEscaladosAbertos } from "@/hooks/useEscalados";
 import { useNotasBaixasATratar } from "@/hooks/useCsatNotasBaixas";
@@ -93,6 +93,7 @@ export function Layout() {
         { to: "/ecommerce/esteira", label: "Esteira do On-line", icon: Truck },
         { to: "/ecommerce/metas", label: "Acompanhamento de Metas", icon: Target },
         { to: "/ecommerce/anuncios", label: "Anúncios da Meta", icon: Megaphone },
+        { to: "/ecommerce/recuperacao", label: "Recuperação e recompra", icon: Repeat2 },
         { to: "/ecommerce/disparos", label: "Disparos", icon: Send },
     ] },
     { label: "Atendimento", items: [
