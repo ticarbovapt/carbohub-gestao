@@ -295,10 +295,12 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
     }
     update.mutate({ id: r.id, status: "programado" }, { onSuccess: () => salvarAjustes("receivables", r.id, null) });
   };
+  const viveNoBling = (r: Receivable) => !!r.bling_id && (!!r.criado_aqui_por || r.source === "bling");
   const cancelar = async (r: Receivable) => {
-    // ⚠️ Título que NASCEU aqui no Bling: cancelar só aqui o deixaria aberto lá,
-    // então ele é EXCLUÍDO no Bling (a função confere que está em aberto lá).
-    if (r.criado_aqui_por && r.bling_id) {
+    // ⚠️ Título que VIVE no Bling (criado aqui lá, ou vindo de lá): cancelar só
+    // aqui o deixaria aberto lá, então ele é EXCLUÍDO no Bling (a função confere
+    // que está em aberto lá).
+    if (viveNoBling(r)) {
       const ok = await confirmar({
         titulo: "Excluir este título no Bling?",
         mensagem: `${r.customer_name || "Título"} · ${brl(r.amount)} · venc. ${dataBR(r.due_date)}\n\n` +
@@ -466,7 +468,7 @@ function RecebiveisMatriz({ seletor, botaoNova, abrirBaixa, onBaixaAberta }: {
                             </Button>
                             <MenuAcoes itens={[
                               itemBoleto(boletos?.get(r.id), () => abrirBoleto(r)),
-                              { l: "Cancelar título", onClick: () => cancelar(r), perigo: true },
+                              { l: viveNoBling(r) ? "Excluir no Bling" : "Cancelar título", onClick: () => cancelar(r), perigo: true },
                             ]} />
                           </>
                         )}
