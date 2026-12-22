@@ -15,6 +15,8 @@ export interface NumeroWa {
 export interface ModeloDisparo {
   nome: string; idioma: string; categoria: string | null; texto: string | null;
   variaveis: string[]; enviavel: boolean; motivo: string | null;
+  /** O que é cada variável, guardado na criação pela tela (20261304); nulo se ninguém disse. */
+  origens?: { nome: string; de: string }[] | null;
 }
 export interface Previa {
   encontrados: number; nao_contatar: number; recebeu_recente: number; total: number; sem_nome: number;
@@ -74,6 +76,9 @@ export function useNumerosWa() {
 
 export interface ModeloDaConta {
   nome: string; idioma: string; categoria: string | null; status: string | null; texto: string | null; motivo_recusa: string | null;
+  qualidade?: string | null; enviavel?: boolean;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  componentes?: any[];
 }
 interface LeituraDeModelos { modelos: ModeloDisparo[]; todos?: ModeloDaConta[] }
 const lerModelos = (numeroId: string) => ({
@@ -91,13 +96,21 @@ export function useModelos(numeroId: string) {
 
 /** TODOS os modelos da conta, com a situação na Meta (aba Modelos). Mesma leitura, mesmo cache. */
 export function useModelosDaConta(numeroId: string) {
-  return useQuery({ ...lerModelos(numeroId), select: (d: LeituraDeModelos) => d.todos ?? [] });
+  return useQuery({
+    ...lerModelos(numeroId),
+    select: (d: LeituraDeModelos) => d.todos ?? [],
+    // Modelo em análise: relê de minuto em minuto, para a aprovação aparecer sozinha.
+    refetchInterval: (q) => ((q.state.data?.todos ?? []).some((m) => String(m.status ?? "").toUpperCase() === "PENDING") ? 60_000 : false),
+  });
 }
 
-export interface NovoModeloTela { numero_id: string; nome: string; categoria: "MARKETING" | "UTILITY"; corpo: string; exemplos: string[]; rodape?: string }
+export interface NovoModeloTela {
+  numero_id: string; nome: string; categoria: "MARKETING" | "UTILITY"; cabecalho?: string; corpo: string; exemplos: string[]; rodape?: string;
+  botoes?: { tipo: string; texto: string; destino?: string }[]; origens?: { nome: string; de: string }[];
+}
 export function useCriarModelo() {
   const qc = useQueryClient();
-  return useMutation<{ ok: boolean; nome: string; status: string }, Error, NovoModeloTela>({
+  return useMutation<{ ok: boolean; nome: string; status: string; aviso?: string }, Error, NovoModeloTela>({
     mutationFn: (m) => chamar({ acao: "criar_modelo", ...m }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["disparos", "modelos"] }),
   });

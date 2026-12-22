@@ -38,8 +38,9 @@ import {
 } from "../_shared/waModelos.ts";
 import { comercialPausado } from "../_shared/metaQualidade.ts";
 import {
-  classificarEnvio, primeiroNome, renderizar, suporteDoModelo, validarModelo, variaveisDoCorpo,
+  classificarEnvio, primeiroNome, renderizar, suporteDoModelo, variaveisDoCorpo,
 } from "../_shared/disparoRegra.ts";
+import { validarModelo, variaveisNumeradas } from "../_shared/modeloMeta.ts";
 
 const URL_SB  = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -164,12 +165,24 @@ async function acaoModelos(body: any) {
   // Todos os modelos da conta, com a situação — é a aba "Modelos" da tela.
   // O motivo da recusa vem numa leitura À PARTE: se ela falhar, a lista sai sem ele.
   const motivos = new Map<string, string>();
-  const rec = await graphGet(`${waba}/message_templates?fields=name,language,rejected_reason&status=REJECTED&limit=100`);
-  if (rec.ok) for (const x of rec.json?.data ?? []) motivos.set(`${x?.name}|${x?.language}`, String(x?.rejected_reason ?? ""));
+  const qualidades = new Map<string, string>();
+  const rec = await graphGet(`${waba}/message_templates?fields=name,language,rejected_reason,quality_score&limit=250`);
+  if (rec.ok) {
+    for (const x of rec.json?.data ?? []) {
+      motivos.set(`${x?.name}|${x?.language}`, String(x?.rejected_reason ?? ""));
+      if (x?.quality_score?.score) qualidades.set(`${x?.name}|${x?.language}`, String(x.quality_score.score));
+    }
+  }
+  // O que é cada variável (guardado por nós na criação). Coluna ausente ⇒ sem origem.
+  const origens = new Map<string, unknown>();
+  const { data: cat } = await supabase.from("carbo_wa_modelos_meta").select("nome, idioma, variaveis").eq("waba_id", waba);
+  for (const c of cat ?? []) if (c.variaveis) origens.set(`${c.nome}|${c.idioma}`, c.variaveis);
   const todos = lido.modelos
     .map((m) => ({
       nome: m.nome, idioma: m.idioma, categoria: m.categoria, status: m.status, texto: m.texto,
       motivo_recusa: motivos.get(`${m.nome}|${m.idioma}`) || null,
+      qualidade: qualidades.get(`${m.nome}|${m.idioma}`) || null,
+      componentes: m.componentes, enviavel: suporteDoModelo(m.componentes).ok,
     }))
     .sort((a, b) => a.nome.localeCompare(b.nome));
   const modelos = lido.modelos
@@ -179,6 +192,7 @@ async function acaoModelos(body: any) {
       return {
         nome: m.nome, idioma: m.idioma, categoria: m.categoria, texto: m.texto,
         variaveis: variaveisDoCorpo(m.texto), enviavel: s.ok, motivo: s.motivo,
+        origens: origens.get(`${m.nome}|${m.idioma}`) ?? null,
       };
     })
     .sort((a, b) => a.nome.localeCompare(b.nome));
@@ -195,10 +209,12 @@ async function acaoCriarModelo(body: any) {
   const waba = String(num.waba_id || WABA_ID);
   const v = validarModelo({
     nome: String(body?.nome ?? ""), categoria: String(body?.categoria ?? ""), idioma: "pt_BR",
+    cabecalho: body?.cabecalho ? String(body.cabecalho) : null,
     corpo: String(body?.corpo ?? ""), exemplos: Array.isArray(body?.exemplos) ? body.exemplos.map(String) : [],
     rodape: body?.rodape ? String(body.rodape) : null,
+    botoes: Array.isArray(body?.botoes) ? body.botoes : [],
   });
-  if (v.erro || !v.pedido) return { status: 400, corpo: { error: v.erro } };
+  if (v.erro || !v.pedido) return { status: 400, corpo: { error: v.erro, erros: v.erros } };
   let r: { ok: boolean; status: number; json: any };
   try {
     const res = await fetch(`https://graph.facebook.com/${VERSAO}/${waba}/message_templates`, {
@@ -217,7 +233,22 @@ async function acaoCriarModelo(body: any) {
       ...(ehFaltaDePermissao(e.code, e.message) ? { como_resolver: COMO_DAR_A_CONTA } : {}),
     } };
   }
-  return { status: 200, corpo: { ok: true, nome: (v.pedido as any).name, id: r.json?.id ?? null, status: r.json?.status ?? "PENDING" } };
+  // Guarda o que é cada variável (a Meta não guarda). Falhou ⇒ o modelo foi
+  // criado do mesmo jeito; o disparo só não chega com a origem preenchida.
+  const pedido = v.pedido as any;
+  const corpoTexto = String(pedido.components.find((c: any) => c.type === "BODY")?.text ?? "");
+  const dadas = Array.isArray(body?.origens) ? body.origens : [];
+  const variaveis = variaveisNumeradas(corpoTexto).map((nome, i) => ({
+    nome, de: ["primeiro_nome", "nome", "fixo"].includes(dadas[i]?.de) ? dadas[i].de : "fixo",
+    rotulo: String(dadas[i]?.rotulo ?? "").slice(0, 80) || null,
+  }));
+  const { error: eCat } = await supabase.from("carbo_wa_modelos_meta").upsert({
+    waba_id: waba, nome: pedido.name, idioma: pedido.language, categoria: pedido.category,
+    status: String(r.json?.status ?? "PENDING").toUpperCase(), meta_template_id: r.json?.id ? String(r.json.id) : null,
+    texto: corpoTexto, tem_variaveis: variaveis.length > 0, componentes: pedido.components, origem: "meta", variaveis,
+  }, { onConflict: "waba_id,nome,idioma" });
+  return { status: 200, corpo: { ok: true, nome: pedido.name, id: r.json?.id ?? null, status: r.json?.status ?? "PENDING",
+    ...(eCat ? { aviso: `Modelo criado; não guardei o que é cada variável: ${eCat.message}` } : {}) } };
 }
 
 /** O modelo aprovado, do catálogo da conta do número. */

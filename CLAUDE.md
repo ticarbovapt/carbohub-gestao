@@ -7968,15 +7968,30 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
    as do filtro (`lerTodasAsPessoas`, páginas de 200). ⚠️ `p_busca` é
    assinatura nova: a de 4 argumentos foi APAGADA; o hook cai nela sem a busca
    se a migração ainda não chegou (PGRST202).
-8d. **Modelos pela tela** (aba "Modelos", `?aba=modelos`, sem migração): lista
-   TODOS os modelos da conta do número com a situação na Meta (lida na hora;
-   o motivo da recusa vem numa leitura à parte, que pode faltar) e "Novo
-   modelo" manda um modelo de TEXTO (corpo com `{{1}}`…, exemplos, rodapé
-   opcional) para a análise (`whatsapp-disparo` `acao: "criar_modelo"`,
-   `validarModelo` em `_shared/disparoRegra.ts`: as recusas que a Meta dá na
-   hora são barradas antes). ⚠️ Não cria cabeçalho com mídia nem botão — isso
-   continua no painel da Meta. Aprovado, aparece sozinho no "Novo disparo".
-   ⚠️ Não avisa quando aprova: a situação aparece ao abrir a aba.
+8d. **Modelos pela tela** (aba "Modelos", `?aba=modelos`;
+   `components/disparos/ModelosDaMeta.tsx`; documento do dono do processo de
+   22/12/2026): lista TODOS os modelos da conta do número, lidos da Meta na
+   hora (situação, motivo da recusa e qualidade vêm numa leitura à parte, que
+   pode faltar), com busca, filtros por situação e categoria, prévia,
+   **Testar** (aprovado: celular + valor de cada variável), **Duplicar** e
+   **Novo modelo**: cabeçalho de texto, corpo com `{{1}}`… ("Inserir variável"
+   numera sozinho), exemplo e "o que é" de cada variável, rodapé e botões
+   FIXOS (resposta rápida, link, telefone), com contadores, prévia em balão e
+   a lista de erros antes de enviar (`whatsapp-disparo` `criar_modelo`,
+   `allow_category_change: false`).
+   ⚠️ **`modeloMeta.ts` é IDÊNTICO em `supabase/functions/_shared/` e em
+   `apps/admin/src/lib/`** (sem imports; o teste compara os dois): mudou um,
+   copie o outro. `example.body_text` é lista de LISTAS.
+   ⚠️ **O que é cada variável** fica em `carbo_wa_modelos_meta.variaveis`
+   (`20261304`; a releitura da Meta não toca a coluna) e o "Novo disparo" já
+   chega com a origem (`variaveisIniciais(nomes, origens)`).
+   ⚠️ Enquanto houver modelo em análise a aba relê de minuto em minuto; o
+   webhook (`carbo_wa_modelo_status`) segue atualizando o catálogo. Não há
+   aviso no sininho.
+   ⚠️ FORA, de propósito: cabeçalho com mídia e variável em cabeçalho/botão (o
+   disparo não monta esses parâmetros — `suporteDoModelo`), EDITAR e EXCLUIR
+   modelo (excluir um modelo que a fila usa derrubaria os avisos do pedido;
+   só com trava contra `carbo_msg_templates`/`carbo_wa_modelos_atendimento`).
 9. PENDENTE: 131050 (a pessoa desligou marketing na Meta) vindo de disparo não
    vira "não contatar" sozinho (o `carbo_wa_optout_automatico` lê
    `carbo_msg_envios`); o "parar/sair" digitado vira. Documentação do Admin

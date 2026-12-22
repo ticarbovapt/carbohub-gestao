@@ -80,7 +80,7 @@ export const FX: Record<string, unknown> = {
   "fn:whatsapp-disparo": (body: { acao?: string }) => (body?.acao === "testar"
     ? { ok: true, para: "5584900000000", numero: "CarboZé" }
     : { ok: true, todos: [
-      { nome: "carboze_ultima_chamada", idioma: "pt_BR", categoria: "MARKETING", status: "APPROVED", texto: TEXTO, motivo_recusa: null },
+      { nome: "carboze_ultima_chamada", idioma: "pt_BR", categoria: "MARKETING", status: "APPROVED", texto: TEXTO, motivo_recusa: null, qualidade: "GREEN", enviavel: true, componentes: [{ type: "HEADER", format: "TEXT", text: "Última chamada" }, { type: "BODY", text: TEXTO, example: { body_text: [["Lucas"]] } }, { type: "FOOTER", text: "CarboZé" }, { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Quero o meu" }, { type: "URL", text: "Ver no site", url: "https://www.carboze.com.br/" }] }] },
       { nome: "carboze_recompra_lembrete", idioma: "pt_BR", categoria: "MARKETING", status: "APPROVED", texto: "Oi, {{1}}! Já está na hora de repor o seu CarboZé?", motivo_recusa: null },
       { nome: "natal_frete_gratis", idioma: "pt_BR", categoria: "MARKETING", status: "PENDING", texto: "Oi, {{1}}! O frete grátis de Natal vai até sexta.", motivo_recusa: null },
       { nome: "pedido_confirmado", idioma: "pt_BR", categoria: "UTILITY", status: "APPROVED", texto: "Recebemos o seu pedido {{1}}.", motivo_recusa: null },
