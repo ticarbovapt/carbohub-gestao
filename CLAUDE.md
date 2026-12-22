@@ -3742,6 +3742,40 @@ o PLANO a cada passo** — é a memória do projeto quando a conversa compacta.
    ⚠️ A célula lê os itens de marketplace de UMA visão,
    `carbo_atend_mkt_itens` (ML + Shopee): marketplace novo entra ali e em
    `carbo_atend_dar_mkt`.
+   ⭐ **Mensagens da Shopee: UMA regra de quem espera** (`20261307`, 22/12/2026,
+   queixa do dono do processo: "bem amador"). `shopee_conversa_situacao(c)` →
+   responder · tratada · bloqueada · antiga · so_cartao · respondida · sem_fala;
+   a tela, a carga, a Minha fila, a distribuição e a bolinha leem dela (a visão
+   chama `shopee_conversa_espera`, troca do último ramo no texto vivo).
+   - Cartão do anúncio (`item`/`product`/`product_new`, o que a Shopee manda
+     quando o comprador abre o chat) e figurinha NÃO pedem resposta
+     (`shopee_msg_pede`); resposta AUTOMÁTICA da loja não encerra a espera
+     (`shopee_msg_automatica`: `status` auto_reply/offwork_autoreply, `source`
+     chatbot/crm/server; `openapi` é a NOSSA resposta e conta como gente).
+   - As mensagens mandam quando em dia (`msgs_ate >= ultima_em`); senão vale a
+     linha da lista. `resumir` grava `comprador_pede_em`, `ultima_loja_em`,
+     `espera_desde`.
+   - "Marcar como tratada" (`carbo_shopee_posvenda_conversa_tratar`, motivo
+     obrigatório, histórico em `shopee_posvenda_conversa_hist`) e comprador que
+     BLOQUEOU a loja (`bloqueada_em`, gravado quando a Shopee recusa o envio)
+     saem da fila; os dois voltam se o comprador escrever depois.
+   - A função `shopee-posvenda` ganhou `atualizar` (relê a lista ou UMA
+     conversa na hora; freio `shopee_posvenda_tela_marca`, 25 s / 8 s), `lida`
+     e `tratar`; responder e tratar marcam como lida NA SHOPEE
+     (`read_conversation`); ABRIR não marca. ⚠️ `conversation_id` é int64: o
+     corpo é escrito à mão (`corpoMarcarLida`), nunca `Number()`.
+   - A recusa do envio vem em português (`_shared/shopeeChat.ts`,
+     `erroDaShopee`; teste `src/test/shopee/chat.test.ts`) e FICA na tela
+     (`CaixaResposta`, compartilhada com o ML). ⚠️ A Shopee só aceita mensagem
+     pela integração se o comprador escreveu nos últimos 7 dias, tem pedido nos
+     últimos 30 ou devolução em andamento (`user_is_forbidden`); limite de 600
+     caracteres e de 5 mensagens seguidas.
+   - Robô de 5 em 5 min (o nome do job continua `shopee-posvenda-15min`); a aba
+     Mensagens pede leitura a cada minuto e a conversa aberta a cada 20 s.
+   - Conferir: `supabase/consultas/shopee_mensagens_conferencia.sql` (o BLOCO 4
+     mostra como a Shopee marca as mensagens da loja — é por ele que se confere
+     a lista de "automática"). ⚠️ Aviso por push da Shopee (código 10) NÃO está
+     ligado: exige cadastrar o endereço no console da Shopee.
    **Fotos e arquivos** (`20261248`, 02/12/2026): `carbo_mkt_midias(canal, tipo,
    ref, seller)` lista o que já estava no espelho (anexos do ML; fotos/vídeos da
    devolução e imagens do chat da Shopee), com a chave da mensagem que a tela já

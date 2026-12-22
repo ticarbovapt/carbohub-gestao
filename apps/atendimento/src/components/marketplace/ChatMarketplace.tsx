@@ -6,7 +6,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Loader2, Paperclip, Send, UserCheck } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
@@ -179,19 +178,28 @@ export function CaixaResposta({ chave, max, placeholder, pendente, enviar, acima
   acima?: ReactNode;
 }) {
   const [texto, setTexto] = useState("");
-  useEffect(() => { setTexto(""); }, [chave]);
+  // O erro do envio FICA na tela até a pessoa mexer no texto: aviso que some
+  // em segundos se lê como "o botão não fez nada".
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => { setTexto(""); setErro(null); }, [chave]);
   const passou = texto.length > max;
   const pode = texto.trim().length > 0 && !passou && !pendente;
   const mandar = async () => {
     if (!pode) return;
+    setErro(null);
     try { await enviar(texto.trim()); setTexto(""); }
-    catch (e) { toast.error(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setErro(e instanceof Error ? e.message : String(e)); }
   };
   return (
     <div className="space-y-2">
       {acima}
+      {erro && (
+        <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          Não foi enviada. {erro}
+        </p>
+      )}
       <div className="flex items-end gap-2">
-        <Textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={2} placeholder={placeholder}
+        <Textarea value={texto} onChange={(e) => { setTexto(e.target.value); if (erro) setErro(null); }} rows={2} placeholder={placeholder}
           className="min-h-[44px] resize-none"
           onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); void mandar(); } }} />
         <Button size="icon" className="h-11 w-11 shrink-0" disabled={!pode} onClick={() => void mandar()} aria-label="Enviar">

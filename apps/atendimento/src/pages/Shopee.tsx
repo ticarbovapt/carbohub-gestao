@@ -5,12 +5,15 @@
 // (Assumir). 6c: a resposta ao comprador sai daqui, pelo chat, quando
 // `shopee_posvenda_config.responder_ativo` está ligado. Devolução (aceitar,
 // contestar) continua no painel da Shopee: mexe no reembolso.
-// Estado na URL: ?aba=abertas|devolucoes|mensagens &dono=meus|sem_dono &busca=
-//                &pagina= &devolucao=<return_sn> &conversa=<conversation_id>
+// Mensagens: quem espera resposta é o banco que diz (`shopee_conversa_situacao`,
+// 20261307; rótulos em `lib/shopeeChat.ts`); a tela relê na Shopee ao abrir a
+// aba e a conversa (`acao: "atualizar"`), e tira da fila com "Marcar como tratada".
+// Estado na URL: ?aba=abertas|devolucoes|mensagens &situacao=responder|nao_lidas|tratadas
+//                &dono=meus|sem_dono &busca= &pagina= &devolucao=<return_sn> &conversa=<conversation_id>
 // ─────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState } from "react";
 import { useParamUrl } from "@carbo/shell";
-import { Loader2, Search, ShoppingBag, MessageSquare, ChevronLeft, ChevronRight, UserCheck, Image as ImageIcon } from "lucide-react";
+import { Loader2, Search, ShoppingBag, MessageSquare, ChevronLeft, ChevronRight, UserCheck, Image as ImageIcon, RefreshCw, Check, Undo2, Ban } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -26,8 +29,10 @@ import { Midias } from "@/components/marketplace/Midias";
 import { useMidiasMkt, porMensagem } from "@/hooks/useMidiasMarketplace";
 import {
   useListaShopee, useDevolucaoShopee, useConversaShopee, useAssumirShopee, useResponderShopee, POR_PAGINA_SHOPEE,
-  type AbaShopee, type DevolucaoShopee, type ConversaShopee, type PedidoShopee,
+  useAtualizarShopee, useTratarShopee, useMarcarLidaShopee,
+  type AbaShopee, type DevolucaoShopee, type ConversaShopee, type PedidoShopee, type SituacaoFiltro,
 } from "@/hooks/useShopee";
+import { SITUACAO, MOTIVOS_TRATAR, situacaoDe, previaDaMensagem, haQuanto, esperaLonga, iniciais, foraDaJanelaDeEnvio, type SituacaoShopee } from "@/lib/shopeeChat";
 
 const STATUS: Record<string, string> = {
   REQUESTED: "Pedida", ACCEPTED: "Aceita", CANCELLED: "Cancelada", JUDGING: "Em análise na Shopee",
@@ -54,15 +59,6 @@ const quando = (iso: string | null) => iso
   ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
   : "—";
 const brl = (v: number | null | undefined) => v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
-function haQuanto(iso: string | null) {
-  if (!iso) return "";
-  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (min < 60) return `há ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `há ${h} h`;
-  return `há ${Math.floor(h / 24)} d`;
-}
 
 function Prazo({ iso, ativo }: { iso: string | null; ativo: boolean }) {
   if (!iso) return null;
@@ -95,11 +91,32 @@ export default function Shopee() {
     return () => clearTimeout(t);
   }, [texto]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const q = useListaShopee(aba, busca, pagina, dono);
+  const [situacaoUrl, setSituacao] = useParamUrl("situacao", "");
+  const situacao: SituacaoFiltro = situacaoUrl === "responder" || situacaoUrl === "nao_lidas" || situacaoUrl === "tratadas" ? situacaoUrl : "";
+
+  const q = useListaShopee(aba, busca, pagina, dono, situacao);
   const d = q.data;
+
+  // Na aba Mensagens a tela pede à Shopee o que há de novo, ao abrir e de minuto
+  // em minuto (a função segura o excesso). Falhou, fica o que o robô já leu.
+  const atualizar = useAtualizarShopee();
+  const pedir = atualizar.mutate;
+  useEffect(() => {
+    if (aba !== "mensagens") return;
+    const rodar = () => { if (document.visibilityState === "visible") pedir(undefined); };
+    rodar();
+    const t = setInterval(rodar, 60_000);
+    return () => clearInterval(t);
+  }, [aba, pedir]);
   const c = d?.contagens;
   const paginas = d ? Math.max(1, Math.ceil(d.total / POR_PAGINA_SHOPEE)) : 1;
   const trocarAba = (a: AbaShopee) => { setAba(a === "abertas" ? null : a); setPagina(null); };
+  const filtros: { id: SituacaoFiltro; rotulo: string; n?: number }[] = [
+    { id: "", rotulo: "Todas", n: c?.mensagens },
+    { id: "responder", rotulo: "Para responder", n: c?.esperando_conversas },
+    { id: "nao_lidas", rotulo: "Não lidas", n: c?.nao_lidas },
+    { id: "tratadas", rotulo: "Tratadas", n: c?.tratadas },
+  ];
 
   const abas: { id: AbaShopee; rotulo: string; n?: number; alerta?: number }[] = [
     { id: "abertas", rotulo: "Devoluções abertas", n: c?.abertas, alerta: c?.esperando },
@@ -140,13 +157,32 @@ export default function Shopee() {
         </div>
       </div>
 
-      {s && (
-        <div className="text-xs text-muted-foreground">
-          <span className={s.ok ? "" : "text-destructive"} title={s.erro ?? undefined}>
-            lido {haQuanto(s.em)}{s.ok ? "" : " · com erro"}
-          </span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {aba === "mensagens" ? (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Situação">
+            {filtros.map((f) => (
+              <button key={f.id || "todas"} type="button" aria-pressed={situacao === f.id}
+                onClick={() => { setSituacao(f.id || null); setPagina(null); }}
+                className={`rounded-full border px-3 py-1 text-xs ${situacao === f.id ? "border-primary bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted"}`}>
+                {f.rotulo}{f.n != null ? <span className="ml-1.5 tabular-nums opacity-80">{f.n}</span> : null}
+              </button>
+            ))}
+          </div>
+        ) : <span />}
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          {s && (
+            <span className={s.ok ? "" : "text-destructive"} title={s.erro ?? undefined}>
+              Atualizado {haQuanto(s.em)}{s.ok ? "" : " · com erro"}
+            </span>
+          )}
+          {aba === "mensagens" && (
+            <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="Atualizar agora" disabled={atualizar.isPending}
+              onClick={() => atualizar.mutate(undefined, { onError: (e) => toast.error(e instanceof Error ? e.message : String(e)) })}>
+              <RefreshCw className={`h-3.5 w-3.5 ${atualizar.isPending ? "animate-spin" : ""}`} />
+            </Button>
+          )}
         </div>
-      )}
+      </div>
 
       {q.error ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
@@ -156,7 +192,10 @@ export default function Shopee() {
         <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Carregando…</div>
       ) : d.itens.length === 0 ? (
         <div className="rounded-lg border p-6 text-sm text-muted-foreground">
-          {busca ? "Nada encontrado." : aba === "mensagens" ? "Nenhuma conversa." : aba === "abertas" ? "Nenhuma devolução aberta." : "Nenhuma devolução."}
+          {busca ? "Nada encontrado." : aba === "mensagens"
+            ? (situacao === "responder" ? "Ninguém esperando resposta." : situacao === "nao_lidas" ? "Nenhuma conversa não lida."
+              : situacao === "tratadas" ? "Nenhuma conversa tratada." : "Nenhuma conversa.")
+            : aba === "abertas" ? "Nenhuma devolução aberta." : "Nenhuma devolução."}
         </div>
       ) : (
         <section className="rounded-lg border">
@@ -164,29 +203,7 @@ export default function Shopee() {
             {aba === "mensagens"
               ? (d.itens as ConversaShopee[]).map((m) => (
                 <li key={m.conversation_id}>
-                  <button type="button" onClick={() => setConversa(m.conversation_id)}
-                    className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/50">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="font-medium truncate">{m.comprador ?? "Comprador"}</span>
-                        {m.esperando && <CarboBadge variant="destructive" size="sm">Você responde</CarboBadge>}
-                        {m.nao_lidas > 0 && <CarboBadge variant="warning" size="sm">não lida</CarboBadge>}
-                      </div>
-                      {(m.pedido?.produtos || m.pedido_sn) && (
-                        <p className="text-xs text-muted-foreground truncate">
-                          {[m.pedido?.produtos, m.pedido_sn ? `pedido ${m.pedido_sn}` : null].filter(Boolean).join(" · ")}
-                        </p>
-                      )}
-                      {m.ultima_texto && (
-                        <p className="text-sm line-clamp-1">{m.ultima_de_vendedor ? "Você: " : ""}{m.ultima_texto}</p>
-                      )}
-                    </div>
-                    <div className="shrink-0 text-right text-xs text-muted-foreground">
-                      <div>{quando(m.ultima_em)}</div>
-                      {m.mensagens > 0 && <div className="tabular-nums">{m.mensagens} msg</div>}
-                      <Dono nome={m.responsavel_nome} eu={m.responsavel != null && m.responsavel === d.eu} />
-                    </div>
-                  </button>
+                  <LinhaConversa m={m} meu={m.responsavel != null && m.responsavel === d.eu} abrir={() => setConversa(m.conversation_id)} />
                 </li>
               ))
               : (d.itens as DevolucaoShopee[]).map((r) => {
@@ -237,6 +254,61 @@ export default function Shopee() {
       <DetalheConversa id={conversa || null} fechar={() => setConversa(null)}
         abrirDevolucao={(sn) => { setConversa(null); setDevolucao(sn); }} />
     </main>
+  );
+}
+
+const TOM: Record<string, string> = {
+  urgente: "bg-destructive/15 text-destructive",
+  aviso: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+  feito: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+  neutro: "bg-muted text-muted-foreground",
+};
+
+function ChipSituacao({ situacao, desde }: { situacao: SituacaoShopee; desde?: string | null }) {
+  const st = SITUACAO[situacao];
+  return (
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-medium ${TOM[st.tom]}`}>
+      {situacao === "responder" && desde ? `Responder · ${haQuanto(desde)}` : st.rotulo}
+    </span>
+  );
+}
+
+function LinhaConversa({ m, meu, abrir }: { m: ConversaShopee; meu: boolean; abrir: () => void }) {
+  const situacao = situacaoDe(m.situacao, m.esperando);
+  const espera = situacao === "responder";
+  const previa = previaDaMensagem({ texto: m.ultima_texto, tipo: m.ultima_tipo, produto: m.produto });
+  const naoLida = m.nao_lidas > 0;
+  return (
+    <button type="button" onClick={abrir} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/50">
+      <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+        espera ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"}`}>
+        {iniciais(m.comprador)}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className={`truncate ${naoLida || espera ? "font-semibold" : "font-medium"}`}>{m.comprador ?? "Comprador"}</span>
+          {situacao !== "respondida" && <ChipSituacao situacao={situacao} desde={m.ultimo_comprador_em} />}
+          {naoLida && (
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold text-white tabular-nums"
+              title="Não lidas no painel da Shopee">{m.nao_lidas}</span>
+          )}
+        </span>
+        {(m.pedido?.produtos || m.pedido_sn) && (
+          <span className="block truncate text-xs text-muted-foreground">
+            {[m.pedido?.produtos, m.pedido_sn ? `pedido ${m.pedido_sn}` : null].filter(Boolean).join(" · ")}
+          </span>
+        )}
+        {previa && (
+          <span className={`block truncate text-sm ${naoLida || espera ? "" : "text-muted-foreground"}`}>
+            {m.ultima_de_vendedor ? <span className="text-muted-foreground">Você: </span> : null}{previa}
+          </span>
+        )}
+      </span>
+      <span className="shrink-0 space-y-0.5 text-right text-xs text-muted-foreground">
+        <span className={`block ${espera && esperaLonga(m.ultimo_comprador_em) ? "font-medium text-destructive" : ""}`}>{quando(m.ultima_em)}</span>
+        {m.responsavel_nome && <span className={`block ${meu ? "text-primary" : ""}`}>{meu ? "com você" : m.responsavel_nome}</span>}
+      </span>
+    </button>
   );
 }
 
@@ -361,6 +433,69 @@ function DetalheDevolucao({ sn, fechar, abrirConversa }: {
   );
 }
 
+function SituacaoLateral({ c }: { c: NonNullable<ReturnType<typeof useConversaShopee>["data"]> }) {
+  const tratar = useTratarShopee();
+  const lida = useMarcarLidaShopee();
+  const [motivo, setMotivo] = useState<string>("");
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => { setAberto(false); setMotivo(""); }, [c.conversation_id]);
+  const situacao = situacaoDe(c.situacao, c.esperando);
+  const erro = (e: unknown) => toast.error(e instanceof Error ? e.message : String(e));
+  return (
+    <BlocoLateral titulo="Situação">
+      <div className="space-y-2">
+        <ChipSituacao situacao={situacao} />
+        {situacao === "responder" && c.ultimo_comprador_em && (
+          <p className="text-xs text-muted-foreground">Última mensagem do comprador {haQuanto(c.ultimo_comprador_em)}.</p>
+        )}
+        {situacao === "tratada" && (
+          <p className="text-xs text-muted-foreground">
+            {[c.tratada_motivo, c.tratada_por_nome, c.tratada_em ? quando(c.tratada_em) : null].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {situacao === "bloqueada" && (
+          <p className="text-xs text-muted-foreground">A Shopee recusou o envio em {quando(c.bloqueada_em ?? null)}.</p>
+        )}
+        {situacao === "responder" && !aberto && (
+          <Button size="sm" variant="outline" className="h-8 w-full gap-1.5" onClick={() => setAberto(true)}>
+            <Check className="h-3.5 w-3.5" /><span>Marcar como tratada</span>
+          </Button>
+        )}
+        {situacao === "responder" && aberto && (
+          <div className="space-y-2 rounded-md border p-2">
+            <Select value={motivo} onValueChange={setMotivo}>
+              <SelectTrigger className="h-8" aria-label="Motivo"><SelectValue placeholder="Motivo" /></SelectTrigger>
+              <SelectContent>{MOTIVOS_TRATAR.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+            </Select>
+            <div className="flex gap-1.5">
+              <Button size="sm" className="h-8 flex-1" disabled={!motivo || tratar.isPending}
+                onClick={() => tratar.mutate({ conversation_id: c.conversation_id, motivo }, {
+                  onSuccess: () => toast.success("Saiu da fila."), onError: erro })}>
+                {tratar.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <span>Confirmar</span>}
+              </Button>
+              <Button size="sm" variant="ghost" className="h-8" onClick={() => setAberto(false)}>Cancelar</Button>
+            </div>
+          </div>
+        )}
+        {(situacao === "tratada" || situacao === "bloqueada") && (
+          <Button size="sm" variant="ghost" className="h-8 w-full gap-1.5" disabled={tratar.isPending}
+            onClick={() => tratar.mutate({ conversation_id: c.conversation_id, desfazer: true }, {
+              onSuccess: () => toast.success("Voltou para a fila."), onError: erro })}>
+            <Undo2 className="h-3.5 w-3.5" /><span>Devolver à fila</span>
+          </Button>
+        )}
+        {c.nao_lidas > 0 && (
+          <Button size="sm" variant="ghost" className="h-8 w-full gap-1.5" disabled={lida.isPending}
+            onClick={() => lida.mutate(c.conversation_id, { onSuccess: () => toast.success("Marcada como lida na Shopee."), onError: erro })}>
+            {lida.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+            <span>Marcar como lida na Shopee</span>
+          </Button>
+        )}
+      </div>
+    </BlocoLateral>
+  );
+}
+
 function DetalheConversa({ id, fechar, abrirDevolucao }: {
   id: string | null; fechar: () => void; abrirDevolucao: (sn: string) => void;
 }) {
@@ -371,14 +506,28 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
   const assumir = useAssumirShopee();
   const responder = useResponderShopee();
   const comprador = c?.comprador ?? "Comprador";
+  const situacao = c ? situacaoDe(c.situacao, c.esperando) : null;
+
+  // Conversa aberta = lida na Shopee AGORA, e de novo a cada 20 s enquanto
+  // estiver aberta (a função não relê o que leu há poucos segundos).
+  const atualizar = useAtualizarShopee();
+  const pedir = atualizar.mutate;
+  useEffect(() => {
+    if (!id) return;
+    const rodar = () => { if (document.visibilityState === "visible") pedir(id); };
+    rodar();
+    const t = setInterval(rodar, 20_000);
+    return () => clearInterval(t);
+  }, [id, pedir]);
+
   return (
     <ChatMarketplace
       aberto={!!id} fechar={fechar}
       titulo={c?.comprador ?? "Conversa"}
       subtitulo={c?.pedido?.produtos ?? (c?.pedido_sn ? `Pedido ${c.pedido_sn}` : "Shopee")}
-      etiquetas={c && (
+      etiquetas={c && situacao && (
         <>
-          {c.esperando && <CarboBadge variant="destructive" size="sm">Você responde</CarboBadge>}
+          {situacao !== "respondida" && <ChipSituacao situacao={situacao} desde={c.ultimo_comprador_em} />}
           {c.nao_lidas > 0 && <CarboBadge variant="warning" size="sm">não lida na Shopee</CarboBadge>}
         </>
       )}
@@ -387,14 +536,15 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
       mensagens={(c?.mensagens ?? []).map((m): MsgChat => ({
         id: m.id,
         lado: m.de_vendedor == null ? "sistema" : m.de_vendedor ? "loja" : "comprador",
-        autor: m.de_vendedor == null ? "Shopee" : m.de_vendedor ? "Loja" : comprador,
-        texto: m.de_vendedor == null && m.texto === "[aviso da Shopee]" ? "aviso automático" : m.texto,
+        autor: m.de_vendedor == null ? "Shopee" : m.de_vendedor ? (m.automatica ? "Resposta automática da loja" : "Loja") : comprador,
+        texto: m.tipo === "text" || !m.tipo ? m.texto : previaDaMensagem(m),
         em: m.em,
-        especial: m.tipo !== "text",
+        especial: (!!m.tipo && m.tipo !== "text") || !!m.automatica,
         midias: midias.get(m.id),
       }))}
       lateral={c && (
         <>
+          <SituacaoLateral c={c} />
           <EscalarParaGestor origem="shopee_conversa" refItem={c.conversation_id} compacto />
           <ResponsavelLateral responsavel={c.responsavel} nome={c.responsavel_nome} eu={c.eu}
             pendente={assumir.isPending}
@@ -434,6 +584,16 @@ function DetalheConversa({ id, fechar, abrirDevolucao }: {
       resposta={c?.responder_ativo ? (
         <CaixaResposta chave={c.conversation_id} max={c.max_caracteres || 1000} placeholder="Mensagem para o comprador"
           pendente={responder.isPending}
+          acima={situacao === "bloqueada" ? (
+            <p className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+              <Ban className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>O comprador bloqueou a loja no chat. A Shopee não entrega mensagens a ele.</span>
+            </p>
+          ) : foraDaJanelaDeEnvio(c) ? (
+            <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+              Comprador sem mensagem há mais de 7 dias e sem pedido recente: a Shopee pode recusar o envio por aqui.
+            </p>
+          ) : undefined}
           enviar={async (texto) => {
             await responder.mutateAsync({ conversation_id: c.conversation_id, texto });
             toast.success("Enviada pela Shopee.");
