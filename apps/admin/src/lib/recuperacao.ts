@@ -10,6 +10,8 @@ export interface DiaCarrinho {
 }
 export interface DiaRecompra {
   dia: string; ofertados: number; mensagens: number; responderam: number; recompraram: number; valor: number;
+  /** Dias entre a oferta e a recompra, somados (20261303); ausente antes dela. */
+  soma_dias?: number; responderam_recompraram?: number;
 }
 export type Agrupar = "dia" | "semana" | "mes";
 
@@ -79,10 +81,13 @@ export const CAMPOS_CARRINHO = [
   "pessoas", "carrinhos", "valor", "com_telefone", "abordados", "mensagens", "responderam",
   "recuperados", "recuperados_com_msg", "valor_recuperado", "valor_recuperado_com_msg",
 ] as const satisfies readonly (keyof DiaCarrinho)[];
-export const CAMPOS_RECOMPRA = ["ofertados", "mensagens", "responderam", "recompraram", "valor"] as const satisfies readonly (keyof DiaRecompra)[];
+export const CAMPOS_RECOMPRA = ["ofertados", "mensagens", "responderam", "recompraram", "valor", "soma_dias", "responderam_recompraram"] as const satisfies readonly (keyof DiaRecompra)[];
 
 /** Dia quando cabe, semana no trimestre, mês acima disso. */
 export function agruparPadrao(de: string, ate: string): Agrupar {
   const dias = Math.round((utc(ate).getTime() - utc(de).getTime()) / 86_400_000) + 1;
   return dias <= 45 ? "dia" : dias <= 180 ? "semana" : "mes";
 }
+
+/** Parte ÷ todo como número simples (ticket, média de dias); nulo sem base. */
+export const media = (soma: number, qtd: number): number | null => (qtd > 0 ? soma / qtd : null);

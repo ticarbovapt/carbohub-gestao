@@ -18,9 +18,9 @@ import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
-import { useRecuperacao } from "@/hooks/useRecuperacao";
+import { useRecuperacao, useRecuperacaoHistorico } from "@/hooks/useRecuperacao";
 import {
-  CAMPOS_CARRINHO, CAMPOS_RECOMPRA, agrupar, agruparPadrao, pontos, somar, taxa, variacao, type Agrupar,
+  CAMPOS_CARRINHO, CAMPOS_RECOMPRA, agrupar, agruparPadrao, media, pontos, somar, taxa, variacao, type Agrupar,
 } from "@/lib/recuperacao";
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,6 +57,47 @@ function Quadro({ titulo, children }: { titulo: string; children: React.ReactNod
     <section className="rounded-xl border bg-card p-4 sm:p-5">
       <h2 className="mb-3 text-sm font-semibold">{titulo}</h2>
       {children}
+    </section>
+  );
+}
+
+/** A taxa em destaque: este período, o anterior e a história, na mesma régua. */
+function Destaque({ titulo, agora, legenda, antes, historico, lado }: {
+  titulo: string; agora: number | null; legenda: string; antes: number | null; historico: number | null; lado: [string, string][];
+}) {
+  const barras: [string, number | null, string][] = [
+    ["Este período", agora, COR.bom], ["Período anterior", antes, COR.base], ["Histórico", historico, COR.taxa],
+  ];
+  const teto = Math.max(1, ...barras.map(([, v]) => v ?? 0));
+  return (
+    <section className="grid gap-5 rounded-xl border bg-card p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)]">
+      <div>
+        <span className="text-xs font-medium text-muted-foreground">{titulo}</span>
+        <span className="mt-1 block text-4xl font-semibold tabular-nums">{pct1(agora)}</span>
+        <span className="mt-1 block text-xs text-muted-foreground">{legenda}</span>
+        <div className="mt-2"><Variacao valor={pontos(agora, antes)} sufixo=" p.p." /></div>
+      </div>
+      <ul className="space-y-2.5 self-center">
+        {barras.map(([rotulo, v, cor]) => (
+          <li key={rotulo}>
+            <div className="mb-1 flex items-baseline justify-between text-xs">
+              <span className="text-muted-foreground">{rotulo}</span>
+              <span className="font-medium tabular-nums">{pct1(v)}</span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-muted">
+              <div className="h-full rounded-full" style={{ width: `${v == null ? 0 : Math.min(100, (v / teto) * 100)}%`, background: cor }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 self-center">
+        {lado.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs text-muted-foreground">{k}</dt>
+            <dd className="text-base font-semibold tabular-nums">{v}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }
@@ -101,7 +142,11 @@ export default function RecuperacaoRecompra() {
   const aba = abaUrl === "recompra" ? "recompra" : "carrinho";
   const [deUrl, setDe] = useParamUrl("de", padrao.from);
   const [ateUrl, setAte] = useParamUrl("ate", padrao.to);
-  const [de, ate] = DIA.test(deUrl) && DIA.test(ateUrl) ? (deUrl <= ateUrl ? [deUrl, ateUrl] : [ateUrl, deUrl]) : [padrao.from, padrao.to];
+  // "Todo o período" (`?de=tudo`) = do primeiro dado até hoje.
+  const hist = useRecuperacaoHistorico();
+  const tudoPeriodo = deUrl === "tudo";
+  const [de, ate] = tudoPeriodo ? [hist.data?.desde ?? intervaloDoAtalho("365d").from, intervaloDoAtalho("today").to]
+    : DIA.test(deUrl) && DIA.test(ateUrl) ? (deUrl <= ateUrl ? [deUrl, ateUrl] : [ateUrl, deUrl]) : [padrao.from, padrao.to];
   const [porUrl, setPor] = useParamUrl("por", "");
   const por: Agrupar = porUrl === "dia" || porUrl === "semana" || porUrl === "mes" ? porUrl : agruparPadrao(de, ate);
   const [tudo, setTudo] = useState(false);
@@ -140,7 +185,8 @@ export default function RecuperacaoRecompra() {
             >{rotulo}</button>
           ))}
         </div>
-        <PeriodoFiltro longos value={{ from: de, to: ate }} onChange={(p: Periodo) => { setDe(p.from); setAte(p.to); setPor(null); }} />
+        <PeriodoFiltro longos comTodo value={tudoPeriodo ? { from: "", to: "" } : { from: de, to: ate }}
+          onChange={(p: Periodo) => { if (!p.from) { setDe("tudo"); setAte(null); } else { setDe(p.from); setAte(p.to); } setPor(null); }} />
         <Select value={por} onValueChange={(v) => setPor(v)}>
           <SelectTrigger className="w-36" aria-label="Agrupar por"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -149,13 +195,25 @@ export default function RecuperacaoRecompra() {
             <SelectItem value="mes">Por mês</SelectItem>
           </SelectContent>
         </Select>
-        {d && <span className="text-xs text-muted-foreground">Comparado com {dataBr(d.anterior_de)} a {dataBr(d.anterior_ate)}</span>}
+        {d && !tudoPeriodo && <span className="text-xs text-muted-foreground">Comparado com {dataBr(d.anterior_de)} a {dataBr(d.anterior_ate)}</span>}
+        {d && tudoPeriodo && <span className="text-xs text-muted-foreground">Desde {dataBr(de)}</span>}
       </div>
 
       {q.error ? <ErroDeLeitura erro={q.error} tentar={() => q.refetch()} o="o painel" />
         : !d || !carr || !rec ? <Skeleton className="h-96 w-full" />
         : aba === "carrinho" ? (
           <>
+            <Destaque
+              titulo="Taxa de recuperação" agora={taxa(carr.t.recuperados, carr.t.pessoas)}
+              legenda={`${fmtNumero(carr.t.recuperados)} de ${fmtNumero(carr.t.pessoas)} que abandonaram`}
+              antes={tudoPeriodo ? null : taxa(carr.a.recuperados, carr.a.pessoas)}
+              historico={hist.data ? taxa(hist.data.carrinho.recuperados, hist.data.carrinho.pessoas) : null}
+              lado={[
+                ["Valor recuperado", brl(carr.t.valor_recuperado)],
+                ["Ticket do carrinho recuperado", media(carr.t.valor_recuperado, carr.t.recuperados) == null ? "—" : brl(media(carr.t.valor_recuperado, carr.t.recuperados)!)],
+                ["Ainda no carrinho", brl(carr.t.valor - carr.t.valor_recuperado)],
+              ]}
+            />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <Cartao titulo="Abandonaram" valor={fmtNumero(carr.t.pessoas)} detalhe={`${brl(carr.t.valor)} em carrinhos`}>
                 <Variacao valor={variacao(carr.t.pessoas, carr.a.pessoas)} sufixo="%" />
@@ -250,6 +308,18 @@ export default function RecuperacaoRecompra() {
           </>
         ) : (
           <>
+            <Destaque
+              titulo="Taxa de recompra" agora={taxa(rec.t.recompraram, rec.t.ofertados)}
+              legenda={`${fmtNumero(rec.t.recompraram)} de ${fmtNumero(rec.t.ofertados)} clientes ofertados`}
+              antes={tudoPeriodo ? null : taxa(rec.a.recompraram, rec.a.ofertados)}
+              historico={hist.data ? taxa(hist.data.recompra.recompraram, hist.data.recompra.ofertados) : null}
+              lado={[
+                ["Ticket da recompra", media(rec.t.valor, rec.t.recompraram) == null ? "—" : brl(media(rec.t.valor, rec.t.recompraram)!)],
+                ["Receita por cliente ofertado", media(rec.t.valor, rec.t.ofertados) == null ? "—" : brl(media(rec.t.valor, rec.t.ofertados)!)],
+                ["Dias até recomprar (média)", media(rec.t.soma_dias, rec.t.recompraram) == null ? "—" : media(rec.t.soma_dias, rec.t.recompraram)!.toLocaleString("pt-BR", { maximumFractionDigits: 1 })],
+                ["Recompraram entre quem respondeu", pct1(taxa(rec.t.responderam_recompraram, rec.t.responderam))],
+              ]}
+            />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
               <Cartao titulo="Clientes ofertados" valor={fmtNumero(rec.t.ofertados)}>
                 <Variacao valor={variacao(rec.t.ofertados, rec.a.ofertados)} sufixo="%" />
@@ -285,13 +355,30 @@ export default function RecuperacaoRecompra() {
                   </ComposedChart>
                 </ResponsiveContainer>
               </Quadro>
-              <Quadro titulo="Caminho">
-                <Caminho etapas={[
-                  { rotulo: "Ofertados", valor: rec.t.ofertados },
-                  { rotulo: "Responderam", valor: rec.t.responderam },
-                  { rotulo: "Recompraram", valor: rec.t.recompraram },
-                ]} />
-              </Quadro>
+              <div className="space-y-5">
+                <Quadro titulo="Caminho">
+                  <Caminho etapas={[
+                    { rotulo: "Ofertados", valor: rec.t.ofertados },
+                    { rotulo: "Responderam", valor: rec.t.responderam },
+                    { rotulo: "Recompraram", valor: rec.t.recompraram },
+                  ]} />
+                </Quadro>
+                {(d.recompra_fluxo?.length ?? 0) > 0 && (
+                  <Quadro titulo="Por kit">
+                    <ul className="space-y-2 text-sm">
+                      {d.recompra_fluxo!.map((f) => (
+                        <li key={f.fluxo} className="flex items-baseline justify-between gap-3">
+                          <span>{f.fluxo === "sache" ? "Sachês" : "Frascos"}</span>
+                          <span className="tabular-nums text-muted-foreground">
+                            <span className="font-medium text-foreground">{pct1(taxa(f.recompraram, f.ofertados))}</span>
+                            <span className="ml-2 text-xs">{fmtNumero(f.recompraram)} de {fmtNumero(f.ofertados)} · {brl(f.valor)}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </Quadro>
+                )}
+              </div>
             </div>
 
             <Quadro titulo="Valor de recompra">
