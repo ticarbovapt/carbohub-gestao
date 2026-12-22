@@ -4936,7 +4936,7 @@ SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
 ### Admin: Projeção — a tela da TV que troca sozinha (18/12/2026)
 Pedido do dono do processo: uma tela que alterna, a cada 60 s, entre telas do
 sistema — Mapa ao vivo → Metas dos vendedores → Rastreio de vendas —, SEM mudar
-as telas originais. `admin…/projecao` (menu Dashboards), `?tela=mapa|faturamento|metas|rastreio`
+as telas originais. `admin…/projecao` (menu Dashboards), `?tela=mapa|faturamento|metas|rastreio|atendimento`
 (a troca grava com `replace`, não empilha histórico) e `?tempo=` (10–600 s).
 ```
 pages/Projecao.tsx                     a troca, o rodapé (nomes, tempo, pausar, tela cheia), o teclado
@@ -5005,6 +5005,20 @@ hooks/useProjecaoRastreio.ts           a leitura dos pedidos
    Conferir: `supabase/consultas/projecao_faturamento.sql` (no SQL Editor a
    função recusa; o bloco faz a conta pelas `_base`). Regere o `carbo_seg_uso`
    antes de aplicar o plano de segurança (o Admin usa a função nova).
+10. **Atendimento** (22/12/2026, quinta tela, `?tela=atendimento`, sem migração):
+   quem espera resposta agora, o dia e a satisfação
+   (`components/projecao/AtendimentoProjecao.tsx`, `lib/projecaoAtendimento.ts`,
+   `hooks/useProjecaoAtendimento.ts`, teste `src/test/projecao/atendimento.test.ts`).
+   ⚠️ NÃO tem conta própria: lê `carbo_atend_ao_vivo`, `carbo_atend_producao`
+   (hoje) e `carbo_atend_csat_resumo` (30 dias), as funções do Admin →
+   Atendimento. Mudou a régua lá, esta tela muda junto.
+   ⚠️ Leituras PRÓPRIAS (chave `projecao-atendimento`), não os hooks das telas:
+   em cena, 30 s (fila) e 60 s (dia); fora de cena, 3 e 5 min; CSAT 10 min.
+   ⚠️ Na TV só o PRIMEIRO NOME do cliente e nunca o texto da mensagem
+   (`primeiroNome`; o teste do navegador confere que o texto não aparece).
+   ⚠️ "Respondidas" e "resolvidas" de hoje somam TODOS (inclusive quem não é
+   da equipe); "em até N min" divide só pelas respostas do WhatsApp.
+   A fila não rola: o que não cabe vira "+ N", contando pelo `fila_total`.
 
 ### Admin: o tema "cara do Hub" foi TENTADO e RETIRADO (18/12/2026)
 O dono do processo escolheu a prévia "cara do Hub" para o Admin (fundo escuro

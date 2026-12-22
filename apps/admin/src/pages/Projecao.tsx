@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, Pause, Play, X } from "lucide-react";
 import { useParamUrl } from "@carbo/shell";
 import MapaAoVivo from "./MapaAoVivo";
+import { AtendimentoProjecao } from "@/components/projecao/AtendimentoProjecao";
 import { FaturamentoProjecao } from "@/components/projecao/FaturamentoProjecao";
 import { MetasProjecao } from "@/components/projecao/MetasProjecao";
 import { RastreioProjecao } from "@/components/projecao/RastreioProjecao";
@@ -13,9 +14,9 @@ import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/li
 // Projeção — `/projecao` (18/12/2026, pedido do dono do processo). Uma tela
 // para ficar aberta na TV, que troca sozinha a cada 60 s entre telas do
 // sistema: Mapa ao vivo → Faturamento do mês → Metas dos vendedores → Rastreio
-// de vendas (o Faturamento entrou em 22/12/2026).
+// de vendas → Atendimento (o Faturamento e o Atendimento entraram em 22/12/2026).
 //
-//   ?tela=mapa|faturamento|metas|rastreio   a tela em cena (a troca grava sem empilhar histórico)
+//   ?tela=mapa|faturamento|metas|rastreio|atendimento   a tela em cena (a troca grava sem empilhar histórico)
 //   ?tempo=90                   segundos por tela (10 a 600; padrão 60)
 //
 // ⚠️ Mora FORA do `Layout` (rota própria no `App.tsx`): sem barra lateral nem
@@ -26,7 +27,7 @@ import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/li
 // leitura mantém o próprio intervalo como rede de segurança.
 //
 // As telas originais NÃO mudam: o mapa é a própria página (`MapaAoVivo`, com a
-// prop `projecao`); faturamento, metas e rastreio são telas feitas para a TV.
+// prop `projecao`); faturamento, metas, rastreio e atendimento são telas feitas para a TV.
 // Todas ficam MONTADAS o tempo todo (só a visível aparece): o mapa guarda o
 // que já caiu e, ao voltar, solta as gotas das vendas que chegaram enquanto
 // outra tela estava em cena.
@@ -196,6 +197,9 @@ export default function Projecao() {
         </div>
         <div className={camada(tela === "rastreio")} aria-hidden={tela !== "rastreio"}>
           <RastreioProjecao ativa={tela === "rastreio"} />
+        </div>
+        <div className={camada(tela === "atendimento")} aria-hidden={tela !== "atendimento"}>
+          <AtendimentoProjecao ativa={tela === "atendimento"} />
         </div>
       </div>
       <Rodape tela={tela} tempo={tempo} pausado={pausado} cheia={cheia} conectado={conectado} parado={parado}

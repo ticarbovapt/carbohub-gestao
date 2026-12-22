@@ -77,8 +77,9 @@ describe("projeção: a troca de telas", () => {
     expect(proximaTela("mapa")).toBe("faturamento");
     expect(proximaTela("faturamento")).toBe("metas");
     expect(proximaTela("metas")).toBe("rastreio");
-    expect(proximaTela("rastreio")).toBe("mapa");
-    expect(proximaTela("mapa", -1)).toBe("rastreio");
+    expect(proximaTela("rastreio")).toBe("atendimento");
+    expect(proximaTela("atendimento")).toBe("mapa");
+    expect(proximaTela("mapa", -1)).toBe("atendimento");
   });
   it("tempo da URL: 10 a 600 s, senão 60", () => {
     expect(tempoDaUrl("")).toBe(60);
