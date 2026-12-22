@@ -5492,6 +5492,14 @@ filial   quitado antes de 22/10 sem borderô lido (sem data de baixa); a varredu
    limitada pelo tempo (~100 no total, mais os borderôs novos); a filial ~120. Cabe na cota do Bling; se o
    log mostrar 429 repetido, baixe `DETALHES_POR_RODADA`/`HISTORICO_POR_RODADA`.
 
+9. **Mutirão de releitura** (`20261296`, mesmo dia: o Financeiro precisava até
+   o meio-dia): modo `{"acao":"mutirao","marco":…}` nas duas funções (só relê,
+   em aberto primeiro, 100 s por chamada, a MESMA `relerUm`/`relerTitulo` da
+   rodada) e dois crons TEMPORÁRIOS (`contas-mutirao-matriz|filial`, a cada
+   2 min) que se apagam quando não sobra título anterior ao marco, ou em 10 h.
+   Acompanhar: BLOCO 7 da consulta (`faltam` descendo). ⚠️ Releitura em massa
+   de novo (regra de leitura mudou): migração nova no mesmo molde, com marco novo.
+
 ### Contas a pagar e a receber: UMA cara para matriz e filial (22/10/2026)
 Queixa do dono do processo: *"muito feio… filial e matriz coisas diferentes…
 poluído, cheio de comentário de IA"*. Só FRONT — nenhuma consulta mudou.
