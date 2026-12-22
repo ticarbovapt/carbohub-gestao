@@ -128,14 +128,14 @@ export const SECOES_PAINEIS: Secao[] = [
     titulo: "Projeção",
     rota: "/projecao",
     resumo:
-      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, o Faturamento do mês, as Metas dos vendedores e o Rastreio de vendas. Abre sem o menu e sem o cabeçalho do Admin, ocupa a janela inteira, fica sempre no tema escuro e atualiza ao vivo. " + SO_LEITURA,
+      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, o Faturamento do mês, as Metas dos vendedores, o Rastreio de vendas e o Atendimento. Abre sem o menu e sem o cabeçalho do Admin, ocupa a janela inteira, fica sempre no tema escuro e atualiza ao vivo. " + SO_LEITURA,
     regras: {
       colaborador: [
-        "A tela é do Admin: quem entra no Admin vê as quatro telas.",
+        "A tela é do Admin: quem entra no Admin vê as cinco telas.",
         "Os valores em R$ das metas só aparecem para gestor; sem eles a tela mostra os percentuais.",
       ],
       gestor: [
-        "Vê as quatro telas com os valores.",
+        "Vê as cinco telas com os valores.",
       ],
     },
     blocos: [
@@ -146,7 +146,7 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 1, titulo: "Total do time", texto: "O faturado do mês contra a meta do time, com a barra verde (faturado) e a azul (vendido = faturado mais o que espera faturamento). O risco nas barras é onde o time deveria estar hoje. Embaixo: dias que restam, quantos já bateram a meta, quanto precisa por dia e a projeção para o fim do mês." },
           { n: 2, titulo: "Top 3 do mês", texto: "Os três com o maior percentual da meta." },
           { n: 3, titulo: "Um vendedor por linha", texto: "Na ordem do percentual da meta: a barra com o risco do esperado para hoje, o faturado e a meta, o percentual, a projeção para o fim do mês e a comparação com o mês anterior. Sob o nome, quanto falta e quanto precisa por dia; em roxo, quanto veio de nota da Filial SP. Verde = no ritmo, âmbar = até 15 pontos atrás, vermelho = mais que isso." },
-          { n: 4, titulo: "As quatro telas", texto: "Mapa ao vivo, Faturamento, Metas e Rastreio de vendas, nessa ordem. A linha verde sob o nome mostra o tempo correndo; quando enche, entra a próxima. Clique num nome para ir direto a ele." },
+          { n: 4, titulo: "As cinco telas", texto: "Mapa ao vivo, Faturamento, Metas, Rastreio de vendas e Atendimento, nessa ordem. A linha verde sob o nome mostra o tempo correndo; quando enche, entra a próxima. Clique num nome para ir direto a ele." },
           { n: 5, titulo: "Ao vivo", texto: "A tela é avisada pelo sistema quando um pedido é criado, faturado ou muda de etapa, e quando entra uma venda on-line, e se atualiza em poucos segundos. Verde = ligada ao vivo. Âmbar (“Reconectando”) = a ligação caiu; a tela continua se atualizando sozinha, de meio em meio minuto, até voltar. Ao lado, a hora." },
           { n: 6, titulo: "Pausar e setas", texto: "Pausar segura a tela atual até você continuar. As setas vão para a tela anterior ou a próxima. No teclado: ← e → trocam, a barra de espaço pausa e F abre a tela cheia. Com o mouse parado por alguns segundos, os botões e o ponteiro somem; mexa o mouse para voltarem." },
           { n: 7, titulo: "Tela cheia", texto: "Esconde também a barra do navegador; é o modo para a TV. Esc sai. Na TV, a tecla F11 do navegador faz o mesmo e continua valendo depois de recarregar a página. Com a Projeção aberta, a tela do computador não apaga sozinha (nos navegadores que permitem)." },
@@ -179,6 +179,21 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 3, titulo: "+ N", texto: "A tela não rola. Quando a coluna tem mais pedidos do que cabem, o último espaço diz quantos ficaram de fora; a contagem e o valor do cabeçalho são sempre de todos." },
           { n: 4, titulo: "Agendados e cancelados", texto: "Parcelas de recorrência que ainda vão entrar e pedidos cancelados nos últimos 7 dias aparecem só como número. Entregue também mostra os últimos 7 dias." },
           { titulo: "Quais pedidos", texto: "Os mesmos do Rastreio de venda do Ops: vendas feitas pelo time, sem orçamento. A tela relê a cada minuto." },
+        ],
+      },
+      {
+        titulo: "Atendimento",
+        texto:
+          "Quem espera resposta agora, o que foi feito hoje e a satisfação dos clientes. São os mesmos números do Admin → Atendimento (Ao vivo, Produção do dia e CSAT).",
+        print: { chave: "projecao-atendimento", legenda: "O atendimento agora, o dia e a satisfação." },
+        itens: [
+          { n: 1, titulo: "Esperando resposta", texto: "Quantos clientes esperam resposta agora, no WhatsApp do SAC, no Mercado Livre e na Shopee. Verde = ninguém esperando; âmbar = alguém passou do prazo de espera; vermelho = há conversa com risco (Procon, golpe, processo). Embaixo: quantos passaram do prazo, quantos estão sem responsável e há quanto tempo espera o mais antigo." },
+          { n: 2, titulo: "Hoje", texto: "Respostas dadas hoje (WhatsApp, Mercado Livre e Shopee), a parte das respostas do WhatsApp que saiu dentro da meta de tempo e quantas conversas foram resolvidas." },
+          { n: 3, titulo: "Satisfação", texto: "Dos clientes que responderam à pesquisa nos últimos 30 dias, quantos deram nota 4 ou 5, a nota média, o total de respostas e quantas respostas teve cada nota." },
+          { n: 4, titulo: "A equipe", texto: "Um cartão por atendente: a situação (disponível, em pausa, ausente ou fora do horário), quantos esperam resposta dele, quantos estão em atendimento e quantas respostas ele deu hoje." },
+          { n: 5, titulo: "Quem espera há mais tempo", texto: "A fila, do mais antigo para o mais novo: o primeiro nome do cliente, o canal, o responsável e o tempo de espera (âmbar quando passou do prazo). O triângulo vermelho marca risco. A tela não rola: quando há mais gente do que cabe, o último espaço diz quantos ficaram de fora." },
+          { titulo: "O que não aparece", texto: "O texto das mensagens e o sobrenome do cliente. A tela fica à vista de quem passa." },
+          { titulo: "Quando atualiza", texto: "Quem espera, a cada meio minuto enquanto a tela está em cena; o dia, a cada minuto; a satisfação, de dez em dez minutos." },
         ],
       },
     ],

@@ -131,6 +131,14 @@ export const SHOTS = [
     [3, (p) => p.locator("[data-projecao] section").filter({ has: p.locator("header", { hasText: "Entregue" }) }).locator("p", { hasText: /^\+ \d+$/ }).first()],
     [4, (p) => p.locator("[data-projecao] p", { hasText: /^Agendados/ }).first()],
   ] },
+  { chave: "projecao-atendimento", papel: "gestor", url: "/projecao?tela=atendimento", viewport: { width: 1600, height: 900 }, espera: 1800,
+    antes: async (p) => { await p.mouse.move(300, 20); await p.mouse.move(320, 24); }, marcas: [
+    [1, sel("[data-atd-esperando]")],
+    [2, sel("[data-atd-hoje]")],
+    [3, sel("[data-atd-csat]")],
+    [4, sel("[data-atd-equipe]")],
+    [5, sel("[data-atd-fila]")],
+  ] },
 
   // ── Portal de Vendas ──
   { chave: "painel-lojas", papel: "gestor", url: "/portal-de-vendas", viewport: ALTO(1100), marcas: [

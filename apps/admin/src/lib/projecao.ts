@@ -124,6 +124,7 @@ export const TELAS_PROJECAO = [
   { key: "faturamento", label: "Faturamento" },
   { key: "metas", label: "Metas" },
   { key: "rastreio", label: "Rastreio de vendas" },
+  { key: "atendimento", label: "Atendimento" },
 ] as const;
 export type TelaProjecao = (typeof TELAS_PROJECAO)[number]["key"];
 
