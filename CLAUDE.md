@@ -7936,7 +7936,9 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
    fila); janela 8h–21h de Brasília (`hora_inicio`/`hora_fim`); erro do
    DISPARO (modelo, token, conta — `classificarEnvio`) pausa sozinho e devolve
    a leva; a Meta recusando ≥ 60% das últimas 100 (≥ 50 medidas) pausa sozinho;
-   pego e não registrado em 10 min vira `falhou` (indeterminado), nunca reenvia.
+   pego e não registrado em 10 min vira `falhou` (indeterminado), nunca reenvia;
+   15 recusas SEGUIDAS da Meta com o mesmo código, sem envio aceito no meio,
+   pausam o disparo (código que `classificarEnvio` não conhece não queima a lista).
 5. ⚠️ **Quem responde a um disparo NÃO recebe o "fale com o SAC"**: a
    `carbo_wa_redirecionar_decidir` ganhou `carbo_campanha_ofertou(...)` (troca
    no texto vivo; não bateu ⇒ `carbo_migracao_log` 20261299 com ok = false, e a
