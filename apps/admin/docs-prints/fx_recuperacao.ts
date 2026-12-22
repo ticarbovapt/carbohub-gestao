@@ -24,7 +24,27 @@ const recompra = (de: string, ate: string, fator: number) => dias(de, ate).map((
 });
 const menos = (dia: string, n: number) => { const d = new Date(`${dia}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); };
 
+// Quadro de carrinho da Esteira: pessoas FICTÍCIAS, com tentativas repetidas.
+const haMin = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+const car = (id: number, cliente: string, fone: string | null, min: number, coluna: string, total = 149.5) => ({
+  checkout_id: id, abandonado_em: haMin(min), completado_em: coluna === "recuperado" ? haMin(min - 30) : null, cliente, telefone: fone,
+  email: `${cliente.split(" ")[0].toLowerCase()}@exemplo.com`, total, itens: 1, produtos: "CarboZé Kit 5 Frascos 100ml", link: "https://exemplo.com/carrinho",
+  msg1_em: null, msg2_em: null, msg3_em: null, recuperado: coluna === "recuperado", tem_telefone: !!fone, tem_mais_novo: coluna === "duplicado",
+  minutos_parado: min, proxima_em: coluna === "aberto" ? new Date(Date.now() + 9 * 60_000).toISOString() : null, coluna,
+});
+const CARRINHOS = [
+  car(1, "Luana Pereira", "84981001200", 6, "aberto"),
+  car(2, "Carlos Menezes", "84981011237", 200, "msg1"), car(3, "Carlos Menezes", "84981011237", 260, "duplicado"), car(4, "Carlos Menezes", "84981011237", 300, "duplicado"),
+  car(5, "Fernanda Souza", "84981021274", 1500, "msg2", 119.6),
+  car(6, "Paulo Ribeiro", "84981031311", 4000, "recuperado"), car(7, "Paulo Ribeiro", "84981031311", 4100, "recuperado"),
+  car(8, "Beatriz Teixeira", "84981041348", 9000, "perdido"), car(9, "Beatriz Teixeira", "84981041348", 9100, "duplicado"),
+  car(10, "Diego Antunes", "84981051385", 12000, "perdido", 59.9),
+  car(11, "Renata Campos", null, 700, "sem_telefone"),
+  car(12, "Igor Fonseca", "84981071459", 20000, "historico"),
+];
+
 export const RPC_FX: Record<string, unknown> = {
+  carbo_carrinho_quadro: () => CARRINHOS,
   carbo_recuperacao_historico: () => ({ desde: "2026-06-30", carrinho: { pessoas: 8420, recuperados: 1263, valor_recuperado: 184398 }, recompra: { ofertados: 3120, recompraram: 293, valor: 47466, soma_dias: 1758 } }),
   carbo_recuperacao_painel: (a: { p_de: string; p_ate: string }) => {
     const n = dias(a.p_de, a.p_ate).length;
