@@ -122,6 +122,79 @@ export function cobrancaDoPix(conversa: string, r: Reserva, cliente: string, ven
     externalReference: conversa,
   };
 }
+/**
+ * O CARTÃO dentro da conversa: o formulário é nosso, e o servidor repassa os
+ * dados ao Asaas (`POST /v3/payments` com `creditCard`). O cartão é cobrado
+ * na hora.
+ *
+ * ⚠️ DADO DE CARTÃO NÃO SE GUARDA E NÃO SE ESCREVE EM LOG. Ele entra no
+ *    pedido, vai ao Asaas e some. Nada aqui o devolve, e os erros levam só o
+ *    que o Asaas respondeu. Não acrescente `console.log` do corpo do pedido.
+ * ⚠️ Cobrar cartão NÃO é idempotente: sem resposta do Asaas (tempo esgotado,
+ *    erro 5xx) NÃO se tenta de novo — pode ter cobrado. Fica "aguardando" e o
+ *    aviso do Asaas resolve.
+ */
+export interface Cartao {
+  titular: string; numero: string; mes: string; ano: string; cvv: string; parcelas: number;
+  nome: string; email: string; documento: string; cep: string; numeroDoEndereco: string;
+}
+const luhn = (n: string) => {
+  let s = 0, dobra = false;
+  for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (dobra) { d *= 2; if (d > 9) d -= 9; } s += d; dobra = !dobra; }
+  return s % 10 === 0;
+};
+/** Lê e confere o cartão do pedido. Devolve o cartão limpo, ou o campo que está errado. */
+export function lerCartao(bruto: unknown, agora = new Date()): { cartao: Cartao } | { campo: string } {
+  const c = bruto && typeof bruto === "object" && !Array.isArray(bruto) ? bruto as Record<string, unknown> : {};
+  const txt = (v: unknown, max: number) => (typeof v === "string" || typeof v === "number" ? String(v).trim().replace(/\s+/g, " ").slice(0, max) : "");
+  const dig = (v: unknown) => txt(v, 40).replace(/\D/g, "");
+  const numero = dig(c.numero);
+  if (numero.length < 13 || numero.length > 19 || !luhn(numero)) return { campo: "numero" };
+  const titular = txt(c.titular, 60);
+  if (titular.length < 3 || /\d/.test(titular)) return { campo: "titular" };
+  const mes = dig(c.mes).padStart(2, "0");
+  let ano = dig(c.ano); if (ano.length === 2) ano = "20" + ano;
+  if (!/^(0[1-9]|1[0-2])$/.test(mes) || !/^20\d\d$/.test(ano)) return { campo: "validade" };
+  if (+ano < agora.getUTCFullYear() || (+ano === agora.getUTCFullYear() && +mes < agora.getUTCMonth() + 1) || +ano > agora.getUTCFullYear() + 25) return { campo: "validade" };
+  const cvv = dig(c.cvv);
+  if (cvv.length < 3 || cvv.length > 4) return { campo: "cvv" };
+  const parcelas = Number(c.parcelas);
+  if (!Number.isInteger(parcelas) || parcelas < 1 || parcelas > PARCELAS_NO_CARTAO) return { campo: "parcelas" };
+  const documento = documentoValido(c.documento as string);
+  if (!documento) return { campo: "documento" };
+  const email = txt(c.email, 120).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { campo: "email" };
+  const cep = dig(c.cep);
+  if (cep.length !== 8) return { campo: "cep" };
+  const numeroDoEndereco = txt(c.numeroDoEndereco, 10);
+  if (!numeroDoEndereco) return { campo: "numeroDoEndereco" };
+  const nome = txt(c.nome, 100) || titular;
+  return { cartao: { titular, numero, mes, ano, cvv, parcelas, nome, email, documento, cep, numeroDoEndereco } };
+}
+/** O corpo do `POST /v3/payments` do cartão. `ip` é o do pagador (o Asaas exige). */
+export function cobrancaDoCartao(conversa: string, r: Reserva, c: Cartao, cliente: string, vencimento: string, ip: string): Record<string, unknown> {
+  const fone = (r.telefone ?? "").replace(/\D/g, "");
+  return {
+    customer: cliente,
+    billingType: "CREDIT_CARD",
+    // À vista vai `value`; parcelado vai o total, e o Asaas divide (o resto fica na última parcela).
+    ...(c.parcelas > 1 ? { installmentCount: c.parcelas, totalValue: r.valor } : { value: r.valor }),
+    dueDate: vencimento,
+    description: `Descarbonização CarboVapt · veículo ${r.categoria.toLowerCase()}`,
+    externalReference: conversa,
+    creditCard: { holderName: c.titular, number: c.numero, expiryMonth: c.mes, expiryYear: c.ano, ccv: c.cvv },
+    creditCardHolderInfo: {
+      name: c.nome, email: c.email, cpfCnpj: c.documento, postalCode: c.cep, addressNumber: c.numeroDoEndereco,
+      ...(fone.length === 10 || fone.length === 11 ? { phone: fone, mobilePhone: fone } : {}),
+    },
+    remoteIp: ip,
+  };
+}
+/** O cliente do Asaas para a cobrança no cartão (mesmo formato do Pix, com o e-mail). */
+export function clienteDoCartao(conversa: string, r: Reserva, c: Cartao): Record<string, unknown> {
+  return { ...clienteDoPix(conversa, { ...r, nome: c.nome }, c.documento), email: c.email, postalCode: c.cep, addressNumber: c.numeroDoEndereco };
+}
+
 /** O id que guardamos em `checkout_id`: do checkout (`uuid`) ou da cobrança direta (`pay_…`). */
 export const ehCobrancaDireta = (id: string | null | undefined) => /^pay_/.test(id ?? "");
 
@@ -219,6 +292,8 @@ export interface PortaDaCobranca {
   criarCheckout(corpo: Record<string, unknown>): Promise<{ id: string; link: string }>;
   /** Pix do chat: acha ou cria o cliente no Asaas, cria a cobrança Pix e devolve o copia e cola e o QR Code. */
   criarPix(conversa: string, r: Reserva, documento: string): Promise<{ id: string; link: string; codigo: string; qr: string }>;
+  /** Cartão do chat: acha ou cria o cliente e cobra o cartão. Devolve o id e o status da cobrança no Asaas. */
+  cobrarCartao(conversa: string, r: Reserva, c: Cartao, ip: string): Promise<{ id: string; status: string; link: string }>;
   /** O copia e cola e o QR Code de uma cobrança Pix que já existe. */
   verPix(pagamentoId: string): Promise<{ codigo: string; qr: string }>;
   concluir(id: string, r: { checkoutId?: string; link?: string; expiraEm?: string; embutir?: boolean; erro?: string }): Promise<void>;
@@ -266,7 +341,7 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
   let b: Record<string, unknown>;
   try {
     const corpo = await req.text();
-    if (corpo.length > 2000) return json(413, { erro: "corpo grande demais" }, cors);
+    if (corpo.length > 3000) return json(413, { erro: "corpo grande demais" }, cors);
     const lido = JSON.parse(corpo);
     if (!lido || typeof lido !== "object" || Array.isArray(lido)) throw new Error("corpo");
     b = lido as Record<string, unknown>;
@@ -279,13 +354,23 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
   // Com documento, o Pix sai dentro da conversa. Sem ele, vai pelo checkout do Asaas.
   const documento = forma === "Pix" && b.documento != null ? documentoValido(b.documento) : null;
   if (forma === "Pix" && b.documento != null && !documento) return json(400, { erro: "documento inválido", motivo: "documento" }, cors);
+  // Com os dados do cartão, a cobrança é feita aqui mesmo. Sem eles, vai pelo checkout do Asaas.
+  let cartao: Cartao | null = null;
+  if (forma === "Cartão" && b.cartao != null) {
+    const lido = lerCartao(b.cartao);
+    if ("campo" in lido) return json(400, { erro: "dados do cartão inválidos", motivo: "cartao", campo: lido.campo }, cors);
+    cartao = lido.cartao;
+  }
 
   // Sem a chave no servidor o chat segue pelo consultor: 503 é o sinal.
   if (!dep.ligado) return json(503, { erro: "pagamento indisponível" }, cors);
 
+  const ip = ipDaChamada(req);
+  // O Asaas exige o IP do pagador para cobrar cartão; sem ele, nem tenta.
+  if (cartao && !/^[0-9a-f.:]{7,45}$/i.test(ip)) return json(502, { erro: "pagamento indisponível", detalhe: "sem o IP do pagador" }, cors);
   let reserva: ResultadoDaReserva;
   try {
-    reserva = await dep.reservar(conversa, forma, await dep.resumirOrigem(ipDaChamada(req)));
+    reserva = await dep.reservar(conversa, forma, await dep.resumirOrigem(ip));
   } catch (x) {
     console.error("[vapt-chat-cobranca] falha ao reservar:", (x as Error)?.message ?? x);
     return json(500, { erro: "não foi possível abrir o pagamento" }, cors);
@@ -320,6 +405,35 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
       console.error("[vapt-chat-cobranca] o Pix não saiu:", erro);
       try { await dep.concluir(id, { erro }); } catch { /* o erro já foi dito acima */ }
       return json(502, { erro: "pagamento indisponível", detalhe: motivoSemChave(erro) }, cors);
+    }
+  }
+  if (cartao) {
+    try {
+      const p = await dep.cobrarCartao(conversa, r, cartao, ip);
+      if (!ehCobrancaDireta(p.id)) throw new Error("Asaas 502 — o Asaas não devolveu a cobrança");
+      await dep.concluir(id, { checkoutId: p.id, link: /^https:\/\//.test(p.link) ? p.link : "https://www.asaas.com/", expiraEm, embutir: false });
+      if (estadoDoPagamento(p.status) === "pago") {
+        await dep.marcar(p.id, conversa, "pago", p.id);
+        return json(200, { cobranca: id, status: "pago" }, cors);
+      }
+      // Aprovação pendente (análise de risco): o aviso do Asaas, ou a consulta do chat, resolve.
+      return json(200, { cobranca: id, analise: true, expiraEm }, cors);
+    } catch (x) {
+      const erro = String((x as Error)?.message ?? x).slice(0, 400);
+      const http = Number((erro.match(/^Asaas (\d{3}) /) ?? [])[1] ?? 0);
+      // 4xx é resposta clara do Asaas: não cobrou. O cartão recusado vem como 400.
+      if (http >= 400 && http < 500) {
+        console.warn("[vapt-chat-cobranca] cartão não aprovado:", erro);
+        try { await dep.concluir(id, { erro }); } catch { /* o erro já foi dito acima */ }
+        return http === 400
+          ? json(402, { erro: "pagamento não aprovado", motivo: "recusado", detalhe: motivoSemChave(erro) }, cors)
+          : json(502, { erro: "pagamento indisponível", detalhe: motivoSemChave(erro) }, cors);
+      }
+      // ⚠️ Sem resposta clara (tempo esgotado, 5xx, rede): PODE ter cobrado. Não tenta de novo;
+      // fica aguardando, e o aviso do Asaas (achado pela conversa) marca como pago.
+      console.error("[vapt-chat-cobranca] cartão sem resposta clara do Asaas:", erro);
+      try { await dep.concluir(id, { link: "https://www.asaas.com/", expiraEm, embutir: false }); } catch { /* segue */ }
+      return json(202, { cobranca: id, incerto: true, expiraEm }, cors);
     }
   }
   try {
