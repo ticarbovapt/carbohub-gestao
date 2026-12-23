@@ -12,12 +12,12 @@ import { TELAS_PROJECAO, proximaTela, tempoDaUrl, type TelaProjecao } from "@/li
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Projeção — `/projecao` (18/12/2026, pedido do dono do processo). Uma tela
-// para ficar aberta na TV, que troca sozinha a cada 60 s entre telas do
+// para ficar aberta na TV, que troca sozinha a cada 30 s entre telas do
 // sistema: Mapa ao vivo → Faturamento do mês → Metas dos vendedores → Rastreio
 // de vendas → Atendimento (o Faturamento e o Atendimento entraram em 22/12/2026).
 //
 //   ?tela=mapa|faturamento|metas|rastreio|atendimento   a tela em cena (a troca grava sem empilhar histórico)
-//   ?tempo=90                   segundos por tela (10 a 600; padrão 60)
+//   ?tempo=90                   segundos por tela (10 a 600; padrão 30)
 //
 // ⚠️ Mora FORA do `Layout` (rota própria no `App.tsx`): sem barra lateral nem
 // cabeçalho, ocupa a janela inteira. Por isso o título da guia e a saída

@@ -4968,7 +4968,8 @@ SECURITY DEFINER com a guarda `carbo_admin`), relida a cada 15 s.
    função (PGRST202) o mês some da tela, nunca aparece zero.
 
 ### Admin: Projeção — a tela da TV que troca sozinha (18/12/2026)
-Pedido do dono do processo: uma tela que alterna, a cada 60 s, entre telas do
+Pedido do dono do processo: uma tela que alterna, a cada 30 s (era 60 até
+23/12/2026: "para não demorar tanto cada tela"), entre telas do
 sistema — Mapa ao vivo → Metas dos vendedores → Rastreio de vendas —, SEM mudar
 as telas originais. `admin…/projecao` (menu Dashboards), `?tela=mapa|faturamento|metas|rastreio|atendimento`
 (a troca grava com `replace`, não empilha histórico) e `?tempo=` (10–600 s).
@@ -5050,6 +5051,9 @@ hooks/useProjecaoRastreio.ts           a leitura dos pedidos
    as funções do Admin → Atendimento. Mudou a régua lá, esta tela muda junto.
    ⚠️ Leituras PRÓPRIAS (chave `projecao-atendimento`), não os hooks das telas:
    em cena, 30 s (agora) e 60 s (dia); fora de cena, 3 e 5 min; o resto, 10–60 min.
+   Ao ENTRAR em cena "agora" e "dia" são relidos na hora (com 30 s por tela o
+   intervalo sozinho mostrava dado de até 3 min atrás). Tela nova na Projeção:
+   releia ao entrar em cena, como Metas, Faturamento e Atendimento.
    ⚠️ Na TV só o PRIMEIRO NOME do cliente e nunca o texto da mensagem. A LISTA
    de quem espera SAIU (dono do processo: não interessa na TV); a fila só é
    lida inteira para dividir o "esperando" por canal — fila incompleta ⇒ a

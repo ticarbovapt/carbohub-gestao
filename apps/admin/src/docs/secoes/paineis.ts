@@ -128,7 +128,7 @@ export const SECOES_PAINEIS: Secao[] = [
     titulo: "Projeção",
     rota: "/projecao",
     resumo:
-      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 60 segundos, entre o Mapa ao vivo, o Faturamento do mês, as Metas dos vendedores, o Rastreio de vendas e o Atendimento. Abre sem o menu e sem o cabeçalho do Admin, ocupa a janela inteira, fica sempre no tema escuro e atualiza ao vivo. " + SO_LEITURA,
+      "Uma tela para deixar aberta na TV: ela troca sozinha, a cada 30 segundos, entre o Mapa ao vivo, o Faturamento do mês, as Metas dos vendedores, o Rastreio de vendas e o Atendimento. Abre sem o menu e sem o cabeçalho do Admin, ocupa a janela inteira, fica sempre no tema escuro e atualiza ao vivo. " + SO_LEITURA,
     regras: {
       colaborador: [
         "A tela é do Admin: quem entra no Admin vê as cinco telas.",
@@ -197,7 +197,7 @@ export const SECOES_PAINEIS: Secao[] = [
           { n: 8, titulo: "Motivos", texto: "Os motivos mais marcados ao resolver as conversas nos últimos 7 dias, e quantas das conversas resolvidas foram classificadas. Só aparece com a classificação ligada e ao menos uma conversa classificada." },
           { titulo: "No cabeçalho", texto: "Conversas em atendimento, casos de pós-venda abertos e atendimentos escalados ao gestor que ainda esperam." },
           { titulo: "O que não aparece", texto: "O texto das mensagens e o sobrenome do cliente. A tela fica à vista de quem passa." },
-          { titulo: "Quando atualiza", texto: "Quem espera e a equipe, a cada meio minuto enquanto a tela está em cena; o dia, a cada minuto; a satisfação e os motivos, de dez em dez minutos." },
+          { titulo: "Quando atualiza", texto: "Quem espera, a equipe e os números do dia, cada vez que a tela entra em cena; a satisfação e os motivos, de dez em dez minutos." },
         ],
       },
     ],

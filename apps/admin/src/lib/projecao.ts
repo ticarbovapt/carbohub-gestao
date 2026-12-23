@@ -159,7 +159,7 @@ export const TELAS_PROJECAO = [
 ] as const;
 export type TelaProjecao = (typeof TELAS_PROJECAO)[number]["key"];
 
-export const TEMPO_PADRAO = 60;
+export const TEMPO_PADRAO = 30;
 /** `?tempo=` em segundos; fora de 10–600 vale o padrão. */
 export function tempoDaUrl(v: string | null | undefined): number {
   const n = Number(v);
