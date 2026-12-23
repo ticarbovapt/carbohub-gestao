@@ -82,11 +82,11 @@ describe("projeção: a troca de telas", () => {
     expect(proximaTela("mapa", -1)).toBe("atendimento");
   });
   it("tempo da URL: 10 a 600 s, senão 60", () => {
-    expect(tempoDaUrl("")).toBe(60);
+    expect(tempoDaUrl("")).toBe(30);
     expect(tempoDaUrl("90")).toBe(90);
-    expect(tempoDaUrl("5")).toBe(60);
-    expect(tempoDaUrl("abc")).toBe(60);
-    expect(tempoDaUrl("9999")).toBe(60);
+    expect(tempoDaUrl("5")).toBe(30);
+    expect(tempoDaUrl("abc")).toBe(30);
+    expect(tempoDaUrl("9999")).toBe(30);
   });
 });
 

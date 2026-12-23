@@ -15,7 +15,9 @@ import { diaDeComparacao, periodoDoCsat } from "@/lib/projecaoAtendimento";
 //
 // ⚠️ Leituras próprias (chave "projecao-atendimento"), e não os hooks das telas:
 //    aqui o ritmo depende de a tela estar em cena. Em cena: quem espera a cada
-//    30 s e o dia a cada minuto; fora de cena, bem mais devagar. O CSAT, os
+//    30 s e o dia a cada minuto; fora de cena, bem mais devagar. Ao ENTRAR em
+//    cena os dois são relidos na hora: com 30 s por tela, o intervalo sozinho
+//    deixaria a tela inteira com o dado de até 3 minutos atrás. O CSAT, os
 //    motivos e a série mudam pouco: de 10 a 15 minutos. O dia de comparação
 //    (ontem) já fechou: de hora em hora.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,6 +97,14 @@ export function useProjecaoAtendimento(ativa: boolean) {
     refetchIntervalInBackground: true,
     placeholderData: (a) => a,
   });
+
+  const relerAgora = aoVivo.refetch;
+  const relerDia = producao.refetch;
+  useEffect(() => {
+    if (!ativa) return;
+    relerAgora();
+    relerDia();
+  }, [ativa, relerAgora, relerDia]);
 
   return { hoje, comparar, aoVivo, producao, antes, csat, serie, motivos };
 }
