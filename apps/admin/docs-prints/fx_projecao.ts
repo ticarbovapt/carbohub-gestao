@@ -55,7 +55,6 @@ export const FX: Record<string, unknown> = {
 const board = () => resolve((comercial as { RPC_FX: Record<string, unknown> }).RPC_FX.crm_metas_board) as { vendedor_id: string; actual_amount: number | null; team_target: number | null; team_actual: number | null }[];
 const ATD = (atendimento as { RPC_FX: Record<string, unknown> }).RPC_FX;
 const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-type Prod = { pessoas: Record<string, unknown>[]; numeros: Record<string, unknown>[] };
 export const RPC_FX: Record<string, unknown> = {
   // Na projeção o líder passa MUITO da meta (para o pódio mostrar a escala); fora dela, o Placar de sempre.
   crm_metas_board: () => {
@@ -65,18 +64,62 @@ export const RPC_FX: Record<string, unknown> = {
       ...v, actual_amount: Math.round((v.target_amount as number) * 3.42), pct_amount: 342,
     } : v));
   },
-  // O dia de comparação (ontem) vem um pouco diferente de hoje, com outro ritmo por hora.
-  carbo_atend_producao: (a: { p_de?: string }) => {
-    const base = resolve(ATD.carbo_atend_producao, a) as Prod;
-    if (!aqui() || !a?.p_de || a.p_de === hojeIso()) return base;
-    const f = (n: unknown, k: number) => Math.round((Number(n) || 0) * k);
+  // `?mock=emdia`: a fila sem ninguém além do prazo (a frase verde do topo) e a equipe grande.
+  carbo_atend_ao_vivo: (a: unknown) => {
+    const base = resolve(ATD.carbo_atend_ao_vivo, a) as { resumo: Record<string, unknown>; fila: Record<string, unknown>[]; atendentes: Record<string, unknown>[]; fila_total: number };
+    if (!aqui() || !location.search.includes("mock=emdia")) return base;
+    const fila = base.fila.slice(0, 2).map((f) => ({ ...f, risco: false, espera_desde: new Date(Date.now() - 9 * 60_000).toISOString(), prazo: null }));
+    const gente = Array.from({ length: 9 }, (_, i) => ({ ...base.atendentes[i % base.atendentes.length], user_id: `p${i}`, situacao: ["disponivel", "disponivel", "disponivel", "pausado", "fora_horario", "disponivel", "ausente", "disponivel", "disponivel"][i], em_atendimento: 2 }));
+    return { ...base, resumo: { ...base.resumo, esperando: 2, acima: 0, risco: 0, sem_dono: 0, mais_antiga: fila[0]?.espera_desde ?? null, escalados: 0 }, fila, fila_total: 2, atendentes: gente };
+  },
+  // Atendimento na TV (20261310): o dia até agora, chegaram × respondidas por hora. FICTÍCIO.
+  carbo_projecao_atendimento: () => {
+    const real = new Date();
+    // o print não depende da hora em que é tirado: para a tela, são 15h40 de hoje
+    const agora = new Date(real); agora.setUTCHours(18, 40, 0, 0); // 15h40 em Brasília
+    const hAgora = 15;
+    const CHEG = [0, 0, 0, 0, 0, 0, 0, 1, 9, 12, 8, 6, 4, 7, 9, 6, 5, 3, 1, 0, 0, 0, 0, 0];
+    const RESP = [0, 0, 0, 0, 0, 0, 0, 0, 7, 13, 9, 5, 3, 6, 8, 7, 6, 3, 0, 0, 0, 0, 0, 0];
+    const ate = hAgora;
+    const horas = CHEG.map((c, h) => ({
+      hora: h, chegaram: h <= ate ? c : 0, respondidas: h <= ate ? RESP[h] : 0,
+      chegaram_antes: Math.round(c * 1.2), respondidas_antes: Math.round(RESP[h] * 1.15),
+    }));
+    const pediram = horas.reduce((s2, x) => s2 + x.chegaram, 0);
+    const respostas = horas.reduce((s2, x) => s2 + x.respondidas, 0);
+    const haH = (n: number) => new Date(real.getTime() - n * 3600_000).toISOString();
     return {
-      ...base,
-      numeros: base.numeros.map((n) => ({ ...n, pedem: f(n.pedem, 1.2), respondidas: f(n.respondidas, 1.15), aguardando: 0, mensagens: f(n.mensagens, 1.1) })),
-      pessoas: base.pessoas.map((p) => ({
-        ...p, respondidas: f(p.respondidas, 1.15), dentro_meta: f(p.dentro_meta, 0.95), mensagens: f(p.mensagens, 1.1), resolvidas: f(p.resolvidas, 1.25),
-        por_hora: Object.fromEntries(Object.entries((p.por_hora ?? {}) as Record<string, number>).map(([h, v]) => [String(Number(h) + (Number(h) % 2 ? 1 : 0)), f(v, Number(h) > 12 ? 1.4 : 0.8)])),
-      })),
+      agora: agora.toISOString(), dia: hojeIso(), antes_dia: (() => { const d = new Date(agora); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(),
+      config: { hora_inicio: "08:00:00", hora_fim: "18:00:00", dias: [1, 2, 3, 4, 5], meta_resposta_min: 15, meta_sla_pct: 90, meta_taxa_resposta_pct: 95 },
+      hoje: { pediram, respondidas: pediram - 6, aguardando: 4, sem_resposta: 2, dentro_meta: pediram - 13, sla_base: pediram - 2, respostas, tempo_mediana: 7.5, resolvidas: 31, marketplace: 9 },
+      antes: { pediram: pediram + 8, respostas: respostas + 5, resolvidas: 36, marketplace: 6, dentro_meta: 61, sla_base: 70 },
+      horas,
+      reembolsos: { esperando: 3, mais_antigo: haH(52) },
+      escalados: { abertos: 2, mais_antigo: haH(5) },
+      erros: {},
+    };
+  },
+  // Pós-venda agora e reclamações do WhatsApp por assunto (7 dias × os 7 anteriores). FICTÍCIO.
+  carbo_posvenda_painel: (a: { p_ate?: string }) => {
+    const atual = !a?.p_ate || a.p_ate === hojeIso();
+    const k = atual ? 1 : 0.8;
+    const as = (codigo: string, rotulo: string, clientes: number, com_caso: number) =>
+      ({ codigo, rotulo, clientes: Math.round(clientes * (atual ? 1 : codigo === "avaria" ? 1.6 : codigo === "nao_funcionou" ? 1 : k)), pedidos: clientes, com_caso });
+    const por = [
+      as("atraso", "Atraso, ainda não chegou", 23, 9),
+      as("entrega_falhou", "Consta entregue e não recebeu", 11, 7),
+      as("faltou_item", "Veio faltando ou veio errado", 8, 8),
+      as("avaria", "Chegou violado, vazando ou amassado", 5, 4),
+      as("nao_funcionou", "Não funcionou ou piorou", 4, 1),
+      as("cobranca_duplicada", "Cobrança ou pedido em dobro (roleta)", 3, 2),
+      as("rastreio", "Rastreio não funciona", 2, 0),
+      as("outra_reclamacao", "Outra reclamação", 6, 1),
+    ];
+    return {
+      gerado_em: new Date().toISOString(),
+      agora: { abertos: 14, vencidos: 1, mais_antigo: new Date(Date.now() - 26 * 86400_000).toISOString(), por_tipo: [] },
+      periodo: {},
+      reclamacoes: { mensagens: 131, clientes: atual ? 54 : 47, pedidos: 49, com_caso: 31, sem_pedido: 5, ameacas: atual ? 1 : 0, por_assunto: por, sem_caso: [], sem_caso_total: atual ? 18 : 12 },
     };
   },
   crm_metas_vendido: () => {

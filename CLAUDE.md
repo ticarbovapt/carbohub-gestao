@@ -5040,28 +5040,48 @@ hooks/useProjecaoRastreio.ts           a leitura dos pedidos
    Conferir: `supabase/consultas/projecao_faturamento.sql` (no SQL Editor a
    função recusa; o bloco faz a conta pelas `_base`). Regere o `carbo_seg_uso`
    antes de aplicar o plano de segurança (o Admin usa a função nova).
-10. **Atendimento** (22/12/2026, quinta tela, `?tela=atendimento`, sem migração):
-   quem espera agora (e por canal), o dia contra o dia útil anterior, a equipe,
-   mensagens por hora, "esperando ao fim do dia", CSAT, últimas notas e motivos
-   (`components/projecao/AtendimentoProjecao.tsx`, `lib/projecaoAtendimento.ts`,
-   `hooks/useProjecaoAtendimento.ts`, teste `src/test/projecao/atendimento.test.ts`).
-   ⚠️ NÃO tem conta própria: lê `carbo_atend_ao_vivo`, `carbo_atend_producao`
-   (hoje e o dia útil anterior), `carbo_atend_csat_resumo` (30 dias),
-   `carbo_atend_esperando_serie` (14 dias) e `carbo_atend_tab_resumo` (7 dias),
-   as funções do Admin → Atendimento. Mudou a régua lá, esta tela muda junto.
-   ⚠️ Leituras PRÓPRIAS (chave `projecao-atendimento`), não os hooks das telas:
-   em cena, 30 s (agora) e 60 s (dia); fora de cena, 3 e 5 min; o resto, 10–60 min.
-   Ao ENTRAR em cena "agora" e "dia" são relidos na hora (com 30 s por tela o
-   intervalo sozinho mostrava dado de até 3 min atrás). Tela nova na Projeção:
-   releia ao entrar em cena, como Metas, Faturamento e Atendimento.
-   ⚠️ Na TV só o PRIMEIRO NOME do cliente e nunca o texto da mensagem. A LISTA
-   de quem espera SAIU (dono do processo: não interessa na TV); a fila só é
-   lida inteira para dividir o "esperando" por canal — fila incompleta ⇒ a
-   divisão não aparece.
-   ⚠️ O tempo de resposta só aparece POR PESSOA (a mediana do time não sai das
-   medianas individuais). "Pediram resposta" = só os números da célula.
-   ⚠️ A equipe cabe em cartões ou vira linhas finas (`emCartoes`); série e
-   motivos somem quando não há dado (a série começou em 21/12/2026).
+10. **Atendimento** (quinta tela, `?tela=atendimento`; REFEITA em 23/12/2026,
+   `20261310`, com as decisões do dono do processo): a FRASE do topo ("Tudo em
+   dia" / "N clientes além do prazo" / "N conversas com risco"), quem espera
+   (por canal, prazos do ML/Shopee), o dia, a satisfação, o pós-venda agora,
+   chegaram × respondidas por hora e as RECLAMAÇÕES dos últimos 7 dias por
+   assunto (`components/projecao/AtendimentoProjecao.tsx`,
+   `lib/projecaoAtendimento.ts`, `hooks/useProjecaoAtendimento.ts`, teste
+   `src/test/projecao/atendimento.test.ts`).
+   ```
+   carbo_atend_ao_vivo          quem espera agora, a equipe, a fila (prazo do marketplace)
+   carbo_projecao_atendimento   o dia × o dia útil anterior ATÉ A MESMA HORA, chegaram ×
+                                respondidas por hora, reembolsos no Financeiro, escalados
+   carbo_posvenda_painel        casos abertos e reclamações por assunto (7 dias × 7 antes)
+   carbo_atend_csat_resumo      satisfação (30 dias)   carbo_atend_tab_resumo  "também procuram"
+   ```
+   ⚠️ **Nada por PESSOA na TV** (dono do processo): da equipe só a situação
+   (acima de 6 pessoas, só a contagem). Saíram os números por atendente, as
+   últimas notas e a série de 14 dias. Sem nome de cliente nem texto.
+   ⚠️ **O prazo de espera é em HORÁRIO DE ATENDIMENTO**:
+   `carbo_atend_alem_do_prazo(desde, min)` (`carbo_minutos_uteis` +
+   `carbo_atendimento_config`). A migração trocou isso no TEXTO VIVO de
+   `carbo_atend_ao_vivo` (2 trechos; tolerante, log `20261310`) — vale para a
+   TV e para o Admin → Ao vivo. ⚠️ Os ALERTAS do gestor e a série "esperando ao
+   fim do dia" continuam pelo relógio corrido.
+   ⚠️ **"No prazo" = dentro da meta ÷ as que PEDIRAM** (`sla_base` do Painel do
+   atendimento: a que espera só entra depois de passar da meta), nunca ÷
+   respondidas. "Pediram" e "respondidas" são da MESMA base (rodadas que pedem,
+   números da célula); a soma das barras do gráfico é igual aos dois números.
+   "Respondidas" é PRODUÇÃO (resposta dada hoje, também a quem escreveu ontem).
+   ⚠️ `carbo_projecao_atendimento()` lê cada pedaço num bloco próprio: o que
+   falha vai em `erros` e a tela mostra o erro NAQUELE bloco. A hora de "agora"
+   do gráfico é a do servidor. Guarda: `carbo_atend_exige_gestao`.
+   ⚠️ As reclamações vêm de `carbo_posvenda_painel` (assuntos lidos das
+   MENSAGENS, por cliente), não dos motivos marcados ao resolver — esses
+   ficaram na linha "Também procuram". Nome curto do assunto: `ROTULO_CURTO`
+   (assunto novo no cadastro aparece com o rótulo do cadastro).
+   ⚠️ Tela mais baixa que 1000 px (notebook) é compacta: sem o bloco da equipe
+   e sem as barras de nota de 1 a 5. Medir em 1920×1080 E 1366×768.
+   Em cena: 30 s (agora) e 60 s (dia), relidos ao entrar em cena; pós-venda e
+   reclamações 5 min; o período anterior, 1 h. Conferir:
+   `supabase/consultas/projecao_atendimento.sql`. Regere o `carbo_seg_uso` antes
+   de aplicar o plano de segurança (o Admin usa a função nova e o painel do pós-venda).
 11. **O pódio das Metas é pela % da meta** (22/12/2026, queixa do dono do
    processo: 461% da meta mal se distinguia do 2º e 3º). `escalaDoPodio`
    (`lib/projecao.ts`, testada): altura LINEAR do zero até o líder, com teto de

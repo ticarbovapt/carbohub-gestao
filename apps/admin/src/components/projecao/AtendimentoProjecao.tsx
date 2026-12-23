@@ -1,41 +1,48 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, XAxis, YAxis } from "recharts";
-import { AlertTriangle, Star } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Clock, Minus } from "lucide-react";
 import { ErroDeLeitura, numero } from "@carbo/shell";
 import { ProfileAvatar } from "@/components/ui/profile-avatar";
 import { useProjecaoAtendimento } from "@/hooks/useProjecaoAtendimento";
 import { csatPct, respostaPct, type CsatKpis } from "@/hooks/useCsat";
 import type { AtendenteAoVivo } from "@/hooks/useAoVivo";
 import { fmtMinutos } from "@/lib/producaoAtendimento";
-import { quantosCabem } from "@/lib/projecao";
 import {
-  CANAIS_ATD, csatDeAntes, esperaCurta, esperandoPorCanal, estadoDaFila, hojeNoAtendimento, mensagensPorHora,
-  minutosDeEspera, primeiroNome, rotuloDoPrazo,
+  CANAIS_ATD, csatDeAntes, esperaCurta, esperandoPorCanal, fraseDeEstado, horasDoDia, maisProcurados, pctNoPrazo,
+  prazosDoMarketplace, reclamacoesComVariacao, rotuloDoDiaAntes, rotuloDoPrazo, saldoDoDia, situacaoDaMeta,
+  type EstadoDaFila, type SituacaoDaMeta,
 } from "@/lib/projecaoAtendimento";
 
-// Atendimento para a TV: quem espera resposta AGORA, o dia, a equipe e a
-// satisfação. Os números são os do Admin → Atendimento (Ao vivo, Produção do
-// dia, CSAT, a série do "esperando" e os Motivos).
-// ⚠️ Só leitura. Do cliente aparece só o primeiro nome, nunca a mensagem.
+// Atendimento para a TV. Quem olha por alguns segundos tem de saber: tem cliente
+// esperando além do combinado? o dia está ganhando ou perdendo da fila? do que
+// os clientes estão reclamando?
+// ⚠️ Só leitura, e nada por PESSOA: da equipe aparece só a situação de cada um.
+//    Nenhum nome de cliente, nunca o texto da mensagem.
 
-const ALT_PESSOA = 92;
-const ALT_LINHA = 34; // a equipe em linhas, quando os cartões não cabem
-const DIAS_NA_SERIE = 14;
-const ALT_NOTA = 38;
-const ALT_MOTIVO = 30;
+const ALT_REC = 50;   // uma linha de reclamação (42 em tela baixa)
 const VAO = 6;
-const SERIE_MIN = 150;
-const COR_HOJE = "#3b82f6";
-const COR_ANTES = "#475569"; // o dia de comparação: apagado, é só referência
+const MAX_FOTOS = 6;  // acima disso a equipe vira contagem por situação
+const COR_CHEGARAM = "#94a3b8";
+const COR_RESPONDIDAS = "#34d399";
 
-const SITUACAO: Record<AtendenteAoVivo["situacao"], { rotulo: string; cor: string; ordem: number }> = {
-  disponivel: { rotulo: "Disponível", cor: "bg-emerald-400", ordem: 0 },
-  pausado: { rotulo: "Em pausa", cor: "bg-amber-400", ordem: 1 },
-  fora_horario: { rotulo: "Fora do horário", cor: "bg-slate-500", ordem: 2 },
-  ausente: { rotulo: "Ausente", cor: "bg-slate-500", ordem: 3 },
+const SITUACAO: Record<AtendenteAoVivo["situacao"], { rotulo: string; varios: string; cor: string; ordem: number }> = {
+  disponivel: { rotulo: "Disponível", varios: "disponíveis", cor: "bg-emerald-400", ordem: 0 },
+  pausado: { rotulo: "Em pausa", varios: "em pausa", cor: "bg-amber-400", ordem: 1 },
+  fora_horario: { rotulo: "Fora do horário", varios: "fora do horário", cor: "bg-slate-500", ordem: 2 },
+  ausente: { rotulo: "Ausente", varios: "ausentes", cor: "bg-slate-500", ordem: 3 },
 };
-const COR_DA_FILA = { vazia: "text-emerald-400", em_dia: "text-foreground", atrasada: "text-amber-400", risco: "text-red-400" } as const;
-const diaCurto = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const TOM: Record<EstadoDaFila, { caixa: string; texto: string }> = {
+  vazia: { caixa: "border-emerald-400/30 bg-emerald-400/10", texto: "text-emerald-400" },
+  em_dia: { caixa: "border-emerald-400/30 bg-emerald-400/10", texto: "text-emerald-400" },
+  atrasada: { caixa: "border-amber-400/40 bg-amber-400/10", texto: "text-amber-400" },
+  risco: { caixa: "border-red-400/40 bg-red-400/10", texto: "text-red-400" },
+};
+const COR_DA_FILA: Record<EstadoDaFila, string> = { vazia: "text-emerald-400", em_dia: "text-foreground", atrasada: "text-amber-400", risco: "text-red-400" };
+const COR_DA_META: Record<SituacaoDaMeta, string> = { ok: "text-emerald-400", perto: "text-amber-400", abaixo: "text-red-400" };
+
+// letras para ler de longe: o rótulo nunca abaixo de 14 px, 16 px na TV
+const ROT = "text-sm text-muted-foreground min-[1500px]:text-base";
+const CAIXA = "rounded-xl border border-border bg-card p-4 lg:p-5";
 
 function useAltura<T extends HTMLElement>(dep?: unknown) {
   const ref = useRef<T>(null);
@@ -52,48 +59,61 @@ function useAltura<T extends HTMLElement>(dep?: unknown) {
   return [ref, altura] as const;
 }
 
-function useTelaLarga() {
-  const [larga, setLarga] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
+function useMedia(consulta: string) {
+  const [vale, setVale] = useState(() => typeof window !== "undefined" && window.matchMedia(consulta).matches);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const ouvir = () => setLarga(mq.matches);
+    const mq = window.matchMedia(consulta);
+    const ouvir = () => setVale(mq.matches);
+    ouvir();
     mq.addEventListener("change", ouvir);
     return () => mq.removeEventListener("change", ouvir);
-  }, []);
-  return larga;
+  }, [consulta]);
+  return vale;
+}
+
+/** "há 3 h" na hora; de dois dias em diante, só os dias ("26 dias"). */
+function haQuanto(iso: string | null | undefined, agora: number): string {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return "—";
+  const dias = Math.floor((agora - t) / 86400_000);
+  return dias >= 2 ? `${dias} dias` : esperaCurta(iso, agora);
 }
 
 const Titulo = ({ children, lado }: { children: React.ReactNode; lado?: React.ReactNode }) => (
   <div className="flex items-baseline justify-between gap-3">
-    <p className="truncate text-xs font-medium uppercase tracking-wider text-muted-foreground">{children}</p>
-    {lado != null && <p className="shrink-0 text-xs tabular-nums text-muted-foreground">{lado}</p>}
+    <p className="truncate text-sm font-semibold uppercase tracking-wider text-muted-foreground">{children}</p>
+    {lado != null && <p className="shrink-0 text-sm tabular-nums text-muted-foreground min-[1500px]:text-base">{lado}</p>}
   </div>
 );
 
+/** Um número do bloco "agora": valor, o que é, e uma linha de apoio. */
 function Tile({ valor, rotulo, cor = "text-foreground" }: { valor: string; rotulo: string; cor?: string }) {
   return (
     <div className="min-w-0">
-      <p className={`truncate text-lg font-bold tabular-nums min-[1500px]:text-xl ${cor}`}>{valor}</p>
-      <p className="truncate text-[11px] text-muted-foreground">{rotulo}</p>
+      <p className={`truncate text-2xl font-bold tabular-nums min-[1500px]:text-3xl ${cor}`}>{valor}</p>
+      <p className={`truncate ${ROT}`}>{rotulo}</p>
     </div>
   );
 }
 
-function Numero({ valor, rotulo, antes, rotuloAntes }: { valor: string; rotulo: string; antes?: string | null; rotuloAntes?: string }) {
+/** Um número do dia: grande, com o que é embaixo e a referência (ontem ou a meta). */
+function Numero({ valor, rotulo, apoio, cor = "text-foreground" }: { valor: string; rotulo: string; apoio?: string | null; cor?: string }) {
   return (
     <div className="min-w-0 text-center" data-atd-numero>
-      <p className="text-3xl font-bold leading-none tabular-nums text-foreground min-[1500px]:text-4xl">{valor}</p>
-      <p className="mt-1 truncate text-[11px] text-muted-foreground">{rotulo}</p>
-      <p className="h-4 truncate text-[11px] tabular-nums text-muted-foreground/70">{antes != null ? `${rotuloAntes} ${antes}` : ""}</p>
+      <p className={`text-4xl font-bold leading-none tabular-nums min-[1500px]:text-6xl ${cor}`}>{valor}</p>
+      <p className={`mt-1.5 leading-tight ${ROT}`}>{rotulo}</p>
+      <p className="mt-0.5 text-sm leading-tight tabular-nums text-muted-foreground/80">{apoio ?? ""}</p>
     </div>
   );
 }
 
-function Metrica({ valor, rotulo, cor = "text-foreground" }: { valor: string; rotulo: string; cor?: string }) {
+/** Um número do pós-venda: o tamanho cede em tela baixa. */
+function Caso({ valor, rotulo, apoio, cor = "text-foreground", alta }: { valor: string; rotulo: string; apoio?: string | null; cor?: string; alta: boolean }) {
   return (
     <div className="min-w-0 text-center">
-      <p className={`truncate text-base font-bold leading-tight tabular-nums ${cor}`}>{valor}</p>
-      <p className="truncate text-[10px] leading-tight text-muted-foreground">{rotulo}</p>
+      <p className={`font-bold leading-none tabular-nums ${alta ? "text-4xl min-[1500px]:text-5xl" : "text-3xl"} ${cor}`}>{valor}</p>
+      <p className={`leading-tight ${alta ? `mt-1.5 ${ROT}` : "mt-1 text-sm text-muted-foreground"}`}>{rotulo}</p>
+      {(alta || apoio) && <p className="mt-0.5 truncate text-sm text-muted-foreground/80">{apoio ?? "\u00a0"}</p>}
     </div>
   );
 }
@@ -101,17 +121,17 @@ function Metrica({ valor, rotulo, cor = "text-foreground" }: { valor: string; ro
 function Notas({ dist }: { dist: { nota: number; n: number }[] }) {
   const maior = Math.max(1, ...dist.map((d) => d.n));
   return (
-    <div className="mt-3 space-y-1">
+    <div className="mt-3 space-y-1.5">
       {[5, 4, 3, 2, 1].map((nota) => {
         const n = dist.find((d) => d.nota === nota)?.n ?? 0;
         const cor = nota >= 4 ? "bg-emerald-400" : nota === 3 ? "bg-slate-400" : "bg-red-400";
         return (
-          <div key={nota} className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div key={nota} className="flex items-center gap-2 text-sm text-muted-foreground">
             <span className="w-3 text-right tabular-nums">{nota}</span>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-muted">
               <div className={`h-full rounded-full ${cor}`} style={{ width: `${(n / maior) * 100}%` }} />
             </div>
-            <span className="w-7 text-right tabular-nums text-foreground">{n}</span>
+            <span className="w-8 text-right tabular-nums text-foreground">{n}</span>
           </div>
         );
       })}
@@ -119,333 +139,363 @@ function Notas({ dist }: { dist: { nota: number; n: number }[] }) {
   );
 }
 
+/** A variação contra o período anterior. Reclamação que sobe é ruim: vermelho. */
+function Variacao({ agora, antes }: { agora: number; antes: number | null }) {
+  if (antes == null) return null;
+  const d = agora - antes;
+  if (d === 0) return <span className="flex w-14 items-center justify-end gap-0.5 text-sm tabular-nums text-muted-foreground"><Minus className="h-3.5 w-3.5" aria-hidden />0</span>;
+  const sobe = d > 0;
+  const Seta = sobe ? ArrowUp : ArrowDown;
+  return (
+    <span className={`flex w-14 items-center justify-end gap-0.5 text-sm font-semibold tabular-nums ${sobe ? "text-red-400" : "text-emerald-400"}`}
+          aria-label={`${sobe ? "subiu" : "caiu"} ${Math.abs(d)} contra os 7 dias anteriores`}>
+      <Seta className="h-3.5 w-3.5" aria-hidden />{numero(Math.abs(d))}
+    </span>
+  );
+}
+
 export function AtendimentoProjecao({ ativa }: { ativa: boolean }) {
-  const { comparar, aoVivo, producao, antes, csat, serie, motivos } = useProjecaoAtendimento(ativa);
-  // relê quando a tela entra em cena (uma vez por volta)
-  useEffect(() => {
-    if (!ativa) return;
-    void aoVivo.refetch(); void producao.refetch();
-  }, [ativa]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { aoVivo, dia, posvenda, posvendaAntes, csat, motivos } = useProjecaoAtendimento(ativa);
 
   const [agora, setAgora] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 30_000); return () => clearInterval(t); }, []);
   useEffect(() => { if (ativa) setAgora(Date.now()); }, [ativa, aoVivo.dataUpdatedAt]);
 
+  // ── agora ──
   const d = aoVivo.data;
   const r = d?.resumo;
   const prazo = d?.config.espera_min ?? 0;
-  const estado = r ? estadoDaFila(r) : "em_dia";
+  const frase = r ? fraseDeEstado(r, prazo) : null;
+  const estado: EstadoDaFila = frase?.estado ?? "em_dia";
   const porCanal = useMemo(() => esperandoPorCanal(d?.fila ?? [], d?.fila_total ?? 0), [d?.fila, d?.fila_total]);
-  const hoje = useMemo(() => hojeNoAtendimento(producao.data), [producao.data]);
-  const ontem = useMemo(() => (antes.data ? hojeNoAtendimento(antes.data) : null), [antes.data]);
-  const horas = useMemo(() => mensagensPorHora(producao.data, antes.data), [producao.data, antes.data]);
-  const temAntes = horas.some((h) => (h.antes ?? 0) > 0);
+  const filaInteira = (d?.fila.length ?? 0) >= (d?.fila_total ?? 0);
+  const mkt = useMemo(() => prazosDoMarketplace(d?.fila ?? [], agora), [d?.fila, agora]);
 
+  const equipe = useMemo(() => [...(d?.atendentes ?? [])].sort((a, b) =>
+    (SITUACAO[a.situacao]?.ordem ?? 9) - (SITUACAO[b.situacao]?.ordem ?? 9) || (a.nome ?? "").localeCompare(b.nome ?? "")), [d?.atendentes]);
+  const emAtendimento = equipe.reduce((s, a) => s + a.em_atendimento, 0);
+  const disponiveis = equipe.filter((a) => a.situacao === "disponivel").length;
+  const porSituacao = useMemo(() => (Object.keys(SITUACAO) as AtendenteAoVivo["situacao"][])
+    .map((k) => ({ k, n: equipe.filter((a) => a.situacao === k).length })).filter((x) => x.n > 0), [equipe]);
+
+  // ── o dia ──
+  const dd = dia.data;
+  const h = dd?.hoje ?? null;
+  const a = dd?.antes ?? null;
+  const erroDoDia = dia.error ?? (dd?.erros?.dia ? new Error(dd.erros.dia) : null);
+  const diaAntes = dd ? rotuloDoDiaAntes(dd.dia, dd.antes_dia) : "ontem";
+  const noPrazo = pctNoPrazo(h?.dentro_meta, h?.sla_base);
+  const noPrazoAntes = pctNoPrazo(a?.dentro_meta, a?.sla_base);
+  const metaPct = dd?.config.meta_sla_pct ?? 90;
+  const metaMin = dd?.config.meta_resposta_min ?? null;
+  const naMeta = situacaoDaMeta(noPrazo, metaPct);
+  // a hora de agora é a do SERVIDOR (o relógio da TV pode estar errado)
+  const horaAgora = new Date((dd?.agora ? Date.parse(dd.agora) : agora) - 3 * 3600_000).getUTCHours();
+  const horas = useMemo(() => horasDoDia(dd, horaAgora), [dd, horaAgora]);
+  const saldo = saldoDoDia(h);
+  const escalados = dd?.escalados?.abertos ?? r?.escalados ?? null;
+
+  // ── pós-venda e reclamações ──
+  const pv = posvenda.data;
+  const linhas = useMemo(() => reclamacoesComVariacao(pv?.reclamacoes, posvendaAntes.data?.reclamacoes), [pv?.reclamacoes, posvendaAntes.data?.reclamacoes]);
+  const maiorLinha = Math.max(1, ...linhas.map((l) => Math.max(l.clientes, l.antes ?? 0)));
+  const procuram = useMemo(() => (motivos.data?.config.ativo ? maisProcurados(motivos.data.motivos, 2) : []), [motivos.data]);
+
+  // ── satisfação ──
   const k: CsatKpis | undefined = csat.data?.kpis?.atual;
   const satisfacao = csatPct(k);
   const satisfacaoAntes = csatDeAntes(csat.data?.kpis?.anterior);
   const responderam = respostaPct(k);
-  const csatDe = useMemo(() => new Map((csat.data?.por_atendente ?? []).map((p) => [p.id, csatPct(p)])), [csat.data?.por_atendente]);
 
-  const equipe = useMemo(() => [...(d?.atendentes ?? [])].sort((a, b) =>
-    (SITUACAO[a.situacao]?.ordem ?? 9) - (SITUACAO[b.situacao]?.ordem ?? 9) || b.esperando - a.esperando || (a.nome ?? "").localeCompare(b.nome ?? "")), [d?.atendentes]);
-  const emAtendimento = equipe.reduce((s, a) => s + a.em_atendimento, 0);
-  const casos = equipe.reduce((s, a) => s + a.casos, 0);
-  const disponiveis = equipe.filter((a) => a.situacao === "disponivel").length;
-
-  const dias = serie.data?.dias ?? [];
-  const temSerie = dias.length > 0;
-  const topMotivos = motivos.data?.config.ativo ? (motivos.data.motivos ?? []).filter((m) => m.total > 0) : [];
-  const temMotivos = topMotivos.length > 0;
-  const ultimas = csat.data?.ultimas ?? [];
-
-  // o que cabe em cada lista (na TV nada rola)
-  const larga = useTelaLarga();
-  const [colRef, colH] = useAltura<HTMLDivElement>(!!d);
-  const [notasRef, notasH] = useAltura<HTMLDivElement>(!!csat.data);
-  const [motivosRef, motivosH] = useAltura<HTMLDivElement>(temMotivos);
-  // a equipe fica com o que sobra da coluna depois do gráfico dos dias
-  const paraEquipe = colH - 60 - (temSerie ? SERIE_MIN + 12 : 0);
-  // cabem todos em cartão? senão a equipe vira linhas finas, que mostram mais gente
-  const emCartoes = !larga || quantosCabem(paraEquipe, ALT_PESSOA, VAO, equipe.length) >= equipe.length;
-  const cabemPessoas = !larga ? Math.min(equipe.length, 6)
-    : Math.max(Math.min(1, equipe.length), emCartoes ? equipe.length : quantosCabem(paraEquipe - 22, ALT_LINHA, 4, equipe.length));
-  const cabemNotas = larga ? Math.max(0, Math.floor((notasH + VAO) / (ALT_NOTA + VAO))) : 5;
-  const cabemMotivos = larga ? Math.max(0, Math.floor((motivosH + VAO) / (ALT_MOTIVO + VAO))) : 5;
-  const maiorMotivo = Math.max(1, ...topMotivos.map((m) => m.total));
-  const maiorDia = Math.max(1, ...dias.map((x) => x.fechou));
+  // o que cabe na lista (na TV nada rola)
+  const larga = useMedia("(min-width: 1024px)");
+  // tela baixa (notebook): a equipe vai só no topo e as notas de 1 a 5 saem
+  const alta = useMedia("(min-height: 1000px)") || !larga;
+  const altRec = alta ? ALT_REC : 42;
+  const [recRef, recH] = useAltura<HTMLDivElement>(linhas.length > 0);
+  const cabemRec = larga ? Math.max(1, Math.floor((recH + VAO) / (altRec + VAO))) : 8;
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto p-4 lg:overflow-hidden lg:p-5" data-atendimento-tv>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-        <div className="flex items-baseline gap-4">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Atendimento</h1>
-          <p className="text-sm text-muted-foreground">Agora</p>
+      {/* a frase: o que quem passa lê em três segundos */}
+      <section className={`flex flex-wrap items-center justify-between gap-x-8 gap-y-2 rounded-xl border px-5 ${alta ? "py-3" : "py-2"} ${TOM[estado].caixa}`} data-atd-estado data-estado={estado}>
+        <div className="flex min-w-0 items-center gap-4">
+          {estado === "risco" || estado === "atrasada"
+            ? <AlertTriangle className={`h-10 w-10 shrink-0 ${TOM[estado].texto}`} aria-hidden />
+            : <CheckCircle2 className={`h-10 w-10 shrink-0 ${TOM[estado].texto}`} aria-hidden />}
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Atendimento</h1>
+            <p className={`truncate text-3xl font-bold leading-tight tracking-tight min-[1500px]:text-4xl ${TOM[estado].texto}`}>{frase?.titulo ?? "…"}</p>
+            <p className="text-base text-foreground/80 lg:truncate min-[1500px]:text-lg">{frase?.detalhe ?? ""}</p>
+          </div>
         </div>
         {r && (
-          <p className="flex flex-wrap gap-x-4 text-sm text-muted-foreground" data-atd-abertos>
-            <span>Em atendimento <b className="font-semibold tabular-nums text-foreground">{numero(emAtendimento)}</b></span>
-            <span>Casos abertos <b className="font-semibold tabular-nums text-foreground">{numero(casos)}</b></span>
-            <span>Escalados <b className="font-semibold tabular-nums text-foreground">{numero(r.escalados)}</b></span>
-          </p>
+          <div className="flex flex-wrap gap-x-8 gap-y-2 lg:shrink-0 lg:flex-nowrap lg:text-right" data-atd-abertos>
+            {equipe.length > 0 && (
+              <div data-atd-disponiveis>
+                <p className="text-3xl font-bold leading-none tabular-nums text-foreground">{numero(disponiveis)}<span className="text-xl font-semibold text-muted-foreground"> de {numero(equipe.length)}</span></p>
+                <p className={`mt-1 ${ROT}`}>{disponiveis === 1 ? "disponível" : "disponíveis"}</p>
+              </div>
+            )}
+            <div>
+              <p className="text-3xl font-bold leading-none tabular-nums text-foreground">{numero(emAtendimento)}</p>
+              <p className={`mt-1 ${ROT}`}>em atendimento</p>
+            </div>
+            <div>
+              <p className={`text-3xl font-bold leading-none tabular-nums ${escalados ? "text-violet-400" : "text-foreground"}`}>{escalados != null ? numero(escalados) : "—"}</p>
+              <p className={`mt-1 ${ROT}`}>
+                {escalados && dd?.escalados?.mais_antigo ? `escalados · há ${esperaCurta(dd.escalados.mais_antigo, agora)}` : "escalados ao gestor"}
+              </p>
+            </div>
+          </div>
         )}
-      </div>
+      </section>
 
       {aoVivo.error ? (
         <ErroDeLeitura erro={aoVivo.error} tentar={() => void aoVivo.refetch()} o="o atendimento" />
       ) : (
         <div className="grid grid-cols-1 gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)] lg:grid-rows-[auto_minmax(0,1fr)]">
-            {/* agora */}
-            <section className="rounded-xl border border-border bg-card p-4 lg:col-start-1 lg:row-start-1 lg:p-5" data-atd-esperando>
-              <Titulo>Esperando resposta</Titulo>
-              <div className="mt-1 flex items-baseline gap-3">
-                <p className={`text-6xl font-bold leading-none tracking-tight tabular-nums min-[1500px]:text-7xl ${COR_DA_FILA[estado]}`}>
-                  {r ? numero(r.esperando) : "…"}
+          {/* ── esperando resposta ── */}
+          <section className={`${CAIXA} lg:col-start-1 lg:row-start-1`} data-atd-esperando>
+            <Titulo>Esperando resposta</Titulo>
+            <div className="mt-1 flex items-baseline gap-4">
+              <p className={`text-7xl font-bold leading-none tracking-tight tabular-nums min-[1500px]:text-8xl ${COR_DA_FILA[estado]}`}>
+                {r ? numero(r.esperando) : "…"}
+              </p>
+              {r && r.risco > 0 && (
+                <p className="flex items-center gap-2 text-xl font-semibold text-red-400">
+                  <AlertTriangle className="h-6 w-6" aria-hidden />{numero(r.risco)} com risco
                 </p>
-                {r && r.risco > 0 && (
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-red-400">
-                    <AlertTriangle className="h-4 w-4" aria-hidden />{numero(r.risco)} com risco
-                  </p>
-                )}
-              </div>
-              {r && r.esperando > 0 && porCanal.completo && (
-                <div className="mt-3" data-atd-canais>
-                  <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full">
-                    {CANAIS_ATD.filter((c) => porCanal.canais[c.key] > 0).map((c) => (
-                      <div key={c.key} className="h-full" style={{ flexGrow: porCanal.canais[c.key], flexBasis: 0, background: c.cor }} />
-                    ))}
-                  </div>
-                  <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-muted-foreground">
-                    {CANAIS_ATD.map((c) => (
-                      <span key={c.key} className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-sm" style={{ background: c.cor }} aria-hidden />
-                        {c.label} <b className="font-semibold tabular-nums text-foreground">{numero(porCanal.canais[c.key])}</b>
-                      </span>
-                    ))}
-                  </p>
-                </div>
               )}
-              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
-                <Tile valor={r ? numero(r.acima) : "…"} rotulo={`há mais de ${rotuloDoPrazo(prazo)}`} cor={r && r.acima > 0 ? "text-amber-400" : undefined} />
-                <Tile valor={r ? numero(r.sem_dono) : "…"} rotulo="sem responsável" cor={r && r.sem_dono > 0 ? "text-violet-400" : undefined} />
-                <Tile valor={r?.mais_antiga ? esperaCurta(r.mais_antiga, agora) : "—"} rotulo="a mais antiga"
-                      cor={r?.mais_antiga && minutosDeEspera(r.mais_antiga, agora) > prazo ? "text-amber-400" : undefined} />
-              </div>
-            </section>
-
-          <div ref={colRef} className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:min-h-0">
-            <section className={`rounded-xl border border-border bg-card p-4 ${temSerie ? "" : "lg:min-h-0 lg:flex-1"}`} data-atd-equipe>
-              <Titulo lado={equipe.length > 0 ? `${numero(disponiveis)} de ${numero(equipe.length)} ${disponiveis === 1 ? "disponível" : "disponíveis"}` : undefined}>Equipe</Titulo>
-              {!emCartoes && (
-                <div className="mt-2 grid grid-cols-[minmax(0,1fr)_repeat(4,3.4rem)] gap-x-1 px-2 text-right text-[10px] text-muted-foreground" style={{ height: 16 }}>
-                  <span /><span>esperando</span><span>em atend.</span><span>respostas</span><span>tempo</span>
-                </div>
-              )}
-              <div className={`flex flex-col ${emCartoes ? "mt-3" : "mt-1.5"}`} style={{ gap: emCartoes ? VAO : 4 }}>
-                {equipe.slice(0, cabemPessoas).map((a) => {
-                  const s = SITUACAO[a.situacao] ?? SITUACAO.disponivel;
-                  const p = hoje.porPessoa[a.user_id];
-                  const nota = csatDe.get(a.user_id);
-                  const corEspera = a.risco > 0 ? "text-red-400" : a.acima > 0 ? "text-amber-400" : "text-foreground";
-                  if (!emCartoes) {
-                    return (
-                      <div key={a.user_id} data-atd-pessoa data-dica={s.rotulo}
-                           className="grid grid-cols-[minmax(0,1fr)_repeat(4,3.4rem)] items-center gap-x-1 rounded-md bg-muted/30 px-2 text-right text-sm tabular-nums" style={{ height: ALT_LINHA }}>
-                        <p className="flex min-w-0 items-center gap-2 text-left font-medium text-foreground">
-                          <span className={`h-2 w-2 shrink-0 rounded-full ${s.cor}`} aria-label={s.rotulo} />
-                          <span className="truncate">{a.nome?.split(" ")[0] || "—"}</span>
-                        </p>
-                        <span className={`font-bold ${corEspera}`}>{numero(a.esperando)}</span>
-                        <span className="text-foreground">{numero(a.em_atendimento)}</span>
-                        <span className="text-foreground">{producao.data ? numero(p?.respondidas ?? 0) : "—"}</span>
-                        <span className="text-muted-foreground">{p?.tempo != null ? fmtMinutos(p.tempo) : "—"}</span>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={a.user_id} className="rounded-lg border border-border bg-muted/30 px-3 py-2" style={{ height: ALT_PESSOA }} data-atd-pessoa>
-                      <div className="flex items-center gap-2.5">
-                        <ProfileAvatar avatarUrl={a.avatar_url} fullName={a.nome} userId={a.user_id} size={30} />
-                        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{a.nome?.split(" ")[0] || "—"}</p>
-                        <p className="flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground">
-                          <span className={`h-2 w-2 rounded-full ${s.cor}`} aria-hidden />{s.rotulo}
-                          {a.ultima_resposta && <span className="hidden min-[1500px]:inline">· respondeu há {esperaCurta(a.ultima_resposta, agora)}</span>}
-                        </p>
-                      </div>
-                      <div className="mt-2 grid grid-cols-6 gap-1">
-                        <Metrica valor={numero(a.esperando)} rotulo="esperando" cor={corEspera} />
-                        <Metrica valor={numero(a.em_atendimento)} rotulo="em atend." />
-                        <Metrica valor={numero(a.casos)} rotulo="casos" />
-                        <Metrica valor={producao.data ? numero(p?.respondidas ?? 0) : "—"} rotulo="respostas" />
-                        <Metrica valor={p?.tempo != null ? fmtMinutos(p.tempo) : "—"} rotulo="tempo" />
-                        <Metrica valor={nota != null ? `${nota}%` : "—"} rotulo="satisfação" />
-                      </div>
-                    </div>
-                  );
-                })}
-                {equipe.length > cabemPessoas && (
-                  <p className="text-center text-xs font-semibold tabular-nums text-muted-foreground">+ {numero(equipe.length - cabemPessoas)}</p>
-                )}
-                {d && equipe.length === 0 && <p className="py-2 text-center text-sm text-muted-foreground">—</p>}
-              </div>
-            </section>
-
-            {temSerie && (
-              <section className="flex h-56 flex-col rounded-xl border border-border bg-card p-4 lg:h-auto lg:min-h-0 lg:flex-1" data-atd-serie>
-                <Titulo lado={`${dias.length} ${dias.length === 1 ? "dia" : "dias"}`}>Esperando ao fim do dia</Titulo>
-                <div className="mt-3 flex min-h-0 flex-1 items-end gap-1.5" role="img"
-                     aria-label={`Clientes esperando ao fim de cada dia: ${dias.map((x) => `${diaCurto(x.dia)} ${x.fechou}`).join(", ")}`}>
-                  {Array.from({ length: Math.max(0, DIAS_NA_SERIE - dias.length) }, (_, i) => (
-                    <div key={`vaga-${i}`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" aria-hidden>
-                      <div className="h-px w-full bg-border" />
-                      <span className="text-[10px] text-transparent">–</span>
-                    </div>
+            </div>
+            {r && r.esperando > 0 && porCanal.completo && (
+              <div className="mt-3" data-atd-canais>
+                <div className="flex h-3 gap-0.5 overflow-hidden rounded-full">
+                  {CANAIS_ATD.filter((c) => porCanal.canais[c.key] > 0).map((c) => (
+                    <div key={c.key} className="h-full" style={{ flexGrow: porCanal.canais[c.key], flexBasis: 0, background: c.cor }} />
                   ))}
-                  {dias.slice(-DIAS_NA_SERIE).map((x) => {
-                    const alto = Math.round((x.fechou / maiorDia) * 100);
-                    const acima = x.fechou > 0 ? Math.round((Math.min(x.fechou_acima, x.fechou) / x.fechou) * 100) : 0;
+                </div>
+                <p className={`mt-2 flex flex-wrap gap-x-5 gap-y-0.5 ${ROT}`}>
+                  {CANAIS_ATD.map((c) => (
+                    <span key={c.key} className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c.cor }} aria-hidden />
+                      {c.label} <b className="font-semibold tabular-nums text-foreground">{numero(porCanal.canais[c.key])}</b>
+                    </span>
+                  ))}
+                </p>
+              </div>
+            )}
+            <div className="mt-4 grid grid-cols-3 gap-2 border-t border-border pt-3 text-center">
+              <Tile valor={r ? numero(r.acima) : "…"} rotulo={`além de ${rotuloDoPrazo(prazo)}`} cor={r && r.acima > 0 ? "text-amber-400" : undefined} />
+              <Tile valor={r ? numero(r.sem_dono) : "…"} rotulo="sem responsável" cor={r && r.sem_dono > 0 ? "text-violet-400" : undefined} />
+              <Tile valor={r?.mais_antiga ? esperaCurta(r.mais_antiga, agora) : "—"} rotulo="a mais antiga" cor={r && r.acima > 0 ? "text-amber-400" : undefined} />
+            </div>
+            {filaInteira && (mkt.vencidos > 0 || mkt.vencemHoje > 0) && (
+              <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-base" data-atd-prazos>
+                <Clock className="h-5 w-5 text-muted-foreground" aria-hidden />
+                <span className="text-muted-foreground">Mercado Livre e Shopee</span>
+                {mkt.vencidos > 0 && <span className="font-semibold text-red-400">{numero(mkt.vencidos)} com o prazo vencido</span>}
+                {mkt.vencemHoje > 0 && <span className="font-semibold text-amber-400">{numero(mkt.vencemHoje)} {mkt.vencemHoje === 1 ? "vence" : "vencem"} hoje</span>}
+              </p>
+            )}
+          </section>
+
+          <div className="flex flex-col gap-3 lg:col-start-1 lg:row-start-2 lg:min-h-0">
+            {/* ── pós-venda agora ── */}
+            <section className={`${CAIXA} flex flex-col lg:min-h-0 lg:flex-1`} data-atd-posvenda>
+              <Titulo>Pós-venda agora</Titulo>
+              {posvenda.error ? (
+                <div className="mt-2"><ErroDeLeitura erro={posvenda.error} tentar={() => void posvenda.refetch()} o="o pós-venda" compacto /></div>
+              ) : (
+                <div className={`grid flex-1 grid-cols-2 content-around gap-x-3 ${alta ? "mt-3 gap-y-4" : "mt-2 gap-y-2"}`}>
+                  <Caso alta={alta} valor={pv ? numero(pv.agora.abertos) : "…"} rotulo="casos abertos"
+                        apoio={pv?.agora.mais_antigo && pv.agora.abertos > 0 ? `o mais antigo há ${haQuanto(pv.agora.mais_antigo, agora)}` : null} />
+                  <Caso alta={alta} valor={pv ? numero(pv.agora.vencidos) : "…"} rotulo="fora do prazo de 30 dias"
+                        cor={pv && pv.agora.vencidos > 0 ? "text-red-400" : undefined} />
+                  <Caso alta={alta} valor={pv ? numero(pv.reclamacoes.sem_caso_total) : "…"} rotulo="reclamações sem caso"
+                        cor={pv && pv.reclamacoes.sem_caso_total > 0 ? "text-amber-400" : undefined} apoio={alta ? "nos últimos 7 dias" : null} />
+                  <Caso alta={alta} valor={dd?.reembolsos ? numero(dd.reembolsos.esperando) : dd ? "—" : "…"} rotulo="reembolsos no Financeiro"
+                        apoio={dd?.reembolsos?.esperando && dd.reembolsos.mais_antigo ? `o mais antigo há ${haQuanto(dd.reembolsos.mais_antigo, agora)}` : null} />
+                </div>
+              )}
+            </section>
+
+            {/* ── a equipe: só a situação de cada um ── */}
+            {alta && (
+            <section className={CAIXA} data-atd-equipe>
+              <Titulo lado={equipe.length > 0 ? `${numero(disponiveis)} de ${numero(equipe.length)} ${disponiveis === 1 ? "disponível" : "disponíveis"}` : undefined}>Equipe</Titulo>
+              {equipe.length > MAX_FOTOS ? (
+                <p className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-lg">
+                  {porSituacao.map((s) => (
+                    <span key={s.k} className="flex items-center gap-2 text-muted-foreground">
+                      <span className={`h-2.5 w-2.5 rounded-full ${SITUACAO[s.k].cor}`} aria-hidden />
+                      <b className="font-bold tabular-nums text-foreground">{numero(s.n)}</b>{s.n === 1 ? SITUACAO[s.k].rotulo.toLowerCase() : SITUACAO[s.k].varios}
+                    </span>
+                  ))}
+                </p>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {equipe.map((p) => {
+                    const s = SITUACAO[p.situacao] ?? SITUACAO.disponivel;
                     return (
-                      <div key={x.dia} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                        <span className="text-[11px] font-semibold tabular-nums text-foreground">{x.fechou}</span>
-                        <div className="flex w-full flex-col justify-end overflow-hidden rounded-sm" style={{ height: `${Math.max(3, alto * 0.8)}%` }}>
-                          <div className="w-full bg-amber-400/85" style={{ height: `${acima}%` }} />
-                          <div className="w-full flex-1 bg-slate-500/70" />
+                      <div key={p.user_id} className="flex items-center gap-2.5 rounded-full border border-border bg-muted/30 py-1.5 pl-1.5 pr-4" data-atd-pessoa>
+                        <ProfileAvatar avatarUrl={p.avatar_url} fullName={p.nome} userId={p.user_id} size={34} />
+                        <div className="min-w-0 leading-tight">
+                          <p className="truncate text-base font-semibold text-foreground">{p.nome?.split(" ")[0] || "—"}</p>
+                          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <span className={`h-2 w-2 rounded-full ${s.cor}`} aria-hidden />{s.rotulo}
+                          </p>
                         </div>
-                        <span className={`text-[10px] tabular-nums ${x.dia === serie.data?.hoje ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                          {x.dia === serie.data?.hoje ? "hoje" : x.dia.slice(8, 10)}
-                        </span>
                       </div>
                     );
                   })}
+                  {d && equipe.length === 0 && <p className={ROT}>—</p>}
                 </div>
-                <p className="mt-2 flex gap-4 text-[11px] text-muted-foreground">
-                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-amber-400/85" aria-hidden />há mais de {rotuloDoPrazo(prazo)}</span>
-                  <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-slate-500/70" aria-hidden />dentro do prazo</span>
-                </p>
-              </section>
+              )}
+            </section>
             )}
           </div>
 
-            {/* hoje */}
-            <section className="rounded-xl border border-border bg-card p-4 lg:col-start-2 lg:row-start-1 lg:p-5" data-atd-hoje>
-              <Titulo>Hoje</Titulo>
-              {producao.error ? (
-                <div className="mt-2"><ErroDeLeitura erro={producao.error} tentar={() => void producao.refetch()} o="o dia" compacto /></div>
-              ) : (
-                <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-4">
-                  <Numero valor={producao.data ? (hoje.pediram != null ? numero(hoje.pediram) : "—") : "…"} rotulo="pediram resposta"
-                          antes={ontem?.pediram != null ? numero(ontem.pediram) : null} rotuloAntes={comparar.rotulo} />
-                  <Numero valor={producao.data ? numero(hoje.respondidas) : "…"} rotulo="respondidas"
-                          antes={ontem ? numero(ontem.respondidas) : null} rotuloAntes={comparar.rotulo} />
-                  <Numero valor={hoje.noPrazo != null ? `${hoje.noPrazo}%` : "—"} rotulo={hoje.metaMin != null ? `em até ${rotuloDoPrazo(hoje.metaMin)}` : "no prazo"}
-                          antes={ontem?.noPrazo != null ? `${ontem.noPrazo}%` : null} rotuloAntes={comparar.rotulo} />
-                  <Numero valor={producao.data ? numero(hoje.resolvidas) : "…"} rotulo="resolvidas"
-                          antes={ontem ? numero(ontem.resolvidas) : null} rotuloAntes={comparar.rotulo} />
-                  <Numero valor={producao.data ? numero(hoje.mensagens) : "…"} rotulo="mensagens enviadas"
-                          antes={ontem ? numero(ontem.mensagens) : null} rotuloAntes={comparar.rotulo} />
-                  <Numero valor={producao.data ? numero(hoje.marketplace) : "…"} rotulo="no Mercado Livre e Shopee"
-                          antes={ontem ? numero(ontem.marketplace) : null} rotuloAntes={comparar.rotulo} />
+          {/* ── o dia ── */}
+          <section className={`${CAIXA} lg:col-start-2 lg:row-start-1`} data-atd-hoje>
+            <Titulo lado={metaMin != null ? `meta: responder em até ${rotuloDoPrazo(metaMin)}` : undefined}>Hoje · WhatsApp</Titulo>
+            {erroDoDia ? (
+              <div className="mt-2"><ErroDeLeitura erro={erroDoDia} tentar={() => void dia.refetch()} o="o dia" compacto /></div>
+            ) : (
+              <>
+                <div className="mt-3 grid grid-cols-4 gap-x-2">
+                  <Numero valor={h ? numero(h.pediram) : "…"} rotulo="pediram resposta"
+                          apoio={a ? `${diaAntes} até agora ${numero(a.pediram)}` : null} />
+                  <Numero valor={h ? numero(h.respostas) : "…"} rotulo="respondidas"
+                          apoio={a ? `${diaAntes} até agora ${numero(a.respostas)}` : null} />
+                  <Numero valor={h ? numero(h.aguardando) : "…"} rotulo="ainda esperando"
+                          apoio={h && h.sem_resposta > 0 ? `${numero(h.sem_resposta)} sem resposta` : null} />
+                  <Numero valor={noPrazo != null ? `${noPrazo}%` : "—"} rotulo="no prazo" cor={naMeta ? COR_DA_META[naMeta] : undefined}
+                          apoio={`meta ${metaPct}%${noPrazoAntes != null ? ` · ${diaAntes} ${noPrazoAntes}%` : ""}`} />
                 </div>
-              )}
-            </section>
+                {h && (
+                  <p className={`mt-3 flex flex-wrap justify-center gap-x-6 gap-y-1 border-t border-border pt-3 ${ROT}`} data-atd-hoje-extra>
+                    <span>Resolvidas <b className="font-semibold tabular-nums text-foreground">{numero(h.resolvidas)}</b>{a ? ` · ${diaAntes} ${numero(a.resolvidas)}` : ""}</span>
+                    <span>Tempo de resposta <b className="font-semibold tabular-nums text-foreground">{h.tempo_mediana != null ? fmtMinutos(h.tempo_mediana) : "—"}</b></span>
+                    <span>Mercado Livre e Shopee <b className="font-semibold tabular-nums text-foreground">{numero(h.marketplace)}</b> {h.marketplace === 1 ? "resposta" : "respostas"}</span>
+                  </p>
+                )}
+              </>
+            )}
+          </section>
 
-            <section className="flex h-72 flex-col rounded-xl border border-border bg-card p-4 lg:col-start-2 lg:row-start-2 lg:h-auto lg:min-h-0 lg:p-5" data-atd-horas>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Mensagens enviadas por hora</p>
-                <p className="flex gap-4 text-xs text-muted-foreground">
-                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COR_HOJE }} aria-hidden />hoje</span>
-                  {temAntes && (
-                    <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm" style={{ background: COR_ANTES }} aria-hidden />{comparar.rotulo}</span>
+          {/* ── a fila enche ou esvazia? ── */}
+          <section className={`${CAIXA} flex h-72 flex-col lg:col-start-2 lg:row-start-2 lg:h-auto lg:min-h-0`} data-atd-horas>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <p className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Chegaram × respondidas por hora</p>
+              <p className={`flex items-center gap-5 ${ROT}`}>
+                <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: COR_CHEGARAM }} aria-hidden />chegaram</span>
+                <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-sm" style={{ background: COR_RESPONDIDAS }} aria-hidden />respondidas</span>
+              </p>
+            </div>
+            {saldo != null && (
+              <p className="mt-1 text-lg font-semibold" data-atd-saldo>
+                {saldo > 0
+                  ? <span className="text-amber-400">Chegaram {numero(saldo)} a mais do que foram respondidas</span>
+                  : saldo < 0
+                    ? <span className="text-emerald-400">Respondidas {numero(-saldo)} a mais do que chegaram</span>
+                    : <span className="text-emerald-400">Tudo o que chegou foi respondido</span>}
+              </p>
+            )}
+            <div className="mt-2 min-h-0 flex-1" role="img"
+                 aria-label={`Conversas que chegaram e que foram respondidas em cada hora de hoje: ${horas.filter((x) => x.chegaram != null).map((x) => `${x.rotulo} chegaram ${x.chegaram}, respondidas ${x.respondidas}`).join("; ")}`}>
+              {!erroDoDia && horas.length > 0 && (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={horas} margin={{ top: 22, right: 8, bottom: 0, left: 0 }} barCategoryGap="20%" barGap={3}>
+                    <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.6} vertical={false} />
+                    <XAxis dataKey="rotulo" tick={{ fontSize: 15, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} dy={4} interval={0} />
+                    <YAxis tick={{ fontSize: 14, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={36} allowDecimals={false} />
+                    <Bar dataKey="chegaram" fill={COR_CHEGARAM} radius={[4, 4, 0, 0]} isAnimationActive={false} maxBarSize={38}>
+                      <LabelList dataKey="chegaram" position="top" fontSize={14} fill="hsl(var(--muted-foreground))" formatter={(v: number) => (v > 0 ? v : "")} />
+                    </Bar>
+                    <Bar dataKey="respondidas" fill={COR_RESPONDIDAS} radius={[4, 4, 0, 0]} isAnimationActive={false} maxBarSize={38}>
+                      <LabelList dataKey="respondidas" position="top" fontSize={14} fill="hsl(var(--foreground))" formatter={(v: number) => (v > 0 ? v : "")} />
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </section>
+
+          {/* ── satisfação ── */}
+          <section className={`${CAIXA} lg:col-start-3 lg:row-start-1`} data-atd-csat>
+            <Titulo>Satisfação · 30 dias</Titulo>
+            {csat.error ? (
+              <div className="mt-2"><ErroDeLeitura erro={csat.error} tentar={() => void csat.refetch()} o="a pesquisa de satisfação" compacto /></div>
+            ) : (
+              <>
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                  <p className="text-5xl font-bold leading-none tabular-nums text-foreground min-[1500px]:text-6xl">{satisfacao != null ? `${satisfacao}%` : "—"}</p>
+                  {k && k.respondidos > 0 ? (
+                    <p className="text-lg text-muted-foreground">
+                      nota média <b className="text-3xl font-bold tabular-nums text-foreground">{k.media != null ? k.media.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}</b>
+                    </p>
+                  ) : (
+                    <p className="text-lg text-muted-foreground">{csat.data && !csat.data.config.ativo ? "pesquisa desligada" : "sem respostas"}</p>
+                  )}
+                </div>
+                {k && k.respondidos > 0 && (
+                  <p className={`mt-2 flex flex-wrap gap-x-5 ${ROT}`} data-atd-csat-extra>
+                    <span><b className="font-semibold tabular-nums text-foreground">{numero(k.respondidos)}</b> {k.respondidos === 1 ? "resposta" : "respostas"}</span>
+                    {satisfacaoAntes != null && <span>30 dias antes <b className="font-semibold tabular-nums text-foreground">{satisfacaoAntes}%</b></span>}
+                    {responderam != null && <span>responderam <b className="font-semibold tabular-nums text-foreground">{responderam}%</b></span>}
+                  </p>
+                )}
+                {alta && k && k.respondidos > 0 && <Notas dist={csat.data?.distribuicao ?? []} />}
+              </>
+            )}
+          </section>
+
+          {/* ── do que os clientes reclamam ── */}
+          <section className={`${CAIXA} flex flex-col lg:col-start-3 lg:row-start-2 lg:min-h-0`} data-atd-reclamacoes>
+            <Titulo lado={posvendaAntes.data ? `7 dias antes: ${numero(posvendaAntes.data.reclamacoes.clientes)}` : undefined}>Reclamações · 7 dias</Titulo>
+            {posvenda.error ? (
+              <div className="mt-2"><ErroDeLeitura erro={posvenda.error} tentar={() => void posvenda.refetch()} o="as reclamações" compacto /></div>
+            ) : (
+              <>
+                <p className="mt-1 flex items-baseline gap-3">
+                  <span className={`font-bold leading-none tabular-nums text-foreground ${alta ? "text-5xl min-[1500px]:text-6xl" : "text-4xl"}`}>{pv ? numero(pv.reclamacoes.clientes) : "…"}</span>
+                  <span className="min-w-0 truncate text-lg text-muted-foreground">{pv?.reclamacoes.clientes === 1 ? "cliente reclamou" : "clientes reclamaram"}</span>
+                  {pv && pv.reclamacoes.ameacas > 0 && (
+                    <span className="ml-auto flex shrink-0 items-center gap-1.5 whitespace-nowrap text-base font-semibold text-red-400">
+                      <AlertTriangle className="h-5 w-5" aria-hidden />{numero(pv.reclamacoes.ameacas)} com ameaça
+                    </span>
                   )}
                 </p>
-              </div>
-              <div className="mt-3 min-h-0 flex-1" role="img"
-                   aria-label={`Mensagens enviadas por hora hoje: ${horas.map((h) => `${h.rotulo} ${h.hoje}`).join(", ")}`}>
-                {horas.length > 0 && (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={horas} margin={{ top: 18, right: 8, bottom: 0, left: 0 }} barCategoryGap="18%" barGap={2}>
-                      <CartesianGrid stroke="hsl(var(--border))" strokeOpacity={0.6} vertical={false} />
-                      <XAxis dataKey="rotulo" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} dy={4} interval={0} />
-                      <YAxis tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} axisLine={false} tickLine={false} width={34} allowDecimals={false} />
-                      {temAntes && <Bar dataKey="antes" fill={COR_ANTES} radius={[3, 3, 0, 0]} isAnimationActive={false} maxBarSize={22} />}
-                      <Bar dataKey="hoje" fill={COR_HOJE} radius={[4, 4, 0, 0]} isAnimationActive={false} maxBarSize={48}>
-                        <LabelList dataKey="hoje" position="top" fontSize={11} fill="hsl(var(--foreground))"
-                                   formatter={(v: number) => (v > 0 ? v : "")} />
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                )}
-              </div>
-            </section>
-
-            {/* os clientes */}
-            <section className="rounded-xl border border-border bg-card p-4 lg:col-start-3 lg:row-start-1 lg:p-5" data-atd-csat>
-              <Titulo>Satisfação · 30 dias</Titulo>
-              {csat.error ? (
-                <div className="mt-2"><ErroDeLeitura erro={csat.error} tentar={() => void csat.refetch()} o="a pesquisa de satisfação" compacto /></div>
-              ) : (
-                <>
-                  <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
-                    <p className="text-4xl font-bold leading-none tabular-nums text-foreground min-[1500px]:text-5xl">{satisfacao != null ? `${satisfacao}%` : "—"}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {k && k.respondidos > 0
-                        ? <>nota média <b className="font-semibold tabular-nums text-foreground">{k.media != null ? k.media.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : "—"}</b> · {numero(k.respondidos)} {k.respondidos === 1 ? "resposta" : "respostas"}</>
-                        : csat.data && !csat.data.config.ativo ? "pesquisa desligada" : "sem respostas"}
-                    </p>
-                  </div>
-                  {k && k.respondidos > 0 && (
-                    <p className="mt-1.5 flex flex-wrap gap-x-4 text-xs text-muted-foreground" data-atd-csat-extra>
-                      {satisfacaoAntes != null && <span>30 dias antes <b className="font-semibold tabular-nums text-foreground">{satisfacaoAntes}%</b></span>}
-                      {responderam != null && <span>responderam à pesquisa <b className="font-semibold tabular-nums text-foreground">{responderam}%</b></span>}
-                    </p>
-                  )}
-                  {k && k.respondidos > 0 && <Notas dist={csat.data?.distribuicao ?? []} />}
-                </>
-              )}
-            </section>
-
-          <div className="flex flex-col gap-3 lg:col-start-3 lg:row-start-2 lg:min-h-0">
-            <section className="flex flex-col rounded-xl border border-border bg-card p-4 lg:min-h-0 lg:flex-1" data-atd-notas>
-              <Titulo>Últimas notas</Titulo>
-              <div ref={notasRef} className="mt-3 min-h-0 flex-1 overflow-hidden">
-                <div className="flex flex-col" style={{ gap: VAO }}>
-                  {ultimas.slice(0, cabemNotas).map((u) => (
-                    <div key={u.id} className="flex items-center gap-2.5 rounded-lg border border-border bg-muted/30 px-2.5" style={{ height: ALT_NOTA }} data-atd-nota>
-                      <span className={`flex h-6 w-11 shrink-0 items-center justify-center gap-0.5 rounded-md text-xs font-bold tabular-nums ${
-                        u.nota >= 4 ? "bg-emerald-400/15 text-emerald-400" : u.nota === 3 ? "bg-slate-400/15 text-slate-300" : "bg-red-400/15 text-red-400"}`}>
-                        {u.nota}<Star className="h-3 w-3 fill-current" aria-hidden />
-                      </span>
-                      <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{primeiroNome(u.cliente)}</p>
-                      {u.atendente_nome && <p className="hidden shrink-0 truncate text-xs text-muted-foreground min-[1500px]:block">com {u.atendente_nome.split(" ")[0]}</p>}
-                      <p className="w-16 shrink-0 text-right text-xs tabular-nums text-muted-foreground">há {esperaCurta(u.respondido_em, agora)}</p>
-                    </div>
-                  ))}
-                  {csat.data && ultimas.length === 0 && <p className="py-2 text-center text-sm text-muted-foreground">—</p>}
-                </div>
-              </div>
-            </section>
-
-            {temMotivos && (
-              <section className="flex flex-col rounded-xl border border-border bg-card p-4 lg:min-h-0 lg:flex-1" data-atd-motivos>
-                <Titulo lado={`${numero(motivos.data?.classificadas ?? 0)} de ${numero(motivos.data?.resolvidas ?? 0)} classificadas`}>Motivos · 7 dias</Titulo>
-                <div ref={motivosRef} className="mt-3 min-h-0 flex-1 overflow-hidden">
+                <div ref={recRef} className="mt-3 min-h-0 flex-1 overflow-hidden">
                   <div className="flex flex-col" style={{ gap: VAO }}>
-                    {topMotivos.slice(0, cabemMotivos).map((m) => (
-                      <div key={m.id} className="flex flex-col justify-center" style={{ height: ALT_MOTIVO }} data-atd-motivo>
-                        <div className="flex items-baseline justify-between gap-2 text-xs">
-                          <p className="min-w-0 truncate text-foreground">{m.rotulo}</p>
-                          <p className="shrink-0 font-semibold tabular-nums text-foreground">{numero(m.total)}</p>
+                    {linhas.slice(0, cabemRec).map((l) => (
+                      <div key={l.codigo} className="flex flex-col justify-center" style={{ height: altRec }} data-atd-reclamacao>
+                        <div className="flex items-center gap-3">
+                          <p className={`min-w-0 flex-1 truncate text-foreground ${alta ? "text-lg" : "text-base"}`}>{l.rotulo}</p>
+                          {l.semCaso > 0 && <span className="hidden shrink-0 text-sm font-medium text-amber-400 min-[1500px]:inline">{numero(l.semCaso)} sem caso</span>}
+                          <span className="w-10 shrink-0 text-right text-2xl font-bold tabular-nums text-foreground">{numero(l.clientes)}</span>
+                          <Variacao agora={l.clientes} antes={l.antes} />
                         </div>
-                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-slate-400" style={{ width: `${(m.total / maiorMotivo) * 100}%` }} />
+                        <div className={`h-2 overflow-hidden rounded-full bg-muted ${alta ? "mt-1.5" : "mt-1"}`}>
+                          <div className="h-full rounded-full bg-red-400/80" style={{ width: `${(l.clientes / maiorLinha) * 100}%` }} />
                         </div>
                       </div>
                     ))}
+                    {pv && linhas.length === 0 && <p className={`py-2 text-center ${ROT}`}>Nenhuma reclamação nos últimos 7 dias</p>}
                   </div>
                 </div>
-              </section>
+                {procuram.length > 0 && (
+                  <p className={`mt-2 line-clamp-2 border-t border-border pt-2 ${ROT}`} data-atd-procuram>
+                    Também procuram:{" "}
+                    {procuram.map((m, i) => (
+                      <span key={m.rotulo}>{i > 0 ? " · " : ""}{m.rotulo} <b className="font-semibold tabular-nums text-foreground">{numero(m.total)}</b></span>
+                    ))}
+                  </p>
+                )}
+              </>
             )}
-          </div>
+          </section>
         </div>
       )}
     </div>
