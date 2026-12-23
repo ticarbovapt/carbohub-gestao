@@ -175,17 +175,11 @@ comment on function public.carbo_mapa_ao_vivo(date, date) is
   'Vendas do mapa ao vivo. Sem argumento: hoje. So p_dia: aquele dia. '
   'Com p_ate: o intervalo inteiro, INCLUSIVE, no fuso de Sao Paulo.';
 
-
--- ╔═══════════════════════════════════════════════════════════════════════╗
--- ║ Conferência                                                           ║
--- ╚═══════════════════════════════════════════════════════════════════════╝
-
--- UMA assinatura só — duas fariam o PostgREST recusar a chamada.
-select p.oid::regprocedure::text as assinatura
-from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-where n.nspname = 'public' and p.proname = 'carbo_mapa_ao_vivo';
-
--- O contrato antigo continua de pé, e o intervalo soma os dias: `periodo`
--- tem de ser >= `ontem` (o intervalo contém aquele dia).
-select jsonb_array_length(public.carbo_mapa_ao_vivo(current_date - 1) -> 'vendas')          as ontem,
-       jsonb_array_length(public.carbo_mapa_ao_vivo(current_date - 7, current_date) -> 'vendas') as periodo;
+-- ⚠️ VERSÃO = 20261223122419, e não 20261308: esta migração foi aplicada à mão
+-- no banco em 23/12/2026 e o histórico do Supabase guardou a versão com a data
+-- e a hora. Com outro prefixo aqui, a integração recusava TODO envio de
+-- migração ("Remote migration versions not found in local migrations
+-- directory"). O arquivo tem de carregar a versão que está no banco.
+-- A conferência (que chama a função e por isso recusa sem usuário logado) foi
+-- para `supabase/consultas/mapa_ao_vivo_periodo.sql`. As permissões da função
+-- nova estão na 20261309.

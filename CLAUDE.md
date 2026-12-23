@@ -6024,6 +6024,18 @@ de gastos e o banco de teste de cada PR rodaria as 715 migrações do zero e fal
    (a limpeza de 16/11 achou 85 dessas, de 04/05 a 04/11, sem arquivo em nenhum dos 4
    repos). Aconteceu mesmo assim: a linha entra no repo com o MESMO prefixo, ou sai do
    histórico (`supabase_migrations.schema_migrations`) com backup.
+   ⚠️ **Aconteceu de novo em 23/12/2026**: a migração do Mapa ao vivo foi
+   commitada como `20261308` e aplicada à mão; o histórico guardou
+   `20261223122419` e o check "Supabase Preview" passou a falhar em TODO
+   commit com "Remote migration versions not found in local migrations
+   directory" — nenhuma migração entrava. O arquivo foi renomeado para a
+   versão do banco. ⚠️ A versão aplicada à mão é DATA E HORA (`202612DD…`) e
+   ordena ABAIXO das nossas (`2026129x`, `2026130x`): não aparece no topo do
+   histórico. A consulta que acha:
+   `select version, name from supabase_migrations.schema_migrations where
+   version >= '20261100000000' and version !~ '0{5}[0-9]$' order by version;`
+   ⚠️ Migração não leva bloco de conferência que CHAMA função guardada (sem
+   usuário ela recusa e a migração aborta): conferência vai em `consultas/`.
 5. **Só o gestao.** A integração liga UM repositório por projeto: as migrações do controle,
    licenciados e produtos (mesmo projeto Supabase) continuam manuais.
 6. Histórico: baseline de 714 versões (`supabase/consultas/baseline_historico_migracoes.sql`)
