@@ -8922,7 +8922,10 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
    interessa: outro código conta como falha e 15 seguidas pausam a fila do
    Asaas. Segredos: `ASAAS_API_KEY` (o ambiente sai do prefixo da chave) e
    `ASAAS_WEBHOOK_TOKEN`; sem a chave a cobrança responde 503 e o chat segue
-   pelo consultor.
+   pelo consultor. Checkout recusado pelo Asaas com 400 é tentado de novo SEM
+   os dados do cliente (telefone digitado errado não pode impedir o
+   pagamento); se ainda falhar, o 502 leva em `detalhe` o motivo que o Asaas
+   deu (`motivoSemChave`), que também fica em `carbo_vapt_chat_cobrancas.erro`.
 4. `teste = true` é o cliente de teste da equipe: fica fora do quadro normal
    (botão "Testes") e a faxina o apaga depois de 30 dias.
 5. O quadro NÃO tem arrastar: a coluna é o último passo que a pessoa deu. O que

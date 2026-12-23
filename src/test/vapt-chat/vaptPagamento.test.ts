@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   MINUTOS_DO_CHECKOUT, atenderAviso, atenderCobranca, baseDoAsaas, corpoDoCheckout, estadoDoPagamento, iguais,
-  lerAvisoDoAsaas, podeEmbutir, type PortaDaCobranca, type PortaDoAviso,
+  lerAvisoDoAsaas, motivoSemChave, podeEmbutir, type PortaDaCobranca, type PortaDoAviso,
 } from "../../../supabase/functions/_shared/vaptPagamento";
 
 const CONVERSA = "3f2b6c1e-8a4d-4c2b-9e1f-0a1b2c3d4e5f";
@@ -167,14 +167,51 @@ describe("pagamento do assistente: abrir o checkout", () => {
     expect((await p.json()).status).toBe("pago");
   });
 
-  it("o Asaas falhou: 502, a reserva fica como falha e o erro não vaza", async () => {
+  it("o Asaas falhou: 502 com o motivo dele, a reserva fica como falha e nada que pareça chave sai", async () => {
     const erro = vi.spyOn(console, "error").mockImplementation(() => {});
-    const d = porta({ criarCheckout: vi.fn(async () => { throw new Error("Asaas 400 — invalid_value: chave $aact_prod_SEGREDO"); }) });
+    const d = porta({ criarCheckout: vi.fn(async () => { throw new Error("Asaas 401 em POST /checkouts — invalid_access_token: chave $aact_prod_SEGREDO:abc== inválida"); }) });
     const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix" }), d);
     expect(r.status).toBe(502);
-    expect(await r.json()).toEqual({ erro: "pagamento indisponível" });
-    expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ erro: expect.stringContaining("Asaas 400") }));
+    const corpo = await r.json();
+    expect(corpo).toEqual({ erro: "pagamento indisponível", detalhe: "Asaas 401 em POST /checkouts — invalid_access_token: chave [chave] inválida" });
+    expect(JSON.stringify(corpo)).not.toContain("SEGREDO");
+    expect(d.criarCheckout).toHaveBeenCalledTimes(1);
+    expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ erro: expect.stringContaining("Asaas 401") }));
     erro.mockRestore();
+  });
+
+  it("⚠️ o Asaas recusou os dados do cliente (400): tenta de novo sem eles, e o pagamento sai", async () => {
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const criar = vi.fn()
+      .mockRejectedValueOnce(new Error("Asaas 400 em POST /checkouts — invalid_object: telefone inválido"))
+      .mockResolvedValueOnce({ id: "chk_2", link: "https://www.asaas.com/checkoutSession/show/chk_2" });
+    const d = porta({ criarCheckout: criar });
+    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix" }), d);
+    expect(r.status).toBe(200);
+    expect(criar).toHaveBeenCalledTimes(2);
+    expect(criar.mock.calls[0][0]).toHaveProperty("customerData");
+    expect(criar.mock.calls[1][0]).not.toHaveProperty("customerData");
+    expect((criar.mock.calls[1][0] as any).items[0].value).toBe(700);
+    expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ checkoutId: "chk_2" }));
+    aviso.mockRestore();
+  });
+
+  it("recusa que não é do pedido (401, 500) não é tentada de novo; 400 duas vezes vira 502", async () => {
+    const e = vi.spyOn(console, "error").mockImplementation(() => {}); const w = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const d5 = porta({ criarCheckout: vi.fn(async () => { throw new Error("Asaas 500 em POST /checkouts — erro"); }) });
+    expect((await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix" }), d5)).status).toBe(502);
+    expect(d5.criarCheckout).toHaveBeenCalledTimes(1);
+    const d4 = porta({ criarCheckout: vi.fn(async () => { throw new Error("Asaas 400 em POST /checkouts — invalid_object: domínio não cadastrado"); }) });
+    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix" }), d4);
+    expect(r.status).toBe(502);
+    expect((await r.json()).detalhe).toContain("domínio não cadastrado");
+    expect(d4.criarCheckout).toHaveBeenCalledTimes(2);
+    e.mockRestore(); w.mockRestore();
+  });
+
+  it("o motivo sai sem chave e curto", () => {
+    expect(motivoSemChave("a $aact_hmlg_000:zz== b")).toBe("a [chave] b");
+    expect(motivoSemChave("x".repeat(500)).length).toBe(240);
   });
 
   it("link que não é https não vai para o cliente", async () => {
