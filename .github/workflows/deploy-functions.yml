@@ -282,3 +282,9 @@ jobs:
           dep calculate-licensee-gamification --no-verify-jwt
           dep amazon-auth --no-verify-jwt
           dep vindi-auth --no-verify-jwt
+          # Assistente do site do CarboVapt (carbovapt.com): quem chama é o navegador
+          # do visitante, sem login, por isso `--no-verify-jwt` e NENHUM segredo.
+          # A guarda é dela: só as origens do site, corpo com teto e campos
+          # conhecidos, e o freio de volume no banco (`carbo_vapt_chat_registrar`,
+          # 20261311). Grava em `carbo_vapt_chat_*`; não cobra nem marca pago.
+          dep vapt-chat-eventos --no-verify-jwt

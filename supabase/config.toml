@@ -103,3 +103,7 @@ verify_jwt = false
 verify_jwt = false
 [functions.chat-push]
 verify_jwt = false
+
+# Assistente do site (carbovapt.com): chamada pelo navegador do visitante, sem login.
+[functions.vapt-chat-eventos]
+verify_jwt = false
