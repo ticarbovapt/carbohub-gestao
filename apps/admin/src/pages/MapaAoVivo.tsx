@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, CloudRain, Maximize2, Minimize2, RotateCcw } from "lucide-react";
-import { ErroDeLeitura, brl, brlCompacto, numero, useParamUrl } from "@carbo/shell";
+import { ErroDeLeitura, brl, brlCompacto, numero, useParamUrl, type Periodo } from "@carbo/shell";
+import { PeriodoFiltro } from "@/components/ui/PeriodoFiltro";
 import { MapaAoVivoCanvas, type MapaAoVivoApi } from "@/components/mapa/MapaAoVivoCanvas";
 import { useMalhaBrasil, useMapaAoVivo, useMapaAoVivoMes, useMunicipiosCoord } from "@/hooks/useMapaAoVivo";
 import { useCidadesConquistadas } from "@/hooks/useMapaConquista";
@@ -19,7 +20,8 @@ import { faturamentoPorCanal, tempoDesde, ultimaVenda } from "@/lib/mapaAoVivoMe
 // dia. Feito para ficar aberto numa TV (tela cheia + a tela não apaga).
 //
 //   ?canal=online|b2b    recorte (B2B inclui CarboVAPT)
-//   ?dia=AAAA-MM-DD      rever outro dia (não relê sozinho)
+//   ?de=&ate=            o período (não relê sozinho fora de hoje)
+//   ?dia=AAAA-MM-DD      link antigo de um dia — continua abrindo igual
 //
 // O painel: vendas e faturamento de hoje, o MÊS até aqui e o faturamento de
 // cada plataforma (hoje e mês, `carbo_mapa_ao_vivo_mes`, 20261265); abaixo da
@@ -90,12 +92,42 @@ function useTelaAcesa() {
 export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean } } = {}) {
   const emEspera = projecao ? !projecao.ativa : false;
   const [canalUrl, setCanalUrl] = useParamUrl("canal", "");
+  const [deUrl, setDeUrl] = useParamUrl("de", "");
+  const [ateUrl, setAteUrl] = useParamUrl("ate", "");
+  // ⚠️ O `?dia=` continua sendo LIDO: ele está em link já mandado e em favorito
+  // de TV. Um parâmetro novo que silenciosamente ignora o antigo abre a tela
+  // em "hoje" sem avisar que o pedido foi descartado.
   const [diaUrl] = useParamUrl("dia", "");
   const canal: Canal = canalUrl === "online" || canalUrl === "b2b" ? canalUrl : "tudo";
-  const dia = /^\d{4}-\d{2}-\d{2}$/.test(diaUrl) ? diaUrl : null;
 
-  const dados = useMapaAoVivo(dia);
-  const mesQ = useMapaAoVivoMes(dia);
+  /** Hoje no fuso de São Paulo. ⚠️ `en-CA` devolve AAAA-MM-DD; `new Date()`
+   *  cru daria o dia do navegador, que às 21h em Brasília já é amanhã em UTC. */
+  const hoje = useMemo(
+    () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    [],
+  );
+  const ehData = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const periodo: Periodo = useMemo(() => {
+    if (ehData(deUrl)) return { from: deUrl, to: ehData(ateUrl) ? ateUrl : deUrl };
+    if (ehData(diaUrl)) return { from: diaUrl, to: diaUrl };   // link antigo
+    return { from: hoje, to: hoje };
+  }, [deUrl, ateUrl, diaUrl, hoje]);
+  const setPeriodo = (novo: Periodo) => {
+    // Hoje é o padrão e não suja a URL — "copiar link" da tela da TV continua
+    // abrindo no dia de quem recebe, não no dia em que foi copiado.
+    const padrao = novo.from === hoje && novo.to === hoje;
+    setDeUrl(padrao ? null : novo.from);
+    setAteUrl(padrao || novo.from === novo.to ? null : novo.to);
+  };
+  /** "Ao vivo" é só HOJE. Com qualquer outro recorte a tela vira consulta: o
+   *  selo verde, o relógio e a releitura de 15 s saem todos juntos — manter o
+   *  selo aceso sobre um mês fechado seria a tela mentindo sobre si mesma. */
+  const aoVivo = periodo.from === hoje && periodo.to === hoje;
+  const umDia = periodo.from === periodo.to;
+  const dia = aoVivo ? null : periodo.from;
+
+  const dados = useMapaAoVivo(aoVivo ? null : periodo.from, aoVivo ? null : periodo.to, aoVivo && !emEspera);
+  const mesQ = useMapaAoVivoMes(aoVivo ? null : periodo.to);
   const brasil = useMalhaBrasil();
   const conquista = useCidadesConquistadas();
   const municipios = useMunicipiosCoord();
@@ -251,12 +283,20 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
   const topCidades = [...cidades].filter((c) => !c.local.aproximado)
     .sort((a, b) => b.vendas - a.vendas || b.valor - a.valor).slice(0, 5);
 
-  const dataTexto = dados.data?.dia
-    ? new Date(`${dados.data.dia}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
-    : "";
+  /** ⚠️ `T12:00:00` (meio-dia) e não `T00:00:00`: à meia-noite um fuso
+   *  negativo joga a data para o dia anterior e o título mostra o dia errado. */
+  const diaLongo = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const diaCurto = (iso: string) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  const dataTexto = umDia
+    ? (dados.data?.dia ? diaLongo(dados.data.dia) : "")
+    : `${diaCurto(periodo.from)} a ${diaCurto(periodo.to)}`;
 
   /** Quantas gotas a chuva soltaria agora — é o que o botão promete. */
   const vendasDoRecorte = (dados.data?.vendas ?? []).filter(passa).length;
+  /** O banco respondeu só um dia porque ainda não tem o intervalo (20261308). */
+  const periodoParcial = !!dados.data?.parcial;
 
   const erroGrave = (dados.error && !dados.data) || brasil.error || municipios.error;
 
@@ -270,7 +310,7 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold tracking-tight">Mapa ao vivo</h1>
-            {!dia && (
+            {aoVivo && (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-emerald-300">
                 <span className="relative flex h-2 w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
@@ -282,9 +322,9 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
           </div>
           <p className="mt-0.5 text-sm text-slate-400">
             {dataTexto ? dataTexto.charAt(0).toUpperCase() + dataTexto.slice(1) : " "}
-            {!dia && <> · {new Date(agora).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</>}
+            {aoVivo && <> · {new Date(agora).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</>}
           </p>
-          {!dia && ultima && (
+          {aoVivo && ultima && (
             <p className={`mt-1 inline-flex items-center gap-1.5 text-sm font-medium ${
               minutosSemVenda != null && minutosSemVenda >= 60 ? "text-amber-300" : "text-slate-200"}`}>
               <span className="h-1.5 w-1.5 rounded-full" style={{ background: rgbaDe(AMARELO) }} />
@@ -302,26 +342,45 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
               </button>
             ))}
           </div>
+          {/* ⭐ O PERÍODO. Ele manda nas vendas que caem, nos números do painel
+              e no que a chuva derrama — um recorte só para a tela inteira. */}
+          {/* ⚠️ SEM remendo de estilo. É o mesmo componente do Painel Comercial
+              e do Mapa da Conquista, com a aparência dele: um seletor de
+              período que parece outra coisa em cada tela é o começo de duas
+              listas de atalhos que divergem sozinhas. */}
+          <PeriodoFiltro value={periodo} onChange={setPeriodo} longos disableFuture />
+
           <button type="button" onClick={reverODia} disabled={revendo || chovendo || !dados.data?.vendas.length}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-white/10 disabled:opacity-40">
-            <RotateCcw className="h-4 w-4" /> {revendo ? "Revendo…" : "Rever o dia"}
+            <RotateCcw className="h-4 w-4" /> {revendo ? "Revendo…" : umDia ? "Rever o dia" : "Rever o período"}
           </button>
-          {/* ⭐ A chuva: o mesmo dia em cinco segundos, para a TV comemorar.
-              O `title` diz quantas gotas vão cair NO RECORTE atual — com o
-              canal filtrado, o número muda, e é melhor saber antes de clicar
-              do que descobrir no meio da chuva. */}
+          {/* ⭐ A chuva: o recorte inteiro em cinco segundos, para a TV
+              comemorar. SÓ O ÍCONE — numa barra que já tem período, canal e
+              "rever", mais um botão com texto empurra os outros para a segunda
+              linha e come a altura do mapa, que é o que importa aqui.
+              O `title` carrega o que o rótulo não diz, inclusive quantas gotas
+              vão cair NO RECORTE atual: melhor saber antes de clicar do que
+              descobrir no meio da chuva. */}
           <button type="button" onClick={chuvaDeVendas} disabled={revendo || chovendo || !vendasDoRecorte}
+                  aria-label="Chuva de vendas"
                   title={vendasDoRecorte
-                    ? `${vendasDoRecorte} venda(s) do recorte caindo de uma vez`
-                    : "Nenhuma venda no recorte para chover"}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-sm font-medium text-amber-200 hover:bg-amber-400/20 disabled:opacity-40">
-            <CloudRain className="h-4 w-4" /> {chovendo ? "Chovendo…" : "Chuva de vendas"}
+                    ? `Chuva de vendas — ${vendasDoRecorte} venda(s) do recorte caindo de uma vez`
+                    : "Chuva de vendas — nenhuma venda no recorte"}
+                  className={`inline-flex items-center rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-amber-200 hover:bg-amber-400/20 disabled:opacity-40 ${chovendo ? "animate-pulse" : ""}`}>
+            <CloudRain className="h-4 w-4" />
           </button>
           {!projecao && (
           <button type="button" onClick={alternarTelaCheia} aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"}
                   className="inline-flex items-center rounded-lg border border-white/10 bg-white/5 p-2 text-slate-200 hover:bg-white/10">
             {cheia ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
+          )}
+          {/* ⚠️ Banco sem a 20261308: a tela mostra UM dia e diz isso. Um
+              período que responde o dia errado calado é pior que erro. */}
+          {periodoParcial && (
+            <span className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-xs text-amber-200">
+              O banco ainda não lê período — mostrando só {diaCurto(periodo.to)}
+            </span>
           )}
           {!cheia && !projecao && (
             <Link to="/mapa-da-conquista" aria-label="Voltar ao Mapa da Conquista"
@@ -354,7 +413,7 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: rgbaDe(AMARELO), boxShadow: `0 0 8px ${rgbaDe(AMARELO, 0.9)}` }} />
-          {dia ? "Venda no dia" : "Venda hoje"}
+          {aoVivo ? "Venda hoje" : umDia ? "Venda no dia" : "Venda no período"}
         </span>
       </div>
 
@@ -368,7 +427,7 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
         )}
 
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">{dia ? "Vendas no dia" : "Vendas hoje"}</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-slate-400">{aoVivo ? "Vendas hoje" : umDia ? "Vendas no dia" : "Vendas no período"}</p>
           <div className="mt-1 flex items-baseline gap-3">
             <span className="text-4xl font-bold tabular-nums">{numero(naTela.length)}</span>
             <span className="text-lg font-semibold tabular-nums text-yellow-300" title={brl(total)}>{brlCompacto(total)}</span>
@@ -383,7 +442,7 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
           {mesTotal != null && (
             <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-white/10 pt-3">
               <span className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                {dia ? "No mês até o dia" : "Mês até aqui"}
+                {aoVivo ? "Mês até aqui" : "No mês até o dia"}
               </span>
               <span className="text-right">
                 <span className="text-lg font-semibold tabular-nums text-yellow-300" title={brl(mesTotal)}>{brlCompacto(mesTotal)}</span>
@@ -408,7 +467,7 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Por plataforma</p>
             <p className="flex gap-2.5 pr-2.5 text-[10px] uppercase tracking-wider text-slate-500">
-              <span className="w-[76px] text-right">{dia ? "No dia" : "Hoje"}</span>
+              <span className="w-[76px] text-right">{aoVivo ? "Hoje" : umDia ? "No dia" : "Período"}</span>
               {mesCanais && <span className="w-[84px] text-right">{nomeMes || "Mês"}</span>}
             </p>
           </div>

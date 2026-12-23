@@ -4,25 +4,53 @@ import { decodificarMalha, type Malha, type MalhaCrua, type MapaAoVivoDados, typ
 import type { MapaAoVivoMes } from "@/lib/mapaAoVivoMes";
 
 /**
- * Mapa ao vivo — as vendas do DIA (`carbo_mapa_ao_vivo`, 20261262), relidas a
- * cada 15 s. A tela compara com o que já viu: o que é novo cai como gota.
+ * Mapa ao vivo — as vendas do período (`carbo_mapa_ao_vivo`, 20261262; o
+ * intervalo veio na 20261308). Sem período, HOJE, relido a cada 15 s: a tela
+ * compara com o que já viu e o que é novo cai como gota.
+ *
+ * ⚠️ Só relê sozinho quando o período é HOJE. Um mês fechado não muda mais, e
+ * ficar batendo no banco de 15 em 15 segundos para receber a mesma resposta é
+ * gasto pago pela TV ligada o dia inteiro.
  *
  * ⚠️ Erro SOBE (nunca vira lista vazia): mapa vazio por falha de leitura se
- * leria como "não vendemos nada hoje".
+ * leria como "não vendemos nada".
  */
-export function useMapaAoVivo(dia: string | null) {
+export function useMapaAoVivo(de: string | null, ate: string | null, aoVivo: boolean) {
+  const intervalo = !!de && !!ate && de !== ate;
   return useQuery({
-    queryKey: ["mapa-ao-vivo", dia],
+    queryKey: ["mapa-ao-vivo", de, ate],
     queryFn: async (): Promise<MapaAoVivoDados> => {
-      const { data, error } = await (supabase as any).rpc("carbo_mapa_ao_vivo", dia ? { p_dia: dia } : {});
+      const chamar = (args: Record<string, string>) =>
+        (supabase as any).rpc("carbo_mapa_ao_vivo", args);
+
+      const args = de ? (intervalo ? { p_dia: de, p_ate: ate! } : { p_dia: de }) : {};
+      let { data, error } = await chamar(args);
+      let parcial = false;
+
+      // ⚠️ ORDEM DE DEPLOY. O PostgREST escolhe a função pelos NOMES dos
+      // argumentos: contra um banco que ainda não recebeu a 20261308, mandar
+      // `p_ate` não acha função nenhuma e o mapa ficaria VAZIO — o pior
+      // resultado possível num painel de vendas. Então cai para o último dia
+      // do período e diz que caiu; a tela mostra o aviso.
+      if (error?.code === "PGRST202" && intervalo) {
+        ({ data, error } = await chamar({ p_dia: ate! }));
+        parcial = !error;
+      }
       if (error) {
         if (error.code === "PGRST202") throw new Error("O banco ainda não tem a consulta do mapa ao vivo (20261262).");
         throw new Error(error.message);
       }
       const vendas = ((data?.vendas ?? []) as any[]).map((v) => ({ ...v, valor: Number(v.valor ?? 0) }));
-      return { dia: String(data?.dia ?? ""), agora: String(data?.agora ?? ""), vendas };
+      return {
+        dia: String(data?.dia ?? ""),
+        de: String(data?.de ?? data?.dia ?? ""),
+        ate: String(data?.ate ?? data?.dia ?? ""),
+        agora: String(data?.agora ?? ""),
+        vendas,
+        parcial,
+      };
     },
-    refetchInterval: dia ? false : 15_000,
+    refetchInterval: aoVivo ? 15_000 : false,
     refetchIntervalInBackground: true,
     staleTime: 10_000,
   });

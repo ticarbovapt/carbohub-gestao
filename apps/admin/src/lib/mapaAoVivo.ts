@@ -25,7 +25,17 @@ export interface VendaAoVivo {
   uf: string | null;
 }
 
-export interface MapaAoVivoDados { dia: string; agora: string; vendas: VendaAoVivo[] }
+export interface MapaAoVivoDados {
+  /** Primeiro dia do recorte. ⚠️ A tela compara este campo para saber que o
+   *  DIA VIROU — e aí tudo entra de uma vez, sem gota. */
+  dia: string;
+  de: string;
+  ate: string;
+  agora: string;
+  vendas: VendaAoVivo[];
+  /** O banco respondeu só um dia porque ainda não tem o intervalo (20261308). */
+  parcial?: boolean;
+}
 
 /** `brasil-malha.json` cru: anéis em inteiros (milésimos de grau), em diferença. */
 export interface MalhaCrua {
