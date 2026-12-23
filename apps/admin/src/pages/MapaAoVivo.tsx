@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Maximize2, Minimize2, RotateCcw } from "lucide-react";
+import { ArrowLeft, CloudRain, Maximize2, Minimize2, RotateCcw } from "lucide-react";
 import { ErroDeLeitura, brl, brlCompacto, numero, useParamUrl } from "@carbo/shell";
 import { MapaAoVivoCanvas, type MapaAoVivoApi } from "@/components/mapa/MapaAoVivoCanvas";
 import { useMalhaBrasil, useMapaAoVivo, useMapaAoVivoMes, useMunicipiosCoord } from "@/hooks/useMapaAoVivo";
@@ -32,6 +32,30 @@ import { faturamentoPorCanal, tempoDesde, ultimaVenda } from "@/lib/mapaAoVivoMe
 
 type Canal = "tudo" | "online" | "b2b";
 const INTERVALO_GOTAS = 900;
+
+/* ── Chuva de vendas ──────────────────────────────────────────────────────
+ *
+ * "Rever o dia" e a chuva tocam o MESMO dia, e são coisas diferentes de
+ * propósito:
+ *
+ *   Rever o dia   uma gota por vez, ~30 s, com o rótulo de cada cidade.
+ *                 Serve para LER: que cidade, quanto, em que ordem.
+ *   Chuva         o dia inteiro em ~5 s, gotas sobrepostas, SEM rótulo.
+ *                 Serve para VER o volume de uma vez — é a comemoração.
+ *
+ * ⚠️ O rótulo sai na chuva porque ele é o que a torna ilegível: cem nomes
+ * entrando e saindo em cinco segundos não se lê, e ainda tampam o Brasil.
+ * O que a chuva mostra é QUANTO caiu, não o quê.
+ *
+ * ⚠️ O piso de 25 ms existe para o dia grande. Sem ele, 300 vendas virariam
+ * um clarão só: o olho não separa gotas abaixo disso, e o que deveria
+ * impressionar vira ruído branco.
+ */
+const CHUVA_ALVO_MS = 5_000;
+const CHUVA_PASSO_MIN_MS = 25;
+const CHUVA_PASSO_MAX_MS = 200;
+/** A última gota ainda está no ar quando a fila acaba (DUR_QUEDA do canvas). */
+const CHUVA_RABO_MS = 2_000;
 
 function usaLargura(min: number) {
   const q = `(min-width: ${min}px)`;
@@ -112,6 +136,7 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
   const filaTimers = useRef<number[]>([]);
   const [caidas, setCaidas] = useState<Set<string>>(new Set());
   const [revendo, setRevendo] = useState(false);
+  const [chovendo, setChovendo] = useState(false);
 
   const soltar = useCallback((v: VendaAoVivo, atraso: number, rotuloMs?: number) => {
     const marcar = () => setCaidas((s) => (s.has(v.id) ? s : new Set(s).add(v.id)));
@@ -144,9 +169,34 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
     novas.forEach((v, i) => { vistas.current!.add(v.id); soltar(v, i * passo); });
   }, [dados.data, pronto, soltar, emEspera]);
 
+  /**
+   * O dia inteiro de uma vez. ⚠️ RESPEITA O RECORTE do canal: com "On-line"
+   * escolhido, chove só o on-line, e o painel ao lado continua contando a
+   * mesma coisa que o mapa mostra. Uma chuva que ignorasse o filtro faria a
+   * tela dizer dois números ao mesmo tempo.
+   */
+  const chuvaDeVendas = () => {
+    const d = dados.data;
+    if (!d || revendo || chovendo) return;
+    filaTimers.current.forEach(clearTimeout); filaTimers.current = [];
+    const lista = [...d.vendas].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora));
+    const naTela = lista.filter(passa);
+    // Fora do recorte: marca como caída sem gota — senão a venda de outro
+    // canal some do painel por nunca ter "caído".
+    setCaidas(new Set(lista.filter((v) => !passa(v)).map((v) => v.id)));
+    setChovendo(true);
+    const passo = naTela.length
+      ? Math.max(CHUVA_PASSO_MIN_MS, Math.min(CHUVA_PASSO_MAX_MS, CHUVA_ALVO_MS / naTela.length))
+      : 0;
+    // `rotuloMs: 0` — a gota cai e bate, sem o cartão com o nome da cidade.
+    naTela.forEach((v, i) => soltar(v, i * passo, 0));
+    const fim = window.setTimeout(() => setChovendo(false), naTela.length * passo + CHUVA_RABO_MS);
+    filaTimers.current.push(fim);
+  };
+
   const reverODia = () => {
     const d = dados.data;
-    if (!d || revendo) return;
+    if (!d || revendo || chovendo) return;
     filaTimers.current.forEach(clearTimeout); filaTimers.current = [];
     const lista = [...d.vendas].sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora));
     const naTela = lista.filter(passa);
@@ -205,6 +255,9 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
     ? new Date(`${dados.data.dia}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
     : "";
 
+  /** Quantas gotas a chuva soltaria agora — é o que o botão promete. */
+  const vendasDoRecorte = (dados.data?.vendas ?? []).filter(passa).length;
+
   const erroGrave = (dados.error && !dados.data) || brasil.error || municipios.error;
 
   return (
@@ -249,9 +302,20 @@ export default function MapaAoVivo({ projecao }: { projecao?: { ativa: boolean }
               </button>
             ))}
           </div>
-          <button type="button" onClick={reverODia} disabled={revendo || !dados.data?.vendas.length}
+          <button type="button" onClick={reverODia} disabled={revendo || chovendo || !dados.data?.vendas.length}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-slate-200 hover:bg-white/10 disabled:opacity-40">
             <RotateCcw className="h-4 w-4" /> {revendo ? "Revendo…" : "Rever o dia"}
+          </button>
+          {/* ⭐ A chuva: o mesmo dia em cinco segundos, para a TV comemorar.
+              O `title` diz quantas gotas vão cair NO RECORTE atual — com o
+              canal filtrado, o número muda, e é melhor saber antes de clicar
+              do que descobrir no meio da chuva. */}
+          <button type="button" onClick={chuvaDeVendas} disabled={revendo || chovendo || !vendasDoRecorte}
+                  title={vendasDoRecorte
+                    ? `${vendasDoRecorte} venda(s) do recorte caindo de uma vez`
+                    : "Nenhuma venda no recorte para chover"}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-sm font-medium text-amber-200 hover:bg-amber-400/20 disabled:opacity-40">
+            <CloudRain className="h-4 w-4" /> {chovendo ? "Chovendo…" : "Chuva de vendas"}
           </button>
           {!projecao && (
           <button type="button" onClick={alternarTelaCheia} aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"}
