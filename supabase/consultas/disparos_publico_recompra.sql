@@ -85,3 +85,31 @@ select c.nome,
   left join public.carbo_wa_mensagens m on m.wamid = d.wamid
  group by c.nome, c.criado_em, 2, 3
  order by c.criado_em desc, 4 desc;
+
+-- ── BLOCO 6 ── loja própria, mês a mês: pedidos, pessoas e pessoas NOVAS
+--   `pessoas_novas` = quem comprou pela primeira vez naquele mês (com telefone).
+--   A última linha de `acumulado` tem de ser igual a `pessoas_com_telefone` do BLOCO 2.
+with v as (
+  select o.platform,
+         case when o.platform = 'payt' then coalesce(nullif(o.platform_order_number, ''), o.order_id)
+              else public.ecommerce_pedido_raiz(o.platform, o.order_id) end as pedido,
+         public.carbo_fone_chave(o.cliente_fone) as k,
+         date_trunc('month', o.ordered_at at time zone 'America/Sao_Paulo')::date as mes
+    from public.ecommerce_orders o
+   where o.platform in ('nuvemshop', 'payt') and public.ecommerce_status_e_venda(o.status)
+), m as (
+  select mes,
+         count(distinct pedido) filter (where platform = 'payt') as payt,
+         count(distinct pedido) filter (where platform = 'nuvemshop') as nuvemshop,
+         count(distinct k) filter (where k ~ '^[1-9][0-9]{9}$') as pessoas
+    from v group by mes
+), n as (
+  select mes1 as mes, count(*) as pessoas_novas
+    from (select k, min(mes) as mes1 from v where k ~ '^[1-9][0-9]{9}$' group by k) p
+   group by mes1
+)
+select to_char(m.mes, 'MM/YYYY') as mes, m.payt, m.nuvemshop, m.pessoas,
+       coalesce(n.pessoas_novas, 0) as pessoas_novas,
+       sum(coalesce(n.pessoas_novas, 0)) over (order by m.mes) as acumulado
+  from m left join n using (mes)
+ order by m.mes;
