@@ -312,12 +312,18 @@ export interface Dependencias {
   registrar(evento: EventoLimpo, origem: string): Promise<{ ok: boolean; motivo?: string }>;
   /** Resumo irreversível de quem chamou (para o freio por origem). Nunca o IP em claro. */
   resumirOrigem(ip: string): Promise<string>;
+  /**
+   * A confirmação automática no WhatsApp (20261316) está valendo? É o que o
+   * chat pergunta antes de dizer "vamos te enviar uma mensagem": só diz se o
+   * modelo daquele tipo está aprovado e o envio está ligado.
+   */
+  confirmacao?(): Promise<{ agenda: boolean; consultor: boolean }>;
 }
 
 function cabecalhos(origem: string): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": origem,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "content-type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
@@ -356,6 +362,16 @@ export async function atender(req: Request, dep: Dependencias): Promise<Response
   const cors = cabecalhos(origem);
 
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+  // GET: o chat pergunta se a mensagem automática no WhatsApp está valendo. Na dúvida, não está.
+  if (req.method === "GET" && dep.confirmacao) {
+    try {
+      const c = await dep.confirmacao();
+      return json(200, { confirmacao: { agenda: c.agenda === true, consultor: c.consultor === true } }, cors);
+    } catch (e) {
+      console.warn("[vapt-chat-eventos] não consegui ler a confirmação:", (e as Error)?.message ?? e);
+      return json(200, { confirmacao: { agenda: false, consultor: false } }, cors);
+    }
+  }
   if (req.method !== "POST") return json(405, { erro: "método não permitido" }, cors);
 
   const declarado = Number(req.headers.get("content-length") ?? "0");

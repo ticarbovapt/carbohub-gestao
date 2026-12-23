@@ -205,6 +205,22 @@ describe("assistente do site: a resposta HTTP", () => {
 
   it("só POST", async () => {
     expect((await atender(chamada(null, { method: "GET" }), dep())).status).toBe(405);
+    expect((await atender(chamada(null, { method: "PUT" }), { ...dep(), confirmacao: async () => ({ agenda: true, consultor: true }) })).status).toBe(405);
+  });
+
+  it("GET: diz ao chat se a mensagem automática no WhatsApp está valendo; na dúvida, não está", async () => {
+    const pergunta = (confirmacao: () => Promise<any>, origin = "https://carbovapt.com") =>
+      atender(new Request("https://x.supabase.co/functions/v1/vapt-chat-eventos", { method: "GET", headers: { origin } }), { ...dep(), confirmacao });
+    const r = await pergunta(async () => ({ agenda: true, consultor: false }));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ confirmacao: { agenda: true, consultor: false } });
+    expect(r.headers.get("access-control-allow-origin")).toBe("https://carbovapt.com");
+    // Valor que não é exatamente `true` não liga nada.
+    expect(await (await pergunta(async () => ({ agenda: "sim", consultor: 1 }))).json()).toEqual({ confirmacao: { agenda: false, consultor: false } });
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await (await pergunta(async () => { throw new Error("banco fora"); })).json()).toEqual({ confirmacao: { agenda: false, consultor: false } });
+    aviso.mockRestore();
+    expect((await pergunta(async () => ({ agenda: true, consultor: true }), "https://outro.example")).status).toBe(403);
   });
 
   it("grava o evento limpo, com o resumo de quem chamou (nunca o IP)", async () => {

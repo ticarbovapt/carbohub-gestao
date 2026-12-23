@@ -8924,6 +8924,9 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
    ⚠️ Sem fila antiga: só conversa terminada há menos de 30 minutos e quieta
    há 90 segundos. Uma por conversa, uma por telefone a cada 12 h; fora
    teste, "não contatar" e conversa já atendida. Envia uma vez, nunca reenvia.
+   O chat pergunta a `vapt-chat-eventos` (GET) se a confirmação daquele tipo
+   está valendo, e SÓ então diz ao cliente "vamos te enviar uma mensagem";
+   sem modelo aprovado ele mantém o botão de abrir o WhatsApp.
 3b. **Pagamento pelo Asaas** (`20261315`, `_shared/vaptPagamento.ts`), com
    validade de 30 minutos. **Cartão**: `vapt-chat-cobranca` abre um checkout
    hospedado (`POST /v3/checkouts`; o cliente preenche CPF, e-mail, endereço
