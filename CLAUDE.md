@@ -7517,6 +7517,17 @@ apps/financas/src/hooks/useNfseEmissao.ts
     SEFIN aceitou; assinatura conferida com `openssl dgst -verify`; os nove
     desfechos do relay simulados. ⚠️ O que NÃO foi testado é o SEFIN recebendo
     tomador CPF, fone e e-mail — é o primeiro teste na restrita.
+11b. ⚠️ **A hora de emissão sai com 2 MINUTOS DE FOLGA** (23/12/2026). O portal
+    recusa com **E0008** ("a data de emissão da DPS não pode ser posterior à
+    data do seu processamento") quando a `dhEmi` passa do relógio DELE, e o
+    relógio dele anda atrasado: medido pelo cabeçalho `Date`,
+    `sefin.nfse.gov.br` estava 5–6 s atrás do nosso e do Google, e toda
+    emissão de 22 e 23/12 foi recusada (V2026120056, DPS 2/10 a 2/16). Não era
+    erro de quem emitia. `agoraBrasilia(folgaS)` (`FOLGA_EMISSAO_S = 120`), a
+    hora é a de CADA tentativa, e E0008 ganha UMA tentativa a mais sozinha, com
+    outro número e 15 min de folga (recusa limpa: nada saiu). Teste em
+    `src/test/nfse/horaDeEmissao.test.ts`. ⚠️ Nos 2 primeiros minutos do dia a
+    competência de hoje não cabe: a função pede para esperar.
 12. ⚠️ **PENDENTE:** `carbo_vendas_metrica` ainda não conta venda CarboVAPT
     com NFS-e (elas seguem `aguardando_nf`). Republicar aquela view é a
     operação que já derrubou tela duas vezes — fica para depois da produção.

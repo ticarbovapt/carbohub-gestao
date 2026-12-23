@@ -28,7 +28,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import {
-  agoraBrasilia, assinar, C_IND_OP_VALIDOS, dpsCompleto, gunzipB64, gzipB64,
+  agoraBrasilia, FOLGA_EMISSAO_LONGA_S, FOLGA_EMISSAO_S, assinar, C_IND_OP_VALIDOS, dpsCompleto, gunzipB64, gzipB64,
   lerResposta, limpo, montarId, montarInfDps, type Tomador,
 } from "../_shared/nfseDps.ts";
 
@@ -156,12 +156,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const descricao = limpo(b.descricao, 2000);
   const t = (b.tomador ?? {}) as Record<string, unknown>;
   const reusar = b.reusar_id ? String(b.reusar_id) : null;
-  const { dhEmi, hoje } = agoraBrasilia();
+  const { hoje, hojeReal } = agoraBrasilia();
 
   const faltas: string[] = [];
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) faltas.push("pedido");
   // ⚠️ Sem padrão: o indicador varia por serviço, e escolher é da pessoa.
   if (!(C_IND_OP_VALIDOS as readonly string[]).includes(cIndOp)) faltas.push("indicador da operação");
+  // A hora de emissão sai com 2 minutos de folga (ver `FOLGA_EMISSAO_S`): nos 2
+  // primeiros minutos do dia ela ainda é de ontem, e a competência de hoje não cabe.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dCompet) && dCompet === hojeReal && dCompet > hoje) {
+    return json({ ok: false, erro: "O dia acabou de virar: espere 2 minutos e emita de novo." }, 400);
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dCompet) || dCompet > hoje) faltas.push("competência (não pode ser futura)");
   if (descricao.length < 5) faltas.push("descrição do serviço");
   const cMun = String(t.cMun ?? "").replace(/\D/g, "");
@@ -190,7 +195,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // nosso CNPJ (E0014 medido em 08/10). Lá, E0014 avança para o próximo
   // número. Em PRODUÇÃO, nunca: E0014 lá significa que o número é nosso e já
   // virou nota — avançar emitiria a segunda.
-  const maxTentativas = AMBIENTE === 2 && !reusar ? 8 : 1;
+  // ⚠️ E0008 ("emissão posterior ao processamento") é recusa LIMPA: nada foi
+  // emitido, e a causa é o relógio do portal atrasado. Vale UMA tentativa a
+  // mais, com outro número e folga maior na hora — nos dois ambientes.
+  const maxTentativas = reusar ? 1 : AMBIENTE === 2 ? 8 : 2;
+  let folgaS = FOLGA_EMISSAO_S;
   let ultimo: { id: string; resultado: Resultado; nDps: number } | null = null;
 
   for (let tentativa = 0; tentativa < maxTentativas; tentativa++) {
@@ -224,6 +233,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     const toma: Tomador = { doc, nome, ...tomadorTela };
     const nDPS = String(reserva.n_dps);
+    // A hora é a de CADA tentativa (com a folga), nunca a do começo do pedido.
+    const { dhEmi } = agoraBrasilia(folgaS);
     const id = montarId(PREST.cLocEmi, PREST.cnpj, SERIE, nDPS);
     const inf = montarInfDps({
       tpAmb: String(AMBIENTE) as "1" | "2",
@@ -258,10 +269,15 @@ Deno.serve(async (req: Request): Promise<Response> => {
     ultimo = { id: reserva.id, resultado: { ...resultado, erro: eConc ? `${erro ?? ""} (⚠️ o resultado não foi gravado: ${eConc.message})`.trim() : erro }, nDps: reserva.n_dps };
 
     const numeroOcupado = resultado.status === "rejeitada" && resultado.codigos?.includes("E0014");
+    const relogio = resultado.status === "rejeitada" && !!resultado.codigos?.includes("E0008") && !reserva.reuso;
+    if (relogio && folgaS < FOLGA_EMISSAO_LONGA_S) { folgaS = FOLGA_EMISSAO_LONGA_S; continue; }
     if (!(numeroOcupado && AMBIENTE === 2)) break;
   }
 
   const r = ultimo!.resultado;
+  if (r.status === "rejeitada" && r.codigos?.includes("E0008")) {
+    r.erro = `${r.erro ?? "E0008"} O relógio do portal está atrasado em relação ao nosso; a nota não foi emitida. Tente de novo em alguns minutos.`;
+  }
   return json({
     ok: r.status === "autorizada",
     ambiente: AMBIENTE === 1 ? "producao" : "producao_restrita",
