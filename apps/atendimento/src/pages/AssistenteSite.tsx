@@ -51,6 +51,7 @@ function Cartao({ c, abrir }: { c: CartaoAssistente; abrir: () => void }) {
         {c.pago && <CarboBadge variant="success" size="sm">Pago</CarboBadge>}
         {dizQuePagou && <CarboBadge variant="warning" size="sm">Diz que pagou</CarboBadge>}
         {c.etapa === "pagamento_falhou" && <CarboBadge variant="destructive" size="sm">Link falhou</CarboBadge>}
+        {c.etapa === "ficha_iniciada" && <CarboBadge variant="warning" size="sm">Ficha incompleta</CarboBadge>}
         {c.abriu_whatsapp
           ? <CarboBadge variant="success" size="sm">Abriu o WhatsApp</CarboBadge>
           : terminou && <CarboBadge variant="warning" size="sm">Não abriu o WhatsApp</CarboBadge>}
