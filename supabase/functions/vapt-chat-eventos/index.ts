@@ -53,4 +53,19 @@ async function registrar(e: EventoLimpo, origem: string): Promise<{ ok: boolean;
   return { ok: r.ok === true, motivo: r.motivo };
 }
 
-Deno.serve((req) => atender(req, { registrar, resumirOrigem }));
+/** O envio está ligado e o modelo de cada tipo está aprovado na conta do número? (20261316) */
+async function confirmacao(): Promise<{ agenda: boolean; consultor: boolean }> {
+  const { data: cfg, error } = await supabase.from("carbo_vapt_chat_confirmacao_config")
+    .select("ativo, numero_id, modelo_agenda, modelo_consultor, idioma").maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!cfg?.ativo) return { agenda: false, consultor: false };
+  const aprovado = async (nome: string) => {
+    const { data, error: e } = await supabase.rpc("carbo_vapt_chat_modelo_aprovado", { p_numero_id: cfg.numero_id, p_nome: nome, p_idioma: cfg.idioma });
+    if (e) throw new Error(e.message);
+    return data === true;
+  };
+  const [agenda, consultor] = await Promise.all([aprovado(cfg.modelo_agenda), aprovado(cfg.modelo_consultor)]);
+  return { agenda, consultor };
+}
+
+Deno.serve((req) => atender(req, { registrar, resumirOrigem, confirmacao }));
