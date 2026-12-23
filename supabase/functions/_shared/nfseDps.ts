@@ -174,10 +174,30 @@ export async function gunzipB64(dados: string): Promise<string> {
   return await new Response(fluxo).text();
 }
 
-/** Hora de Brasília com fuso declarado. ⚠️ -3h ANTES de formatar: o Deno roda em UTC. */
-export function agoraBrasilia(): { dhEmi: string; hoje: string } {
-  const b = new Date(Date.now() - 3 * 60 * 60 * 1000);
-  return { dhEmi: b.toISOString().replace(/\.\d{3}Z$/, "-03:00"), hoje: b.toISOString().slice(0, 10) };
+/**
+ * Folga da hora de emissão, em segundos. O portal recusa (E0008) a DPS cuja
+ * `dhEmi` é POSTERIOR ao relógio DELE — e o relógio dele anda atrasado: medido
+ * em 23/12/2026, `sefin.nfse.gov.br` estava 5 a 6 s atrás do nosso (e do
+ * Google), e toda emissão de 22 e 23/12 foi recusada por isso. A nota sai com
+ * a hora de 2 minutos atrás; para o portal isso é só "emitida há 2 minutos".
+ */
+export const FOLGA_EMISSAO_S = 120;
+/** A folga da segunda tentativa, quando o portal recusa a primeira com E0008. */
+export const FOLGA_EMISSAO_LONGA_S = 900;
+
+/**
+ * Hora de Brasília com fuso declarado, já com a folga. `hoje` é o dia DESSA
+ * hora (a competência não pode passar dela); `hojeReal`, o dia de agora.
+ * ⚠️ -3h ANTES de formatar: o Deno roda em UTC.
+ */
+export function agoraBrasilia(folgaS: number = FOLGA_EMISSAO_S, agoraMs: number = Date.now()): { dhEmi: string; hoje: string; hojeReal: string } {
+  const TRES_HORAS = 3 * 60 * 60 * 1000;
+  const b = new Date(agoraMs - TRES_HORAS - Math.max(0, folgaS) * 1000);
+  return {
+    dhEmi: b.toISOString().replace(/\.\d{3}Z$/, "-03:00"),
+    hoje: b.toISOString().slice(0, 10),
+    hojeReal: new Date(agoraMs - TRES_HORAS).toISOString().slice(0, 10),
+  };
 }
 
 /**
