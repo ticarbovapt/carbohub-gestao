@@ -71,3 +71,17 @@ select o.platform,
    and (o.ordered_at at time zone 'America/Sao_Paulo')::date between date '2026-11-01' and date '2026-11-30'
    and coalesce(public.carbo_fone_chave(o.cliente_fone), '') !~ '^[1-9][0-9]{9}$'
  group by 1;
+
+-- ── BLOCO 5 ── o que aconteceu com cada pessoa da lista, por disparo
+--   `na_lista` é para quantas pessoas o disparo FOI. `entregue` é quantas receberam
+--   (a Meta recusa uma parte: limite de marketing por pessoa, número sem WhatsApp).
+--   A soma das linhas de um disparo é a lista inteira dele.
+select c.nome,
+       public.carbo_campanha_situacao(d.status, m.status) as situacao,
+       coalesce(d.erro_codigo, m.erro_codigo) as codigo_da_meta,
+       count(*) as pessoas
+  from public.carbo_campanhas c
+  join public.carbo_campanha_destinatarios d on d.disparo_id = c.id
+  left join public.carbo_wa_mensagens m on m.wamid = d.wamid
+ group by c.nome, c.criado_em, 2, 3
+ order by c.criado_em desc, 4 desc;
