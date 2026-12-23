@@ -10,6 +10,7 @@ import { SECOES_MERCADO_LIVRE } from "./secoes/mercadolivre";
 import { SECOES_SHOPEE } from "./secoes/shopee";
 import { SECOES_ESCALADOS } from "./secoes/escalados";
 import { SECOES_PDVS } from "./secoes/pdvs";
+import { SECOES_ASSISTENTE } from "./secoes/assistente";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Conteúdo da Documentação do Carbo Atendimento — uma seção por tela, em
@@ -23,12 +24,12 @@ import { SECOES_PDVS } from "./secoes/pdvs";
 // ⚠️ `papel: "gestor"` some para o colaborador (seção, bloco, print ou item).
 // ─────────────────────────────────────────────────────────────────────────────
 
-const TODAS = [...SECOES_BASE, ...SECOES_MINHA_FILA, ...SECOES_CONVERSAS, ...SECOES_ESTEIRA, ...SECOES_MERCADO_LIVRE, ...SECOES_SHOPEE, ...SECOES_ESCALADOS, ...SECOES_PDVS, ...SECOES_PAINEL, ...SECOES_VENDER,
+const TODAS = [...SECOES_BASE, ...SECOES_MINHA_FILA, ...SECOES_CONVERSAS, ...SECOES_ESTEIRA, ...SECOES_MERCADO_LIVRE, ...SECOES_SHOPEE, ...SECOES_ESCALADOS, ...SECOES_ASSISTENTE, ...SECOES_PDVS, ...SECOES_PAINEL, ...SECOES_VENDER,
   ...SECOES_COMERCIAL, ...SECOES_FIM];
 
 /** A ordem do índice: a do menu. Seção que não estiver aqui vai para o fim. */
 const ORDEM = ["comece", "inicio", "navegacao", "chat", "minha-fila", "conversas", "conversa-aberta", "esteira", "mensagens",
-  "mercado-livre", "shopee", "escalados", "pdvs", "painel", "painel-assuntos", "minhas-monitorias", "meus-1a1", "vender", "bugs", "perfil"];
+  "mercado-livre", "shopee", "escalados", "assistente-do-site", "pdvs", "painel", "painel-assuntos", "minhas-monitorias", "meus-1a1", "vender", "bugs", "perfil"];
 const pos = (id: string) => (ORDEM.indexOf(id) === -1 ? ORDEM.length : ORDEM.indexOf(id));
 
 export const SECOES: Secao[] = [...TODAS].sort((a, b) => pos(a.id) - pos(b.id));

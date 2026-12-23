@@ -11,6 +11,7 @@ import Chat from "./pages/Chat";
 import Conversas from "./pages/Conversas";
 import MinhaFila from "./pages/MinhaFila";
 import Escalados from "./pages/Escalados";
+import AssistenteSite from "./pages/AssistenteSite";
 import MinhasMonitorias from "./pages/MinhasMonitorias";
 import MeusFeedbacks from "./pages/MeusFeedbacks";
 import MercadoLivre from "./pages/MercadoLivre";
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/conversas" element={<Conversas />} />
         <Route path="/minha-fila" element={<MinhaFila />} />
         <Route path="/escalados" element={<Escalados />} />
+        <Route path="/assistente-do-site" element={<AssistenteSite />} />
         <Route path="/monitoria" element={<MinhasMonitorias />} />
         <Route path="/feedbacks" element={<MeusFeedbacks />} />
         <Route path="/mercado-livre" element={<MercadoLivre />} />

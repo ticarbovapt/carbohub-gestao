@@ -4873,6 +4873,7 @@ ops    Rastreio (logistica/PosVenda) · Ordens de Produção · Logística (ship
 crm    Pipelines (crm/KanbanBoard) · Acompanhamento do Rastreio (PosVenda) · OS (os/OSKanban)
 prevendas  Pipeline (crm/KanbanBoard)          ti   Demandas (Demandas + DemandaBoard)
 mkt    Quadros (Board)                          admin·mkt·atendimento  Esteira do On-line (3 pipelines)
+atendimento  Assistente do site (AssistenteSite, sem arrastar: a etapa vem do chat)
 ```
 
 1. **Setas nas bordas** (passar o mouse rola acelerando, clicar pula ~uma
@@ -8878,3 +8879,42 @@ supabase/migrations/20261046…        carbo_interface_e_interna: É time intern
     da EMPRESA, e ligá-la a elas mostraria ao SDR as conversas dos clientes do
     e-commerce. Número próprio do Pré-Vendas entra com `funcao` própria e a
     leitura filtra por ele.
+
+### Assistente do site do CarboVapt — o chat de carbovapt.com grava aqui (23/12/2026)
+Pedido do dono do processo: o Roberto (o chat da landing page, repo
+`LandingPage_carbovapt`, `assets/assistente.js`) atendia e nada chegava ao
+sistema; quem informava o WhatsApp e saía no meio sumia.
+
+```
+LandingPage_carbovapt  assets/assistente.js      o chat; manda um evento por etapa
+                       index.html                window.CARBOVAPT_CONFIG.webhook = a função abaixo
+supabase/functions     vapt-chat-eventos         recebe (navegador, sem login, sem segredo)
+                       _shared/vaptChat.ts       TODA a regra: origem, limpeza, etapa (vitest: src/test/vapt-chat)
+migrações              20261311                  carbo_vapt_chat_conversas · _eventos · _registrar · _faxina
+                       20261312                  carbo_vapt_chat_quadro · _detalhe · _marcar (o quadro)
+apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta + useAssistenteSite + lib/assistenteSite
+```
+
+1. ⚠️ **Quem chama é o navegador de um desconhecido.** Não cabe segredo numa
+   página pública, então a guarda é: só as origens do site, corpo de 16 KB,
+   SÓ campos conhecidos com teto, e freio no banco (80 eventos por conversa,
+   150 em 10 min e 30 conversas novas por hora por origem). A origem é um
+   resumo do IP, nunca o IP.
+2. ⚠️ **A ETAPA é do TIPO do evento, nunca do corpo, e só anda para a frente**
+   (`etapa_ordem`). Etapa nova entra em `ETAPAS` (`vaptChat.ts`), no CHECK da
+   tabela e numa COLUNA de `lib/assistenteSite.ts` — a função do quadro só
+   devolve as etapas que a tela pede, então etapa sem coluna some da tela.
+3. ⚠️ **`pago` NUNCA vem do chat.** O `pagamento_aprovado` do navegador vira a
+   etapa `pagamento_informado` ("Diz que pagou"). `pago`/`pago_em` são do
+   aviso do provedor de pagamento (Asaas), que ainda NÃO está ligado.
+4. `teste = true` é o cliente de teste da equipe: fica fora do quadro normal
+   (botão "Testes") e a faxina o apaga depois de 30 dias.
+5. O quadro NÃO tem arrastar: a coluna é o último passo que a pessoa deu. O que
+   o time faz é "Marcar como atendida" (`atendida_em/por/nota`), que NÃO mexe em
+   `atualizado_em` — ele é a última atividade do CLIENTE, e é por ele que o
+   quadro ordena e a janela de dias conta.
+6. Tabelas sem policy ⇒ sem Realtime: a tela relê a cada 60 s.
+7. O fim da conversa no site continua sendo o botão do WhatsApp. O encerramento
+   automático ("entraremos em contato") só liga com
+   `confirmacaoAutomatica: true` no `CARBOVAPT_CONFIG`, quando o sistema enviar
+   a confirmação sozinho (evento `confirmacao_whatsapp`).
