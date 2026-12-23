@@ -54,6 +54,7 @@ export const ETAPAS: Record<string, number> = {
   pagamento_informado: 60,  // o CHAT disse que pagou (não é a confirmação do provedor)
   nota_fiscal: 70,          // passou os dados da nota
   resumo_pronto: 80,        // terminou a conversa; falta levar a mensagem ao WhatsApp
+  ficha_iniciada: 85,       // começou a ficha de licenciamento e já deixou o WhatsApp
   confirmacao: 90,          // terminou a conversa; a confirmação sai pelo sistema
   ficha: 90,                // ficha de licenciamento preenchida
 };
@@ -70,6 +71,7 @@ const ETAPA_DO_EVENTO: Record<string, string> = {
   nota_fiscal: "nota_fiscal",
   resumo_pronto: "resumo_pronto",
   confirmacao_whatsapp: "confirmacao",
+  ficha_iniciada: "ficha_iniciada",
   ficha_licenciamento: "ficha",
   whatsapp_botao: "inicio", // não muda a etapa: só marca que abriu o WhatsApp
 };
@@ -249,7 +251,8 @@ export function limparEvento(bruto: unknown): Resultado {
   };
   let dados: Record<string, unknown> = {};
 
-  if (tipo === "ficha_licenciamento") {
+  // `ficha_iniciada` é a mesma ficha, com o que já foi respondido até o WhatsApp.
+  if (tipo === "ficha_licenciamento" || tipo === "ficha_iniciada") {
     const ficha = limparFicha(d);
     dados = ficha;
     retrato.tipo_conversa = "licenciamento";

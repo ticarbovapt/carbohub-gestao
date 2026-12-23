@@ -146,6 +146,15 @@ describe("assistente do site: o evento é limpo antes de gravar", () => {
     expect(e.retrato.dados).toHaveProperty("ficha");
   });
 
+  it("ficha começada e largada: já é conversa de licenciamento, antes da ficha inteira", () => {
+    const e = limpo(evento("ficha_iniciada", { nome: "Carlos", emp: "Auto Center Seridó", cid: "Caicó/RN", tel: "(84) 98888-7777" }));
+    expect(e.retrato).toMatchObject({
+      tipo_conversa: "licenciamento", etapa: "ficha_iniciada", ordem: 85, nome: "Carlos", telefone: "(84) 98888-7777", cidade: "Caicó/RN",
+    });
+    expect(e.retrato.dados).toEqual({ ficha: { nome: "Carlos", empresa: "Auto Center Seridó", cidade: "Caicó/RN", whatsapp: "(84) 98888-7777" } });
+    expect(ETAPAS.ficha_iniciada).toBeLessThan(ETAPAS.ficha);
+  });
+
   it("botão do WhatsApp: marca que abriu e NÃO mexe na etapa", () => {
     const e = limpo(evento("whatsapp_botao", { numero: "5584981747452", texto: "Olá! Quero garantir meu agendamento." }));
     expect(e.retrato).toMatchObject({ abriu_whatsapp: true, etapa: "inicio", ordem: 0, tipo_conversa: null });

@@ -17,7 +17,7 @@ export const COLUNAS: ColunaAssistente[] = [
   { id: "agendar", rotulo: "Quis agendar", etapas: ["quer_agendar", "pagamento_escolhido"], ponto: "bg-amber-500" },
   { id: "pagamento", rotulo: "No pagamento", etapas: ["pagamento_aberto", "pagamento_falhou", "pagamento_informado", "nota_fiscal"], ponto: "bg-orange-500" },
   { id: "terminou", rotulo: "Terminou", etapas: ["resumo_pronto", "confirmacao"], ponto: "bg-emerald-500" },
-  { id: "licenciamento", rotulo: "Licenciamento", etapas: ["ficha"], ponto: "bg-teal-500" },
+  { id: "licenciamento", rotulo: "Licenciamento", etapas: ["ficha_iniciada", "ficha"], ponto: "bg-teal-500" },
 ];
 
 export const ROTULO_ETAPA: Record<string, string> = {
@@ -34,6 +34,7 @@ export const ROTULO_ETAPA: Record<string, string> = {
   nota_fiscal: "Passou os dados da nota",
   resumo_pronto: "Terminou a conversa",
   confirmacao: "Terminou a conversa",
+  ficha_iniciada: "Começou a ficha de licenciamento",
   ficha: "Ficha de licenciamento",
 };
 
@@ -49,6 +50,7 @@ export const ROTULO_EVENTO: Record<string, string> = {
   nota_fiscal: "Passou os dados da nota fiscal",
   resumo_pronto: "Terminou a conversa",
   confirmacao_whatsapp: "Terminou a conversa",
+  ficha_iniciada: "Começou a ficha de licenciamento",
   ficha_licenciamento: "Preencheu a ficha de licenciamento",
   whatsapp_botao: "Abriu o WhatsApp",
 };
