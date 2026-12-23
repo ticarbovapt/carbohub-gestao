@@ -241,7 +241,11 @@ describe("assistente do site: a resposta HTTP", () => {
     erro.mockRestore();
   });
 
-  it("sem x-forwarded-for ainda há um resumo de origem", () => {
-    expect(ipDaChamada(new Request("https://x.example", { method: "POST" }))).toBe("desconhecido");
+  it("quem chamou: o endereço que a borda põe vence o que o cliente manda", () => {
+    const req = (h: Record<string, string>) => new Request("https://x.example", { method: "POST", headers: h });
+    expect(ipDaChamada(req({ "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "1.1.1.1, 10.0.0.1" }))).toBe("203.0.113.7");
+    expect(ipDaChamada(req({ "x-forwarded-for": "203.0.113.8, 10.0.0.1" }))).toBe("203.0.113.8");
+    expect(ipDaChamada(req({ "cf-connecting-ip": "  " }))).toBe("desconhecido");
+    expect(ipDaChamada(req({}))).toBe("desconhecido");
   });
 });

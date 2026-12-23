@@ -326,8 +326,18 @@ function json(status: number, corpo: unknown, extra: Record<string, string> = {}
   });
 }
 
-/** O primeiro endereço de `x-forwarded-for` (o do visitante, posto pela borda). */
+/**
+ * De quem veio a chamada, para o freio por origem.
+ * ⚠️ `cf-connecting-ip` primeiro: é a borda que o põe, e ela não aceita o que o
+ * cliente manda. O `x-forwarded-for` fica de reserva — nele a primeira entrada
+ * pode ter sido escrita por quem chama, e há relato de ele chegar vazio.
+ * ⚠️ Sem nenhum dos dois, TODO MUNDO cai em "desconhecido" e divide o mesmo
+ * freio. Por isso os limites do banco (20261313) são de abuso, não de uso:
+ * um dia de campanha inteiro num balde só tem de passar.
+ */
 export function ipDaChamada(req: Request): string {
+  const cf = (req.headers.get("cf-connecting-ip") ?? "").trim();
+  if (cf) return cf;
   const xff = req.headers.get("x-forwarded-for") ?? "";
   return xff.split(",")[0].trim() || "desconhecido";
 }
