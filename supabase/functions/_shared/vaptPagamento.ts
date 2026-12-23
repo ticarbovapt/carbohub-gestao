@@ -133,6 +133,15 @@ export function podeEmbutir(h: { get(nome: string): string | null }): boolean {
   return fontes.includes("*") || fontes.includes("https:") || fontes.includes("https://carbovapt.com");
 }
 
+/**
+ * O motivo que o Asaas deu, para ir na resposta: sem nada que pareça chave e
+ * curto. É a mensagem de validação dele ("o domínio não está cadastrado…"),
+ * e é o que deixa descobrir por que um checkout não saiu sem abrir o banco.
+ */
+export function motivoSemChave(erro: string): string {
+  return erro.replace(/\$aact_[^\s"'|]*/g, "[chave]").slice(0, 240);
+}
+
 /** Comparação em tempo constante (o token do aviso). */
 export function iguais(a: string, b: string): boolean {
   if (a.length !== b.length || a.length === 0) return false;
@@ -246,7 +255,18 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
     const corpo = corpoDoCheckout(conversa, forma, {
       id, valor: Number(reserva.valor), categoria: String(reserva.categoria ?? ""), nome: reserva.nome ?? null, telefone: reserva.telefone ?? null,
     }, dep.imagem);
-    const c = await dep.criarCheckout(corpo);
+    let c: { id: string; link: string };
+    try {
+      c = await dep.criarCheckout(corpo);
+    } catch (x) {
+      // O Asaas valida os dados do cliente (um telefone digitado errado basta
+      // para recusar). Dado ruim não pode impedir o pagamento: tenta sem eles,
+      // e a pessoa preenche tudo no checkout.
+      if (!("customerData" in corpo) || !/^Asaas 400 /.test(String((x as Error)?.message ?? ""))) throw x;
+      console.warn("[vapt-chat-cobranca] recusado com os dados do cliente; tentando sem:", (x as Error).message);
+      const { customerData: _fora, ...semCliente } = corpo;
+      c = await dep.criarCheckout(semCliente);
+    }
     if (!/^https:\/\//.test(c.link)) throw new Error("o Asaas não devolveu o link do checkout");
     let embutir = false;
     try { embutir = await dep.verEmbutir(c.link); } catch { /* na dúvida, outra aba */ }
@@ -257,7 +277,7 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
     const erro = String((x as Error)?.message ?? x).slice(0, 400);
     console.error("[vapt-chat-cobranca] o checkout não saiu:", erro);
     try { await dep.concluir(id, { erro }); } catch { /* o erro já foi dito acima */ }
-    return json(502, { erro: "pagamento indisponível" }, cors);
+    return json(502, { erro: "pagamento indisponível", detalhe: motivoSemChave(erro) }, cors);
   }
 }
 
