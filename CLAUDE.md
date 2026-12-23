@@ -8908,8 +8908,21 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
    tabela e numa COLUNA de `lib/assistenteSite.ts` — a função do quadro só
    devolve as etapas que a tela pede, então etapa sem coluna some da tela.
 3. ⚠️ **`pago` NUNCA vem do chat.** O `pagamento_aprovado` do navegador vira a
-   etapa `pagamento_informado` ("Diz que pagou"). `pago`/`pago_em` são do
-   aviso do provedor de pagamento (Asaas), que ainda NÃO está ligado.
+   etapa `pagamento_informado` ("Diz que pagou"). `pago`/`pago_em` só mudam em
+   `carbo_vapt_chat_pagamento_marcar` (`20261315`), com o que o ASAAS disse.
+3b. **Pagamento pelo Asaas** (`20261315`, `_shared/vaptPagamento.ts`):
+   `vapt-chat-cobranca` abre um checkout hospedado (`POST /v3/checkouts`; o
+   cliente preenche CPF, e-mail e endereço LÁ, o chat não pede) e responde ao
+   chat se já pagou; `asaas-webhook` recebe o aviso. ⚠️ O VALOR é do banco
+   (Leve 700, Pesado 1.400, pela categoria do orçamento), nunca do pedido.
+   ⚠️ Pago é final: recusa/expiração atrasada não desfaz. ⚠️ Pago chega por
+   DOIS caminhos — o aviso, e a nossa pergunta ao Asaas quando o chat consulta
+   (no máximo uma a cada 6 s por cobrança) — porque o aviso pode atrasar ou
+   nem estar cadastrado. ⚠️ O webhook devolve **200** até para o que não
+   interessa: outro código conta como falha e 15 seguidas pausam a fila do
+   Asaas. Segredos: `ASAAS_API_KEY` (o ambiente sai do prefixo da chave) e
+   `ASAAS_WEBHOOK_TOKEN`; sem a chave a cobrança responde 503 e o chat segue
+   pelo consultor.
 4. `teste = true` é o cliente de teste da equipe: fica fora do quadro normal
    (botão "Testes") e a faxina o apaga depois de 30 dias.
 5. O quadro NÃO tem arrastar: a coluna é o último passo que a pessoa deu. O que

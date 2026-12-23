@@ -107,3 +107,10 @@ verify_jwt = false
 # Assistente do site (carbovapt.com): chamada pelo navegador do visitante, sem login.
 [functions.vapt-chat-eventos]
 verify_jwt = false
+
+# O pagamento do assistente do site pelo Asaas: o navegador do visitante e o aviso do Asaas.
+[functions.vapt-chat-cobranca]
+verify_jwt = false
+
+[functions.asaas-webhook]
+verify_jwt = false
