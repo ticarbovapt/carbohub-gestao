@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   MINUTOS_DO_CHECKOUT, atenderAviso, atenderCobranca, baseDoAsaas, corpoDoCheckout, estadoDoPagamento, iguais,
-  clienteDoPix, cobrancaDoPix, documentoValido, ehCobrancaDireta, lerAvisoDoAsaas, motivoSemChave, type PortaDaCobranca, type PortaDoAviso,
+  clienteDoCartao, clienteDoPix, cobrancaDoCartao, cobrancaDoPix, documentoValido, lerCartao, ehCobrancaDireta, lerAvisoDoAsaas, motivoSemChave, type PortaDaCobranca, type PortaDoAviso,
 } from "../../../supabase/functions/_shared/vaptPagamento";
 
 const CONVERSA = "3f2b6c1e-8a4d-4c2b-9e1f-0a1b2c3d4e5f";
@@ -105,6 +105,7 @@ const porta = (p: Partial<PortaDaCobranca> = {}) => {
     criarCheckout: vi.fn(async () => ({ id: "chk_1", link: "https://www.asaas.com/checkoutSession/show/chk_1" })),
     criarPix: vi.fn(async () => ({ id: "pay_1", link: "https://www.asaas.com/i/1", codigo: "000201PIX", qr: "QRBASE64" })),
     verPix: vi.fn(async () => ({ codigo: "000201PIX", qr: "QRBASE64" })),
+    cobrarCartao: vi.fn(async () => ({ id: "pay_c1", status: "CONFIRMED", link: "https://www.asaas.com/i/c1" })),
     concluir: vi.fn(async () => {}),
     estado: vi.fn(async () => ({ status: "aguardando", checkout_id: "chk_1", conferir: false })),
     conferirNoAsaas: vi.fn(async () => ({ estado: null, pagamentoId: null })),
@@ -116,6 +117,10 @@ const porta = (p: Partial<PortaDaCobranca> = {}) => {
 const URL_F = "https://x.supabase.co/functions/v1/vapt-chat-cobranca";
 const pedir = (corpo: unknown, origin: string | null = "https://carbovapt.com") => new Request(URL_F, {
   method: "POST", headers: { "content-type": "text/plain", ...(origin ? { origin } : {}) }, body: typeof corpo === "string" ? corpo : JSON.stringify(corpo),
+});
+const CARTAO = { titular: "MIRIAN SOUZA", numero: "4539 6560 4839 2220", mes: "12", ano: "30", cvv: "123", parcelas: 6, nome: "Mirian Souza", email: "Mirian@Exemplo.com", documento: "529.982.247-25", cep: "59010-000", numeroDoEndereco: "100" };
+const comIp = (corpo: unknown, ip: string | null = "203.0.113.7") => new Request(URL_F, {
+  method: "POST", headers: { "content-type": "text/plain", origin: "https://carbovapt.com", ...(ip ? { "cf-connecting-ip": ip } : {}) }, body: JSON.stringify(corpo),
 });
 const consultar = (q: string, origin = "https://carbovapt.com") => new Request(`${URL_F}?${q}`, { method: "GET", headers: { origin } });
 
@@ -281,6 +286,125 @@ describe("pagamento do assistente: abrir o checkout", () => {
     const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix" }), porta({ criarCheckout: vi.fn(async () => ({ id: "c", link: "javascript:alert(1)" })) }));
     expect(r.status).toBe(502);
     erro.mockRestore();
+  });
+});
+
+describe("pagamento do assistente: cartão dentro da conversa", () => {
+  const AGORA = new Date("2026-12-23T12:00:00Z");
+  it("lê e limpa o cartão", () => {
+    expect(lerCartao(CARTAO, AGORA)).toEqual({ cartao: { titular: "MIRIAN SOUZA", numero: "4539656048392220", mes: "12", ano: "2030", cvv: "123", parcelas: 6, nome: "Mirian Souza", email: "mirian@exemplo.com", documento: "52998224725", cep: "59010000", numeroDoEndereco: "100" } });
+  });
+
+  it("aponta o campo errado, um por vez", () => {
+    const campo = (m: Record<string, unknown>) => (lerCartao({ ...CARTAO, ...m }, AGORA) as { campo: string }).campo;
+    expect(campo({ numero: "4539 6560 4839 2221" })).toBe("numero");   // dígito verificador
+    expect(campo({ numero: "1234" })).toBe("numero");
+    expect(campo({ titular: "A" })).toBe("titular");
+    expect(campo({ mes: "13" })).toBe("validade");
+    expect(campo({ mes: "11", ano: "26" })).toBe("validade");          // já venceu
+    expect(campo({ mes: "12", ano: "26" })).toBeUndefined();           // vence este mês: vale
+    expect(campo({ cvv: "12" })).toBe("cvv");
+    expect(campo({ parcelas: 7 })).toBe("parcelas");
+    expect(campo({ parcelas: 0 })).toBe("parcelas");
+    expect(campo({ parcelas: "2x" })).toBe("parcelas");
+    expect(campo({ documento: "111.111.111-11" })).toBe("documento");
+    expect(campo({ email: "sem-arroba" })).toBe("email");
+    expect(campo({ cep: "5901" })).toBe("cep");
+    expect(campo({ numeroDoEndereco: " " })).toBe("numeroDoEndereco");
+    for (const ruim of [null, "texto", [], 5]) expect(lerCartao(ruim, AGORA)).toHaveProperty("campo");
+  });
+
+  it("⚠️ a cobrança leva o valor do BANCO: à vista em `value`, parcelado em `totalValue`", () => {
+    const c = (lerCartao(CARTAO, AGORA) as any).cartao;
+    const p6 = cobrancaDoCartao(CONVERSA, reserva, c, "cus_1", "2026-12-23", "203.0.113.7") as any;
+    expect(p6).toMatchObject({ customer: "cus_1", billingType: "CREDIT_CARD", installmentCount: 6, totalValue: 700, dueDate: "2026-12-23", externalReference: CONVERSA, remoteIp: "203.0.113.7" });
+    expect(p6).not.toHaveProperty("value");
+    expect(p6.creditCard).toEqual({ holderName: "MIRIAN SOUZA", number: "4539656048392220", expiryMonth: "12", expiryYear: "2030", ccv: "123" });
+    expect(p6.creditCardHolderInfo).toEqual({ name: "Mirian Souza", email: "mirian@exemplo.com", cpfCnpj: "52998224725", postalCode: "59010000", addressNumber: "100", phone: "84999990000", mobilePhone: "84999990000" });
+    const p1 = cobrancaDoCartao(CONVERSA, reserva, { ...c, parcelas: 1 }, "cus_1", "2026-12-23", "203.0.113.7") as any;
+    expect(p1.value).toBe(700);
+    expect(p1).not.toHaveProperty("installmentCount");
+    expect(p1).not.toHaveProperty("totalValue");
+    expect(clienteDoCartao(CONVERSA, reserva, c)).toMatchObject({ name: "Mirian Souza", cpfCnpj: "52998224725", email: "mirian@exemplo.com", notificationDisabled: true });
+  });
+
+  it("aprovado: marca pago com o que o Asaas respondeu e avisa o chat; nada do cartão vai ao banco", async () => {
+    const d = porta();
+    const r = await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: CARTAO, valor: 1 }), d);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ cobranca: COBRANCA, status: "pago" });
+    expect(d.cobrarCartao).toHaveBeenCalledWith(CONVERSA, expect.objectContaining({ valor: 700 }), expect.objectContaining({ numero: "4539656048392220", parcelas: 6 }), "203.0.113.7");
+    expect(d.marcar).toHaveBeenCalledWith("pay_c1", CONVERSA, "pago", "pay_c1");
+    expect(d.criarCheckout).not.toHaveBeenCalled();
+    const noBanco = JSON.stringify([d.reservar.mock.calls, d.concluir.mock.calls, d.marcar.mock.calls]);
+    for (const segredo of ["4539656048392220", "4539 6560", "123\"", "52998224725", "mirian@exemplo.com"]) expect(noBanco, segredo).not.toContain(segredo);
+  });
+
+  it("recusado pelo Asaas (400): 402 com o motivo, não marca pago e a reserva vira falha", async () => {
+    const w = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const d = porta({ cobrarCartao: vi.fn(async () => { throw new Error("Asaas 400 em POST /payments — invalid_creditCard: Transação não autorizada. Verifique os dados do cartão de crédito e tente novamente."); }) });
+    const r = await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: CARTAO }), d);
+    expect(r.status).toBe(402);
+    const corpo = await r.json();
+    expect(corpo.motivo).toBe("recusado");
+    expect(corpo.detalhe).toContain("Transação não autorizada");
+    expect(d.marcar).not.toHaveBeenCalled();
+    expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ erro: expect.stringContaining("Asaas 400") }));
+    expect(d.cobrarCartao).toHaveBeenCalledTimes(1);
+    w.mockRestore();
+  });
+
+  it("⚠️ sem resposta clara (tempo esgotado, 5xx): NÃO tenta de novo, fica aguardando e avisa que está incerto", async () => {
+    const e = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const falha of ["The operation timed out", "Asaas 503 em POST /payments — fora do ar", "fetch failed"]) {
+      const d = porta({ cobrarCartao: vi.fn(async () => { throw new Error(falha); }) });
+      const r = await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: CARTAO }), d);
+      expect(r.status, falha).toBe(202);
+      expect(await r.json()).toEqual({ cobranca: COBRANCA, incerto: true, expiraEm: expect.any(String) });
+      expect(d.cobrarCartao).toHaveBeenCalledTimes(1);
+      expect(d.marcar).not.toHaveBeenCalled();
+      // Fica como cobrança aberta (com link, sem erro), para o aviso do Asaas poder marcá-la como paga.
+      expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ link: expect.stringMatching(/^https:/) }));
+      expect(d.concluir.mock.calls[0][1]).not.toHaveProperty("erro");
+    }
+    e.mockRestore();
+  });
+
+  it("em análise de risco: não é pago ainda; o chat fica consultando", async () => {
+    const d = porta({ cobrarCartao: vi.fn(async () => ({ id: "pay_c2", status: "AWAITING_RISK_ANALYSIS", link: "https://www.asaas.com/i/c2" })) });
+    const r = await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: CARTAO }), d);
+    expect(await r.json()).toEqual({ cobranca: COBRANCA, analise: true, expiraEm: expect.any(String) });
+    expect(d.marcar).not.toHaveBeenCalled();
+    expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ checkoutId: "pay_c2" }));
+  });
+
+  it("cartão inválido: 400 com o campo, sem tocar no banco nem no Asaas", async () => {
+    const d = porta();
+    const r = await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: { ...CARTAO, cvv: "1" } }), d);
+    expect(r.status).toBe(400);
+    expect(await r.json()).toMatchObject({ motivo: "cartao", campo: "cvv" });
+    expect(d.reservar).not.toHaveBeenCalled();
+    expect(d.cobrarCartao).not.toHaveBeenCalled();
+  });
+
+  it("sem o IP do pagador não cobra; chave inválida no Asaas (401) é falha nossa, não recusa", async () => {
+    const d = porta();
+    expect((await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: CARTAO }, null), d)).status).toBe(502);
+    expect(d.reservar).not.toHaveBeenCalled();
+    const w = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const d1 = porta({ cobrarCartao: vi.fn(async () => { throw new Error("Asaas 401 em POST /payments — invalid_access_token: chave inválida"); }) });
+    expect((await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: CARTAO }), d1)).status).toBe(502);
+    w.mockRestore();
+  });
+
+  it("conversa de teste não cobra cartão; sem os dados do cartão continua indo pelo checkout do Asaas", async () => {
+    const d = porta({ reservar: vi.fn(async () => ({ ok: true, teste: true })) });
+    expect(await (await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão", cartao: CARTAO }), d)).json()).toEqual({ teste: true });
+    expect(d.cobrarCartao).not.toHaveBeenCalled();
+    const d2 = porta();
+    await atenderCobranca(comIp({ conversa: CONVERSA, forma: "Cartão" }), d2);
+    expect(d2.criarCheckout).toHaveBeenCalledTimes(1);
+    expect(d2.cobrarCartao).not.toHaveBeenCalled();
   });
 });
 

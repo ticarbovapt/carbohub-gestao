@@ -8933,7 +8933,14 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
    + `/v3/payments` + `pixQrCode`) e devolve o copia e cola e o QR Code. O
    documento vai SÓ ao Asaas, não ao nosso banco; o id da cobrança (`pay_…`)
    é guardado em `checkout_id`. A função também responde ao chat se já pagou;
-   `asaas-webhook` recebe o aviso. ⚠️ O VALOR é do banco
+   `asaas-webhook` recebe o aviso.
+   **Cartão dentro da conversa** (quando o chat manda `cartao`): o formulário
+   é do chat e a função cobra na hora (`POST /v3/payments` com `creditCard`,
+   `remoteIp` = IP do pagador). ⚠️ DADO DE CARTÃO NÃO SE GUARDA E NÃO VAI PARA
+   LOG: entra no pedido, vai ao Asaas e some. ⚠️ Cobrar cartão não é
+   idempotente: sem resposta clara do Asaas (tempo esgotado, 5xx) NÃO se
+   tenta de novo; a cobrança fica "aguardando" e o aviso do Asaas, achado
+   pela conversa, marca como paga. Recusa do Asaas (400) volta 402 ao chat. ⚠️ O VALOR é do banco
    (Leve 700, Pesado 1.400, pela categoria do orçamento), nunca do pedido.
    ⚠️ Pago é final: recusa/expiração atrasada não desfaz. ⚠️ Pago chega por
    DOIS caminhos — o aviso, e a nossa pergunta ao Asaas quando o chat consulta

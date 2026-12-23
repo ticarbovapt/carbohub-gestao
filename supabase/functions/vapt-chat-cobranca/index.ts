@@ -3,6 +3,7 @@
 //
 //   POST {conversa, forma}            Cartão: abre o checkout do Asaas e devolve o link
 //   POST {conversa, forma, documento} Pix dentro da conversa: devolve o copia e cola e o QR Code
+//   POST {conversa, forma, cartao}    Cartão dentro da conversa: cobra na hora e diz se foi aprovado
 //   GET  ?conversa=&cobranca=         diz em que pé está: aguardando | pago | …
 //
 // verify_jwt = false — quem chama é o navegador do visitante, sem login e sem
@@ -17,7 +18,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 import {
-  atenderCobranca, baseDoAsaas, clienteDoPix, cobrancaDoPix, ehCobrancaDireta, estadoDoPagamento, type Estado, type ResultadoDaReserva,
+  atenderCobranca, baseDoAsaas, clienteDoCartao, clienteDoPix, cobrancaDoCartao, cobrancaDoPix, ehCobrancaDireta, estadoDoPagamento,
+  type Estado, type ResultadoDaReserva,
 } from "../_shared/vaptPagamento.ts";
 import { IMAGEM_DO_ITEM } from "../_shared/vaptPagamentoImagem.ts";
 
@@ -36,12 +38,12 @@ async function rpc<T>(nome: string, args: Record<string, unknown>): Promise<T> {
 }
 
 /** Chamada ao Asaas. O erro leva o código e a descrição dele, nunca a chave. */
-async function asaas(metodo: string, caminho: string, corpo?: unknown): Promise<Record<string, unknown>> {
+async function asaas(metodo: string, caminho: string, corpo?: unknown, espera = 15_000): Promise<Record<string, unknown>> {
   const r = await fetch(`${BASE}${caminho}`, {
     method: metodo,
     headers: { "access_token": ASAAS_API_KEY, "Content-Type": "application/json", "User-Agent": "carbohub-assistente-do-site" },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(espera),
   });
   const texto = await r.text();
   let lido: Record<string, unknown> = {};
@@ -83,6 +85,16 @@ Deno.serve((req) => atenderCobranca(req, {
     if (!id) throw new Error("o Asaas não devolveu a cobrança");
     const q = await asaas("GET", `/payments/${encodeURIComponent(id)}/pixQrCode`);
     return { id, link: String(p.invoiceUrl ?? ""), codigo: String(q.payload ?? ""), qr: String(q.encodedImage ?? "") };
+  },
+  // Cartão dentro da conversa. ⚠️ Nada do cartão é guardado nem escrito em log; o Asaas pede 60 s de espera.
+  cobrarCartao: async (conversa, r, c, ip) => {
+    const achados = await asaas("GET", `/customers?cpfCnpj=${encodeURIComponent(c.documento)}&limit=1`);
+    const lista = Array.isArray(achados.data) ? (achados.data as { id?: string }[]) : [];
+    const cliente = lista[0]?.id ?? String((await asaas("POST", "/customers", clienteDoCartao(conversa, r, c))).id ?? "");
+    if (!cliente) throw new Error("Asaas 502 — o Asaas não devolveu o cliente");
+    const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());
+    const p = await asaas("POST", "/payments", cobrancaDoCartao(conversa, r, c, cliente, hoje, ip), 75_000);
+    return { id: String(p.id ?? ""), status: String(p.status ?? ""), link: String(p.invoiceUrl ?? "") };
   },
   verPix: async (pagamentoId) => {
     const q = await asaas("GET", `/payments/${encodeURIComponent(pagamentoId)}/pixQrCode`);
