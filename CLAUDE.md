@@ -8910,10 +8910,16 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
 3. ⚠️ **`pago` NUNCA vem do chat.** O `pagamento_aprovado` do navegador vira a
    etapa `pagamento_informado` ("Diz que pagou"). `pago`/`pago_em` só mudam em
    `carbo_vapt_chat_pagamento_marcar` (`20261315`), com o que o ASAAS disse.
-3b. **Pagamento pelo Asaas** (`20261315`, `_shared/vaptPagamento.ts`):
-   `vapt-chat-cobranca` abre um checkout hospedado (`POST /v3/checkouts`; o
-   cliente preenche CPF, e-mail e endereço LÁ, o chat não pede) e responde ao
-   chat se já pagou; `asaas-webhook` recebe o aviso. ⚠️ O VALOR é do banco
+3b. **Pagamento pelo Asaas** (`20261315`, `_shared/vaptPagamento.ts`), com
+   validade de 30 minutos. **Cartão**: `vapt-chat-cobranca` abre um checkout
+   hospedado (`POST /v3/checkouts`; o cliente preenche CPF, e-mail, endereço
+   e cartão LÁ). ⚠️ Essa página proíbe abrir embutida (`frame-ancestors
+   'none'`): é sempre outra aba. **Pix**: sai DENTRO da conversa — o chat
+   pede o CPF/CNPJ, e a função cria uma cobrança Pix direta (`/v3/customers`
+   + `/v3/payments` + `pixQrCode`) e devolve o copia e cola e o QR Code. O
+   documento vai SÓ ao Asaas, não ao nosso banco; o id da cobrança (`pay_…`)
+   é guardado em `checkout_id`. A função também responde ao chat se já pagou;
+   `asaas-webhook` recebe o aviso. ⚠️ O VALOR é do banco
    (Leve 700, Pesado 1.400, pela categoria do orçamento), nunca do pedido.
    ⚠️ Pago é final: recusa/expiração atrasada não desfaz. ⚠️ Pago chega por
    DOIS caminhos — o aviso, e a nossa pergunta ao Asaas quando o chat consulta
