@@ -642,3 +642,14 @@ ICMI e HDI para o risco de gerir por contagem).
   `supabase/consultas/shopee_mensagens_conferencia.sql`. NÃO feito: push da
   Shopee (código 10), enviar imagem pelo chat, fixar/silenciar conversa.
 
+### Projeção · Atendimento refeita (23/12/2026, `20261310`)
+Pedido do dono do processo, com sugestões de revisão de painel de TV: a tela da
+TV ganhou a frase de estado no topo, o pós-venda agora, a meta ao lado do "no
+prazo", chegaram × respondidas por hora, prazos do marketplace e escalados, e
+as reclamações dos últimos 7 dias por assunto (atraso, consta entregue e não
+recebeu, faltando, avaria…) contra os 7 anteriores. Saíram: números por pessoa,
+últimas notas e a série de 14 dias. O prazo de espera passou a contar horário
+de atendimento (`carbo_atend_alem_do_prazo`), na TV e no Ao vivo; alertas e
+série seguem pelo relógio (decisão pendente). Detalhe no CLAUDE.md, "Admin:
+Projeção", item 10.
+

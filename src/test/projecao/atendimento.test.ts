@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
-  canalDaOrigem, csatDeAntes, diaDeComparacao, esperaCurta, esperandoPorCanal, estadoDaFila, hojeNoAtendimento, mensagensPorHora,
-  minutosDeEspera, periodoDoCsat, primeiroNome, rotuloDoPrazo,
+  canalDaOrigem, csatDeAntes, esperaCurta, esperandoPorCanal, estadoDaFila, fraseDeEstado, horasDoDia, maisProcurados,
+  minutosDeEspera, pctNoPrazo, periodoDoCsat, periodosDasReclamacoes, prazosDoMarketplace, primeiroNome, reclamacoesComVariacao,
+  rotuloDoDiaAntes, rotuloDoPrazo, saldoDoDia, situacaoDaMeta,
 } from "../../../apps/admin/src/lib/projecaoAtendimento";
 
 const AGORA = Date.parse("2026-12-22T15:00:00Z");
@@ -57,57 +58,105 @@ describe("projeção · atendimento: o que vai para a TV", () => {
   });
 });
 
-describe("projeção · atendimento: hoje", () => {
-  const pessoa = (chave: string, x: Record<string, unknown>) => ({
-    chave, nome: chave, avatar_url: null, papel: "atendente" as const, na_equipe: true,
-    respondidas: 0, dentro_meta: 0, tmr_mediana: null, tmr_util_mediana: null, mensagens: 0, falharam: 0, conversas: 0,
-    primeira_hora: null, ultima_hora: null, resolvidas: 0, mkt_ml: 0, mkt_shopee: 0, por_hora: {}, por_numero: [], ...x,
+describe("projeção · atendimento: a frase do topo", () => {
+  it("risco vence atraso, que vence em dia", () => {
+    expect(fraseDeEstado({ esperando: 0, acima: 0, risco: 0 }, 30)).toMatchObject({ estado: "vazia", titulo: "Ninguém esperando" });
+    expect(fraseDeEstado({ esperando: 4, acima: 0, risco: 0 }, 30)).toEqual({ estado: "em_dia", titulo: "Tudo em dia", detalhe: "4 clientes esperando, dentro do prazo de 30 min" });
+    expect(fraseDeEstado({ esperando: 1, acima: 0, risco: 0 }, 120).detalhe).toBe("1 cliente esperando, dentro do prazo de 2 h");
+    expect(fraseDeEstado({ esperando: 5, acima: 3, risco: 0 }, 30)).toEqual({ estado: "atrasada", titulo: "3 clientes além do prazo", detalhe: "esperando há mais de 30 min de atendimento" });
+    expect(fraseDeEstado({ esperando: 5, acima: 1, risco: 0 }, 30).titulo).toBe("1 cliente além do prazo");
+    expect(fraseDeEstado({ esperando: 5, acima: 2, risco: 1 }, 30)).toEqual({ estado: "risco", titulo: "1 conversa com risco", detalhe: "2 clientes além do prazo de 30 min" });
+    expect(fraseDeEstado({ esperando: 5, acima: 0, risco: 2 }, 30)).toMatchObject({ titulo: "2 conversas com risco", detalhe: "5 esperando resposta" });
   });
-  const num = (id: string, celula: boolean, pedem: number, aguardando: number) => ({ id, rotulo: id, celula, pedem, respondidas: 0, aguardando, mensagens: 0 });
-  const base = { gerado_em: "", de: "2026-12-22", ate: "2026-12-22", config: { meta_resposta_min: 15, hora_inicio: "08:00", hora_fim: "17:00" }, numeros: [] as ReturnType<typeof num>[] };
+});
 
-  it("soma WhatsApp e marketplace; o prazo é só do WhatsApp", () => {
-    const h = hojeNoAtendimento({ ...base, numeros: [num("sac", true, 34, 3), num("disparos", false, 21, 5)], pessoas: [
-      pessoa("a", { respondidas: 20, dentro_meta: 15, resolvidas: 12, mkt_ml: 3, mkt_shopee: 1, mensagens: 70, tmr_mediana: 12, tmr_util_mediana: 9 }),
-      pessoa("b", { respondidas: 10, dentro_meta: 9, resolvidas: 4, mensagens: 30, tmr_mediana: 20 }),
-    ] });
-    expect(h.respondidas).toBe(34);
-    expect(h.marketplace).toBe(4);
-    expect(h.resolvidas).toBe(16);
-    expect(h.mensagens).toBe(100);
-    expect(h.noPrazo).toBe(80); // 24 de 30
-    expect(h.metaMin).toBe(15);
-    // só os números da célula contam em "pediram resposta"
-    expect(h.pediram).toBe(34);
-    expect(h.aguardando).toBe(3);
-    // o tempo da pessoa é o útil; sem ele, o corrido
-    expect(h.porPessoa.a).toEqual({ respondidas: 24, resolvidas: 12, mensagens: 70, tempo: 9 });
-    expect(h.porPessoa.b.tempo).toBe(20);
+describe("projeção · atendimento: prazos do marketplace", () => {
+  it("conta o vencido e o que vence hoje, no dia de Brasília", () => {
+    const agora = Date.parse("2026-12-23T15:00:00Z"); // 12h em Brasília
+    const r = prazosDoMarketplace([
+      { prazo: "2026-12-23T14:00:00Z" },       // venceu há 1 h
+      { prazo: "2026-12-23T20:00:00Z" },       // 17h de hoje
+      { prazo: "2026-12-24T02:30:00Z" },       // 23h30 de hoje em Brasília
+      { prazo: "2026-12-24T04:00:00Z" },       // 1h de amanhã
+      { prazo: null }, { prazo: "lixo" },
+    ], agora);
+    expect(r).toEqual({ vencidos: 1, vencemHoje: 2 });
+    expect(prazosDoMarketplace([], agora)).toEqual({ vencidos: 0, vencemHoje: 0 });
   });
-  it("dia sem resposta: zero, e o prazo não vira 0% nem 100%", () => {
-    const h = hojeNoAtendimento({ ...base, pessoas: [pessoa("a", {})] });
-    expect(h.respondidas).toBe(0);
-    expect(h.noPrazo).toBeNull();
-    // sem número marcado como da célula, "pediram" não é zero: não há medida
-    expect(h.pediram).toBeNull();
-    expect(hojeNoAtendimento(null)).toMatchObject({ respondidas: 0, resolvidas: 0, noPrazo: null, metaMin: null, pediram: null });
+});
+
+describe("projeção · atendimento: o dia", () => {
+  it("no prazo divide pela base; sem base não há percentual", () => {
+    expect(pctNoPrazo(1, 4)).toBe(25);
+    expect(pctNoPrazo(9, 10)).toBe(90);
+    expect(pctNoPrazo(0, 3)).toBe(0);
+    expect(pctNoPrazo(0, 0)).toBeNull();
+    expect(pctNoPrazo(null, null)).toBeNull();
   });
-  it("o dia de comparação é o dia útil anterior", () => {
-    expect(diaDeComparacao("2026-12-22")).toEqual({ dia: "2026-12-21", rotulo: "ontem" }); // terça
-    expect(diaDeComparacao("2026-12-21")).toEqual({ dia: "2026-12-18", rotulo: "sexta" }); // segunda
-    expect(diaDeComparacao("2026-12-20")).toEqual({ dia: "2026-12-18", rotulo: "sexta" }); // domingo
-    expect(diaDeComparacao("2027-01-01")).toEqual({ dia: "2026-12-31", rotulo: "ontem" });
+  it("contra a meta: bateu, perto (até 10 pontos) ou abaixo", () => {
+    expect(situacaoDaMeta(92, 90)).toBe("ok");
+    expect(situacaoDaMeta(90, 90)).toBe("ok");
+    expect(situacaoDaMeta(80, 90)).toBe("perto");
+    expect(situacaoDaMeta(79, 90)).toBe("abaixo");
+    expect(situacaoDaMeta(null, 90)).toBeNull();
   });
-  it("mensagens por hora: hoje contra o dia de comparação, na mesma faixa", () => {
-    const h = { ...base, pessoas: [pessoa("a", { por_hora: { 8: 4, 9: 6 } }), pessoa("b", { por_hora: { 9: 1 } })] };
-    const o = { ...base, pessoas: [pessoa("a", { por_hora: { 9: 5, 18: 2 } })] };
-    const p = mensagensPorHora(h, o);
-    expect(p[0]).toEqual({ hora: 8, rotulo: "8h", hoje: 4, antes: 0 });
-    expect(p[1]).toEqual({ hora: 9, rotulo: "9h", hoje: 7, antes: 5 });
-    // a faixa alarga até onde houve envio no outro dia (18h), além do horário (até 16h)
-    expect(p[p.length - 1]).toEqual({ hora: 18, rotulo: "18h", hoje: 0, antes: 2 });
-    expect(mensagensPorHora(h, null)[0].antes).toBeNull();
-    expect(mensagensPorHora(null, o)).toEqual([]);
+  it("o dia de comparação: ontem, ou o dia da semana", () => {
+    expect(rotuloDoDiaAntes("2026-12-23", "2026-12-22")).toBe("ontem");
+    expect(rotuloDoDiaAntes("2026-12-21", "2026-12-18")).toBe("sexta"); // segunda
+    expect(rotuloDoDiaAntes("2027-01-01", "2026-12-31")).toBe("ontem");
+    expect(rotuloDoDiaAntes("2026-12-28", "2026-12-23")).toBe("quarta");
+  });
+  const cfg = { hora_inicio: "08:00:00", hora_fim: "18:00:00", dias: [1, 2, 3, 4, 5], meta_resposta_min: 15, meta_sla_pct: 90, meta_taxa_resposta_pct: 95 };
+  const hora = (h: number, c: number, r: number) => ({ hora: h, chegaram: c, respondidas: r, chegaram_antes: 0, respondidas_antes: 0 });
+  it("as horas: o horário de atendimento, e a hora que não chegou vai sem valor", () => {
+    const p = horasDoDia({ config: cfg, horas: [hora(8, 2, 2), hora(9, 1, 0), hora(10, 0, 1)] }, 10);
+    expect(p[0]).toEqual({ hora: 8, rotulo: "8h", chegaram: 2, respondidas: 2 });
+    expect(p[2]).toEqual({ hora: 10, rotulo: "10h", chegaram: 0, respondidas: 1 });
+    expect(p[3]).toEqual({ hora: 11, rotulo: "11h", chegaram: null, respondidas: null });
+    // 18:00 fecha a hora das 17h
+    expect(p[p.length - 1].hora).toBe(17);
+    expect(p).toHaveLength(10);
+  });
+  it("as horas alargam até onde houve movimento fora do horário", () => {
+    const p = horasDoDia({ config: cfg, horas: [hora(6, 1, 0), hora(20, 0, 2)] }, 21);
+    expect(p[0].hora).toBe(6);
+    expect(p[p.length - 1]).toEqual({ hora: 20, rotulo: "20h", chegaram: 0, respondidas: 2 });
+    expect(horasDoDia({ config: { ...cfg, hora_fim: "18:30:00" }, horas: [] }, 23).at(-1)?.hora).toBe(18);
+    expect(horasDoDia(null, 10)).toEqual([]);
+  });
+  it("o saldo do dia: chegaram menos respondidas", () => {
+    expect(saldoDoDia({ pediram: 12, respostas: 9 })).toBe(3);
+    expect(saldoDoDia({ pediram: 5, respostas: 8 })).toBe(-3);
+    expect(saldoDoDia(null)).toBeNull();
+  });
+});
+
+describe("projeção · atendimento: reclamações por assunto", () => {
+  const a = (codigo: string, clientes: number, pedidos = clientes, com_caso = 0) => ({ codigo, rotulo: `cadastro ${codigo}`, clientes, pedidos, com_caso });
+  const rec = (por_assunto: ReturnType<typeof a>[]) => ({ clientes: 0, pedidos: 0, com_caso: 0, sem_caso_total: 0, ameacas: 0, por_assunto });
+  it("da maior para a menor, com o período anterior e os pedidos sem caso", () => {
+    const l = reclamacoesComVariacao(rec([a("avaria", 3, 3, 3), a("atraso", 12, 10, 4), a("xpto", 1)]), rec([a("atraso", 7), a("avaria", 5)]));
+    expect(l.map((x) => x.codigo)).toEqual(["atraso", "avaria", "xpto"]);
+    expect(l[0]).toEqual({ codigo: "atraso", rotulo: "Atraso na entrega", clientes: 12, antes: 7, semCaso: 6 });
+    expect(l[1]).toMatchObject({ clientes: 3, antes: 5, semCaso: 0 });
+    // assunto sem nome curto usa o do cadastro; não existia antes = zero
+    expect(l[2]).toMatchObject({ rotulo: "cadastro xpto", antes: 0 });
+  });
+  it("assunto que só existiu antes aparece com zero; sem a leitura de antes não há comparação", () => {
+    const l = reclamacoesComVariacao(rec([a("atraso", 2)]), rec([a("entrega_falhou", 4)]));
+    expect(l).toHaveLength(2);
+    expect(l[1]).toEqual({ codigo: "entrega_falhou", rotulo: "Consta entregue e não recebeu", clientes: 0, antes: 4, semCaso: 0 });
+    expect(reclamacoesComVariacao(rec([a("atraso", 2)]), null)[0].antes).toBeNull();
+    expect(reclamacoesComVariacao(null, null)).toEqual([]);
+  });
+  it("o que mais procuram: sem o Outro e sem os zerados", () => {
+    expect(maisProcurados([{ rotulo: "Onde está meu pedido", total: 87 }, { rotulo: "Outro", total: 78 }, { rotulo: "Quer comprar", total: 60 }, { rotulo: "Dúvida", total: 32 }, { rotulo: "Troca", total: 0 }], 3))
+      .toEqual([{ rotulo: "Onde está meu pedido", total: 87 }, { rotulo: "Quer comprar", total: 60 }, { rotulo: "Dúvida", total: 32 }]);
+    expect(maisProcurados(null)).toEqual([]);
+  });
+  it("os dois períodos de 7 dias", () => {
+    expect(periodosDasReclamacoes("2026-12-23")).toEqual({ atual: { de: "2026-12-17", ate: "2026-12-23" }, antes: { de: "2026-12-10", ate: "2026-12-16" } });
+    expect(periodosDasReclamacoes("2027-01-03").antes).toEqual({ de: "2026-12-21", ate: "2026-12-27" });
   });
 });
 
