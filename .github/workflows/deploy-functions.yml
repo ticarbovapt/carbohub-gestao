@@ -296,3 +296,7 @@ jobs:
           # `asaas-webhook`: chamada pelo Asaas, com o token que cadastramos no
           # painel dele (ASAAS_WEBHOOK_TOKEN). Sem o segredo: 500. Errado: 401.
           dep asaas-webhook --no-verify-jwt
+          # A confirmação no WhatsApp quando a conversa do site termina (20261316).
+          # Chamada pelo cron `vapt-chat-confirmacao-1min`, com o CRON_SECRET.
+          # Só envia com o modelo aprovado pela Meta na conta do número.
+          dep vapt-chat-confirmacao --no-verify-jwt
