@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import {
   MINUTOS_DO_CHECKOUT, atenderAviso, atenderCobranca, baseDoAsaas, corpoDoCheckout, estadoDoPagamento, iguais,
-  lerAvisoDoAsaas, motivoSemChave, podeEmbutir, type PortaDaCobranca, type PortaDoAviso,
+  clienteDoPix, cobrancaDoPix, documentoValido, ehCobrancaDireta, lerAvisoDoAsaas, motivoSemChave, type PortaDaCobranca, type PortaDoAviso,
 } from "../../../supabase/functions/_shared/vaptPagamento";
 
 const CONVERSA = "3f2b6c1e-8a4d-4c2b-9e1f-0a1b2c3d4e5f";
@@ -68,15 +68,25 @@ describe("pagamento do assistente: regras", () => {
     for (const ruim of [null, "texto", [], {}, { id: "x" }, { event: "PAYMENT_RECEIVED" }, { id: 1, event: "PAYMENT_RECEIVED" }]) expect(lerAvisoDoAsaas(ruim)).toBeNull();
   });
 
-  it("abrir dentro da conversa: só se a página não proibir", () => {
-    expect(podeEmbutir(cab({}))).toBe(true);
-    expect(podeEmbutir(cab({ "x-frame-options": "SAMEORIGIN" }))).toBe(false);
-    expect(podeEmbutir(cab({ "x-frame-options": "DENY" }))).toBe(false);
-    expect(podeEmbutir(cab({ "content-security-policy": "default-src 'self'; frame-ancestors 'self'" }))).toBe(false);
-    expect(podeEmbutir(cab({ "content-security-policy": "frame-ancestors 'none'" }))).toBe(false);
-    expect(podeEmbutir(cab({ "content-security-policy": "frame-ancestors https://carbovapt.com" }))).toBe(true);
-    expect(podeEmbutir(cab({ "content-security-policy": "frame-ancestors *" }))).toBe(true);
-    expect(podeEmbutir(cab({ "content-security-policy": "default-src 'self'" }))).toBe(true);
+  it("CPF e CNPJ: só com os dígitos verificadores certos", () => {
+    expect(documentoValido("529.982.247-25")).toBe("52998224725");
+    expect(documentoValido("52998224725")).toBe("52998224725");
+    expect(documentoValido("11.222.333/0001-81")).toBe("11222333000181");
+    for (const ruim of ["529.982.247-26", "111.111.111-11", "999.999.99-99", "11.222.333/0001-80", "123", "", null, undefined, {}, "00000000000000"]) expect(documentoValido(ruim), String(ruim)).toBeNull();
+  });
+
+  it("Pix do chat: cliente sem aviso automático do Asaas e cobrança à vista com a conversa como referência", () => {
+    expect(clienteDoPix(CONVERSA, reserva, "52998224725")).toEqual({ name: "Mirian Souza", cpfCnpj: "52998224725", mobilePhone: "84999990000", externalReference: CONVERSA, notificationDisabled: true });
+    expect(clienteDoPix(CONVERSA, { ...reserva, nome: null, telefone: "12" }, "52998224725")).toEqual({ name: "Cliente CarboVapt", cpfCnpj: "52998224725", externalReference: CONVERSA, notificationDisabled: true });
+    expect(cobrancaDoPix(CONVERSA, reserva, "cus_1", "2026-12-23")).toEqual({ customer: "cus_1", billingType: "PIX", value: 700, dueDate: "2026-12-23", description: "Descarbonização CarboVapt · veículo leve", externalReference: CONVERSA });
+    expect(ehCobrancaDireta("pay_123")).toBe(true);
+    expect(ehCobrancaDireta("29898a34-a432-4808-88d3-feb087c87bfc")).toBe(false);
+    expect(ehCobrancaDireta(null)).toBe(false);
+  });
+
+  it("aviso de cobrança direta (Pix do chat) é achado pelo id da cobrança", () => {
+    expect(lerAvisoDoAsaas({ id: "evt_7", event: "PAYMENT_RECEIVED", payment: { id: "pay_77", externalReference: CONVERSA, billingType: "PIX" } }))
+      .toEqual({ id: "evt_7", evento: "PAYMENT_RECEIVED", estado: "pago", checkoutId: "pay_77", conversa: CONVERSA, pagamentoId: "pay_77" });
   });
 
   it("comparação do token", () => {
@@ -93,7 +103,8 @@ const porta = (p: Partial<PortaDaCobranca> = {}) => {
     resumirOrigem: vi.fn(async (ip: string) => `r(${ip})`),
     reservar: vi.fn(async () => ({ ok: true, ...reserva })),
     criarCheckout: vi.fn(async () => ({ id: "chk_1", link: "https://www.asaas.com/checkoutSession/show/chk_1" })),
-    verEmbutir: vi.fn(async () => false),
+    criarPix: vi.fn(async () => ({ id: "pay_1", link: "https://www.asaas.com/i/1", codigo: "000201PIX", qr: "QRBASE64" })),
+    verPix: vi.fn(async () => ({ codigo: "000201PIX", qr: "QRBASE64" })),
     concluir: vi.fn(async () => {}),
     estado: vi.fn(async () => ({ status: "aguardando", checkout_id: "chk_1", conferir: false })),
     conferirNoAsaas: vi.fn(async () => ({ estado: null, pagamentoId: null })),
@@ -136,7 +147,9 @@ describe("pagamento do assistente: abrir o checkout", () => {
     const d = porta();
     const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Cartão", valor: 1, value: 1, items: [{ value: 1 }] }), d);
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual({ cobranca: COBRANCA, link: "https://www.asaas.com/checkoutSession/show/chk_1", embutir: false, valor: 700 });
+    const corpoR = await r.json();
+    expect(corpoR).toEqual({ cobranca: COBRANCA, link: "https://www.asaas.com/checkoutSession/show/chk_1", expiraEm: expect.any(String), valor: 700 });
+    expect(Math.round((Date.parse(corpoR.expiraEm) - Date.now()) / 60000)).toBe(30);
     const corpo = d.criarCheckout.mock.calls[0][0] as any;
     expect(corpo.items[0].value).toBe(700);
     expect(corpo.externalReference).toBe(CONVERSA);
@@ -152,10 +165,59 @@ describe("pagamento do assistente: abrir o checkout", () => {
   });
 
   it("checkout ainda aberto: devolve o mesmo, não abre outro", async () => {
-    const d = porta({ reservar: vi.fn(async () => ({ ok: true, reuso: true, id: COBRANCA, link: "https://www.asaas.com/c/1", embutir: true, valor: 700 })) });
-    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix" }), d);
-    expect(await r.json()).toEqual({ cobranca: COBRANCA, link: "https://www.asaas.com/c/1", embutir: true, valor: 700 });
+    const d = porta({ reservar: vi.fn(async () => ({ ok: true, reuso: true, id: COBRANCA, link: "https://www.asaas.com/c/1", valor: 700, expira_em: "2026-12-23T20:00:00Z" })) });
+    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Cartão" }), d);
+    expect(await r.json()).toEqual({ cobranca: COBRANCA, link: "https://www.asaas.com/c/1", valor: 700, expiraEm: "2026-12-23T20:00:00Z" });
     expect(d.criarCheckout).not.toHaveBeenCalled();
+  });
+
+  it("⚠️ Pix com documento: sai DENTRO da conversa (código e QR), sem checkout hospedado, e o documento não vai ao banco", async () => {
+    const d = porta();
+    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix", documento: "529.982.247-25", valor: 1 }), d);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ cobranca: COBRANCA, pix: { codigo: "000201PIX", qr: "QRBASE64" }, expiraEm: expect.any(String), valor: 700 });
+    expect(d.criarPix).toHaveBeenCalledWith(CONVERSA, expect.objectContaining({ valor: 700, categoria: "Leve" }), "52998224725");
+    expect(d.criarCheckout).not.toHaveBeenCalled();
+    expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ checkoutId: "pay_1", link: "https://www.asaas.com/i/1" }));
+    expect(JSON.stringify(d.reservar.mock.calls) + JSON.stringify(d.concluir.mock.calls)).not.toContain("52998224725");
+  });
+
+  it("Pix com documento inválido: 400, sem tocar no banco nem no Asaas", async () => {
+    const d = porta();
+    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix", documento: "111.111.111-11" }), d);
+    expect(r.status).toBe(400);
+    expect((await r.json()).motivo).toBe("documento");
+    expect(d.reservar).not.toHaveBeenCalled();
+    expect(d.criarPix).not.toHaveBeenCalled();
+  });
+
+  it("Pix sem documento continua indo pelo checkout do Asaas; documento no cartão é ignorado", async () => {
+    const d = porta();
+    await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix" }), d);
+    await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Cartão", documento: "52998224725" }), d);
+    expect(d.criarCheckout).toHaveBeenCalledTimes(2);
+    expect(d.criarPix).not.toHaveBeenCalled();
+  });
+
+  it("Pix do chat ainda aberto: devolve o MESMO código, não gera outro", async () => {
+    const d = porta({
+      reservar: vi.fn(async () => ({ ok: true, reuso: true, id: COBRANCA, link: "https://www.asaas.com/i/1", valor: 700, expira_em: "2026-12-23T20:00:00Z" })),
+      estado: vi.fn(async () => ({ status: "aguardando", checkout_id: "pay_1", conferir: false })),
+    });
+    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix", documento: "52998224725" }), d);
+    expect(await r.json()).toEqual({ cobranca: COBRANCA, valor: 700, expiraEm: "2026-12-23T20:00:00Z", pix: { codigo: "000201PIX", qr: "QRBASE64" } });
+    expect(d.verPix).toHaveBeenCalledWith("pay_1");
+    expect(d.criarPix).not.toHaveBeenCalled();
+  });
+
+  it("o Asaas recusou o Pix: 502 com o motivo, e a reserva fica como falha", async () => {
+    const e = vi.spyOn(console, "error").mockImplementation(() => {});
+    const d = porta({ criarPix: vi.fn(async () => { throw new Error("Asaas 400 em POST /customers — invalid_cpfCnpj: CPF inválido"); }) });
+    const r = await atenderCobranca(pedir({ conversa: CONVERSA, forma: "Pix", documento: "52998224725" }), d);
+    expect(r.status).toBe(502);
+    expect((await r.json()).detalhe).toContain("invalid_cpfCnpj");
+    expect(d.concluir).toHaveBeenCalledWith(COBRANCA, expect.objectContaining({ erro: expect.stringContaining("Asaas 400") }));
+    e.mockRestore();
   });
 
   it("banco recusou (sem orçamento, limite): 409 com o motivo; já pago: 200 dizendo pago", async () => {

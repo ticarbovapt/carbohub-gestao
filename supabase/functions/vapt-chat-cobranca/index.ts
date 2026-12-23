@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // vapt-chat-cobranca — o pagamento do assistente do site (carbovapt.com) no Asaas
 //
-//   POST {conversa, forma}            abre o checkout do Asaas e devolve o link
+//   POST {conversa, forma}            Cartão: abre o checkout do Asaas e devolve o link
+//   POST {conversa, forma, documento} Pix dentro da conversa: devolve o copia e cola e o QR Code
 //   GET  ?conversa=&cobranca=         diz em que pé está: aguardando | pago | …
 //
 // verify_jwt = false — quem chama é o navegador do visitante, sem login e sem
@@ -16,7 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { createClient } from "npm:@supabase/supabase-js@2.39.3";
 import {
-  atenderCobranca, baseDoAsaas, estadoDoPagamento, podeEmbutir, type Estado, type ResultadoDaReserva,
+  atenderCobranca, baseDoAsaas, clienteDoPix, cobrancaDoPix, ehCobrancaDireta, estadoDoPagamento, type Estado, type ResultadoDaReserva,
 } from "../_shared/vaptPagamento.ts";
 import { IMAGEM_DO_ITEM } from "../_shared/vaptPagamentoImagem.ts";
 
@@ -69,11 +70,23 @@ Deno.serve((req) => atenderCobranca(req, {
     const c = await asaas("POST", "/checkouts", corpo);
     return { id: String(c.id ?? ""), link: String(c.link ?? "") };
   },
-  // A página deixa abrir dentro da conversa? Só os cabeçalhos; na dúvida, não.
-  verEmbutir: async (link) => {
-    const r = await fetch(link, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(8_000) });
-    await r.body?.cancel();
-    return r.ok && podeEmbutir(r.headers);
+  // Pix dentro da conversa: cliente (achado pelo documento, ou criado), cobrança Pix e o QR Code.
+  criarPix: async (conversa, r, documento) => {
+    const achados = await asaas("GET", `/customers?cpfCnpj=${encodeURIComponent(documento)}&limit=1`);
+    const lista = Array.isArray(achados.data) ? (achados.data as { id?: string }[]) : [];
+    const cliente = lista[0]?.id ?? String((await asaas("POST", "/customers", clienteDoPix(conversa, r, documento))).id ?? "");
+    if (!cliente) throw new Error("o Asaas não devolveu o cliente");
+    // O vencimento é hoje, no fuso da operação (Natal/Fortaleza).
+    const hoje = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Fortaleza" }).format(new Date());
+    const p = await asaas("POST", "/payments", cobrancaDoPix(conversa, r, cliente, hoje));
+    const id = String(p.id ?? "");
+    if (!id) throw new Error("o Asaas não devolveu a cobrança");
+    const q = await asaas("GET", `/payments/${encodeURIComponent(id)}/pixQrCode`);
+    return { id, link: String(p.invoiceUrl ?? ""), codigo: String(q.payload ?? ""), qr: String(q.encodedImage ?? "") };
+  },
+  verPix: async (pagamentoId) => {
+    const q = await asaas("GET", `/payments/${encodeURIComponent(pagamentoId)}/pixQrCode`);
+    return { codigo: String(q.payload ?? ""), qr: String(q.encodedImage ?? "") };
   },
   concluir: async (id, r) => {
     await rpc("carbo_vapt_chat_cobranca_concluir", {
@@ -84,6 +97,10 @@ Deno.serve((req) => atenderCobranca(req, {
   estado: (conversa, cobranca, conferir) =>
     rpc("carbo_vapt_chat_cobranca_estado", { p_conversa: conversa, p_id: cobranca, p_conferir: conferir }),
   conferirNoAsaas: async (checkoutId) => {
+    if (ehCobrancaDireta(checkoutId)) {
+      const p = await asaas("GET", `/payments/${encodeURIComponent(checkoutId)}`);
+      return { estado: estadoDoPagamento(p.status as string), pagamentoId: checkoutId };
+    }
     const l = await asaas("GET", `/payments?checkoutSession=${encodeURIComponent(checkoutId)}&limit=20`);
     const itens = Array.isArray(l.data) ? (l.data as { id?: string; status?: string }[]) : [];
     for (const p of itens) {

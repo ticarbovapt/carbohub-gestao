@@ -36,8 +36,8 @@ export const RETORNO = {
   expiredUrl: "https://carbovapt.com/pagamento/cancelado",
 } as const;
 
-/** Quanto tempo o checkout fica aberto. O Asaas aceita de 10 a 1440 minutos. */
-export const MINUTOS_DO_CHECKOUT = 60;
+/** Quanto tempo o pagamento fica aberto: 30 minutos, decisão do dono do processo. (O checkout do Asaas aceita de 10 a 1440.) */
+export const MINUTOS_DO_CHECKOUT = 30;
 /** "Até 6x sem juros no cartão", como o chat promete. */
 export const PARCELAS_NO_CARTAO = 6;
 
@@ -74,6 +74,56 @@ export function corpoDoCheckout(conversa: string, forma: "Pix" | "Cartão", r: R
     ...(Object.keys(cliente).length ? { customerData: cliente } : {}),
   };
 }
+
+/** CPF (11) ou CNPJ (14) com os dígitos verificadores certos. Devolve só os dígitos, ou `null`. */
+export function documentoValido(bruto: unknown): string | null {
+  if (typeof bruto !== "string" && typeof bruto !== "number") return null;
+  const c = String(bruto).replace(/\D/g, "");
+  if (/^(\d)\1+$/.test(c)) return null;
+  if (c.length === 11) {
+    const d = (k: number) => { let t = 0; for (let i = 0; i < k; i++) t += +c[i] * (k + 1 - i); const x = (t * 10) % 11; return x === 10 ? 0 : x; };
+    return d(9) === +c[9] && d(10) === +c[10] ? c : null;
+  }
+  if (c.length === 14) {
+    const d = (n: number) => {
+      const w = n === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+      const t = w.reduce((a, x, i) => a + x * +c[i], 0) % 11;
+      return t < 2 ? 0 : 11 - t;
+    };
+    return d(12) === +c[12] && d(13) === +c[13] ? c : null;
+  }
+  return null;
+}
+
+/**
+ * O Pix DENTRO da conversa não usa o checkout hospedado: é uma cobrança Pix
+ * direta (`POST /v3/payments`), e o chat mostra o copia e cola e o QR Code.
+ * O Asaas exige CPF ou CNPJ para isso; o documento vai SÓ para o Asaas, não
+ * fica no nosso banco.
+ */
+export function clienteDoPix(conversa: string, r: Reserva, documento: string): Record<string, unknown> {
+  const fone = (r.telefone ?? "").replace(/\D/g, "");
+  return {
+    name: (r.nome ?? "Cliente CarboVapt").slice(0, 100),
+    cpfCnpj: documento,
+    ...(fone.length === 10 || fone.length === 11 ? { mobilePhone: fone } : {}),
+    externalReference: conversa,
+    // Sem isto o Asaas manda e-mail e SMS de cobrança por conta própria (e cobra pelo SMS).
+    notificationDisabled: true,
+  };
+}
+export function cobrancaDoPix(conversa: string, r: Reserva, cliente: string, vencimento: string): Record<string, unknown> {
+  return {
+    customer: cliente,
+    billingType: "PIX",
+    value: r.valor,
+    dueDate: vencimento,
+    description: `Descarbonização CarboVapt · veículo ${r.categoria.toLowerCase()}`,
+    externalReference: conversa,
+  };
+}
+/** O id que guardamos em `checkout_id`: do checkout (`uuid`) ou da cobrança direta (`pay_…`). */
+export const ehCobrancaDireta = (id: string | null | undefined) => /^pay_/.test(id ?? "");
 
 export type Estado = "pago" | "recusado" | "cancelado" | "expirado";
 
@@ -114,23 +164,11 @@ export function lerAvisoDoAsaas(bruto: unknown): AvisoDoAsaas | null {
   const ref = txt(pagamento.externalReference) ?? txt(checkout.externalReference);
   return {
     id, evento, estado,
-    checkoutId: txt(checkout.id) ?? txt(pagamento.checkoutSession),
+    // Pix do chat é cobrança direta: não tem checkout, e o que guardamos é o id da cobrança.
+    checkoutId: txt(checkout.id) ?? txt(pagamento.checkoutSession) ?? txt(pagamento.id),
     conversa: ref && UUID.test(ref) ? ref.toLowerCase() : null,
     pagamentoId: txt(pagamento.id),
   };
-}
-
-/**
- * A página do checkout aceita abrir dentro da conversa (num quadro)? Lê os
- * cabeçalhos que proíbem isso. Na dúvida, não: o chat abre em outra aba.
- */
-export function podeEmbutir(h: { get(nome: string): string | null }): boolean {
-  if ((h.get("x-frame-options") ?? "").trim()) return false;
-  const csp = (h.get("content-security-policy") ?? "").toLowerCase();
-  const m = csp.match(/frame-ancestors([^;]*)/);
-  if (!m) return true;
-  const fontes = m[1].trim().split(/\s+/).filter(Boolean);
-  return fontes.includes("*") || fontes.includes("https:") || fontes.includes("https://carbovapt.com");
 }
 
 /**
@@ -168,7 +206,7 @@ function json(status: number, corpo: unknown, extra: Record<string, string> = {}
 
 export interface ResultadoDaReserva {
   ok: boolean; motivo?: string; teste?: boolean; reuso?: boolean;
-  id?: string; link?: string; embutir?: boolean; valor?: number; categoria?: string;
+  id?: string; link?: string; embutir?: boolean; valor?: number; categoria?: string; expira_em?: string;
   nome?: string | null; telefone?: string | null;
 }
 
@@ -179,7 +217,10 @@ export interface PortaDaCobranca {
   reservar(conversa: string, forma: "Pix" | "Cartão", origem: string): Promise<ResultadoDaReserva>;
   /** Cria o checkout no Asaas. Devolve o id e o link, ou lança. */
   criarCheckout(corpo: Record<string, unknown>): Promise<{ id: string; link: string }>;
-  verEmbutir(link: string): Promise<boolean>;
+  /** Pix do chat: acha ou cria o cliente no Asaas, cria a cobrança Pix e devolve o copia e cola e o QR Code. */
+  criarPix(conversa: string, r: Reserva, documento: string): Promise<{ id: string; link: string; codigo: string; qr: string }>;
+  /** O copia e cola e o QR Code de uma cobrança Pix que já existe. */
+  verPix(pagamentoId: string): Promise<{ codigo: string; qr: string }>;
   concluir(id: string, r: { checkoutId?: string; link?: string; expiraEm?: string; embutir?: boolean; erro?: string }): Promise<void>;
   estado(conversa: string, cobranca: string, conferir: boolean): Promise<{ status: string; checkout_id?: string | null; conferir?: boolean }>;
   /** Pergunta ao Asaas se o checkout já tem pagamento confirmado. */
@@ -235,6 +276,9 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
   const conversa = typeof b.conversa === "string" ? b.conversa.trim().toLowerCase() : "";
   const forma = b.forma === "Pix" || b.forma === "Cartão" ? b.forma : null;
   if (!UUID.test(conversa) || !forma) return json(400, { erro: "pedido inválido" }, cors);
+  // Com documento, o Pix sai dentro da conversa. Sem ele, vai pelo checkout do Asaas.
+  const documento = forma === "Pix" && b.documento != null ? documentoValido(b.documento) : null;
+  if (forma === "Pix" && b.documento != null && !documento) return json(400, { erro: "documento inválido", motivo: "documento" }, cors);
 
   // Sem a chave no servidor o chat segue pelo consultor: 503 é o sinal.
   if (!dep.ligado) return json(503, { erro: "pagamento indisponível" }, cors);
@@ -248,13 +292,38 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
   }
   if (!reserva.ok) return json(reserva.motivo === "ja_pago" ? 200 : 409, { erro: "pagamento indisponível", motivo: reserva.motivo ?? null, status: reserva.motivo === "ja_pago" ? "pago" : undefined }, cors);
   if (reserva.teste) return json(200, { teste: true }, cors);
-  if (reserva.reuso) return json(200, { cobranca: reserva.id, link: reserva.link, embutir: !!reserva.embutir, valor: reserva.valor }, cors);
+  if (reserva.reuso) {
+    const base = { cobranca: reserva.id, valor: reserva.valor, expiraEm: reserva.expira_em ?? null };
+    // Pix do chat ainda aberto: devolve o MESMO código, não gera outro.
+    if (forma === "Pix") {
+      try {
+        const e = await dep.estado(conversa, reserva.id as string, false);
+        if (ehCobrancaDireta(e.checkout_id)) return json(200, { ...base, pix: await dep.verPix(e.checkout_id as string) }, cors);
+      } catch (x) {
+        console.warn("[vapt-chat-cobranca] não consegui reler o Pix aberto:", (x as Error)?.message ?? x);
+      }
+    }
+    return json(200, { ...base, link: reserva.link }, cors);
+  }
 
   const id = reserva.id as string;
+  const r: Reserva = { id, valor: Number(reserva.valor), categoria: String(reserva.categoria ?? ""), nome: reserva.nome ?? null, telefone: reserva.telefone ?? null };
+  const expiraEm = new Date(Date.now() + MINUTOS_DO_CHECKOUT * 60_000).toISOString();
+  if (documento) {
+    try {
+      const p = await dep.criarPix(conversa, r, documento);
+      if (!ehCobrancaDireta(p.id) || !p.codigo) throw new Error("o Asaas não devolveu o código do Pix");
+      await dep.concluir(id, { checkoutId: p.id, link: /^https:\/\//.test(p.link) ? p.link : "https://www.asaas.com/", expiraEm, embutir: false });
+      return json(200, { cobranca: id, pix: { codigo: p.codigo, qr: p.qr }, expiraEm, valor: r.valor }, cors);
+    } catch (x) {
+      const erro = String((x as Error)?.message ?? x).slice(0, 400);
+      console.error("[vapt-chat-cobranca] o Pix não saiu:", erro);
+      try { await dep.concluir(id, { erro }); } catch { /* o erro já foi dito acima */ }
+      return json(502, { erro: "pagamento indisponível", detalhe: motivoSemChave(erro) }, cors);
+    }
+  }
   try {
-    const corpo = corpoDoCheckout(conversa, forma, {
-      id, valor: Number(reserva.valor), categoria: String(reserva.categoria ?? ""), nome: reserva.nome ?? null, telefone: reserva.telefone ?? null,
-    }, dep.imagem);
+    const corpo = corpoDoCheckout(conversa, forma, r, dep.imagem);
     let c: { id: string; link: string };
     try {
       c = await dep.criarCheckout(corpo);
@@ -268,11 +337,9 @@ export async function atenderCobranca(req: Request, dep: PortaDaCobranca): Promi
       c = await dep.criarCheckout(semCliente);
     }
     if (!/^https:\/\//.test(c.link)) throw new Error("o Asaas não devolveu o link do checkout");
-    let embutir = false;
-    try { embutir = await dep.verEmbutir(c.link); } catch { /* na dúvida, outra aba */ }
-    const expiraEm = new Date(Date.now() + MINUTOS_DO_CHECKOUT * 60_000).toISOString();
-    await dep.concluir(id, { checkoutId: c.id, link: c.link, expiraEm, embutir });
-    return json(200, { cobranca: id, link: c.link, embutir, valor: Number(reserva.valor) }, cors);
+    // A página do Asaas proíbe abrir embutida (`frame-ancestors 'none'`, conferido em 23/12/2026): é sempre outra aba.
+    await dep.concluir(id, { checkoutId: c.id, link: c.link, expiraEm, embutir: false });
+    return json(200, { cobranca: id, link: c.link, expiraEm, valor: r.valor }, cors);
   } catch (x) {
     const erro = String((x as Error)?.message ?? x).slice(0, 400);
     console.error("[vapt-chat-cobranca] o checkout não saiu:", erro);
