@@ -8898,8 +8898,11 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
 1. ⚠️ **Quem chama é o navegador de um desconhecido.** Não cabe segredo numa
    página pública, então a guarda é: só as origens do site, corpo de 16 KB,
    SÓ campos conhecidos com teto, e freio no banco (80 eventos por conversa,
-   150 em 10 min e 30 conversas novas por hora por origem). A origem é um
-   resumo do IP, nunca o IP.
+   3.000 em 10 min e 600 conversas novas por hora por origem, `20261313`). A
+   origem é um resumo do IP (`cf-connecting-ip`), nunca o IP.
+   ⚠️ O freio por origem é de ABUSO, não de uso: sem o endereço, todo mundo
+   divide a mesma origem, e um limite apertado descarta lead calado (429 que
+   ninguém vê, com o chat funcionando).
 2. ⚠️ **A ETAPA é do TIPO do evento, nunca do corpo, e só anda para a frente**
    (`etapa_ordem`). Etapa nova entra em `ETAPAS` (`vaptChat.ts`), no CHECK da
    tabela e numa COLUNA de `lib/assistenteSite.ts` — a função do quadro só
