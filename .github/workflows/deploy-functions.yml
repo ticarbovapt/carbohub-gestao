@@ -288,3 +288,11 @@ jobs:
           # conhecidos, e o freio de volume no banco (`carbo_vapt_chat_registrar`,
           # 20261311). Grava em `carbo_vapt_chat_*`; não cobra nem marca pago.
           dep vapt-chat-eventos --no-verify-jwt
+          # O pagamento do assistente do site pelo Asaas (20261315).
+          # `vapt-chat-cobranca`: chamada pelo navegador do visitante (sem login,
+          # sem segredo); o valor sai do banco. Sem ASAAS_API_KEY responde 503 e
+          # o chat segue pelo consultor — publicar não liga nada.
+          dep vapt-chat-cobranca --no-verify-jwt
+          # `asaas-webhook`: chamada pelo Asaas, com o token que cadastramos no
+          # painel dele (ASAAS_WEBHOOK_TOKEN). Sem o segredo: 500. Errado: 401.
+          dep asaas-webhook --no-verify-jwt

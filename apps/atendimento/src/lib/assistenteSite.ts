@@ -15,7 +15,7 @@ export const COLUNAS: ColunaAssistente[] = [
   { id: "preco", rotulo: "Viu o preço", etapas: ["orcamento"], ponto: "bg-sky-500" },
   { id: "duvida", rotulo: "Com dúvida", etapas: ["duvida"], ponto: "bg-violet-500" },
   { id: "agendar", rotulo: "Quis agendar", etapas: ["quer_agendar", "pagamento_escolhido"], ponto: "bg-amber-500" },
-  { id: "pagamento", rotulo: "No pagamento", etapas: ["pagamento_aberto", "pagamento_falhou", "pagamento_informado", "nota_fiscal"], ponto: "bg-orange-500" },
+  { id: "pagamento", rotulo: "No pagamento", etapas: ["pagamento_aberto", "pagamento_falhou", "pagamento_informado", "pago", "nota_fiscal"], ponto: "bg-orange-500" },
   { id: "terminou", rotulo: "Terminou", etapas: ["resumo_pronto", "confirmacao"], ponto: "bg-emerald-500" },
   { id: "licenciamento", rotulo: "Licenciamento", etapas: ["ficha_iniciada", "ficha"], ponto: "bg-teal-500" },
 ];
@@ -31,6 +31,7 @@ export const ROTULO_ETAPA: Record<string, string> = {
   pagamento_aberto: "Abriu o pagamento",
   pagamento_falhou: "Link de pagamento falhou",
   pagamento_informado: "Chat informou pagamento",
+  pago: "Pagou e não terminou a conversa",
   nota_fiscal: "Passou os dados da nota",
   resumo_pronto: "Terminou a conversa",
   confirmacao: "Terminou a conversa",

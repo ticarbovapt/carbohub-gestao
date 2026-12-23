@@ -52,6 +52,7 @@ export const ETAPAS: Record<string, number> = {
   pagamento_aberto: 50,     // o chat mostrou o link de pagamento
   pagamento_falhou: 55,     // o link não pôde ser gerado
   pagamento_informado: 60,  // o CHAT disse que pagou (não é a confirmação do provedor)
+  pago: 65,                 // o ASAAS confirmou o pagamento (só o servidor põe; nenhum evento do chat chega aqui)
   nota_fiscal: 70,          // passou os dados da nota
   resumo_pronto: 80,        // terminou a conversa; falta levar a mensagem ao WhatsApp
   ficha_iniciada: 85,       // começou a ficha de licenciamento e já deixou o WhatsApp
