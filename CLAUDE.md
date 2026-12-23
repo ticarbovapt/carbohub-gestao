@@ -8910,6 +8910,20 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
 3. ⚠️ **`pago` NUNCA vem do chat.** O `pagamento_aprovado` do navegador vira a
    etapa `pagamento_informado` ("Diz que pagou"). `pago`/`pago_em` só mudam em
    `carbo_vapt_chat_pagamento_marcar` (`20261315`), com o que o ASAAS disse.
+3c. **Confirmação no WhatsApp** (`20261316`, `_shared/vaptConfirmacao.ts`,
+   `vapt-chat-confirmacao`, cron `vapt-chat-confirmacao-1min`): quando a
+   conversa do site termina, a CarboVapt manda pelo número do CarboVapt
+   (`1274076859132981`) um MODELO com pergunta e botões —
+   `vapt_confirmacao_agendamento` ({{1}} nome, {{2}} veículo, {{3}} Centro,
+   {{4}} preferência, {{5}} pagamento) para quem terminou o agendamento, e
+   `vapt_contato_consultor` ({{1}} nome, {{2}} veículo) para quem saiu pela
+   dúvida ao consultor. A resposta abre a conversa na caixa do Atendimento.
+   ⚠️ Só sai com o modelo APPROVED na conta do número
+   (`carbo_wa_modelos_meta`): aprovar o modelo é o que liga, e
+   `carbo_vapt_chat_confirmacao_config.ativo` é o interruptor de emergência.
+   ⚠️ Sem fila antiga: só conversa terminada há menos de 30 minutos e quieta
+   há 90 segundos. Uma por conversa, uma por telefone a cada 12 h; fora
+   teste, "não contatar" e conversa já atendida. Envia uma vez, nunca reenvia.
 3b. **Pagamento pelo Asaas** (`20261315`, `_shared/vaptPagamento.ts`), com
    validade de 30 minutos. **Cartão**: `vapt-chat-cobranca` abre um checkout
    hospedado (`POST /v3/checkouts`; o cliente preenche CPF, e-mail, endereço
