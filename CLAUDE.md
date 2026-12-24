@@ -8927,6 +8927,17 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
    O chat pergunta a `vapt-chat-eventos` (GET) se a confirmação daquele tipo
    está valendo, e SÓ então diz ao cliente "vamos te enviar uma mensagem";
    sem modelo aprovado ele mantém o botão de abrir o WhatsApp.
+3d. **Retomada no WhatsApp** (`20261317`): quem deixou o telefone e parou no
+   meio recebe, 1 hora depois, o modelo `vapt_retomada_atendimento` ({{1}}
+   nome), pelo mesmo robô. A regra de QUEM recebe (confirmação e retomada)
+   mora numa função só, `carbo_vapt_chat_confirmacao_candidatas`; o cron
+   pergunta `carbo_vapt_chat_confirmacao_pendente()` antes de chamar o envio.
+   ⚠️ Só entre `retomada_das` e `retomada_ate` (8h–21h de Natal); parado há
+   mais de 18 h não recebe. Fica de fora quem terminou, pediu o consultor,
+   caiu em "sem Centro", abriu o WhatsApp pelo botão, voltou ao site em outra
+   conversa, ou recebeu qualquer mensagem nossa em 24 h. A chave das
+   confirmações é (conversa, tipo): quem recebeu a retomada e voltou para
+   terminar ainda recebe a confirmação.
 3b. **Pagamento pelo Asaas** (`20261315`, `_shared/vaptPagamento.ts`), com
    validade de 30 minutos. **Cartão**: `vapt-chat-cobranca` abre um checkout
    hospedado (`POST /v3/checkouts`; o cliente preenche CPF, e-mail, endereço

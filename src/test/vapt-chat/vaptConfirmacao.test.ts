@@ -38,6 +38,13 @@ describe("confirmação do assistente no WhatsApp", () => {
     expect((p.body as any).template.components[0].parameters).toEqual([{ type: "text", text: "Rafael" }, { type: "text", text: "veículo" }]);
   });
 
+  it("retomada: uma variável só, o nome", () => {
+    const p = pedidoDaConfirmacao({ conversa: agenda.conversa, tipo: "retomada", modelo: "vapt_retomada_atendimento", telefone: "84999990000", nome: "Carla", veiculo: "Onix" }, "pt_BR");
+    expect((p.body as any).template.name).toBe("vapt_retomada_atendimento");
+    expect((p.body as any).template.components[0].parameters).toEqual([{ type: "text", text: "Carla" }]);
+    expect(textoDaConfirmacao(TEXTO_DE_RESERVA.retomada, p.valores)).toContain("Olá, Carla! Aqui é a CarboVapt. Vimos que você começou");
+  });
+
   it("quebra de linha e espaços em excesso não passam para a Meta", () => {
     const p = pedidoDaConfirmacao({ ...agenda, veiculo: "Fox\n2014\t  1.6" }, "pt_BR");
     expect((p.body as any).template.components[0].parameters[1].text).toBe("Fox 2014 1.6");
@@ -52,7 +59,7 @@ describe("confirmação do assistente no WhatsApp", () => {
   });
 
   it("as variáveis do texto que foi para aprovação batem com as que o sistema manda", () => {
-    for (const tipo of ["agenda", "consultor"] as const) {
+    for (const tipo of ["agenda", "consultor", "retomada"] as const) {
       const noTexto = [...TEXTO_DE_RESERVA[tipo].matchAll(/\{\{(\d+)\}\}/g)].map((m) => m[1]);
       expect(noTexto, tipo).toEqual(VARIAVEIS[tipo].map((v) => v.nome));
       // Regras da Meta: o corpo não começa nem termina com variável, e não passa de 1024.

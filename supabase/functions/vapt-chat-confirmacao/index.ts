@@ -1,6 +1,6 @@
 /**
  * vapt-chat-confirmacao — a mensagem da CarboVapt no WhatsApp quando a conversa
- * do site termina (20261316).
+ * do site termina (20261316) ou fica parada no meio (a retomada, 20261317).
  *
  * Cron `vapt-chat-confirmacao-1min`: pede ao banco quem recebe
  * (`carbo_vapt_chat_confirmacao_reservar` — conversa do site terminada há
@@ -88,10 +88,10 @@ Deno.serve(async (req: Request) => {
       }, { onConflict: "wamid" });
       if (eG) console.error("[vapt-chat-confirmacao] enviou mas não gravou", wamid, eG.message);
     } else {
-      falhas.push(`${it.conversa}: ${erro}`);
+      falhas.push(`${it.conversa} (${it.tipo}): ${erro}`);
     }
     const { error: eC } = await supabase.rpc("carbo_vapt_chat_confirmacao_concluir", {
-      p_conversa: it.conversa, p_wamid: wamid, p_wa_id: waId, p_erro: erro,
+      p_conversa: it.conversa, p_tipo: it.tipo, p_wamid: wamid, p_wa_id: waId, p_erro: erro,
     });
     if (eC) console.error("[vapt-chat-confirmacao] concluir", it.conversa, eC.message);
   }
