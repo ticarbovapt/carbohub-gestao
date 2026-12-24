@@ -8,6 +8,7 @@
 //   vapt_confirmacao_agendamento   {{1}} nome · {{2}} veículo · {{3}} Centro
 //                                  {{4}} preferência · {{5}} pagamento
 //   vapt_contato_consultor         {{1}} nome · {{2}} veículo
+//   vapt_retomada_atendimento      {{1}} nome   (quem deixou o telefone e parou há 1 hora — 20261317)
 //
 // ⚠️ As variáveis são POSICIONAIS e a ordem é a de cima. Mudou o modelo na
 //    Meta, mudou aqui. Variável vazia é recusa da Meta (132000): toda variável
@@ -17,7 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { montarPayload, normalizarBR, type PayloadMontado, type VarTemplate } from "./metaTemplate.ts";
 
-export type TipoDeConfirmacao = "agenda" | "consultor";
+export type TipoDeConfirmacao = "agenda" | "consultor" | "retomada";
 
 export interface ItemDaConfirmacao {
   conversa: string;
@@ -43,6 +44,9 @@ export const VARIAVEIS: Record<TipoDeConfirmacao, VarTemplate[]> = {
     { nome: "1", de: "nome", fallback: "cliente" },
     { nome: "2", de: "veiculo", fallback: "veículo" },
   ],
+  retomada: [
+    { nome: "1", de: "nome", fallback: "cliente" },
+  ],
 };
 
 export const TEXTO_DE_RESERVA: Record<TipoDeConfirmacao, string> = {
@@ -53,6 +57,9 @@ export const TEXTO_DE_RESERVA: Record<TipoDeConfirmacao, string> = {
   consultor:
     "Olá, {{1}}! Aqui é a CarboVapt. Recebemos o seu contato pelo nosso site sobre a descarbonização do seu {{2}}.\n\n" +
     "O nosso consultor vai te atender por este número. Podemos continuar a conversa por aqui?",
+  retomada:
+    "Olá, {{1}}! Aqui é a CarboVapt. Vimos que você começou o seu atendimento pelo nosso site e não chegou a concluir.\n\n" +
+    "Ficou alguma dúvida ou quer uma ajuda para continuar? É só responder por aqui que o nosso consultor te atende.",
 };
 
 /** O pedido à Meta. `body: null` quando o telefone não serve ou falta variável (não deveria: há reserva). */
