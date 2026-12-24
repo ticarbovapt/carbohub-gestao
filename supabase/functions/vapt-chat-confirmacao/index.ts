@@ -17,7 +17,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { detalheDoErro } from "../_shared/metaTemplate.ts";
 import {
-  pedidoDaConfirmacao, TEXTO_DE_RESERVA, textoDaConfirmacao, type ItemDaConfirmacao,
+  linhaDoCatalogo, pedidoDaConfirmacao, TEXTO_DE_RESERVA, textoDaConfirmacao, type ItemDaConfirmacao,
 } from "../_shared/vaptConfirmacao.ts";
 
 const supabase = createClient(
@@ -31,12 +31,44 @@ const VERSAO = Deno.env.get("WHATSAPP_API_VERSION") ?? "v25.0";
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { "Content-Type": "application/json" } });
 
+async function lerModelosNaMeta(): Promise<Record<string, unknown>> {
+  const { data: cfg, error } = await supabase.from("carbo_vapt_chat_confirmacao_config")
+    .select("numero_id, modelo_agenda, modelo_consultor, modelo_retomada").maybeSingle();
+  if (error || !cfg) return { ok: false, erro: error?.message ?? "sem configuração" };
+  const { data: num } = await supabase.from("carbo_wa_numeros").select("waba_id").eq("phone_number_id", cfg.numero_id).maybeSingle();
+  const waba = num?.waba_id as string | undefined;
+  if (!waba) return { ok: false, erro: `o número ${cfg.numero_id} não tem conta (waba_id) no cadastro` };
+
+  const situacao: Record<string, string> = {};
+  for (const nome of [cfg.modelo_agenda, cfg.modelo_consultor, cfg.modelo_retomada] as string[]) {
+    try {
+      const res = await fetch(`https://graph.facebook.com/${VERSAO}/${waba}/message_templates?name=${encodeURIComponent(nome)}`
+        + "&fields=id,name,status,language,category,components&limit=50",
+        { headers: { "Authorization": `Bearer ${TOKEN}` }, signal: AbortSignal.timeout(20_000) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { situacao[nome] = `erro: ${detalheDoErro(j) || `HTTP ${res.status}`}`; continue; }
+      const linhas = ((j?.data ?? []) as unknown[]).map((m) => linhaDoCatalogo(waba, nome, m)).filter((l): l is Record<string, unknown> => !!l);
+      if (!linhas.length) { situacao[nome] = "não existe na conta"; continue; }
+      const { error: eG } = await supabase.from("carbo_wa_modelos_meta").upsert(linhas, { onConflict: "waba_id,nome,idioma" });
+      situacao[nome] = eG ? `erro ao gravar: ${eG.message}` : linhas.map((l) => `${l.idioma}=${l.status}`).join(", ");
+    } catch (e) {
+      situacao[nome] = `erro: ${String((e as Error)?.message ?? e)}`;
+    }
+  }
+  console.log("[vapt-chat-confirmacao] modelos na Meta:", JSON.stringify(situacao));
+  return { ok: true, modelos: situacao };
+}
+
 Deno.serve(async (req: Request) => {
   const segredo = Deno.env.get("CRON_SECRET");
   if (!segredo) return json({ ok: false, erro: "CRON_SECRET ausente no servidor" }, 500);
   const informado = req.headers.get("x-cron-secret") ?? new URL(req.url).searchParams.get("secret");
   if (informado !== segredo) return json({ ok: false, erro: "não autorizado" }, 401);
   if (!TOKEN) return json({ ok: false, erro: "WHATSAPP_ACCESS_TOKEN ausente no servidor" }, 500);
+
+  // `?modelos=1` (cron `vapt-chat-modelos-5min`, 20261318): lê na Meta a situação dos três modelos do
+  // assistente e grava no catálogo. É o que faz a aprovação de um modelo criado direto na Meta ser vista.
+  if (new URL(req.url).searchParams.get("modelos") === "1") return json(await lerModelosNaMeta());
 
   const { data, error } = await supabase.rpc("carbo_vapt_chat_confirmacao_reservar", { p_limite: 20 });
   if (error) {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  TEXTO_DE_RESERVA, VARIAVEIS, pedidoDaConfirmacao, textoDaConfirmacao, type ItemDaConfirmacao,
+  TEXTO_DE_RESERVA, VARIAVEIS, linhaDoCatalogo, pedidoDaConfirmacao, textoDaConfirmacao, type ItemDaConfirmacao,
 } from "../../../supabase/functions/_shared/vaptConfirmacao";
 
 const agenda: ItemDaConfirmacao = {
@@ -43,6 +43,18 @@ describe("confirmação do assistente no WhatsApp", () => {
     expect((p.body as any).template.name).toBe("vapt_retomada_atendimento");
     expect((p.body as any).template.components[0].parameters).toEqual([{ type: "text", text: "Carla" }]);
     expect(textoDaConfirmacao(TEXTO_DE_RESERVA.retomada, p.valores)).toContain("Olá, Carla! Aqui é a CarboVapt. Vimos que você começou");
+  });
+
+  it("o modelo lido na Meta vira a linha do catálogo", () => {
+    const daMeta = { id: "1489930832510527", name: "vapt_confirmacao_agendamento", status: "approved", language: "pt_BR", category: "UTILITY",
+      components: [{ type: "BODY", text: "Olá, {{1}}! Confira: {{2}}" }, { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Está tudo certo" }] }] };
+    const l = linhaDoCatalogo("1777955220017913", "vapt_confirmacao_agendamento", daMeta, new Date("2026-12-24T12:00:00Z"));
+    expect(l).toEqual({ waba_id: "1777955220017913", nome: "vapt_confirmacao_agendamento", idioma: "pt_BR", categoria: "UTILITY", status: "APPROVED",
+      meta_template_id: "1489930832510527", texto: "Olá, {{1}}! Confira: {{2}}", tem_variaveis: true, componentes: daMeta.components, origem: "meta", lido_em: "2026-12-24T12:00:00.000Z" });
+    // A busca por nome na Meta é por pedaço: modelo de outro nome não entra.
+    expect(linhaDoCatalogo("w", "vapt_confirmacao_agendamento", { ...daMeta, name: "vapt_confirmacao_agendamento_v2" })).toBeNull();
+    for (const ruim of [null, "x", {}, { name: "vapt_confirmacao_agendamento" }]) expect(linhaDoCatalogo("w", "vapt_confirmacao_agendamento", ruim)).toBeNull();
+    expect(linhaDoCatalogo("w", "m", { name: "m", language: "pt_BR", status: "PENDING" })).toMatchObject({ status: "PENDING", texto: null, tem_variaveis: null, componentes: [] });
   });
 
   it("quebra de linha e espaços em excesso não passam para a Meta", () => {

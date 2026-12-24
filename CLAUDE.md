@@ -8938,6 +8938,13 @@ apps/atendimento       /assistente-do-site       AssistenteSite + ConversaAberta
    conversa, ou recebeu qualquer mensagem nossa em 24 h. A chave das
    confirmações é (conversa, tipo): quem recebeu a retomada e voltou para
    terminar ainda recebe a confirmação.
+3e. **Os modelos do assistente são lidos na Meta** (`20261318`): eles foram
+   criados direto no WhatsApp Manager, e o aviso de status da Meta só
+   ATUALIZA linha que já existe no catálogo. Enquanto faltar algum dos três
+   como APPROVED (`carbo_vapt_chat_modelos_faltando()`), o cron
+   `vapt-chat-modelos-5min` chama `vapt-chat-confirmacao?modelos=1`, que lê
+   os três na Meta e grava em `carbo_wa_modelos_meta`. Com os três
+   aprovados, para sozinho.
 3b. **Pagamento pelo Asaas** (`20261315`, `_shared/vaptPagamento.ts`), com
    validade de 30 minutos. **Cartão**: `vapt-chat-cobranca` abre um checkout
    hospedado (`POST /v3/checkouts`; o cliente preenche CPF, e-mail, endereço
