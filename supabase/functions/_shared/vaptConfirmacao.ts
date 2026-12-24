@@ -62,6 +62,27 @@ export const TEXTO_DE_RESERVA: Record<TipoDeConfirmacao, string> = {
     "Ficou alguma dúvida ou quer uma ajuda para continuar? É só responder por aqui que o nosso consultor te atende.",
 };
 
+/**
+ * Um modelo, como a Meta o devolve em `GET /{waba}/message_templates`, virando
+ * a linha do catálogo (`carbo_wa_modelos_meta`). `null` quando não é o modelo
+ * pedido ou vem sem nome/idioma.
+ */
+export function linhaDoCatalogo(waba: string, nome: string, bruto: unknown, agora = new Date()): Record<string, unknown> | null {
+  const m = bruto && typeof bruto === "object" ? bruto as Record<string, unknown> : null;
+  if (!m || m.name !== nome || typeof m.language !== "string" || !m.language) return null;
+  const componentes = Array.isArray(m.components) ? m.components as Record<string, unknown>[] : [];
+  const corpo = componentes.find((c) => String(c?.type ?? "").toUpperCase() === "BODY");
+  const texto = typeof corpo?.text === "string" ? corpo.text : null;
+  return {
+    waba_id: waba, nome, idioma: m.language,
+    categoria: typeof m.category === "string" ? m.category : null,
+    status: typeof m.status === "string" ? m.status.toUpperCase() : null,
+    meta_template_id: m.id != null ? String(m.id) : null,
+    texto, tem_variaveis: texto ? /\{\{[^}]+\}\}/.test(texto) : null,
+    componentes, origem: "meta", lido_em: agora.toISOString(),
+  };
+}
+
 /** O pedido à Meta. `body: null` quando o telefone não serve ou falta variável (não deveria: há reserva). */
 export function pedidoDaConfirmacao(it: ItemDaConfirmacao, idioma: string): PayloadMontado & { para: string | null } {
   const para = normalizarBR(it.telefone);
