@@ -91,8 +91,9 @@ export interface Pendencia {
    *  resposta; "agir" = nós precisamos agir. Nulo = fora da fila. AUSENTE = o
    *  banco ainda é o antigo, e a tela usa a regra de antes. */
   atencao?: "responder" | "agir" | null;
-  /** Tem problema, mas alguém já agiu e espera: a transportadora ou o reenvio. */
-  aguardando?: "transportadora" | "reenvio" | null;
+  /** Alguém já agiu e espera: a transportadora, o reenvio, ou o retorno do
+   *  CLIENTE (reclamação respondida e ele não voltou, 20261321). */
+  aguardando?: "transportadora" | "reenvio" | "cliente" | null;
   /** Ainda com a gente: dias ÚTEIS desde a compra, contra o prazo do CD. */
   prazo_cd?: { dias: number; limite: number; dentro: boolean } | null;
   /** Canal que o pós-venda não atende (cadastro `carbo_posvenda_canais_fora`). */
@@ -137,6 +138,10 @@ export interface Reclamacao {
   ultima_entrada_em?: string | null;
   /** Mais de 30 dias: sai da fila e vai para "Antigas". */
   antiga?: boolean;
+  /** Última mensagem de GENTE nossa na conversa. */
+  ultima_resposta_em?: string | null;
+  /** Respondida, a última palavra é nossa e o cliente não voltou no prazo. */
+  sem_retorno?: boolean;
 }
 
 export interface CasoResumo {
@@ -173,6 +178,7 @@ export interface PosVenda {
   resumo?: {
     responder: number; agir: number; aguardando_transportadora: number; reenvio: number;
     outros_canais: number; no_prazo_cd: number; prazo_cd: number; parado_dias: number;
+    sem_retorno?: number; sem_retorno_dias?: number;
   } | null;
   itens: Pendencia[];
 }

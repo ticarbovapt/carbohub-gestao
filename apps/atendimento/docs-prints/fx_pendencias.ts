@@ -67,6 +67,8 @@ const RECL: Record<number, P> = {
             wa_id: "5584991047514", numero_id: "1255756280958635", assuntos: [{ codigo: "faltou_item", rotulo: "Veio faltando ou veio errado" }, { codigo: "ameaca", rotulo: "Ameaça (Procon, Reclame Aqui, polícia, redes)" }] },
   900002: { n: 1, primeira_em: ts(4), ultima_em: ts(4), respondida_em: ts(3), ultima_entrada_em: horas(2), trecho: "Diz que foi entregue mas não recebi nada",
             wa_id: "5584991015838", numero_id: "1255756280958635", assuntos: [{ codigo: "entrega_falhou", rotulo: "Consta entregue e não recebeu" }] },
+  900040: { n: 1, primeira_em: ts(12), ultima_em: ts(12), respondida_em: ts(11), ultima_resposta_em: ts(9), sem_retorno: true, trecho: "Chegou com a tampa solta",
+            wa_id: "5584991033040", numero_id: "1255756280958635", assuntos: [{ codigo: "avaria", rotulo: "Chegou violado, vazando ou amassado" }] },
   900003: { n: 1, primeira_em: ts(2), ultima_em: ts(2), aguarda_desde: ts(2), trecho: "Já faz 20 dias e não chegou",
             wa_id: "5584991023757", numero_id: "1255756280958635", assuntos: [{ codigo: "atraso", rotulo: "Atraso, ainda não chegou" }] },
 };
@@ -88,8 +90,11 @@ const comFila = (p: P): P => {
   const recPend = !!rec?.pendente;
   const prob = !!p.problema && !casoAberto && !/resolvido|reembolsado|sem_solucao/.test(sit);
   const espera = /aguardando_transportadora|reenviado/.test(sit);
-  const atencao = canal_fora ? null : recPend ? (rec?.respondida_em ? "agir" : "responder") : prob && !espera ? "agir" : null;
-  const aguardando = canal_fora || recPend || !prob ? null : sit === "aguardando_transportadora" ? "transportadora" : sit === "reenviado" ? "reenvio" : null;
+  const calado = recPend && !!rec?.sem_retorno;
+  const atencao = canal_fora ? null : recPend && !calado ? (rec?.respondida_em ? "agir" : "responder") : prob && !espera ? "agir" : null;
+  const aguardando = canal_fora || (recPend && !calado) ? null
+    : prob ? (sit === "aguardando_transportadora" ? "transportadora" : sit === "reenviado" ? "reenvio" : null)
+    : calado ? "cliente" : null;
   return { prazo_cd: null, transp: null, ...p, canal_fora, atencao, aguardando };
 };
 const domingo = (iso: string) => { const t = new Date(iso + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - t.getUTCDay()); return t.toISOString().slice(0, 10); };
@@ -265,7 +270,7 @@ export const RPC_FX: Record<string, unknown> = {
       primeiro: TODOS.map((p) => String(p.data_pedido)).sort()[0],
       abertos: { antes: abertos.filter((p) => p.antes_do_corte).length, novos: abertos.filter((p) => !p.antes_do_corte).length },
       semanas: [...sem.values()],
-      resumo: { responder: 3, agir: 9, aguardando_transportadora: 1, reenvio: 1, outros_canais: 79, no_prazo_cd: 105, prazo_cd: 5, parado_dias: 7 },
+      resumo: { responder: 3, agir: 9, aguardando_transportadora: 1, reenvio: 1, sem_retorno: 1, sem_retorno_dias: 7, outros_canais: 79, no_prazo_cd: 105, prazo_cd: 5, parado_dias: 7 },
       casos_abertos: {
         antes: TODOS.filter((p) => p.antes_do_corte && casoDe(p.bling_id).caso?.status === "aberto").length,
         novos: TODOS.filter((p) => !p.antes_do_corte && casoDe(p.bling_id).caso?.status === "aberto").length,
