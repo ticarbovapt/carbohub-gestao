@@ -34,3 +34,17 @@ select to_char(r.created at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as q
 
 -- ── BLOCO 3 ── o agendamento existe e está ligado?
 select jobname, schedule, active from cron.job where jobname like 'ml-estoque-full%';
+
+-- ── BLOCO 4 ── adiantar a rodada do robô (não espera o próximo quarto de hora)
+--   Roda AGORA o mesmo comando do agendamento, copiado do próprio agendamento
+--   (o segredo não é digitado nem aparece). Volta "Success. No rows returned".
+--   Espere 1 minuto e rode o BLOCO 2 para ver a resposta.
+do $$
+declare v_comando text;
+begin
+  select command into v_comando from cron.job where jobname = 'ml-estoque-full-15min';
+  if v_comando is null then
+    raise exception 'Agendamento ml-estoque-full-15min não encontrado.';
+  end if;
+  execute v_comando;
+end $$;
