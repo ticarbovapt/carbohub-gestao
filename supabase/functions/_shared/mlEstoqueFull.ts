@@ -31,7 +31,7 @@ export function rodadaCompleta(r: LeituraDaRodada): boolean {
 }
 
 /**
- * Entrada do `/items?ids=`: 200 traz o anúncio; 404 é anúncio que não existe
+ * Um anúncio lido (em lote ou sozinho): 200 traz o anúncio; 404 é anúncio que não existe
  * mais (sumir da cópia é o certo); o resto é recusa, e recusa não prova nada.
  */
 export function desfechoDoItem(code: number | undefined, temCorpo: boolean): "ok" | "sumiu" | "recusado" {
@@ -49,4 +49,33 @@ export function resumoDoQueFaltou(r: LeituraDaRodada, amostra: string | null): s
   if (r.linhas === 0) partes.push("nenhum anúncio lido");
   const base = `estoque do Full lido pela metade: ${partes.join(", ") || "motivo não identificado"}`;
   return amostra ? `${base} · ${amostra}`.slice(0, 480) : base;
+}
+
+/**
+ * O endereço respondeu que NÃO EXISTE (ou que não aceita o pedido)? Então não
+ * é falha passageira: é para trocar de caminho, não para tentar de novo.
+ * 410 foi o que o `/items?ids=` passou a devolver quando o ML o desligou.
+ */
+export function enderecoNaoExiste(status: number): boolean {
+  return status === 404 || status === 410 || status === 400 || status === 405;
+}
+
+/**
+ * Um elemento da resposta em lote. No `/items/bulk` o código vem em
+ * `status_code`; no endereço antigo vinha em `code`. O anúncio vem em `body`;
+ * se o ML mandar o anúncio solto (sem `body`), vale o próprio elemento.
+ */
+export function entradaDoLote(
+  e: Record<string, unknown> | null | undefined,
+): { code: number | undefined; corpo: Record<string, unknown> | null } {
+  if (!e || typeof e !== "object") return { code: undefined, corpo: null };
+  const bruto = e.status_code ?? e.code;
+  const code = typeof bruto === "number" ? bruto
+    : (typeof bruto === "string" && /^\d+$/.test(bruto) ? Number(bruto) : undefined);
+  const body = e.body && typeof e.body === "object" ? e.body as Record<string, unknown> : null;
+  if (body) return { code, corpo: body };
+  // Sem `body`: só é anúncio se tiver cara de anúncio (id + título ou saldo).
+  const solto = typeof e.id === "string" && ("title" in e || "available_quantity" in e);
+  if (solto) return { code: code ?? 200, corpo: e };
+  return { code, corpo: null };
 }

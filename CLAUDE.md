@@ -2780,6 +2780,15 @@ cópia anterior FICA com a hora antiga, o motivo vai para
 `ml_accounts.last_error` e a resposta traz `completa: false` + `amostra`.
 Medir: `supabase/consultas/ml_full_estoque_vazio.sql`. ⚠️ Espelho que APAGA o
 que não veio só pode apagar com a leitura provadamente inteira.
+⚠️ **A causa era o Mercado Livre ter DESLIGADO o `/items?ids=`** (`410 Gone`
+para qualquer chamada, com e sem token, medido em 28/12/2026; `/users?ids=`
+vai junto). O substituto é `/items/bulk?ids=` (o `code` de cada elemento virou
+`status_code`). A documentação do ML recusa leitura daqui (403), então o
+formato NÃO foi lido na fonte: `entradaDoLote` aceita os dois nomes e, se o
+endereço em lote responder 404/410/400/405 (`enderecoNaoExiste`), a rodada
+segue um a um por `/items/{id}`. A resposta do robô diz por onde leu
+(`via: bulk | unitario`). Endereço de API de terceiro que some devolve erro
+PERMANENTE: não é para tentar de novo, é para trocar de caminho e dizer qual.
 
 ⚠️ **O limiar de "espelho velho" vai JUNTO com o agendamento.** Ele era 3 h,
 calibrado para o cron de 1 h; mantido, a tela levaria duas horas e meia para
