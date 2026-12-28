@@ -95,8 +95,14 @@ describe("interpretar", () => {
   });
   it("evento sem tradução: a palavra só acusa problema", () => {
     expect(classificar({ translatedEventId: 999, title: "Mercadoria AVARIADA no transporte" })).toEqual({ problema: "avaria" });
-    expect(classificar({ translatedEventId: 999, title: "Objeto entregue ao destinatário" })).toBe("coletado");
+    expect(classificar({ translatedEventId: 999, title: "Objeto entregue ao destinatário" })).toBe("incerto");
     expect(classificar({ translatedEventId: 999, title: "" })).toBe("nada");
+  });
+  it("evento sem tradução conta como atividade, mas não prova coleta", () => {
+    const r = interpretar([ev("02", 31), ev("09", 999, "Etiqueta gerada pelo remetente")]);
+    expect(r.coletado_em).toBeNull();
+    expect(r.situacao).toBe("aguardando_coleta");
+    expect(r.ultimo_titulo).toBe("Etiqueta gerada pelo remetente");
   });
   it("ID desconhecido cai na flag", () => {
     expect(classificar({ translatedEventId: 4321, flag: "DELIVERED", title: "x" })).toBe("entregue");
