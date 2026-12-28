@@ -21,7 +21,7 @@ import { useMensagensDaConversa } from "@/hooks/useConversas";
 import { useAtribuirCaso, mensagemDoErro } from "@/hooks/usePosVendaCasos";
 import {
   MOTIVOS, ROTULO_ESTADO, ROTULO_MOTIVO, clienteRespondeu, compararPrioridade, ehAntiga, entrouEm, estadoDoCaso,
-  motivoDe, passaFiltroCaso, prazoResposta, precisaDeAtencao, textoPrazo, tipoProvavel, type FiltroCasos, type Motivo,
+  filaDe, motivoDe, passaFiltroCaso, prazoResposta, precisaDeAtencao, textoPrazo, tipoProvavel, type FiltroCasos, type Motivo,
 } from "@/lib/posvendaFila";
 import { toast } from "sonner";
 import { FLUXOS, etapaDoReembolso, passoDe, rotuloDesfecho, rotuloTipo } from "@/lib/posvendaCasos";
@@ -133,8 +133,23 @@ function casa(p: Pendencia, busca: string) {
 
 // ── O estado do pedido, para filtro e para a tela ────────────────────────────
 type Status = "problema" | "andamento" | "entregue" | "cancelado";
+/** A etapa como ela É: a transportadora já coletou ou já entregou antes de o
+ *  Melhor Envio avisar (20261319). */
+const etapaReal = (p: Pendencia): string =>
+  p.etapa === "cancelado" || p.etapa === "entregue" ? p.etapa
+    : p.transp?.situacao === "entregue" ? "entregue"
+    : p.transp?.coletado_em ? "em_transito" : p.etapa;
 const statusDe = (p: Pendencia): Status =>
-  p.problema ? "problema" : p.etapa === "entregue" ? "entregue" : p.etapa === "cancelado" ? "cancelado" : "andamento";
+  p.problema ? "problema" : etapaReal(p) === "entregue" ? "entregue" : p.etapa === "cancelado" ? "cancelado" : "andamento";
+
+/** O que a transportadora informou por último ("Seu pacote foi avariado · 22/12 · Cajamar/SP"). */
+function oQueATransportadoraDiz(p: Pendencia): string | null {
+  const t = p.transp;
+  if (!t) return null;
+  const titulo = p.problema === "transportadora" ? t.problema_titulo ?? t.titulo : t.titulo;
+  if (!titulo) return null;
+  return [titulo, t.em ? dia(t.em) : null, t.local].filter(Boolean).join(" · ");
+}
 
 const STATUS: { id: Status; rotulo: string; cor: string }[] = [
   { id: "problema",  rotulo: "Com problema", cor: "#dc2626" },
@@ -160,7 +175,28 @@ function ChipEtapa({ p }: { p: Pendencia }) {
       st === "entregue" ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
         : st === "cancelado" ? "bg-muted text-muted-foreground"
         : "bg-sky-500/15 text-sky-700 dark:text-sky-400")}>
-      {ETAPA_ROTULO[p.etapa] ?? p.etapa}
+      {ETAPA_ROTULO[etapaReal(p)] ?? p.etapa}
+    </span>
+  );
+}
+
+/** Ainda com a gente e dentro do prazo do CD (dias úteis desde a compra). */
+function ChipPrazoCd({ p }: { p: Pendencia }) {
+  const z = p.prazo_cd;
+  if (!z || !z.dentro) return null;
+  return (
+    <span className="inline-flex whitespace-nowrap rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
+      Prazo do CD · {z.dias}/{z.limite} dias úteis
+    </span>
+  );
+}
+
+function ChipCanalFora({ p }: { p: Pendencia }) {
+  if (!p.canal_fora) return null;
+  return (
+    <span data-dica={p.canal_fora.orientacao ?? undefined}
+      className="inline-flex max-w-full truncate rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">
+      {p.canal_fora.rotulo}
     </span>
   );
 }
@@ -311,9 +347,17 @@ function LateralDoPedido({ p }: { p: Pendencia }) {
         <dl className="space-y-1.5">
           <Linha rotulo="Data">{dia(p.data_pedido)}</Linha>
           <Linha rotulo="Canal">{p.canal ?? "—"}</Linha>
+          {p.canal_fora && <Linha rotulo="Atendimento">{p.canal_fora.orientacao ?? p.canal_fora.rotulo}</Linha>}
           <Linha rotulo="Valor"><span className="tabular-nums">{brl(p.total)}</span></Linha>
           {p.nf_numero && <Linha rotulo="Nota fiscal">{p.nf_numero}</Linha>}
-          <Linha rotulo="Etapa">{ETAPA_ROTULO[p.etapa] ?? p.etapa}</Linha>
+          <Linha rotulo="Etapa">{ETAPA_ROTULO[etapaReal(p)] ?? p.etapa}</Linha>
+          {p.prazo_cd && (
+            <Linha rotulo="Prazo do CD">
+              <span className={p.prazo_cd.dentro ? undefined : "font-medium text-red-600"}>
+                {p.prazo_cd.dias} de {p.prazo_cd.limite} dias úteis
+              </span>
+            </Linha>
+          )}
         </dl>
       </Bloco>
 
@@ -326,9 +370,13 @@ function LateralDoPedido({ p }: { p: Pendencia }) {
         <dl className="space-y-1.5">
           <Linha rotulo="Transportadora">{p.transportadora ?? "—"}</Linha>
           {p.rastreio && <Linha rotulo="Rastreio"><span className="font-mono text-xs">{p.rastreio}</span></Linha>}
+          {oQueATransportadoraDiz(p) && <Linha rotulo="Último evento">{oQueATransportadoraDiz(p)}</Linha>}
+          {p.transp?.problema_titulo && p.problema !== "transportadora" && (
+            <Linha rotulo="Ocorrência">{p.transp.problema_titulo}</Linha>
+          )}
           {p.previsao && <Linha rotulo="Previsão">{dia(p.previsao)}</Linha>}
           {p.entregue_em && <Linha rotulo="Entregue em">{dia(p.entregue_em)}</Linha>}
-          {p.rastreio_status && <Linha rotulo="Transportadora diz">{p.rastreio_status}</Linha>}
+          {p.rastreio_status && !p.transp?.titulo && <Linha rotulo="Melhor Envio">{p.rastreio_status}</Linha>}
         </dl>
       </Bloco>
 
@@ -439,7 +487,8 @@ function Motivo({ p }: { p: Pendencia }) {
   const assuntos = r ? r.assuntos.map((a) => a.rotulo) : [];
   const detalhe = r
     ? [haDias(r.ultima_em), assuntos.join(" · "), p.problema ? ROTULO_PROBLEMA[p.problema] : null]
-    : [haDias(p.desde), p.problema && tipo ? ROTULO_PROBLEMA[p.problema] : null];
+    : [haDias(p.desde), p.problema && tipo ? ROTULO_PROBLEMA[p.problema] : null,
+       p.problema === "transportadora" || p.problema === "parado" ? oQueATransportadoraDiz(p) : null];
   return (
     <span className="flex min-w-0 flex-col gap-1" title={r?.trecho ?? undefined}>
       <span className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -506,7 +555,9 @@ function LinhaTratar({ p, onAbrir }: { p: Pendencia; onAbrir: () => void }) {
       <Quem p={p} />
       <Valor p={p} className="lg:order-4" />
       <span className="col-span-2 min-w-0 lg:order-2 lg:col-span-1"><Motivo p={p} /></span>
-      <span className="col-span-2 lg:order-3 lg:col-span-1"><Responder p={p} /></span>
+      <span className="col-span-2 lg:order-3 lg:col-span-1">
+        {p.aguardando ? <ChipSituacao s={p.trato?.situacao ?? null} /> : <Responder p={p} />}
+      </span>
       <span className="lg:order-5"><Seta /></span>
     </Fila>
   );
@@ -586,6 +637,8 @@ function LinhaTodos({ p, onAbrir }: { p: Pendencia; onAbrir: () => void }) {
       <Valor p={p} className="lg:order-4" />
       <span className="col-span-2 flex min-w-0 flex-wrap items-center gap-1.5 lg:order-2 lg:col-span-1">
         {p.problema ? <ChipProblema p={p.problema} /> : <ChipEtapa p={p} />}
+        {!p.problema && <ChipPrazoCd p={p} />}
+        <ChipCanalFora p={p} />
         {c && <ChipTipo tipo={c.tipo} />}
         {c && c.status !== "aberto" && c.desfecho && <ChipDesfecho desfecho={c.desfecho} />}
         {p.reclamacao && (
@@ -709,6 +762,9 @@ export default function PendenciasEntrega() {
   const [ordem, setOrdem] = useParamUrl("ordem", "");
   const [antigasUrl, setAntigas] = useParamUrl("antigas", "");
   const [casosUrl, setFiltroCasos] = useParamUrl("casos", "");
+  const [filaUrl, setFilaUrl] = useParamUrl("fila", "");
+  type FilaSel = "todas" | "responder" | "agir" | "aguardando";
+  const filaSel: FilaSel = filaUrl === "responder" || filaUrl === "agir" || filaUrl === "aguardando" ? filaUrl : "todas";
   const verAntigas = aba === "tratar" && antigasUrl === "1";
   const motivo = MOTIVOS.some((m) => m.id === motivoUrl) ? (motivoUrl as Motivo) : null;
   const FILTROS_CASOS: FiltroCasos[] = ["comigo", "sem_dono", "cliente", "terceiro", "financeiro"];
@@ -769,7 +825,7 @@ export default function PendenciasEntrega() {
   useEffect(() => {
     if (!montou.current) { montou.current = true; return; }
     setPagina("");
-  }, [aba, modo, situacao, casoTipo, canal, busca, janela.de, janela.ate, motivo, ordem, verAntigas, filtroCasos]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aba, modo, situacao, casoTipo, canal, busca, janela.de, janela.ate, motivo, ordem, verAntigas, filtroCasos, filaUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── As listas ──
   const casos = useMemo(() => (qCasos.data?.itens ?? []).filter((p) => p.caso?.status === "aberto")
@@ -778,7 +834,13 @@ export default function PendenciasEntrega() {
   const atencao = useMemo(() => (qTratar.data?.itens ?? []).filter(precisaDeAtencao), [qTratar.data]);
   const fila = useMemo(() => atencao.filter((p) => !ehAntiga(p)), [atencao]);
   const antigas = useMemo(() => atencao.filter(ehAntiga), [atencao]);
-  const tratar = verAntigas ? antigas : fila;
+  // Tem problema, mas alguém já agiu e espera (a transportadora, o reenvio): fora do contador.
+  const aguardando = useMemo(() => (qTratar.data?.itens ?? []).filter((p) => !!p.aguardando), [qTratar.data]);
+  const nDaFila = (f: "responder" | "agir") => fila.filter((p) => filaDe(p) === f).length;
+  const tratar = verAntigas ? antigas
+    : filaSel === "aguardando" ? aguardando
+    : filaSel === "todas" ? fila : fila.filter((p) => filaDe(p) === filaSel);
+  const resumo = qTratar.data?.resumo ?? null;
   const porMotivo = useMemo(() => {
     const n = new Map<Motivo, number>();
     for (const p of tratar) n.set(motivoDe(p), (n.get(motivoDe(p)) ?? 0) + 1);
@@ -808,7 +870,7 @@ export default function PendenciasEntrega() {
   const canais = useMemo(() => [...new Set((aba === "tratar" ? tratar : todos).map((p) => p.canal).filter(Boolean))].sort() as string[],
     [aba, tratar, todos]);
 
-  const achado = pedidoUrl ? [...atencao, ...casos, ...todos].find((p) => String(p.bling_id) === pedidoUrl) ?? null : null;
+  const achado = pedidoUrl ? [...atencao, ...aguardando, ...casos, ...todos].find((p) => String(p.bling_id) === pedidoUrl) ?? null : null;
   const [ultimoAberto, setUltimoAberto] = useState<Pendencia | null>(null);
   useEffect(() => { if (achado) setUltimoAberto(achado); }, [achado]);
   const doUltimo = pedidoUrl && ultimoAberto && String(ultimoAberto.bling_id) === pedidoUrl ? ultimoAberto : null;
@@ -872,6 +934,22 @@ export default function PendenciasEntrega() {
                   <ChevronLeft className="mr-1 h-4 w-4" />Fila
                 </Button>
                 <span className="text-sm font-medium">Reclamações com mais de 30 dias</span>
+              </div>
+            )}
+            {!verAntigas && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Segmentos ativo={filaSel} onTrocar={(f) => { setFilaUrl(f === "todas" ? "" : f); setMotivo(""); }} itens={[
+                  { id: "todas" as FilaSel, rotulo: "Tudo", n: fila.length },
+                  { id: "responder" as FilaSel, rotulo: "Cliente espera resposta", curto: "Responder", n: nDaFila("responder"), alerta: true },
+                  { id: "agir" as FilaSel, rotulo: "Precisamos agir", curto: "Agir", n: nDaFila("agir") },
+                  { id: "aguardando" as FilaSel, rotulo: "Aguardando", n: aguardando.length },
+                ]} />
+                {resumo && (
+                  <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground" data-fora-da-fila>
+                    <span>No prazo do CD <b className="tabular-nums text-foreground/80">{resumo.no_prazo_cd}</b></span>
+                    <span>Outros canais <b className="tabular-nums text-foreground/80">{resumo.outros_canais}</b></span>
+                  </span>
+                )}
               </div>
             )}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">

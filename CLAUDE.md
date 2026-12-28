@@ -3217,6 +3217,48 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    com o cabeçalho de semana como faixa dentro da lista; aba, modo e período numa barra só
    (`Segmentos`, o controle dos Reembolsos — no celular rola de lado, não quebra). Só TELA:
    filtros, contagens e URL não mudaram. Mudou o desenho de um, confira o outro.
+12d. ⭐ **"Para tratar" só com o que pede ação AGORA** (28/12/2026, `20261319`, etapa 1 do
+   documento do dono do processo: a aba tinha 595 pedidos e ~100 a 150 pediam ação). O plano
+   das sete etapas e o que já foi feito: `docs/posvenda/PLANO-2026-12-28.md`. Medir:
+   `supabase/consultas/posvenda_para_tratar.sql`.
+   ```
+   carbo_feriados / carbo_dias_uteis(de, ate)   dias ÚTEIS depois da compra (feriado é CADASTRO)
+   carbo_posvenda_config                        prazo do CD 5 · parado 7 · folga da previsão 2
+   carbo_posvenda_canais_fora                   canais que o pós-venda não atende (Amazon, Mercado Livre)
+   carbo_rastreio_transp (+ _fila)              o que a TRANSPORTADORA diz; robô `rastreio-transportadora`
+   _shared/rastreioTransportadora.ts            a leitura dos eventos (pura, `src/test/rastreio`)
+   ```
+   - **A fila é do BANCO**: cada pedido chega com `atencao` (`responder` = o cliente espera
+     resposta · `agir` = nós precisamos agir) e `aguardando` (`transportadora` · `reenvio`).
+     `precisaDeAtencao`/`filaDe` só repetem a regra antiga enquanto o campo não vem.
+     `resumo` conta o que ficou FORA (no prazo do CD, outros canais).
+   - **Ainda com a gente** (sem NF, sem etiqueta, nunca postado) só é problema depois de 5
+     dias ÚTEIS desde a COMPRA; antes disso o pedido leva `prazo_cd`. Os limiares por etapa
+     da `carbo_esteira_limite` deixaram de valer AQUI (a `carbo_entrega_pendencias` antiga
+     continua com eles e nenhuma tela a lê).
+   - ⚠️ **O Melhor Envio só dá marcos; os eventos vêm do Melhor Rastreio**
+     (`melhor-rastreio-api.melhorrastreio.com.br/graphql`, `searchParcel`, pública, sem
+     contrato; o `type` da transportadora é obrigatório — `tipoDoCodigo`). Coletado ⇒ não é
+     "nunca postado"; entregue ⇒ não é problema, nem com etiqueta vencida; avaria, extravio,
+     devolução ⇒ problema MESMO com aviso de entregue (e o pedido entregue entra na fila).
+     "Parado" (7 dias sem evento) só existe quando a transportadora informa eventos.
+   - ⚠️ **A `flag` do evento ENGANA** ("será devolvido" vem POSTED, "devolvido ao remetente"
+     vem DELIVERED): a leitura é pelo `translatedEventId` (dicionário lido em 28/12/2026).
+     ID novo cai na flag; evento sem tradução (999) só acusa problema pelo texto.
+   - ⚠️ **`carbo_rastreio_transp` NÃO move card da Esteira nem dispara mensagem.** Ligar os
+     eventos à Esteira avisa cliente no WhatsApp: é outra decisão.
+   - ⚠️ O robô vai devagar (1 código por ~1,3 s, 80 s por rodada, cron `4-59/5`) e PARA em
+     429/403. A primeira volta em todos os pedidos abertos leva horas.
+   - A fila do `rastreio-sync` olhava só 60 dias (pedido mais velho ficava "em trânsito" para
+     sempre): foi a 400, com os avisos desses pedidos FREADOS antes (`ignorado`).
+   - Tratativa nova `aguardando_transportadora` (CHECK das duas tabelas + `SITUACOES`).
+   - ⚠️ `carbo_posvenda` foi reescrita POR INTEIRO, guardada pela impressão do texto vivo
+     (a cadeia 20261174 → 81 → 82). Daqui em diante a função inteira mora na `20261319`:
+     mudança nova = arquivo novo com o corpo inteiro e a MESMA guarda de impressão
+     (regerar: aplicar a cadeia num banco local e ler o `prosrc`).
+   - ⚠️ Para medir no SQL Editor: `set_config('request.jwt.claims', …, true)` num subselect
+     com `offset 0` empresta um usuário só naquela consulta (a função recusa sem usuário).
+
 ### Conversas — fase 1 da varredura (23/11/2026)
 Chamados do Atendimento ("mensagens não carregam", "histórico some", "mensagem
 amarela", "não consigo mandar PNG/JPG") + varredura do front e do banco. Plano

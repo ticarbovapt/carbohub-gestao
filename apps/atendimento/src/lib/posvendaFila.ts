@@ -12,8 +12,9 @@ import { TIPO_DO_ASSUNTO, passoDe, type TipoCaso } from "./posvendaCasos";
 //     visível, mas não pesa na fila (`reclamacao.antiga`, do banco).
 //   · Motivo = POR QUE está na fila, para quem atende escolher por onde começar.
 //
-// ⚠️ `precisaDeAtencao` é a MESMA condição do banco (`p_so_atencao`, 20261181/82):
-// mudou lá, mude aqui.
+// ⚠️ Desde 28/12/2026 (20261319) quem decide a fila é o BANCO: cada pedido
+// chega com `atencao` (responder | agir | nulo) e `aguardando`. A regra antiga
+// daqui só vale enquanto o campo não vem (front no ar antes do SQL).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const SLA_HORAS_UTEIS = 24;
@@ -153,7 +154,10 @@ export function tipoProvavel(p: Pendencia): TipoCaso | null {
     const prim = r.assuntos.find((a) => a.rotulo === doMotivo?.rotulo)?.codigo;
     for (const c of [prim, ...codigos]) if (c && TIPO_DO_ASSUNTO[c]) return TIPO_DO_ASSUNTO[c];
   }
-  if (p.problema === "atrasado" || p.problema === "transportadora") return "atraso";
+  // A transportadora disse o que houve: o caso já nasce no tipo certo.
+  if (p.problema === "transportadora" && p.transp?.problema === "devolucao") return "devolvido";
+  if (p.problema === "transportadora" && p.transp?.problema === "avaria") return "avaria";
+  if (p.problema === "atrasado" || p.problema === "parado" || p.problema === "transportadora") return "atraso";
   return null;
 }
 
@@ -162,10 +166,21 @@ const ehFinal = (s: string | null | undefined) => s === "reembolsado" || s === "
 
 /** O problema da entrega pede alguém: sem caso aberto e sem tratativa encerrada. */
 export const problemaPendente = (p: Pendencia) =>
-  !!p.problema && p.caso?.status !== "aberto" && !ehFinal(p.trato?.situacao);
+  !!p.problema && p.caso?.status !== "aberto" && !ehFinal(p.trato?.situacao)
+  && !p.canal_fora && !p.aguardando;
 
-/** Precisa de alguém: reclamou e ninguém trata, ou tem problema sem caso nem tratativa encerrada. */
-export const precisaDeAtencao = (p: Pendencia) => !!p.reclamacao?.pendente || problemaPendente(p);
+/** Precisa de alguém AGORA. Com o banco novo é o que ele disse; senão, a regra de antes. */
+export const precisaDeAtencao = (p: Pendencia) =>
+  p.atencao !== undefined ? p.atencao != null : !!p.reclamacao?.pendente || problemaPendente(p);
+
+export type FilaDeQuem = "responder" | "agir";
+
+/** De quem é a vez: o cliente espera uma resposta, ou somos nós que precisamos agir. */
+export function filaDe(p: Pendencia): FilaDeQuem | null {
+  if (p.atencao !== undefined) return p.atencao;
+  if (!precisaDeAtencao(p)) return null;
+  return p.reclamacao?.pendente && !p.reclamacao.respondida_em ? "responder" : "agir";
+}
 
 /** Só está na fila por uma reclamação de mais de 30 dias: vai para "Antigas". */
 export const ehAntiga = (p: Pendencia) =>
