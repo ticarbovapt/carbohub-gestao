@@ -69,7 +69,7 @@ export type ProblemaTransp =
   | "coleta" | "etiqueta_expirada" | "entrega_falhou" | "entrega_parcial" | "outro";
 
 type Classe =
-  | "nada" | "pre" | "coleta_falhou" | "coletado" | "saiu" | "retirada" | "tentativa"
+  | "nada" | "incerto" | "pre" | "coleta_falhou" | "coletado" | "saiu" | "retirada" | "tentativa"
   | "entregue" | "anula"
   | { problema: ProblemaTransp };
 
@@ -141,7 +141,10 @@ export function classificar(e: EventoMR): Classe {
   if (Number.isFinite(id) && id !== 999 && POR_ID[id] !== undefined) return POR_ID[id];
   const palavra = pelaPalavra(texto);
   if (palavra) return palavra;
-  if (Number.isFinite(id) && id === 999) return texto.trim() ? "coletado" : "nada";
+  // Sem tradução e sem palavra de problema: houve ALGO (conta como atividade),
+  // mas não prova coleta — o card da Esteira anda pela coleta, e texto solto
+  // ("etiqueta gerada", "aguardando coleta") não pode avisar o cliente.
+  if (Number.isFinite(id) && id === 999) return texto.trim() ? "incerto" : "nada";
   const flag = String(e.flag ?? "").toUpperCase();
   return POR_FLAG[flag] ?? "nada";
 }
@@ -220,6 +223,7 @@ export function interpretar(brutos: EventoMR[] | null | undefined): ResumoTransp
 
   for (const ev of uteis) {
     const c = ev.classe;
+    if (c === "incerto") continue;
     if (c === "pre") { if (!coletado) situacao = "aguardando_coleta"; continue; }
     if (c === "coleta_falhou") { if (!coletado) coleta = { tipo: "coleta", titulo: ev.titulo, em: ev.em }; continue; }
     if (typeof c === "object" && c.problema === "etiqueta_expirada") {

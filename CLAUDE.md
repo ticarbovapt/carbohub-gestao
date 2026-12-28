@@ -3259,6 +3259,26 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    - ⚠️ Para medir no SQL Editor: `set_config('request.jwt.claims', …, true)` num subselect
      com `offset 0` empresta um usuário só naquela consulta (a função recusa sem usuário).
 
+12e. **O card da Esteira anda pelo que a transportadora diz** (28/12/2026, `20261320`, decisão do
+   dono do processo). `carbo_rastreio_transp_aplicar(p_ensaio)` (cron
+   `carbo-rastreio-transp-aplicar-5min`, SQL puro) PREENCHE `postado_em`/`entregue_em` vazios de
+   `melhorenvio_envios` (pelo código) e de `rastreio_envios` com a coleta e a entrega lidas pelo
+   robô. A regra da Esteira não mudou: ela já lia esses carimbos, e Recompra e Pós-venda leem os
+   mesmos. Conferir, ensaiar e ligar: `supabase/consultas/esteira_pela_transportadora.sql`.
+   - ⚠️ **NASCE DESLIGADO** (`carbo_posvenda_config.esteira_pela_transportadora`).
+   - ⚠️ A sincronização do Melhor Envio regrava a linha com o carimbo vazio: o gatilho
+     `carbo_carimbo_da_transportadora` (nas duas tabelas) segura o que tem
+     `postado_fonte`/`entregue_fonte = 'transportadora'`; quando o Melhor Envio passa a informar,
+     o valor dele entra e a marca sai. Quem grava pela aplicação liga `carbo.transp_aplica`.
+   - ⚠️ Carimbo de mais de 48 h NÃO avisa o cliente (`ignorado` em `carbo_msg_envios` antes de o
+     card andar); o recente avisa.
+   - ⚠️ Evento sem tradução é atividade, não coleta (classe `incerto`); devolução depois de
+     "entregue" não preenche entrega.
+   - ⚠️ Pedido que passa a "entregue" com data antiga entra na régua de recompra pelas regras
+     dela (o ensaio conta `entregues_ha_mais_de_30_dias`).
+   **Caso aberto por gestor fica com "Ninguém"** (mesma migração): `carbo_atend_distribuir` só
+   distribui caso sem responsável quando quem abriu é atendente da equipe (ou o sistema).
+
 ### Conversas — fase 1 da varredura (23/11/2026)
 Chamados do Atendimento ("mensagens não carregam", "histórico some", "mensagem
 amarela", "não consigo mandar PNG/JPG") + varredura do front e do banco. Plano
