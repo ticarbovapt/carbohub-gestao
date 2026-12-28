@@ -141,3 +141,47 @@ select r.created, r.status_code, left(r.content, 6000) as resposta
 -- Feriado a mais (ex.: Carnaval):
 --   insert into public.carbo_feriados (dia, nome) values ('2027-02-09', 'Carnaval');
 select padrao, motivo, rotulo, ativo from public.carbo_posvenda_canais_fora order by id;
+
+-- BLOCO 9 — os "transportadora" de "Precisamos agir": quem acusa o problema?
+-- "transportadora: …" = o evento lido pelo robô; "Melhor Envio: …" = só o
+-- status do Melhor Envio (a transportadora ainda não foi lida ou não confirma).
+select case when i -> 'transp' ->> 'problema' is not null
+            then 'transportadora: ' || (i -> 'transp' ->> 'problema')
+            else 'Melhor Envio: ' || coalesce(i ->> 'rastreio_status', '(sem texto)') end as quem_acusa,
+       i ->> 'etapa' as etapa,
+       coalesce(i -> 'transp' ->> 'situacao', '(ainda não lido)') as transportadora_diz,
+       count(*) as pedidos,
+       min(left(i ->> 'data_pedido', 10)) as mais_antigo,
+       max(left(i ->> 'data_pedido', 10)) as mais_novo
+  from (select jsonb_array_elements(public.carbo_posvenda(p_so_atencao => true) -> 'itens') as i
+          from (select set_config('request.jwt.claims', json_build_object(
+                         'sub', (select p.id from public.profiles p
+                                  where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                         'role', 'authenticated')::text, true) as c offset 0) s
+         where s.c is not null) x
+ where i ->> 'atencao' = 'agir' and i ->> 'problema' = 'transportadora'
+ group by 1, 2, 3
+ order by 4 desc;
+
+-- BLOCO 10 — os "só reclamação" de "Precisamos agir": reclamação já respondida,
+-- sem caso aberto. Há quanto tempo o cliente não escreve, e em que etapa o
+-- pedido está?
+select i ->> 'etapa' as etapa,
+       coalesce(i -> 'trato' ->> 'situacao', '(sem tratativa)') as tratativa,
+       case when d <= 2 then '1 · até 2 dias'
+            when d <= 7 then '2 · 3 a 7 dias'
+            when d <= 14 then '3 · 8 a 14 dias'
+            else '4 · mais de 14 dias' end as cliente_calado_ha,
+       count(*) as pedidos
+  from (select i, extract(epoch from now() - coalesce(
+                    nullif(i -> 'reclamacao' ->> 'ultima_entrada_em', '')::timestamptz,
+                    nullif(i -> 'reclamacao' ->> 'ultima_em', '')::timestamptz)) / 86400 as d
+          from (select jsonb_array_elements(public.carbo_posvenda(p_so_atencao => true) -> 'itens') as i
+                  from (select set_config('request.jwt.claims', json_build_object(
+                                 'sub', (select p.id from public.profiles p
+                                          where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                                 'role', 'authenticated')::text, true) as c offset 0) s
+                 where s.c is not null) x
+         where i ->> 'atencao' = 'agir' and i ->> 'problema' is null) y
+ group by 1, 2, 3
+ order by 3, 4 desc;
