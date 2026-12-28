@@ -14,10 +14,10 @@ const db = supabase as unknown as { from: (t: string) => any; rpc: (fn: string, 
 
 export type Problema =
   | "transportadora" | "vencida" | "cancelada" | "nao_postado"
-  | "atrasado" | "sem_etiqueta" | "sem_nf";
+  | "parado" | "atrasado" | "sem_etiqueta" | "sem_nf";
 
 export type SituacaoTrato =
-  | "aberto" | "em_contato" | "reenviado" | "reembolsado" | "resolvido" | "sem_solucao";
+  | "aberto" | "em_contato" | "aguardando_transportadora" | "reenviado" | "reembolsado" | "resolvido" | "sem_solucao";
 
 /** Na ordem da gravidade — é a ordem das pílulas. */
 export const PROBLEMAS: { id: Problema; rotulo: string; cor: string }[] = [
@@ -25,6 +25,7 @@ export const PROBLEMAS: { id: Problema; rotulo: string; cor: string }[] = [
   { id: "vencida",        rotulo: "Etiqueta vencida",           cor: "#ea580c" },
   { id: "cancelada",      rotulo: "Etiqueta cancelada",         cor: "#d97706" },
   { id: "nao_postado",    rotulo: "Nunca postado",              cor: "#ca8a04" },
+  { id: "parado",         rotulo: "Parado na transportadora",   cor: "#be185d" },
   { id: "atrasado",       rotulo: "Atrasado na entrega",        cor: "#7c3aed" },
   { id: "sem_etiqueta",   rotulo: "Sem etiqueta",               cor: "#2563eb" },
   { id: "sem_nf",         rotulo: "Sem NF",                     cor: "#0891b2" },
@@ -35,6 +36,7 @@ export const COR_PROBLEMA = Object.fromEntries(PROBLEMAS.map((p) => [p.id, p.cor
 export const SITUACOES: { id: SituacaoTrato; rotulo: string; final: boolean }[] = [
   { id: "aberto",      rotulo: "Em aberto",               final: false },
   { id: "em_contato",  rotulo: "Em contato com o cliente", final: false },
+  { id: "aguardando_transportadora", rotulo: "Aguardando transportadora", final: false },
   { id: "reenviado",   rotulo: "Reenviado",               final: false },
   { id: "reembolsado", rotulo: "Reembolsado",             final: true },
   { id: "resolvido",   rotulo: "Resolvido",               final: true },
@@ -85,6 +87,33 @@ export interface Pendencia {
   casos_n?: number;
   /** O que o cliente reclamou no WhatsApp (assuntos do painel), ligado pelo telefone (20261174). */
   reclamacao?: Reclamacao | null;
+  /** A fila, calculada no BANCO (20261319): "responder" = o cliente espera
+   *  resposta; "agir" = nós precisamos agir. Nulo = fora da fila. AUSENTE = o
+   *  banco ainda é o antigo, e a tela usa a regra de antes. */
+  atencao?: "responder" | "agir" | null;
+  /** Tem problema, mas alguém já agiu e espera: a transportadora ou o reenvio. */
+  aguardando?: "transportadora" | "reenvio" | null;
+  /** Ainda com a gente: dias ÚTEIS desde a compra, contra o prazo do CD. */
+  prazo_cd?: { dias: number; limite: number; dentro: boolean } | null;
+  /** Canal que o pós-venda não atende (cadastro `carbo_posvenda_canais_fora`). */
+  canal_fora?: { motivo: "inativo" | "terceiro"; rotulo: string; orientacao: string | null } | null;
+  /** O que a TRANSPORTADORA diz (robô `rastreio-transportadora`). */
+  transp?: Transp | null;
+}
+
+export interface Transp {
+  situacao: "sem_eventos" | "aguardando_coleta" | "em_transito" | "saiu_entrega" | "tentativa_falhou"
+    | "aguardando_retirada" | "entregue" | "devolucao" | "problema";
+  titulo: string | null;
+  em: string | null;
+  local: string | null;
+  coletado_em: string | null;
+  entregue_em: string | null;
+  problema: string | null;
+  problema_titulo: string | null;
+  consultado_em: string | null;
+  /** Só ao abrir UM pedido (`p_pedido`). */
+  eventos?: { em: string; titulo: string; local: string | null }[] | null;
 }
 
 export interface Reclamacao {
@@ -140,6 +169,11 @@ export interface PosVenda {
   casos_abertos?: { antes: number; novos: number };
   /** Onde estão os problemas em aberto: o domingo da semana. */
   semanas: { semana: string; antes: boolean; n: number }[];
+  /** O retrato da fila (20261319). */
+  resumo?: {
+    responder: number; agir: number; aguardando_transportadora: number; reenvio: number;
+    outros_canais: number; no_prazo_cd: number; prazo_cd: number; parado_dias: number;
+  } | null;
   itens: Pendencia[];
 }
 

@@ -26,7 +26,8 @@ const ITENS: P[] = [
   ped({ cliente: "Fernanda Rocha", cidade: "Mossoró", data_pedido: dia(ANTES + 22), problema: "nao_postado", desde: ts(ANTES + 21),
         trato: { situacao: "em_contato", observacao: "Cliente diz que não recebeu. Pedi foto da caixa de correio.", em: ts(1), por: "Ana Souza" } }),
   ped({ cliente: "Carlos Eduardo Santos", cidade: "Parnamirim", data_pedido: dia(ANTES + 18), problema: "atrasado", desde: ts(ANTES + 6), etapa: "em_transito", transportadora: "J&T Express", rastreio: "888031019428896", previsao: dia(ANTES + 6) }),
-  ped({ cliente: "Juliana Martins", cidade: "Recife", uf: "PE", data_pedido: dia(ANTES + 15), problema: "transportadora", desde: ts(ANTES + 4), etapa: "em_transito", rastreio_status: "returned" }),
+  ped({ cliente: "Juliana Martins", cidade: "Recife", uf: "PE", data_pedido: dia(ANTES + 15), problema: "transportadora", desde: ts(ANTES + 4), etapa: "em_transito", rastreio_status: "returned", transportadora: "J&T Express",
+        transp: { situacao: "devolucao", titulo: "Seu pacote será devolvido", em: ts(ANTES + 4), local: "Cajamar/SP", coletado_em: ts(ANTES + 12), entregue_em: null, problema: "devolucao", problema_titulo: "Seu pacote será devolvido", consultado_em: horas(1) } }),
   ped({ cliente: "Roberto Almeida", cidade: "Fortaleza", uf: "CE", data_pedido: dia(ANTES + 12), problema: "nao_postado", desde: ts(ANTES + 11),
         trato: { situacao: "reenviado", observacao: "Reenviado com etiqueta nova em 10/11.", em: ts(3), por: "Bruno Lima" } }),
   ped({ cliente: "Patrícia Gomes", cidade: "João Pessoa", uf: "PB", data_pedido: dia(ANTES + 9), problema: "nao_postado", desde: ts(ANTES + 8) }),
@@ -35,7 +36,11 @@ const ITENS: P[] = [
   ped({ cliente: "Thiago Ribeiro", cidade: "São Paulo", uf: "SP", data_pedido: dia(ANTES + 3), problema: "atrasado", desde: ts(ANTES + 1), etapa: "em_transito", transportadora: "Correios SEDEX", rastreio: "QB123456789BR",
         trato: { situacao: "resolvido", observacao: "Entregue em mãos, cliente confirmou por WhatsApp.", em: ts(2), por: "Ana Souza" } }),
   ped({ cliente: "Mercado Livre · comprador", cidade: "Belo Horizonte", uf: "MG", data_pedido: dia(ANTES + 135), problema: "nao_postado", desde: ts(ANTES + 135), canal: "Mercado Livre", cliente_fone: null, transportadora: "Mercado Envios", rastreio: "45123987654" }),
-  ped({ cliente: "Renata Cavalcanti", cidade: "Natal", data_pedido: dia(5), problema: "nao_postado", desde: ts(5) }),
+  ped({ cliente: "Renata Cavalcanti", cidade: "Natal", data_pedido: dia(5), problema: null, desde: null, prazo_cd: { dias: 3, limite: 5, dentro: true } }),
+  ped({ cliente: "Sérgio Paiva", cidade: "Natal", data_pedido: dia(12), problema: "parado", desde: ts(8), etapa: "em_transito", transportadora: "J&T Express", rastreio: "888030012345671",
+        transp: { situacao: "em_transito", titulo: "Seu pacote foi transferido para outra unidade", em: ts(8), local: "Recife/PE", coletado_em: ts(10), entregue_em: null, problema: null, problema_titulo: null, consultado_em: horas(1) } }),
+  ped({ cliente: "Helena Duarte", cidade: "Natal", data_pedido: dia(20), problema: "atrasado", desde: ts(6), etapa: "em_transito", transportadora: "J&T Express", rastreio: "888030012345672",
+        trato: { situacao: "aguardando_transportadora", observacao: "Chamado aberto no Melhor Envio.", em: ts(1), por: "Ana Souza" } }),
   ped({ cliente: "Gustavo Henrique", cidade: "Maceió", uf: "AL", data_pedido: dia(4), problema: "vencida", desde: ts(1), canal: "Nuvemshop" }),
   ped({ cliente: "Beatriz Nogueira", cidade: "Natal", data_pedido: dia(6), problema: "sem_etiqueta", desde: ts(5), etapa: "nf_emitida", transportadora: null, rastreio: null }),
   ped({ cliente: "Diego Freitas", cidade: "Recife", uf: "PE", data_pedido: dia(4), problema: "sem_nf", desde: ts(4), etapa: "confirmado", transportadora: null, rastreio: null, nf_numero: null }),
@@ -70,6 +75,22 @@ const comReclamacao = (p: P) => {
   if (!r) return { reclamacao: null };
   const c = casoDe(p.bling_id).caso;
   return { reclamacao: { ...r, pendente: !r.resolvida_na_conversa && c?.status !== "aberto" && (!c || c.desfecho === "cancelado" || String(c.encerrado_em) < String(r.ultima_em)) } };
+};
+// A fila como o BANCO a calcula (20261319): `atencao`, `aguardando`, canal fora.
+const comFila = (p: P): P => {
+  const canal = String(p.canal ?? "");
+  const canal_fora = /amazon/i.test(canal) ? { motivo: "inativo", rotulo: "Amazon: canal inativo", orientacao: "Canal inativo: não há atendimento por aqui." }
+    : /mercado\s*livre/i.test(canal) ? { motivo: "terceiro", rotulo: "Mercado Livre: atender pelo ML", orientacao: "A compra é do Mercado Livre: o atendimento é feito pelo próprio Mercado Livre." }
+    : null;
+  const sit = String((p.trato as P | null)?.situacao ?? "");
+  const casoAberto = (p.caso as P | null)?.status === "aberto";
+  const rec = p.reclamacao as P | null;
+  const recPend = !!rec?.pendente;
+  const prob = !!p.problema && !casoAberto && !/resolvido|reembolsado|sem_solucao/.test(sit);
+  const espera = /aguardando_transportadora|reenviado/.test(sit);
+  const atencao = canal_fora ? null : recPend ? (rec?.respondida_em ? "agir" : "responder") : prob && !espera ? "agir" : null;
+  const aguardando = canal_fora || recPend || !prob ? null : sit === "aguardando_transportadora" ? "transportadora" : sit === "reenviado" ? "reenvio" : null;
+  return { prazo_cd: null, transp: null, ...p, canal_fora, atencao, aguardando };
 };
 const domingo = (iso: string) => { const t = new Date(iso + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - t.getUTCDay()); return t.toISOString().slice(0, 10); };
 
@@ -244,6 +265,7 @@ export const RPC_FX: Record<string, unknown> = {
       primeiro: TODOS.map((p) => String(p.data_pedido)).sort()[0],
       abertos: { antes: abertos.filter((p) => p.antes_do_corte).length, novos: abertos.filter((p) => !p.antes_do_corte).length },
       semanas: [...sem.values()],
+      resumo: { responder: 3, agir: 9, aguardando_transportadora: 1, reenvio: 1, outros_canais: 79, no_prazo_cd: 105, prazo_cd: 5, parado_dias: 7 },
       casos_abertos: {
         antes: TODOS.filter((p) => p.antes_do_corte && casoDe(p.bling_id).caso?.status === "aberto").length,
         novos: TODOS.filter((p) => !p.antes_do_corte && casoDe(p.bling_id).caso?.status === "aberto").length,
@@ -254,7 +276,8 @@ export const RPC_FX: Record<string, unknown> = {
               || (!!p.problema && casoDe(p.bling_id).caso?.status !== "aberto"
                   && !String((p.trato as P | null)?.situacao ?? "").match(/resolvido|reembolsado|sem_solucao/)))
           : String(p.data_pedido) >= a.p_de && String(p.data_pedido) <= a.p_ate)
-        .map((p) => ({ ...p, ...casoDe(p.bling_id), ...comReclamacao(p) }))
+        .map((p) => comFila({ ...p, ...casoDe(p.bling_id), ...comReclamacao(p) }))
+        .filter((p) => !a.p_so_atencao || p.atencao != null || p.aguardando != null)
         .sort((x, y) => String(x.data_pedido).localeCompare(String(y.data_pedido))),
     };
   },

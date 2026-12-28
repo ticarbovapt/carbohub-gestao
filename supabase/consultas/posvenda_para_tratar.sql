@@ -1,0 +1,116 @@
+-- ═══════════════════════════════════════════════════════════════════════════
+-- Pós-venda: a fila "Para tratar" depois da 20261319 (28/12/2026)
+-- Só leitura, menos o BLOCO 7 (dispara UMA consulta de diagnóstico) e o
+-- BLOCO 8 (cadastro). Rode um bloco por vez: o SQL Editor mostra só o
+-- resultado da última consulta.
+--
+-- ⚠️ `carbo_posvenda` recusa sem usuário. Os blocos 3, 4 e 5 emprestam, só
+-- dentro da própria consulta, a identidade de alguém que tem o app
+-- Atendimento — nada fica gravado.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+-- BLOCO 1 — a migração entrou? Esperado: três linhas com ok = true
+--   carbo_rastreio_fila · carbo_posvenda · cron rastreio-transportadora-5min
+-- `carbo_posvenda` com ok = false: o texto vivo não era o esperado e a régua
+-- antiga continua; mande a linha de `detalhe`.
+select alvo, ok, detalhe, em
+  from public.carbo_migracao_log
+ where migracao = '20261319000000'
+ order by id;
+
+-- BLOCO 2 — o robô da transportadora está rodando? (uma linha por rodada)
+-- Esperado: status 200 e `consultados` > 0 enquanto houver fila;
+-- `parou_por` = "tempo" é normal nas primeiras horas.
+select r.created, r.status_code,
+       (r.content::jsonb ->> 'consultados')::int as consultados,
+       (r.content::jsonb ->> 'com_eventos')::int as com_eventos,
+       (r.content::jsonb ->> 'sem_eventos')::int as sem_eventos,
+       (r.content::jsonb ->> 'desconhecidos')::int as desconhecidos,
+       (r.content::jsonb ->> 'tipo_desconhecido')::int as tipo_desconhecido,
+       (r.content::jsonb ->> 'erros')::int as erros,
+       r.content::jsonb ->> 'parou_por' as parou_por,
+       r.content::jsonb ->> 'amostra_de_erro' as amostra_de_erro,
+       r.content::jsonb -> 'fila_aberta' as fila_aberta
+  from net._http_response r
+ where r.content like '%"marca": "rastreio-transportadora"%'
+ order by r.created desc
+ limit 12;
+
+-- BLOCO 3 — o retrato da fila (o que a tela mostra no topo de "Para tratar")
+select jsonb_pretty(public.carbo_posvenda(p_so_atencao => true) -> 'resumo') as resumo
+  from (select set_config('request.jwt.claims', json_build_object(
+                 'sub', (select p.id from public.profiles p
+                          where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                 'role', 'authenticated')::text, true) as c offset 0) s
+ where s.c is not null;
+
+-- BLOCO 4 — do que a fila é feita (fila × problema × canal)
+select coalesce(i ->> 'atencao', 'aguardando: ' || (i ->> 'aguardando')) as fila,
+       coalesce(i ->> 'problema', '(só reclamação)') as problema,
+       i ->> 'canal' as canal, count(*) as pedidos
+  from (select jsonb_array_elements(public.carbo_posvenda(p_so_atencao => true) -> 'itens') as i
+          from (select set_config('request.jwt.claims', json_build_object(
+                         'sub', (select p.id from public.profiles p
+                                  where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                         'role', 'authenticated')::text, true) as c offset 0) s
+         where s.c is not null) x
+ group by 1, 2, 3
+ order by 1, 4 desc;
+
+-- BLOCO 5 — os pedidos de teste do documento de 28/12
+select i ->> 'pedido_codigo' as pedido, i ->> 'cliente' as cliente, i ->> 'etapa' as etapa,
+       i ->> 'problema' as problema, i ->> 'atencao' as atencao, i ->> 'aguardando' as aguardando,
+       i -> 'prazo_cd' ->> 'dias' as dias_uteis, i -> 'transp' ->> 'situacao' as transportadora,
+       i -> 'transp' ->> 'titulo' as ultimo_evento, i -> 'transp' ->> 'problema_titulo' as ocorrencia,
+       i -> 'caso' ->> 'status' as caso, i -> 'trato' ->> 'situacao' as tratativa
+  from (select jsonb_array_elements(public.carbo_posvenda(current_date - 120, current_date) -> 'itens') as i
+          from (select set_config('request.jwt.claims', json_build_object(
+                         'sub', (select p.id from public.profiles p
+                                  where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                         'role', 'authenticated')::text, true) as c offset 0) s
+         where s.c is not null) x
+ where i ->> 'pedido_codigo' in ('CZ2026110830', 'CZ2026111125', 'CZ2026120194', 'CZ2026120081',
+                                 'CZ2026110069', 'CZ2026120792', 'CZ2026121024', 'CZ2026120419',
+                                 'CZ2026120494', 'CZ2026120543', 'CZ2026120613')
+ order by 1;
+
+-- BLOCO 6 — o que a transportadora já respondeu (cobertura do robô)
+select coalesce(situacao, case when erro is not null then '(erro)' else '(sem leitura)' end) as situacao,
+       problema, tipo, count(*) as codigos, max(consultado_em) as ultima_consulta,
+       min(erro) as exemplo_de_erro
+  from public.carbo_rastreio_transp
+ group by 1, 2, 3
+ order by 4 desc;
+
+-- BLOCO 7 — diagnóstico de UM código (troque CODIGO_AQUI). Dispara a consulta;
+-- a resposta crua aparece no bloco 7b uns segundos depois. Não grava nada.
+do $$
+declare v text;
+begin
+  select (regexp_match(command, 'X-Cron-Secret''\s*,\s*''([^'']+)'''))[1] into v
+    from cron.job where jobname = 'rastreio-transportadora-5min';
+  if v is null then raise exception 'Agendamento rastreio-transportadora-5min não encontrado.'; end if;
+  perform net.http_post(
+    url := 'https://wpkfirmapxevzpxjovjr.supabase.co/functions/v1/rastreio-transportadora?diagnostico=CODIGO_AQUI',
+    headers := jsonb_build_object('Content-Type', 'application/json', 'X-Cron-Secret', v),
+    body := '{}'::jsonb, timeout_milliseconds := 60000);
+end $$;
+
+-- BLOCO 7b — a resposta do diagnóstico
+select r.created, r.status_code, left(r.content, 6000) as resposta
+  from net._http_response r
+ where r.content like '%"resposta_crua"%'
+ order by r.created desc
+ limit 1;
+
+-- BLOCO 8 — cadastro (edite antes de rodar)
+-- Canal que o pós-venda não atende (expressão sobre o nome do canal):
+--   insert into public.carbo_posvenda_canais_fora (padrao, motivo, rotulo, orientacao)
+--   values ('shopee', 'terceiro', 'Shopee: atender pela Shopee', 'A compra é da Shopee: o atendimento é pelo chat da Shopee.');
+-- Voltar um canal para a fila:
+--   update public.carbo_posvenda_canais_fora set ativo = false where padrao = 'amazon';
+-- Prazo do CD (dias úteis), dias parado e folga da previsão:
+--   update public.carbo_posvenda_config set prazo_cd_dias_uteis = 5, parado_dias = 7, previsao_folga_dias = 2;
+-- Feriado a mais (ex.: Carnaval):
+--   insert into public.carbo_feriados (dia, nome) values ('2027-02-09', 'Carnaval');
+select padrao, motivo, rotulo, ativo from public.carbo_posvenda_canais_fora order by id;

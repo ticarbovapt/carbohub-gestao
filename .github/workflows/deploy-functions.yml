@@ -136,6 +136,9 @@ jobs:
           # quem chama é o pg_cron, que manda só o X-Cron-Secret e nenhum
           # Authorization — a função valida o segredo por dentro.
           dep rastreio-sync --no-verify-jwt
+          # Eventos REAIS da transportadora (Melhor Rastreio), só para o Pós-venda.
+          # Cron `rastreio-transportadora-5min`; valida o X-Cron-Secret por dentro.
+          dep rastreio-transportadora --no-verify-jwt
           # OAuth do Melhor Envio. --no-verify-jwt porque quem abre é o
           # NAVEGADOR (a URL de retorno cadastrada no aplicativo), sem JWT.
           dep melhor-envio-auth --no-verify-jwt
