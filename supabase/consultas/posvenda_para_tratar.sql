@@ -13,10 +13,10 @@
 --   carbo_rastreio_fila · carbo_posvenda · cron rastreio-transportadora-5min
 -- `carbo_posvenda` com ok = false: o texto vivo não era o esperado e a régua
 -- antiga continua; mande a linha de `detalhe`.
-select alvo, ok, detalhe, em
+select alvo, ok, detalhe, feito_em
   from public.carbo_migracao_log
  where migracao = '20261319000000'
- order by id;
+ order by feito_em;
 
 -- BLOCO 2 — o robô da transportadora está rodando? (uma linha por rodada)
 -- Esperado: status 200 e `consultados` > 0 enquanto houver fila;
@@ -35,6 +35,33 @@ select r.created, r.status_code,
  where r.content like '%"marca": "rastreio-transportadora"%'
  order by r.created desc
  limit 12;
+
+-- BLOCO 2b — o bloco 2 veio vazio? Aqui aparece o porquê: o agendamento, as
+-- execuções dos últimos 40 minutos e o que o robô respondeu (erro inclusive).
+--   só "agendamento"            ainda não deu o minuto (roda em :04, :09, :14…)
+--   "agendamento" = NÃO EXISTE  o cron não foi criado (o bloco 1 diz por quê)
+--   execução sem resposta       a rodada ainda está em curso (leva até ~100 s)
+with j as (
+  select jobid, schedule, active from cron.job where jobname = 'rastreio-transportadora-5min'
+)
+select 1 as ordem, 'agendamento' as o_que,
+       coalesce((select schedule || ' · ativo = ' || active from j), 'NÃO EXISTE') as detalhe,
+       null::timestamptz as quando
+union all
+select 2, 'execução do cron', d.status || ' · ' || left(coalesce(d.return_message, ''), 80), d.start_time
+  from cron.job_run_details d
+ where d.jobid = (select jobid from j) and d.start_time > now() - interval '40 minutes'
+union all
+select 3, 'resposta do robô',
+       coalesce(r.status_code::text, 'sem código') || ' · ' || left(coalesce(r.content, r.error_msg, ''), 400),
+       r.created
+  from net._http_response r
+ where r.created > now() - interval '40 minutes'
+   and (r.content like '%rastreio-transportadora%'
+        or r.content like '%fila:%' or r.content like '%alvos:%'
+        or r.content like '%NOT_FOUND%'
+        or (r.timed_out and r.error_msg like '%120000%'))
+ order by 1, 4 desc;
 
 -- BLOCO 3 — o retrato da fila (o que a tela mostra no topo de "Para tratar")
 select jsonb_pretty(public.carbo_posvenda(p_so_atencao => true) -> 'resumo') as resumo
