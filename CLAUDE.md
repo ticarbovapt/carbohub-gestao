@@ -2769,6 +2769,18 @@ Acelerar só a tela dá sensação de tempo real sobre um número de uma hora at
 — pior que não acelerar nada, porque a pessoa passa a confiar mais num dado que
 não melhorou. O `useMlFull.ts` ganhou `refetchInterval` de 1 min na MESMA tarefa.
 
+⚠️ **Leitura pela metade NÃO apaga a cópia do Full** (28/12/2026: a tela
+amanheceu vazia, "nunca sincronizado"). O `ml-estoque-full` pulava calado o
+lote de `/items?ids=` que não respondia e, no fim, apagava tudo o que "não veio
+nesta rodada" — com os detalhes falhando, a cópia inteira. Hoje só tira anúncio
+quando a rodada leu TUDO (`rodadaCompleta`, `_shared/mlEstoqueFull.ts`, teste
+`src/test/ml/estoqueFull.test.ts`): nenhum lote sem resposta, nenhum anúncio
+recusado (404 é anúncio encerrado e não conta), lista não cortada. Senão a
+cópia anterior FICA com a hora antiga, o motivo vai para
+`ml_accounts.last_error` e a resposta traz `completa: false` + `amostra`.
+Medir: `supabase/consultas/ml_full_estoque_vazio.sql`. ⚠️ Espelho que APAGA o
+que não veio só pode apagar com a leitura provadamente inteira.
+
 ⚠️ **O limiar de "espelho velho" vai JUNTO com o agendamento.** Ele era 3 h,
 calibrado para o cron de 1 h; mantido, a tela levaria duas horas e meia para
 acusar um espelho parado. Hoje é 45 min. Mudou a cadência, mude o limiar — é a
