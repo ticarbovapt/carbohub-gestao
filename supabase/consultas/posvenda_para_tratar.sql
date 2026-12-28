@@ -185,3 +185,13 @@ select i ->> 'etapa' as etapa,
          where i ->> 'atencao' = 'agir' and i ->> 'problema' is null) y
  group by 1, 2, 3
  order by 3, 4 desc;
+
+-- BLOCO 11 — a regra do "sem retorno" entrou? (20261321) Esperado: ok = true,
+-- "regra do sem retorno publicada"
+select migracao, alvo, ok, detalhe, feito_em
+  from public.carbo_migracao_log
+ where migracao = '20261321000000'
+ order by feito_em;
+
+-- BLOCO 12 — mudar o prazo do "sem retorno" (padrão 7 dias). Edite o número.
+-- update public.carbo_posvenda_config set sem_retorno_dias = 7 where id;

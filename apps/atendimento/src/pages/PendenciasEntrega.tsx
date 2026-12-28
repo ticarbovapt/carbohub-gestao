@@ -229,6 +229,18 @@ function ChipSituacao({ s }: { s: SituacaoTrato | null }) {
   );
 }
 
+/** Reclamação respondida e o cliente não voltou: há quantos dias a última palavra é nossa. */
+function ChipSemRetorno({ p }: { p: Pendencia }) {
+  const desde = p.reclamacao?.ultima_resposta_em ?? p.reclamacao?.respondida_em ?? null;
+  const dias = desde ? Math.max(0, Math.floor((Date.now() - new Date(desde).getTime()) / 86_400_000)) : null;
+  return (
+    <span title="Reclamação respondida; o cliente não voltou"
+      className="inline-flex whitespace-nowrap rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-400">
+      {dias == null ? "Sem retorno" : `Sem retorno há ${dias} ${dias === 1 ? "dia" : "dias"}`}
+    </span>
+  );
+}
+
 // ── A planilha ───────────────────────────────────────────────────────────────
 function baixarPlanilha(itens: Pendencia[], nome: string) {
   const cab = ["Semana", "Pedido", "Nº loja", "Canal", "Data do pedido", "Cliente", "Telefone", "Cidade", "UF", "Valor",
@@ -556,7 +568,8 @@ function LinhaTratar({ p, onAbrir }: { p: Pendencia; onAbrir: () => void }) {
       <Valor p={p} className="lg:order-4" />
       <span className="col-span-2 min-w-0 lg:order-2 lg:col-span-1"><Motivo p={p} /></span>
       <span className="col-span-2 lg:order-3 lg:col-span-1">
-        {p.aguardando ? <ChipSituacao s={p.trato?.situacao ?? null} /> : <Responder p={p} />}
+        {p.aguardando === "cliente" ? <ChipSemRetorno p={p} />
+          : p.aguardando ? <ChipSituacao s={p.trato?.situacao ?? null} /> : <Responder p={p} />}
       </span>
       <span className="lg:order-5"><Seta /></span>
     </Fila>

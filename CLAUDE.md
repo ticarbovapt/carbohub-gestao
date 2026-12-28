@@ -3259,6 +3259,18 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    - ⚠️ Para medir no SQL Editor: `set_config('request.jwt.claims', …, true)` num subselect
      com `offset 0` empresta um usuário só naquela consulta (a função recusa sem usuário).
 
+12d2. **Reclamação respondida e SEM RETORNO do cliente sai do contador** (29/12/2026,
+   `20261321`). Medido: dos 72 "só reclamação" em "Precisamos agir", 49 já tinham resposta
+   de gente e o cliente calado há mais de 7 dias. Hoje: respondida + a ÚLTIMA palavra da
+   conversa é nossa (mensagem com autor) + sem retorno há
+   `carbo_posvenda_config.sem_retorno_dias` (7) ⇒ `aguardando = 'cliente'` (segmento
+   "Aguardando", chip "Sem retorno há N dias"); volta a "agir" se o cliente escrever. Com
+   problema de entrega em aberto continua em "agir" pelo problema; reclamação de mais de 30
+   dias segue em "Antigas". `resumo.sem_retorno` conta. ⚠️ O corpo INTEIRO da
+   `carbo_posvenda` mora na `20261321` daqui em diante (guarda: impressão do texto vivo da
+   20261319, `18ec1eaa…`); a próxima mudança parte dela.
+   Os 72 "transportadora" medidos no mesmo dia são trabalho de verdade (extravio 17,
+   devolução 16, avaria 10 pela transportadora; 29 "undelivered" do Melhor Envio).
 12e. **O card da Esteira anda pelo que a transportadora diz** (28/12/2026, `20261320`, decisão do
    dono do processo). `carbo_rastreio_transp_aplicar(p_ensaio)` (cron
    `carbo-rastreio-transp-aplicar-5min`, SQL puro) PREENCHE `postado_em`/`entregue_em` vazios de
