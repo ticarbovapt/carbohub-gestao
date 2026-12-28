@@ -10,7 +10,14 @@
  * Os dois endpoints do caminho principal são estáveis e bem conhecidos:
  *
  *   GET /users/{seller}/items/search?search_type=scan   os ids dos anúncios
- *   GET /items?ids=a,b,c                                até 20 por chamada
+ *   GET /items/bulk?ids=a,b,c                           até 20 por chamada
+ *   GET /items/{id}                                     a reserva, um a um
+ *
+ * ⚠️ O `/items?ids=` MORREU (28/12/2026: `410 Gone` para qualquer chamada, com
+ * e sem token). O Mercado Livre o trocou por `/items/bulk?ids=`, em que o
+ * `code` de cada elemento virou `status_code`. Como a documentação não pôde
+ * ser lida daqui, o lote aceita os dois nomes e, se o endereço em lote não
+ * existir (404, 410, 400, 405), cai no `/items/{id}`, que é o de sempre.
  *
  * `available_quantity` do anúncio É o saldo disponível para venda no ML, e é
  * ele que a tela mostra.
@@ -31,14 +38,16 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { contasAtivas, mlFetch, type ContaML } from "../_shared/ml.ts";
-import { desfechoDoItem, resumoDoQueFaltou, rodadaCompleta } from "../_shared/mlEstoqueFull.ts";
+import {
+  desfechoDoItem, enderecoNaoExiste, entradaDoLote, resumoDoQueFaltou, rodadaCompleta,
+} from "../_shared/mlEstoqueFull.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
-const LOTE_ITENS = 20;   // teto do /items?ids=
+const LOTE_ITENS = 20;   // teto do /items/bulk?ids=
 const TETO_ANUNCIOS = 5000;
 
 interface LinhaEspelho {
@@ -130,34 +139,80 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
   let recusados = 0;
   let amostra: string | null = null;
 
-  const lerLote = async (bloco: string[]): Promise<boolean> => {
-    const res = await mlFetch(supabase as never, conta, `/items?ids=${bloco.join(",")}`);
-    if (!res || !res.ok) {
-      if (!amostra) {
-        const corpo = res ? await res.text().catch(() => "") : "";
-        amostra = res ? `items ${res.status}: ${corpo.slice(0, 200)}` : "items: sem token";
-      }
-      return false;
-    }
+  // Por onde os detalhes vieram nesta rodada: "bulk" ou "unitario". Sai na
+  // resposta, para se saber qual endereço o ML está aceitando.
+  let via: "bulk" | "unitario" | null = null;
+  let bulkExiste = true;
 
-    const arr = await res.json().catch(() => null) as
-      | { code?: number; body?: Record<string, unknown> }[] | null;
-    if (!Array.isArray(arr)) {
-      if (!amostra) amostra = "items: resposta fora do formato";
-      return false;
+  const guardar = (code: number | undefined, corpo: Record<string, unknown> | null) => {
+    const desfecho = desfechoDoItem(code, !!corpo);
+    if (desfecho === "sumiu") return;
+    if (desfecho === "recusado") {
+      recusados++;
+      if (!amostra) {
+        const b = (corpo ?? {}) as Record<string, unknown>;
+        amostra = `item ${code ?? "?"}: ${String(b.message ?? b.error ?? "").slice(0, 200)}`;
+      }
+      return;
     }
-    for (const entrada of arr) {
-      const desfecho = desfechoDoItem(entrada.code, !!entrada.body);
-      if (desfecho === "sumiu") continue;
-      if (desfecho === "recusado") {
-        recusados++;
-        if (!amostra) {
-          const b = (entrada.body ?? {}) as Record<string, unknown>;
-          amostra = `item ${entrada.code ?? "?"}: ${String(b.message ?? b.error ?? "").slice(0, 200)}`;
-        }
+    montarLinhas(corpo!);
+  };
+
+  /** Um a um, pelo endereço de sempre. Devolve os ids que NÃO responderam. */
+  const lerUmAUm = async (bloco: string[]): Promise<string[]> => {
+    const faltou: string[] = [];
+    for (let i = 0; i < bloco.length; i++) {
+      const id = bloco[i];
+      const res = await mlFetch(supabase as never, conta, `/items/${id}`);
+      if (!res) { if (!amostra) amostra = "item: sem token"; return [...faltou, ...bloco.slice(i)]; }
+      if (res.status === 429 || res.status >= 500) {
+        if (!amostra) amostra = `item ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`;
+        faltou.push(id);
         continue;
       }
-      const it = entrada.body!;
+      const corpo = await res.json().catch(() => null) as Record<string, unknown> | null;
+      guardar(res.status, res.ok ? corpo : (corpo ?? {}));
+    }
+    via = via ?? "unitario";
+    return faltou;
+  };
+
+  /** Lê um lote. Devolve os ids que ficaram sem resposta (vazio = leu todos). */
+  const lerLote = async (bloco: string[]): Promise<string[]> => {
+    if (!bulkExiste) return await lerUmAUm(bloco);
+
+    const res = await mlFetch(supabase as never, conta, `/items/bulk?ids=${bloco.join(",")}`);
+    if (!res) { if (!amostra) amostra = "items: sem token"; return bloco; }
+    if (enderecoNaoExiste(res.status)) {
+      // O endereço em lote não existe (ou não aceita o pedido): não adianta
+      // insistir nele. O resto da rodada vai um a um.
+      console.warn(`[ml-estoque-full] /items/bulk respondeu ${res.status}; lendo um a um`);
+      bulkExiste = false;
+      return await lerUmAUm(bloco);
+    }
+    if (!res.ok) {
+      if (!amostra) {
+        const corpo = await res.text().catch(() => "");
+        amostra = `items/bulk ${res.status}: ${corpo.slice(0, 200)}`;
+      }
+      return bloco;
+    }
+
+    const arr = await res.json().catch(() => null) as Record<string, unknown>[] | null;
+    if (!Array.isArray(arr)) {
+      if (!amostra) amostra = "items/bulk: resposta fora do formato";
+      return bloco;
+    }
+    for (const entrada of arr) {
+      const { code, corpo } = entradaDoLote(entrada);
+      guardar(code, corpo);
+    }
+    via = "bulk";
+    return [];
+  };
+
+  const montarLinhas = (it: Record<string, unknown>) => {
+    {
       const logistica = ((it.shipping ?? {}) as Record<string, unknown>).logistic_type as string | null;
 
       const base = {
@@ -200,21 +255,23 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
         }
       }
     }
-    return true;
   };
 
   let pendentes: string[][] = [];
   for (let i = 0; i < ids.length; i += LOTE_ITENS) {
-    const bloco = ids.slice(i, i + LOTE_ITENS);
-    if (!(await lerLote(bloco))) pendentes.push(bloco);
+    const faltou = await lerLote(ids.slice(i, i + LOTE_ITENS));
+    if (faltou.length > 0) pendentes.push(faltou);
   }
   // Segunda chance para o lote que não respondeu (o `mlFetch` já insistiu 3
   // vezes em 429 e 5xx; aqui é a pausa mais longa).
   if (pendentes.length > 0) {
     await new Promise((r) => setTimeout(r, 4000));
     const ainda: string[][] = [];
+    // Só o que faltou volta a ser pedido: reler o lote inteiro traria o mesmo
+    // anúncio duas vezes, e o banco recusa a gravação com linha repetida.
     for (const bloco of pendentes) {
-      if (!(await lerLote(bloco))) ainda.push(bloco);
+      const faltou = await lerLote(bloco);
+      if (faltou.length > 0) ainda.push(faltou);
     }
     pendentes = ainda;
   }
@@ -233,6 +290,11 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
 
   // ── 4. Grava ─────────────────────────────────────────────────────────────
   if (linhas.length > 0) {
+    // Uma linha por (anúncio, variação): repetida no mesmo lote, o Postgres
+    // recusa a gravação inteira. Vale a última lida.
+    const unicas = [...new Map(linhas.map((l) => [`${l.item_id}|${l.variation_id}`, l])).values()];
+    linhas.length = 0;
+    linhas.push(...unicas);
     const { error } = await supabase.from("ml_estoque_full")
       .upsert(linhas, { onConflict: "item_id,variation_id" });
     if (error) return { erro: `gravacao: ${error.message}` };
@@ -254,6 +316,12 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
       .eq("seller_id", conta.seller_id)
       .lt("sincronizado_em", agora);
     if (error) return { erro: `limpeza: ${error.message}` };
+    // `last_error` é grudento (só a renovação do token o limpa). Rodada inteira
+    // tira o aviso que ESTE robô deixou, para ele não parecer erro de agora.
+    await supabase.from("ml_accounts")
+      .update({ last_error: null })
+      .eq("seller_id", conta.seller_id)
+      .like("last_error", "estoque do Full lido pela metade%");
   } else {
     // A cópia de antes FICA, com a hora antiga: a tela mostra a idade e acusa
     // quando passa do limite. E o motivo fica na conta, para não ser mudo.
@@ -269,6 +337,7 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
     linhas: linhas.length,
     fulfillment: linhas.filter((l) => l.logistic_type === "fulfillment").length,
     com_detalhe: comDetalhe,
+    via,
     completa,
     ...(completa ? {} : {
       lotes_sem_resposta: pendentes.length,
