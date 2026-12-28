@@ -31,6 +31,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { contasAtivas, mlFetch, type ContaML } from "../_shared/ml.ts";
+import { desfechoDoItem, resumoDoQueFaltou, rodadaCompleta } from "../_shared/mlEstoqueFull.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -118,20 +119,45 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
   }
 
   if (ids.length === 0) return { anuncios: 0 };
+  const cortado = ids.length >= TETO_ANUNCIOS;
 
   // ── 2. Detalhes, 20 por chamada ──────────────────────────────────────────
   const agora = new Date().toISOString();
   const linhas: LinhaEspelho[] = [];
+  // ⚠️ O que NÃO respondeu é contado: é o que decide, lá embaixo, se dá para
+  // tirar da cópia o anúncio que não veio. Lote pulado em silêncio fazia a
+  // rodada parecer inteira.
+  let recusados = 0;
+  let amostra: string | null = null;
 
-  for (let i = 0; i < ids.length; i += LOTE_ITENS) {
-    const bloco = ids.slice(i, i + LOTE_ITENS);
+  const lerLote = async (bloco: string[]): Promise<boolean> => {
     const res = await mlFetch(supabase as never, conta, `/items?ids=${bloco.join(",")}`);
-    if (!res || !res.ok) continue;
+    if (!res || !res.ok) {
+      if (!amostra) {
+        const corpo = res ? await res.text().catch(() => "") : "";
+        amostra = res ? `items ${res.status}: ${corpo.slice(0, 200)}` : "items: sem token";
+      }
+      return false;
+    }
 
-    const arr = await res.json() as { code?: number; body?: Record<string, unknown> }[];
+    const arr = await res.json().catch(() => null) as
+      | { code?: number; body?: Record<string, unknown> }[] | null;
+    if (!Array.isArray(arr)) {
+      if (!amostra) amostra = "items: resposta fora do formato";
+      return false;
+    }
     for (const entrada of arr) {
-      if (entrada.code !== 200 || !entrada.body) continue;
-      const it = entrada.body;
+      const desfecho = desfechoDoItem(entrada.code, !!entrada.body);
+      if (desfecho === "sumiu") continue;
+      if (desfecho === "recusado") {
+        recusados++;
+        if (!amostra) {
+          const b = (entrada.body ?? {}) as Record<string, unknown>;
+          amostra = `item ${entrada.code ?? "?"}: ${String(b.message ?? b.error ?? "").slice(0, 200)}`;
+        }
+        continue;
+      }
+      const it = entrada.body!;
       const logistica = ((it.shipping ?? {}) as Record<string, unknown>).logistic_type as string | null;
 
       const base = {
@@ -174,6 +200,23 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
         }
       }
     }
+    return true;
+  };
+
+  let pendentes: string[][] = [];
+  for (let i = 0; i < ids.length; i += LOTE_ITENS) {
+    const bloco = ids.slice(i, i + LOTE_ITENS);
+    if (!(await lerLote(bloco))) pendentes.push(bloco);
+  }
+  // Segunda chance para o lote que não respondeu (o `mlFetch` já insistiu 3
+  // vezes em 429 e 5xx; aqui é a pausa mais longa).
+  if (pendentes.length > 0) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const ainda: string[][] = [];
+    for (const bloco of pendentes) {
+      if (!(await lerLote(bloco))) ainda.push(bloco);
+    }
+    pendentes = ainda;
   }
 
   // ── 3. Enriquecimento OPCIONAL, só para o que é fulfillment ──────────────
@@ -196,17 +239,43 @@ async function espelharConta(conta: ContaML): Promise<Record<string, unknown>> {
   }
 
   // ⚠️ Anúncio que SUMIU do ML (encerrado) ficaria aqui para sempre, mostrando
-  // um saldo que não existe mais. Some o que não veio nesta rodada.
-  await supabase.from("ml_estoque_full")
-    .delete()
-    .eq("seller_id", conta.seller_id)
-    .lt("sincronizado_em", agora);
+  // um saldo que não existe mais. Some o que não veio nesta rodada — MAS só se
+  // a rodada leu tudo. Leitura pela metade não prova que anúncio nenhum sumiu:
+  // em 28/12/2026 os detalhes não responderam e este passo apagou a cópia
+  // inteira (a tela do Full ficou vazia, "nunca sincronizado").
+  const leitura = {
+    anuncios: ids.length, cortado, lotesFalhos: pendentes.length, recusados, linhas: linhas.length,
+  };
+  const completa = rodadaCompleta(leitura);
+
+  if (completa) {
+    const { error } = await supabase.from("ml_estoque_full")
+      .delete()
+      .eq("seller_id", conta.seller_id)
+      .lt("sincronizado_em", agora);
+    if (error) return { erro: `limpeza: ${error.message}` };
+  } else {
+    // A cópia de antes FICA, com a hora antiga: a tela mostra a idade e acusa
+    // quando passa do limite. E o motivo fica na conta, para não ser mudo.
+    const falta = resumoDoQueFaltou(leitura, amostra);
+    console.error(`[ml-estoque-full] ${conta.platform_key} ${falta}`);
+    await supabase.rpc("ml_conta_marcar_erro", {
+      p_seller_id: conta.seller_id, p_erro: falta, p_fatal: false,
+    });
+  }
 
   return {
     anuncios: ids.length,
     linhas: linhas.length,
     fulfillment: linhas.filter((l) => l.logistic_type === "fulfillment").length,
     com_detalhe: comDetalhe,
+    completa,
+    ...(completa ? {} : {
+      lotes_sem_resposta: pendentes.length,
+      recusados,
+      amostra,
+      aviso: "leitura pela metade: a cópia anterior foi mantida",
+    }),
   };
 }
 
@@ -309,6 +378,7 @@ Deno.serve(async (req: Request) => {
   }
 
   console.log("[ml-estoque-full]", JSON.stringify(resultado));
-  return new Response(JSON.stringify({ ok: true, ...resultado }),
+  // `marca` identifica a resposta em `net._http_response` (que não guarda a URL).
+  return new Response(JSON.stringify({ ok: true, marca: "ml-estoque-full", ...resultado }),
     { headers: { "Content-Type": "application/json" } });
 });
