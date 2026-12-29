@@ -347,4 +347,35 @@ const buscaGeral = (a: Record<string, unknown>) => {
     [r.cliente, r.pedido_loja, r.pedido_codigo, r.rastreio, r.nf_numero, r.entrega_cidade]
       .some((v) => String(v ?? "").toLowerCase().includes(t)));
 };
-export const RPC_FX: Record<string, unknown> = { carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP };
+// A saúde da Esteira (20261339): os cinco sinais do topo e o detalhe.
+const av = (etapa: string, lido: number, entregue: number, enviado: number, falhou: number, esperando = 0, ignorado = 0) =>
+  ({ etapa, total: lido + entregue + enviado + falhou + esperando + ignorado, lido, entregue, enviado, falhou, esperando, ignorado });
+const SAUDE = () => ({
+  gerado_em: min(1),
+  alarmes: [],
+  leituras: { esteira: min(1), transportadora: min(4), aviso_enviado: min(6) },
+  avisos: [
+    av("confirmado", 131, 44, 2, 1), av("nf_emitida", 89, 30, 0, 0), av("etiqueta", 148, 58, 1, 1, 4),
+    av("em_transito", 35, 13, 0, 0), av("entregue", 25, 9, 0, 1),
+    av("recompra_frasco_d1", 36, 19, 0, 4), av("recompra_sache_d1", 24, 12, 0, 2),
+    av("carrinho_1", 18, 9, 1, 3),
+  ],
+  esperando: [{ etapa: "etiqueta", motivo: "esperando: rastreio", n: 4, desde: hrs(3) }],
+  transportadora: comProblemaTransp()
+    ? { pendentes: 2, em_tratamento: 1, resolvidos: 4, novos_24h: 0, novos_7d: 2,
+        por_tipo: [{ problema: "avaria", n: 1 }, { problema: "devolucao", n: 1 }],
+        recentes: [
+          { bling_id: 9015, problema: "avaria", titulo: "Seu pacote foi avariado", em: dias(2), estado: "pendente",
+            cliente: "Helena Duarte", pedido: "CZ2026100118", canal: "Nuvemshop", etapa: "entregue" },
+          { bling_id: 9017, problema: "devolucao", titulo: "Seu pacote será devolvido", em: dias(3), estado: "pendente",
+            cliente: "Daniela Farias", pedido: "CZ2026100120", canal: "Nuvemshop", etapa: "em_transito" },
+          { bling_id: 9016, problema: "extravio", titulo: "Seu pacote foi extraviado", em: dias(5), estado: "em_tratamento",
+            cliente: "Otávio Brito", pedido: "CZ2026100119", canal: "PayT", etapa: "em_transito" },
+        ] }
+    : { pendentes: 0, em_tratamento: 0, resolvidos: 4, novos_24h: 0, novos_7d: 0, por_tipo: [], recentes: [] },
+  cards: { em_andamento: 9, etiqueta_morta: 1, em_transito_30d: 0 },
+  erros: {},
+});
+export const RPC_FX: Record<string, unknown> = {
+  carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP, carbo_esteira_saude: SAUDE,
+};

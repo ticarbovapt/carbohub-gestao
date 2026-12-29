@@ -31,6 +31,7 @@ export const SHOTS = [
     [15, col("Entregue")],
     [16, (p) => p.locator("summary").filter({ hasText: /travados/ })],
     [17, (p) => p.locator("summary").filter({ hasText: /cancelad/ })],
+    [18, sel("[data-saude-faixa]")],
   ] },
   // Os cards, de perto
   { chave: "esteira-cards", papel: "colaborador", url: "/ecommerce/esteira", viewport: LARGO, pad: 10,
@@ -89,6 +90,17 @@ export const SHOTS = [
     clip: (p) => [dlg(p).locator("div.sticky").first(), sel("[data-problema-detalhe]")(p)], pad: 12, marcas: [
     [1, sel("[data-problema-detalhe]")],
     [2, (p) => dlg(p).getByRole("link", { name: /Abrir no Pós-venda/ })],
+  ] },
+  // A saúde da Esteira: os cinco sinais e o detalhe
+  { chave: "esteira-saude", papel: "colaborador", url: "/ecommerce/esteira?demo=transp&saude=transp", viewport: { width: 1440, height: 1500 },
+    clip: (p) => dlg(p), pad: 0, marcas: [
+    [1, sel('[data-saude-secao="transp"]')],
+    [2, sel("[data-saude-recentes]")],
+    [3, sel('[data-saude-secao="avisos"]')],
+    [4, sel("[data-saude-esperando]")],
+    [5, sel('[data-saude-secao="pago"]')],
+    [6, sel('[data-saude-secao="robos"]')],
+    [7, sel('[data-saude-secao="cards"]')],
   ] },
   { chave: "esteira-telefone", papel: "colaborador", url: "/ecommerce/esteira?pedido=9004", viewport: { width: 1440, height: 1300 },
     clip: (p) => [dlg(p).locator("div.border-red-500\\/40").first(), bloco("Avisos ao cliente")(p)], pad: 12, marcas: [
