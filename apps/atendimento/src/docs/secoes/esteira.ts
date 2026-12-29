@@ -119,6 +119,19 @@ export const SECOES_ESTEIRA: Secao[] = [
         ],
       },
       {
+        titulo: "Pedido parado no Pago",
+        texto:
+          "O pedido sai do Pago sozinho quando chega ao Bling. Quando ele entra no Bling por outro caminho, o sistema procura o pedido lá pelo código da compra e pelo CPF com o mesmo valor. Achou com certeza e o pedido está atendido e na Esteira, tira do Pago sem ninguém clicar (confere de 5 em 5 minutos). O resto aparece no card.",
+        print: { chave: "esteira-pago", legenda: "A coluna Pago com pedidos parados." },
+        itens: [
+          { n: 1, titulo: "No Bling", texto: "O pedido do Bling que é esta compra, com a nota fiscal. Em laranja quando ele ainda não está atendido no Bling (a situação aparece escrita) ou quando está fora da Esteira: enquanto for assim, ele não aparece nas outras colunas." },
+          { n: 2, titulo: "Tirar do Pago", texto: "Tira o pedido da coluna. Com o pedido do Bling achado, pede só a confirmação; sem ele, pede o motivo. Fica registrado quem tirou." },
+          { n: 3, titulo: "Mesmo CPF no Bling", texto: "Há um pedido do mesmo CPF no Bling, mas o valor é outro ou ele é de outra compra do cliente. Não sai sozinho: confira antes de tirar." },
+          { n: 4, titulo: "Não achei no Bling", texto: "Passou de 8 horas e não há pedido desta compra no Bling. É o caso de criar o pedido lá." },
+          { n: 5, titulo: "Fora do Pago", texto: "Com Tratados ligado, quem já saiu da coluna aparece apagado, com o motivo. Voltar ao Pago desfaz." },
+        ],
+      },
+      {
         titulo: "Problema registrado pela transportadora",
         texto:
           "Avaria, extravio e devolução ao remetente aparecem no card assim que a transportadora registra, antes de o cliente reclamar. A leitura é feita a cada 3 horas para cada pedido em andamento. O card não muda de coluna: um pacote avariado pode estar em Entregue.",

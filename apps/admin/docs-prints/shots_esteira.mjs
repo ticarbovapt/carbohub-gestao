@@ -91,6 +91,15 @@ export const SHOTS = [
     [1, sel("[data-problema-detalhe]")],
     [2, (p) => dlg(p).getByRole("link", { name: /Abrir no Pós-venda/ })],
   ] },
+  // Coluna Pago: o que o Bling já tem de cada pedido parado, e o botão de tirar
+  { chave: "esteira-pago", papel: "colaborador", url: "/ecommerce/esteira?demo=pago&tratados=1", viewport: { width: 1920, height: 1500 }, pad: 10,
+    clip: (p) => col("Pago")(p), marcas: [
+    [1, (p) => p.locator('[data-pago="6JM3QX1"] [data-pago-linha]')],
+    [2, (p) => p.locator('[data-pago="6JM3QX1"] [data-pago-tirar]')],
+    [3, (p) => p.locator('[data-pago="K8JDW22"] [data-pago-linha]')],
+    [4, (p) => p.locator('[data-pago="E3O8W77"] [data-pago-linha]')],
+    [5, (p) => p.locator('[data-pago="Y5KA5ZZ"] [data-pago-linha]')],
+  ] },
   // Só os que precisam de atenção: a fila do Pós-venda, por motivo
   { chave: "esteira-atencao", papel: "colaborador", url: "/ecommerce/esteira?atencao=1", viewport: LARGO, marcas: [
     [1, btn(/Só os que precisam de atenção/)],

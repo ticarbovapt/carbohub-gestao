@@ -2582,6 +2582,37 @@ useProblemasTransp()               em `useEsteiraOnline.ts` (PGRST202 = mapa vaz
 5. ⚠️ PENDENTE (decisão do dono do processo): aviso no sininho quando surge um problema
    novo (quem recebe) e mensagem ao cliente. Nada disso existe.
 
+### Esteira: o pedido que o Bling JÁ tem sai da coluna "Pago" (29/12/2026, `20261343`)
+Queixa do dono do processo: pedidos da PayT há 170 a 246 horas no Pago, já com nota no Bling.
+A coluna (`ecommerce_aguardando_bling`) só solta o pedido pelo código exato da transação que
+chegou a `ecommerce_orders`. A view NÃO foi tocada; a saída é uma camada por cima.
+```
+carbo_pago_candidatos(min)    o que o Bling tem de cada pedido parado (interna)
+carbo_pago_resolvido          quem saiu do Pago, por qual prova, e o pedido do Bling
+carbo_pago_destravar(ensaio)  cron `carbo-pago-destravar-5min` (SQL puro)
+carbo_pago_situacao()         a tela: quem saiu + candidatos (guarda `carbo_e_time_interno()`)
+carbo_pago_resolver / _reabrir   o botão do card
+lib/pagoNoBling.ts · hooks/usePagoNoBling.ts   IDÊNTICOS em admin · mkt · atendimento
+```
+1. **Provas**: `transacao` (código de uma transação da compra no `numero_loja`; as transações
+   vêm de `ecommerce_orders`, do `upsell_from` E de `payt_eventos` do mesmo carrinho) ·
+   `numero_compra` (código no `raw_detalhe.numeroPedidoCompra`, só com 6+ caracteres) ·
+   `documento_valor` (mesmo CPF/CNPJ, mesmo valor, pedido do Bling na data da compra ou depois) ·
+   `documento` (só o CPF: aparece no card, nunca solta).
+2. ⚠️ **Só sai sozinho com o pedido do Bling em 9 ou 12 e NA ESTEIRA** (ou cancelado): sair do
+   Pago sem estar em outra coluna esconderia a venda. Em aberto no Bling ou fora da Esteira
+   fica no Pago e o card DIZ ("No Bling: pedido N · NF X · Em aberto").
+3. ⚠️ `documento_valor` só solta com par ÚNICO dos dois lados e quando o pedido do Bling não é
+   de OUTRA compra conhecida do cliente (`de_outra_compra`: a transação do `numero_loja` dele é
+   de outro carrinho nosso). Desliga em `carbo_pago_config.por_documento`.
+4. ⚠️ A TELA esconde quem está em `carbo_pago_resolvido` (contagem, atenção e saúde usam a lista
+   sem eles); "Tratados" mostra de volta, apagado, com "Voltar ao Pago". Função ausente
+   (PGRST202) = a coluna fica como era.
+5. Cada igualdade num ramo do `union` (nunca `OR` no join). Medir e ensaiar:
+   `supabase/consultas/pago_ja_no_bling.sql`.
+6. ⚠️ PENDENTE: pedido em aberto no Bling com nota emitida continua fora das outras colunas (a
+   Esteira só lê 9/12). Se a medição mostrar muitos, é a regra da Esteira que muda.
+
 ### WhatsApp: "recebemos o seu pagamento", na hora em que o cliente PAGA (29/12/2026, `20261341`)
 Dono do processo: quem está na coluna "Pago" não recebia nada. O primeiro aviso
 (`confirmado`, modelo `pedido_confirmado_separacao`) só sai com o pedido ATENDIDO no Bling
