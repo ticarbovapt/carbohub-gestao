@@ -168,8 +168,11 @@ export function nivelDosRobos(s: SaudeEsteira, fontesParadas: number, agora = Da
 
 // ── Pago ─────────────────────────────────────────────────────────────────────
 
-/** Pago há mais de 3 dias não é fila: é pedido que não chegou ao Bling. */
-export const PAGO_PARADO_MIN = 72 * 60;
+/**
+ * Pago há mais de 8 horas pede atenção (dono do processo, 29/12/2026): o
+ * cliente pagou e o pedido ainda não chegou ao Bling. A PayT leva até 8 horas.
+ */
+export const PAGO_PARADO_MIN = 8 * 60;
 export interface ResumoPago { total: number; parados: number; valorParados: number; maisAntigoMin: number }
 export function resumirPago(pagos: { minutos_parado: number; total: number }[] | null | undefined): ResumoPago | null {
   if (!pagos) return null;

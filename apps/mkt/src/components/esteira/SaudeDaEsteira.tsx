@@ -113,7 +113,7 @@ export function SaudeDaEsteira({ pagos, fontesParadas, titulos, aoVerTransp, aoA
                : nRobos === "ok" ? "em dia" : "leitura atrasada";
   const vAvisos = nAvisos === "sem_dado" ? "—"
                 : `${pctFalha(pedido.taxa)} de falha${nEsperando ? ` · ${nEsperando} esperando` : ""}`;
-  const vPago = !pago ? "—" : pago.parados > 0 ? `${pago.parados} há mais de 3 dias` : "em dia";
+  const vPago = !pago ? "—" : pago.parados > 0 ? `${pago.parados} há mais de 8 h` : "em dia";
   const vTransp = !t ? "—" : t.pendentes > 0
     ? `${t.pendentes} sem tratamento${t.novos_24h ? ` · ${t.novos_24h} hoje` : ""}` : "sem problema";
   const vCards = !s.cards ? "—" : s.cards.etiqueta_morta > 0
@@ -285,7 +285,7 @@ export function SaudeDaEsteira({ pagos, fontesParadas, titulos, aoVerTransp, aoA
                   <>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                       <Num rotulo="Na coluna" valor={String(pago.total)} />
-                      <Num rotulo="Há mais de 3 dias" valor={String(pago.parados)}
+                      <Num rotulo="Há mais de 8 horas" valor={String(pago.parados)}
                            tom={pago.parados ? "text-amber-600 dark:text-amber-500" : undefined} />
                       <Num rotulo="Valor parado" valor={brl(pago.valorParados)} />
                       <Num rotulo="O mais antigo" valor={pago.total ? tempoParado(pago.maisAntigoMin) : "—"} />

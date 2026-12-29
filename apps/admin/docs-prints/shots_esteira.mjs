@@ -40,7 +40,7 @@ export const SHOTS = [
     [2, (p) => card("Patrícia Lopes")(p).locator("span.text-\\[13px\\]").nth(1)],
     [3, (p) => card("Patrícia Lopes")(p).locator("span.rounded.bg-muted").first()],
     [4, (p) => card("Patrícia Lopes")(p).getByText(/^há \d+d$/)],
-    [5, (p) => card("Patrícia Lopes")(p).getByText(/parado há/)],
+    [5, (p) => card("Patrícia Lopes")(p).getByText(/^sem etiqueta ·/)],
     [6, (p) => card("Rodrigo Alves")(p).getByText("falhou")],
     [7, (p) => card("Rodrigo Alves")(p).getByText("etiqueta em preparação")],
     [8, (p) => card("Luana Ribeiro")(p).getByText("avisado")],
@@ -57,7 +57,7 @@ export const SHOTS = [
     [2, (p) => p.locator("main div.rounded-lg.border").filter({ hasText: "Comprador ML" }).first().locator('[aria-label="sem telefone na plataforma"]')],
     [3, (p) => card("Fernanda Rocha")(p).getByText(/vence em/)],
     [4, (p) => card("Fernanda Rocha")(p).getByText("na fila")],
-    [5, (p) => card("Marcos Teixeira")(p).getByText("não anda sozinho")],
+    [5, (p) => card("Marcos Teixeira")(p).getByText(/^não coletado ·/)],
     [6, (p) => card("Juliana Prado")(p).getByText(/sem NF/)],
     [7, (p) => p.locator("main div.rounded-lg.border").filter({ hasText: "Vanessa Moura" }).first().locator('button[title="Copiar e-mail"]')],
   ] },
@@ -79,7 +79,7 @@ export const SHOTS = [
     [13, bloco("Itens")],
   ] },
   // Problema que a transportadora registrou (avaria, extravio, devolução)
-  { chave: "esteira-transp", papel: "colaborador", url: "/ecommerce/esteira?demo=transp", viewport: LARGO, pad: 10,
+  { chave: "esteira-transp", papel: "colaborador", url: "/ecommerce/esteira?demo=transp", viewport: { width: 1920, height: 1400 }, pad: 10,
     clip: (p) => [sel("[data-filtro-transp]")(p), col("Em trânsito")(p), col("Entregue")(p)], marcas: [
     [1, btn(/Problema na transportadora/)],
     [2, (p) => card("Helena Duarte")(p).getByText(/^avaria ·/)],
@@ -90,6 +90,15 @@ export const SHOTS = [
     clip: (p) => [dlg(p).locator("div.sticky").first(), sel("[data-problema-detalhe]")(p)], pad: 12, marcas: [
     [1, sel("[data-problema-detalhe]")],
     [2, (p) => dlg(p).getByRole("link", { name: /Abrir no Pós-venda/ })],
+  ] },
+  // Só os que precisam de atenção: a fila do Pós-venda, por motivo
+  { chave: "esteira-atencao", papel: "colaborador", url: "/ecommerce/esteira?atencao=1", viewport: LARGO, marcas: [
+    [1, btn(/Só os que precisam de atenção/)],
+    [2, sel("[data-filtro-motivos]")],
+    [3, (p) => card("Gustavo Pereira")(p).getByText("cliente esperando resposta")],
+    [4, (p) => card("Patrícia Lopes")(p).getByText(/^sem etiqueta ·/)],
+    [5, (p) => card("Marcos Teixeira")(p).getByText(/^não coletado ·/)],
+    [6, (p) => card("Thiago Martins")(p).getByText(/^atrasado ·/)],
   ] },
   // A saúde da Esteira: os cinco sinais e o detalhe
   { chave: "esteira-saude", papel: "colaborador", url: "/ecommerce/esteira?demo=transp&saude=transp", viewport: { width: 1440, height: 1500 },

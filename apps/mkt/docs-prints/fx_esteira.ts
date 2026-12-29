@@ -376,6 +376,28 @@ const SAUDE = () => ({
   cards: { em_andamento: 9, etiqueta_morta: 1, em_transito_30d: 0 },
   erros: {},
 });
+// O que o Pós-venda julga de cada pedido (20261340): a fila "Para tratar" e quem aguarda.
+const jul = (bling_id: number, x: Record<string, unknown>) => ({
+  bling_id, problema: null, atencao: null, aguardando: null, desde: null, previsao: null, dias_uteis: null,
+  transp_em: null, transp_titulo: null, transp_problema: null, trato: null, caso: null,
+  reclamou: false, antiga: false, respondida: false, cliente: null, pedido: null, canal: null, etapa: null, ...x,
+});
+const ATENCAO = () => ({
+  gerado_em: min(1), resumo: {},
+  itens: [
+    jul(9003, { problema: "sem_etiqueta", atencao: "agir", dias_uteis: 7 }),
+    jul(9006, { problema: "nao_postado", atencao: "agir", dias_uteis: 8 }),
+    jul(9008, { problema: "atrasado", atencao: "agir", previsao: dia(2) }),
+    jul(9009, { problema: "parado", aguardando: "transportadora", transp_em: dias(9) }),
+    jul(9010, { atencao: "responder", reclamou: true }),
+    jul(8001, { problema: "vencida", atencao: "agir" }),
+    ...(comProblemaTransp() ? [
+      jul(9015, { problema: "transportadora", atencao: "agir", desde: dias(2), transp_problema: "avaria", transp_titulo: "Seu pacote foi avariado" }),
+      jul(9017, { problema: "transportadora", atencao: "agir", desde: dias(3), transp_problema: "devolucao", transp_titulo: "Seu pacote será devolvido" }),
+    ] : []),
+  ],
+});
 export const RPC_FX: Record<string, unknown> = {
   carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP, carbo_esteira_saude: SAUDE,
+  carbo_esteira_atencao: ATENCAO,
 };
