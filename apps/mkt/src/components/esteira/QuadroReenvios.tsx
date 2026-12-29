@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useAcaoReenvio, useCandidatas, useReenvios } from "@/hooks/useReenvios";
 import {
   COLUNAS_REENVIO, COLUNA_NAO_ENVIAR, ROTULO_ORIGEM, ROTULO_VINCULO, diasDesde, porColunaDeReenvio, reenvioCasaBusca,
-  resumoDosReenvios, rotuloDoAlerta, rotuloDoMotivo, type ColunaReenvio, type Reenvio,
+  resumoDosReenvios, rotuloDoAlerta, rotuloDoMotivo, type ColunaReenvio, type Reenvio, rotuloDaEtiqueta, semPostagem,
 } from "@/lib/reenvios";
 
 // O Pós-venda e as Conversas moram SÓ no Atendimento: link absoluto, porque a
@@ -104,6 +104,11 @@ function Card({ r, cor, abrir }: { r: Reenvio; cor: string; abrir: () => void })
       ) : r.coluna === "aguardando" && r.rastreio_digitado ? (
         <div className="mt-1.5 truncate text-[11px] text-muted-foreground">{r.rastreio_digitado}</div>
       ) : null}
+      {semPostagem(r) && (
+        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
+          Melhor Envio: {(rotuloDaEtiqueta(r.etiqueta_situacao) ?? "etiqueta").toLowerCase()}{r.gerado_em ? ` ${diaMes(r.gerado_em)}` : ""}, sem postagem
+        </div>
+      )}
       {(r.alerta_titulo || r.ultimo_titulo) && r.coluna !== "aguardando" && (
         <div className={`mt-0.5 truncate text-[11px] ${r.alerta_titulo ? "text-red-600 dark:text-red-400" : "text-muted-foreground"}`}>
           {r.alerta_titulo ?? r.ultimo_titulo}{r.ultimo_em ? ` · ${diaMes(r.ultimo_em)}` : ""}
@@ -257,6 +262,20 @@ function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
             </span>
           ) : "ainda sem etiqueta"}
         </Dado>
+        {r.me_id && (rotuloDaEtiqueta(r.etiqueta_situacao) || r.protocolo) && (
+          <Dado rotulo="Melhor Envio">
+            <span className="inline-flex flex-wrap items-center gap-x-1.5">
+              {rotuloDaEtiqueta(r.etiqueta_situacao)}{r.gerado_em ? ` em ${diaMes(r.gerado_em)}` : ""}
+              {r.protocolo && (
+                <>
+                  <span className="font-mono">{r.protocolo}</span>
+                  <button type="button" aria-label="Copiar protocolo" onClick={() => copiar(r.protocolo!, "Protocolo")} className="rounded p-0.5 hover:bg-muted"><Copy className="h-3.5 w-3.5" /></button>
+                </>
+              )}
+              {r.conferido_me_em && <span className="text-muted-foreground">conferido {diaHora(r.conferido_me_em)}</span>}
+            </span>
+          </Dado>
+        )}
         {r.me_id && r.vinculo && <Dado rotulo="Casada">{ROTULO_VINCULO[r.vinculo]}</Dado>}
         {!r.me_id && r.codigo && <Dado rotulo="Casada">código digitado, sem etiqueta no Melhor Envio</Dado>}
         {r.postado_em && <Dado rotulo="Postado">{diaHora(r.postado_em)}</Dado>}

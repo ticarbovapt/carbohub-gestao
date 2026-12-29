@@ -15,6 +15,7 @@ const R = (i: number, coluna: string, cliente: string, extra: Record<string, unk
 const etiqueta = (i: number, transportadora = "Jadlog") => ({
   me_id: `me-${i}`, vinculo: "mesmo_pedido", codigo: `ME26${String(1000000 + i * 7919)}BR`, transportadora,
   url_rastreio: "https://rastreio.exemplo.com.br/x", etiqueta_em: dia(1),
+  etiqueta_situacao: "gerado", protocolo: `ORD-202612${String(100 + i)}`, gerado_em: dia(1), conferido_me_em: dia(0),
 });
 
 export const REENVIOS = [
@@ -23,13 +24,13 @@ export const REENVIOS = [
   R(3, "aguardando", "Fernanda Souza", { origem: "tratativa", motivo: null, caso: null, observacao: "Reenviar kit 5 frascos" }),
   R(4, "etiqueta", "Paulo Ribeiro", { ...etiqueta(4) }),
   R(5, "etiqueta", "Beatriz Teixeira", { ...etiqueta(5, "J&T Express"), vinculo: "documento", motivo: "faltante" }),
-  R(6, "em_transito", "Diego Antunes", { ...etiqueta(6), postado_em: dia(2), ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(1), ultimo_local: "Recife/PE", previsao: data(-3) }),
-  R(7, "em_transito", "Renata Campos", { ...etiqueta(7, "Correios"), vinculo: "codigo", postado_em: dia(3), ultimo_titulo: "Saiu para entrega", ultimo_em: dia(0), previsao: data(0) }),
-  R(8, "em_transito", "Igor Fonseca", { ...etiqueta(8), origem: "melhor_envio", motivo: null, caso: null, postado_em: dia(1), ultimo_titulo: "Objeto coletado", ultimo_em: dia(1), previsao: data(-5) }),
-  R(9, "problema", "Marina Lopes", { ...etiqueta(9, "J&T Express"), postado_em: dia(6), alerta: "avaria", alerta_titulo: "Objeto avariado", ultimo_titulo: "Objeto avariado", ultimo_em: dia(1) }),
-  R(10, "problema", "Thiago Barros", { ...etiqueta(10), postado_em: dia(12), alerta: "atrasado", ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(5), previsao: data(4) }),
-  R(11, "entregue", "Aline Costa", { ...etiqueta(11), postado_em: dia(8), entregue_em: dia(2), ultimo_titulo: "Entregue", ultimo_em: dia(2), caso: { id: "c-11", tipo: "nao_recebeu", status: "encerrado", passo: "reenvio", desfecho: "reenvio" } }),
-  R(12, "entregue", "Bruno Dias", { ...etiqueta(12, "Correios"), postado_em: dia(9), entregue_em: dia(4), ultimo_titulo: "Entregue", ultimo_em: dia(4) }),
+  R(6, "em_transito", "Diego Antunes", { ...etiqueta(6), etiqueta_situacao: "postado", postado_em: dia(2), ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(1), ultimo_local: "Recife/PE", previsao: data(-3) }),
+  R(7, "em_transito", "Renata Campos", { ...etiqueta(7, "Correios"), vinculo: "codigo", etiqueta_situacao: "postado", postado_em: dia(3), ultimo_titulo: "Saiu para entrega", ultimo_em: dia(0), previsao: data(0) }),
+  R(8, "em_transito", "Igor Fonseca", { ...etiqueta(8), origem: "melhor_envio", motivo: null, caso: null, etiqueta_situacao: "postado", postado_em: dia(1), ultimo_titulo: "Objeto coletado", ultimo_em: dia(1), previsao: data(-5) }),
+  R(9, "problema", "Marina Lopes", { ...etiqueta(9, "J&T Express"), etiqueta_situacao: "postado", postado_em: dia(6), alerta: "avaria", alerta_titulo: "Objeto avariado", ultimo_titulo: "Objeto avariado", ultimo_em: dia(1) }),
+  R(10, "problema", "Thiago Barros", { ...etiqueta(10), etiqueta_situacao: "postado", postado_em: dia(12), alerta: "atrasado", ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(5), previsao: data(4) }),
+  R(11, "entregue", "Aline Costa", { ...etiqueta(11), etiqueta_situacao: "entregue", postado_em: dia(8), entregue_em: dia(2), ultimo_titulo: "Entregue", ultimo_em: dia(2), caso: { id: "c-11", tipo: "nao_recebeu", status: "encerrado", passo: "reenvio", desfecho: "reenvio" } }),
+  R(12, "entregue", "Bruno Dias", { ...etiqueta(12, "Correios"), etiqueta_situacao: "entregue", postado_em: dia(9), entregue_em: dia(4), ultimo_titulo: "Entregue", ultimo_em: dia(4) }),
   R(13, "nao_enviar", "Sílvia Prado", { nao_enviar_em: dia(1), nao_enviar_motivo: "Cliente preferiu o reembolso" }),
 ];
 

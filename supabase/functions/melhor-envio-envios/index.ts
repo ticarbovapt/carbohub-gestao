@@ -90,10 +90,23 @@ const RECONFERIR_MAX = Math.min(Math.max(Number(Deno.env.get("RECONFERIR_MAX") ?
 const LOTE_TRACKING = 100;
 const ORCAMENTO_MS = 100_000;
 const CARIMBOS = [
+  ["pago_em", "paid_at"],
+  ["gerado_em", "generated_at"],
   ["postado_em", "posted_at"],
   ["entregue_em", "delivered_at"],
   ["cancelado_em", "canceled_at"],
   ["expirado_em", "expired_at"],
+] as const;
+// ⚠️ O CÓDIGO também chega depois (29/12/2026). A etiqueta entra no espelho
+// quando é comprada; o código da transportadora pode só existir na geração ou
+// na postagem, e se ela já saiu da listagem recente ninguém o trazia: o envio
+// ficava sem código para sempre, o robô da transportadora não tinha o que ler
+// e o quadro de Reenvios mostrava "Etiqueta gerada" para pacote entregue.
+// Mesma regra dos carimbos: só PREENCHE o que está vazio.
+const CODIGOS = [
+  ["tracking", "tracking"],
+  ["melhorenvio_tracking", "melhorenvio_tracking"],
+  ["protocol", "protocol"],
 ] as const;
 
 async function reconferir(
@@ -101,7 +114,7 @@ async function reconferir(
 ) {
   const res = {
     em_aberto_lidos: 0, consultados: 0, mudaram: 0,
-    postados: 0, entregues: 0, cancelados: 0, vencidos: 0,
+    postados: 0, entregues: 0, cancelados: 0, vencidos: 0, gerados: 0, codigos: 0,
     erro: null as string | null,
   };
   // Janela DECLARADA e ordenada (os mais antigos de conferir): não é lista
@@ -112,8 +125,12 @@ async function reconferir(
   for (let de = 0; alvos.length < RECONFERIR_MAX; de += 1000) {
     const { data, error } = await supabase
       .from("melhorenvio_envios")
-      .select("me_id,status_me,postado_em,entregue_em,cancelado_em,expirado_em")
-      .not("gerado_em", "is", null)
+      .select("me_id,status_me,pago_em,gerado_em,postado_em,entregue_em,cancelado_em,expirado_em," +
+              "tracking,melhorenvio_tracking,protocol")
+      // Paga OU gerada: a etiqueta paga que saiu da listagem antes de ser
+      // gerada nunca era relida (o filtro era só `gerado_em`), e ficava
+      // "paga" para sempre. Rascunho de carrinho (nem paga nem gerada) segue fora.
+      .or("gerado_em.not.is.null,pago_em.not.is.null")
       .is("entregue_em", null).is("cancelado_em", null).is("expirado_em", null)
       .order("atualizado_em", { ascending: true }).order("me_id")
       .range(de, de + 999);
@@ -159,10 +176,16 @@ async function reconferir(
         const novo = dataME(d?.[campo]);
         if (novo && !(atual as any)[coluna]) patch[coluna] = novo;
       }
+      for (const [coluna, campo] of CODIGOS) {
+        const novo = txt(d?.[campo]);
+        if (novo && !(atual as any)[coluna]) patch[coluna] = coluna === "protocol" ? novo : novo.toUpperCase();
+      }
       const status = txt(d?.status);
       if (status && status !== atual.status_me) patch.status_me = status;
       if (Object.keys(patch).length) {
         res.mudaram++;
+        if (patch.gerado_em) res.gerados++;
+        if (patch.tracking || patch.melhorenvio_tracking) res.codigos++;
         if (patch.postado_em) res.postados++;
         if (patch.entregue_em) res.entregues++;
         if (patch.cancelado_em) res.cancelados++;
