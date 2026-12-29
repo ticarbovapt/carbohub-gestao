@@ -3400,6 +3400,14 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      DEVOLVE o que não bate, sem escolher um lado (`etiqueta_ligada_com_outro_codigo`,
      `planilha_aguardando_sistema_postado`, `pedido_nao_encontrado`…), mais os reenvios em aberto
      que a planilha não tem. `p_ensaio` nasce TRUE (grava num sub-bloco e desfaz). Idempotente.
+   - **Fotos e vídeos da conversa no caso** (`20261335`, 29/12/2026, etapa 6):
+     `carbo_posvenda_caso_anexos` guarda a REFERÊNCIA à mensagem (wamid + id da mídia); o
+     arquivo fica no cofre das conversas e chega pelo `useMidia` do balão. "Anexar fotos" no
+     cartão Pós-venda da conversa (pedido com caso aberto) abre `AnexarDaConversa`; o caso
+     mostra `AnexosDoCaso` (`components/posvenda/AnexosDoCaso.tsx`, `hooks/useAnexosDoCaso.ts`).
+     Funções `carbo_posvenda_caso_anexar(caso, wamids[])` (até 30; grava uma nota no
+     histórico), `_anexo_remover(id)` e `_anexos_lista(caso)`. ⚠️ Tirar do caso não apaga
+     nada da conversa. ⚠️ O Finanças ainda não mostra os anexos no reembolso.
    - Faltam da etapa 4: texto de oferta por motivo com a data vigente dos reenvios e mensagem ao
      cliente quando a etiqueta casa (nasce desligada, precisa de modelo aprovado).
 
