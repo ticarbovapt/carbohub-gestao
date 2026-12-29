@@ -216,3 +216,91 @@ select case when coalesce((i -> 'reclamacao' ->> 'antiga')::boolean, false)
  where i ->> 'atencao' is not null
  group by 1, 2, 3
  order by 1 desc, 2, 4 desc;
+
+-- BLOCO 14 — por dentro dos três grupos grandes de "Precisamos agir" (29/12/2026).
+-- Medido no bloco 13 em 29/12: 146 parado, 142 não postado, 98 transportadora.
+-- Uma linha por recorte; `com_reenvio` = o pedido já tem reenvio no quadro da Esteira.
+--   1 a 4  parado: há quanto tempo, onde parou, o último evento, a transportadora
+--   5 a 7  não postado: o que a transportadora diz, dias úteis, o que o Melhor Envio diz
+--   8 e 9  transportadora: qual problema e de que mês é a compra
+--   10     todos, por motivo e situação do caso
+with itens as materialized (
+  select i
+    from (select jsonb_array_elements(public.carbo_posvenda(p_so_atencao => true) -> 'itens') as i
+            from (select set_config('request.jwt.claims', json_build_object(
+                           'sub', (select p.id from public.profiles p
+                                    where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                           'role', 'authenticated')::text, true) as c offset 0) s
+           where s.c is not null) x
+   where i ->> 'atencao' is not null
+     and not (coalesce((i -> 'reclamacao' ->> 'antiga')::boolean, false) and i ->> 'problema' is null)
+), p as materialized (
+  select coalesce(i ->> 'problema', 'so_reclamacao') as problema,
+         i -> 'transp' ->> 'situacao' as tr_sit,
+         i -> 'transp' ->> 'titulo' as tr_titulo,
+         i -> 'transp' ->> 'problema' as tr_prob,
+         (i -> 'transp' ->> 'em')::timestamptz as tr_em,
+         i ->> 'rastreio_status' as me_status,
+         nullif(i ->> 'rastreio', '') as rastreio,
+         coalesce(nullif(i ->> 'transportadora', ''), '(sem transportadora)') as transportadora,
+         (i -> 'prazo_cd' ->> 'dias')::int as dias_uteis,
+         left(i ->> 'data_pedido', 7) as mes,
+         jsonb_typeof(i -> 'reclamacao') = 'object' as tem_rec,
+         i -> 'caso' ->> 'status' as caso_status,
+         exists (select 1 from public.carbo_reenvios r
+                  where r.bling_id = (i ->> 'bling_id')::bigint and r.nao_enviar_em is null) as tem_reenvio
+    from itens
+), linhas as (
+  select '1 parado: dias sem evento' as bloco,
+         case when now() - tr_em < interval '15 days' then 'a) 7 a 14 dias'
+              when now() - tr_em < interval '31 days' then 'b) 15 a 30 dias'
+              when now() - tr_em < interval '61 days' then 'c) 31 a 60 dias'
+              else 'd) mais de 60 dias' end as recorte,
+         count(*) as pedidos, count(*) filter (where tem_rec) as com_reclamacao,
+         count(*) filter (where tem_reenvio) as com_reenvio
+    from p where problema = 'parado' group by 2
+  union all
+  select '2 parado: onde parou', coalesce(tr_sit, '(sem leitura)'), count(*),
+         count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p where problema = 'parado' group by 2
+  union all
+  select * from (
+    select '3 parado: último evento (12 mais comuns)', left(coalesce(tr_titulo, '(sem título)'), 70), count(*),
+           count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+      from p where problema = 'parado' group by 2 order by 3 desc limit 12) t
+  union all
+  select '4 parado: transportadora', transportadora, count(*),
+         count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p where problema = 'parado' group by 2
+  union all
+  select '5 não postado: o que a transportadora diz',
+         coalesce(tr_sit, '(robô ainda não leu)') || case when rastreio is null then ' · sem código' else ' · com código' end,
+         count(*), count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p where problema = 'nao_postado' group by 2
+  union all
+  select '6 não postado: dias úteis desde a compra',
+         case when dias_uteis <= 10 then 'a) 6 a 10' when dias_uteis <= 15 then 'b) 11 a 15'
+              when dias_uteis <= 20 then 'c) 16 a 20' else 'd) mais de 20' end,
+         count(*), count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p where problema = 'nao_postado' group by 2
+  union all
+  select '7 não postado: Melhor Envio diz', coalesce(me_status, '(nada)') || ' · ' || transportadora,
+         count(*), count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p where problema = 'nao_postado' group by 2
+  union all
+  select '8 transportadora: qual problema',
+         coalesce(tr_prob, 'Melhor Envio: ' || coalesce(me_status, '(nada)')),
+         count(*), count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p where problema = 'transportadora' group by 2
+  union all
+  select '9 transportadora: mês da compra', mes, count(*),
+         count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p where problema = 'transportadora' group by 2
+  union all
+  select '10 todos: por motivo', problema || case when caso_status is not null then ' · caso ' || caso_status else ' · sem caso' end,
+         count(*), count(*) filter (where tem_rec), count(*) filter (where tem_reenvio)
+    from p group by 2
+)
+select bloco, recorte, pedidos, com_reclamacao, com_reenvio
+  from linhas
+ order by split_part(bloco, ' ', 1)::int, recorte;
