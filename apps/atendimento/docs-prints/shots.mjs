@@ -12,4 +12,5 @@ import { SHOTS as SHOPEE } from "./shots_shopee.mjs";
 import { SHOTS as ESCALADOS } from "./shots_escalados.mjs";
 import { SHOTS as PDVS } from "./shots_pdvs.mjs";
 import { SHOTS as ASSISTENTE } from "./shots_assistente.mjs";
-export const SHOTS = [...BASE, ...CONVERSAS, ...ESTEIRA, ...COMERCIAL, ...PAINEL, ...MINHAFILA, ...MERCADOLIVRE, ...SHOPEE, ...ESCALADOS, ...PDVS, ...ASSISTENTE];
+import { SHOTS as POSVENDA } from "./shots_posvenda.mjs";
+export const SHOTS = [...BASE, ...CONVERSAS, ...ESTEIRA, ...COMERCIAL, ...PAINEL, ...MINHAFILA, ...MERCADOLIVRE, ...SHOPEE, ...ESCALADOS, ...PDVS, ...ASSISTENTE, ...POSVENDA];

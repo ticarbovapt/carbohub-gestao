@@ -8976,6 +8976,15 @@ tela); a área própria é `conversas` (a lista e a conversa aberta). Sem Minha 
    DEFINIÇÕES do cabeçalho da `20261148` — mudou a conta lá, mude o texto.
    ⚠️ O `<main>` do painel rola por dentro: `fullPage` não pega; use viewport
    alta para o elemento estar na tela no recorte.
+4. **Pós-venda** (29/12/2026): `secoes/posvenda.ts` (seções `pos-venda`,
+   `pos-venda-caso`, `pos-venda-painel`), prints em `shots_posvenda.mjs`
+   (fixtures `fx_pendencias.ts`, marcadores em `m_posvenda.json`). O print do
+   passo do reembolso chega lá pelo "Cliente escolheu" da conversa (o caso do
+   harness vive na memória da página). ⚠️ O pedido aberto rola por dentro:
+   role o cartão do passo ao topo antes de recortar.
+   O status cru do Melhor Envio ("released", "received") sai em português por
+   `lib/rastreioStatus.ts` (`statusDoMelhorEnvio`); palavra desconhecida
+   aparece como veio.
 
 ### Documentação do Admin — `/documentacao` (26/10/2026)
 Mesmo motor, em `apps/admin` (item na seção Ajuda). Áreas próprias: `painelcom`

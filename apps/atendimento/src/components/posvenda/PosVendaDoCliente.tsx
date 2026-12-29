@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { statusDoMelhorEnvio } from "@/lib/rastreioStatus";
 import { Link, useNavigate } from "react-router-dom";
 import { Copy, ExternalLink, MousePointerClick, PackageX, Paperclip, Plus, Truck } from "lucide-react";
 import { toast } from "sonner";
@@ -77,7 +78,8 @@ function Prazo({ p }: { p: PedidoDoCliente }) {
 function Rastreio({ p }: { p: PedidoDoCliente }) {
   if (!p.rastreio) return null;
   const problema = p.transp?.problema_titulo ?? null;
-  const ultimo = problema ?? p.transp?.titulo ?? p.rastreio_status ?? null;
+  const doMe = statusDoMelhorEnvio(p.rastreio_status);
+  const ultimo = problema ?? p.transp?.titulo ?? (doMe ? `Melhor Envio: ${doMe}` : null);
   return (
     <div className="space-y-0.5">
       <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
