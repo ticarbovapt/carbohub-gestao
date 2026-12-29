@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EscalarParaGestor } from "@/components/escalar/EscalarParaGestor";
 import { ResumoConversas } from "@/components/conversas/ResumoConversas";
 import { Link, useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { CHAVE_NAO_LIDAS_POR_NUMERO, registrarAvisoCiente, ultimoAvisoParadas, useNaoLidasPorNumero } from "@/hooks/usePendentesPorNumero";
 import { useParamUrl, confirmar } from "@carbo/shell";
 import {
@@ -41,8 +41,10 @@ import {
 import {
   outroAtendendo, atendendoPorConversa, perguntaAntesDeEnviar, primeiroNomeDe, BATIDA_MS,
 } from "@/lib/emAtendimento";
+import { useConversasDoFone } from "@/hooks/useConversasDoFone";
+import { juntarMensagens, outrasCaixas } from "@/lib/contatoDoCliente";
 import {
-  useConversas, useConversasAntigas, useConversasAoVivo, useMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
+  useConversas, useConversasAntigas, useConversasAoVivo, useMensagensDaConversa, lerMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
   useNumeros, type NumeroWa, useBuscaOutrosNumeros,
   // ⚠️ Puras e na `lib`, não aqui: dá para conferir o recorte sem montar tela.
   aplicarFiltrosDaCaixa, quantosFiltrosAtivos, FILTROS_VAZIOS,
@@ -116,6 +118,8 @@ const fmtDataHora = (s: string) =>
 
 /** O dia em Brasília, não em UTC — mesma armadilha do `ordered_at::date`:
  *  mensagem das 21h cairia no dia seguinte e o separador mentiria. */
+const diaCurto = (iso: string) =>
+  new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
 const diaEmSP = (s: string) =>
   new Date(s).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 
@@ -1839,6 +1843,34 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
      ⚠️ TDZ: tudo isto roda no RENDER (`useMemo`), então depende de `texto` já
      estar declarado acima. É a armadilha que derrubou o /vender nos seis apps
      e que nem o `tsc` nem o build pegam. */
+  /* ── O mesmo cliente em OUTRO número nosso (29/12/2026) ───────────────
+     A conversa é do par (número, cliente). Quem falou no CarboZé e no SAC tem
+     duas conversas; aqui a outra aparece na MESMA linha do tempo, só para
+     leitura (sem citar nem reagir: a janela e o envio são desta caixa). */
+  const doFone = useConversasDoFone(c.wa_id);
+  const outras = useMemo(() => outrasCaixas(doFone.data?.conversas ?? [], c.numero_id),
+                         [doFone.data, c.numero_id]);
+  const [verOutras, setVerOutras] = useState(false);
+  const leiturasOutras = useQueries({
+    queries: outras.map((o) => ({
+      queryKey: ["wa-conversas", "mensagens", o.numero_id, o.wa_id],
+      queryFn: () => lerMensagensDaConversa(o.numero_id, o.wa_id),
+      enabled: verOutras,
+      staleTime: 60_000,
+    })),
+  });
+  const chaveOutras = leiturasOutras.map((q) => q.dataUpdatedAt).join(",");
+  const mensagensDaTela = useMemo(() => {
+    if (!verOutras) return c.mensagens;
+    const deFora = leiturasOutras.flatMap((q, i) =>
+      (q.data ?? []).map((m) => ({ ...m, numero_id: outras[i].numero_id })));
+    return juntarMensagens(c.mensagens, deFora);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verOutras, c.mensagens, chaveOutras, outras]);
+  const rotuloDoNumero = (id: string | null | undefined) => outras.find((o) => o.numero_id === id)?.rotulo ?? null;
+  const carregandoOutras = verOutras && leiturasOutras.some((q) => q.isLoading);
+  const erroOutras = verOutras ? (leiturasOutras.find((q) => q.error)?.error as Error | undefined) : undefined;
+
   const respostas = useRespostasRapidas();
   const modelos = useModelosAtendimento();
   // ⚠️ O "Aqui é do CarboZé" só no CarboZé; nos outros números, o neutro
@@ -2393,6 +2425,26 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
             </button>
           </div>
         )}
+        {outras.length > 0 && (
+          <div data-outras-caixas
+               className="mb-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md border bg-muted/40 px-2.5 py-1.5 text-xs">
+            <span className="text-muted-foreground">Também falou no</span>
+            {outras.map((o) => (
+              <Link key={o.numero_id} to={`/conversas?numero=${o.numero_id}&de=${o.wa_id}`}
+                    className="inline-flex items-center gap-1 font-medium hover:underline">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: o.cor ?? "currentColor" }} />
+                {o.rotulo}
+                <span className="font-normal text-muted-foreground">· {diaCurto(o.ultima_em)}</span>
+              </Link>
+            ))}
+            <button type="button" onClick={() => setVerOutras((v) => !v)} aria-pressed={verOutras}
+                    className="ml-auto inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-primary hover:bg-primary/10">
+              {carregandoOutras && <Loader2 className="h-3 w-3 animate-spin" />}
+              {verOutras ? "Ocultar" : "Ver junto"}
+            </button>
+            {erroOutras && <span className="basis-full text-destructive">Não consegui ler a outra conversa: {erroOutras.message}</span>}
+          </div>
+        )}
         {!historico?.erro && historico?.carregando && (
           <p className="mb-1.5 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
             <Loader2 className="h-3 w-3 animate-spin" /> Carregando o histórico…
@@ -2403,7 +2455,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
              className="h-full overflow-y-auto px-0.5 pb-1 pr-1">
           <div ref={conteudo}>
             {(() => {
-              const linhas = montarLinhaDoTempo(c.mensagens, notas.data ?? []);
+              const linhas = montarLinhaDoTempo(mensagensDaTela, notas.data ?? []);
               // ⚠️ "Peça para reenviar" UMA vez, na mensagem não entregue mais
               // RECENTE. Repetir a instrução em cada linha não faz ninguém pedir
               // mais de uma vez — faz parar de ler, que é a doença do sininho
@@ -2412,6 +2464,20 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 .find((l) => l.kind === "msg" && l.m.tipo === "unsupported");
               const alvo = ultimoNaoEntregue && ultimoNaoEntregue.kind === "msg"
                 ? ultimoNaoEntregue.m.wamid : null;
+              const deOutraCaixa = (m: MensagemConversa) =>
+                verOutras && !!m.numero_id && !!c.numero_id && m.numero_id !== c.numero_id;
+              // O nome do outro número aparece UMA vez por sequência de mensagens
+              // dele, não em cada balão.
+              const rotular = new Set<string>();
+              {
+                let anterior: string | null = null;
+                for (const l of linhas) {
+                  if (l.kind !== "msg") continue;
+                  const num = deOutraCaixa(l.m) ? l.m.numero_id ?? null : null;
+                  if (num && num !== anterior) rotular.add(l.m.wamid);
+                  anterior = num;
+                }
+              }
               const item = (l: Exclude<typeof linhas[number], { kind: "dia" }>) =>
                 l.kind === "nota"
                   ? <Recado key={l.n.id} n={l.n}
@@ -2419,6 +2485,17 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                               { id: l.n.id, wa_id: c.wa_id, destaque: !l.n.destaque },
                               { onError: (e) => toast.error((e as Error).message) })}
                             apagar={() => apagarNota.mutate({ id: l.n.id, wa_id: c.wa_id })} />
+                  : deOutraCaixa(l.m)
+                  ? <div key={l.m.wamid} data-de-outra-caixa className="opacity-80">
+                      {rotular.has(l.m.wamid) && (
+                        <p className="mb-0.5 mt-2 flex items-center gap-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                          <span className="h-px flex-1 bg-border" />
+                          No {rotuloDoNumero(l.m.numero_id)}
+                          <span className="h-px flex-1 bg-border" />
+                        </p>
+                      )}
+                      <Balao m={l.m} primeira={l.primeira} ultima={l.ultima} />
+                    </div>
                   : <div key={l.m.wamid} id={`msg-${l.m.wamid}`}
                          className={realce === l.m.wamid
                            ? "rounded-lg ring-2 ring-carbo-green/60 transition-shadow"

@@ -17,6 +17,7 @@ import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import CasoPosVenda, { ChipDesfecho, ChipReembolso, ChipTipo, PrazoCaso } from "@/components/posvenda/CasoPosVenda";
+import { ContatoDoPedido } from "@/components/posvenda/ContatoDoPedido";
 import { useAuth } from "@/contexts/AuthContext";
 import { useMensagensDaConversa } from "@/hooks/useConversas";
 import { useAtribuirCaso, mensagemDoErro } from "@/hooks/usePosVendaCasos";
@@ -312,11 +313,7 @@ function LateralDoPedido({ p }: { p: Pendencia }) {
   return (
     <div className="space-y-6">
       <Bloco titulo="Cliente"
-        acao={fone.length >= 8 && (
-          <Button asChild variant="ghost" size="sm" className="-my-1 h-7 px-2 text-xs">
-            <Link to={`/conversas?busca=${fone.slice(-8)}`}><MessageCircle className="mr-1 h-3.5 w-3.5" />Conversa</Link>
-          </Button>
-        )}>
+        acao={fone.length >= 8 && <ContatoDoPedido fone={p.cliente_fone} nome={p.cliente} />}>
         <div>
           <p className="font-medium leading-snug">{p.cliente ?? "—"}</p>
           <p className="text-sm text-muted-foreground">

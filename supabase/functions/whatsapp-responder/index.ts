@@ -33,6 +33,7 @@ import { ehTimeInterno } from "../_shared/interfacesInternas.ts";
 import { alvoDaConversa, comCitacao, corpoDaReacao, emojiValido } from "../_shared/waCitacao.ts";
 import { cors } from "../_shared/cors.ts";
 import { modeloCabe, detalheDoEnvio } from "../_shared/waModelos.ts";
+import { variantesDoWaId, waIdDoEnvio } from "../_shared/waDestino.ts";
 // deno-lint-ignore-file no-explicit-any
 
 
@@ -135,7 +136,10 @@ Deno.serve(async (req: Request) => {
     // mandar o mesmo modelo duas vezes — é o que denuncia o número como spam.
     const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const { data: recente } = await supabase.from("carbo_wa_mensagens")
-      .select("ocorrido_em").eq("numero_id", numeroId).eq("wa_id", waId)
+      // ⚠️ As duas formas do número (com e sem o nono dígito): quem é chamado
+      // a partir do PEDIDO vai com o telefone do pedido, e a Meta pode gravar
+      // a conversa na outra forma.
+      .select("ocorrido_em").eq("numero_id", numeroId).in("wa_id", variantesDoWaId(waId))
       .eq("direcao", "saida").eq("tipo", "template")
       .eq("payload->template->>name", m.meta_template_nome)
       .gte("ocorrido_em", desde).limit(1);
@@ -164,11 +168,17 @@ Deno.serve(async (req: Request) => {
       return json({ error: "falha_no_envio", codigo: resp?.error?.code ?? null,
                     detalhe: detalheDoEnvio(detalheDoErro(resp) || `HTTP ${r.status}`, resp) }, 502);
     }
+    // ⚠️ A conversa é gravada no `wa_id` que a META devolveu: é nele que a
+    // resposta do cliente chega. Para quem já conversou é o mesmo que foi
+    // mandado; para quem é chamado pelo telefone do pedido pode ser a outra
+    // forma do número (sem o nono dígito), e gravar a mandada partiria a
+    // conversa em duas.
+    const waGravar = waIdDoEnvio(resp, waId);
     // O balão mostra o ESPELHO com as variáveis preenchidas.
     const textoBalao = String(m.texto).replace(/\{\{\s*(\w+)\s*\}\}/g,
       (_x: string, k: string) => montado.valores[k] ?? "");
     const { error: erroGravaM } = await supabase.from("carbo_wa_mensagens").upsert({
-      wamid: wamidM, wa_id: waId, numero_id: numeroId, direcao: "saida", tipo: "template",
+      wamid: wamidM, wa_id: waGravar, numero_id: numeroId, direcao: "saida", tipo: "template",
       texto: textoBalao, ocorrido_em: new Date().toISOString(),
       enviado_por: user.id, enviado_por_nome: perfil?.full_name ?? user.email ?? null,
       payload: { por: perfil?.full_name ?? user.email ?? user.id, modelo: m.codigo, ...montado.body },
@@ -179,12 +189,12 @@ Deno.serve(async (req: Request) => {
     // o vazio (20261186); falhar aqui não desfaz o envio.
     {
       const { error: erroDono } = await supabase.rpc("carbo_wa_assumir_ao_responder", {
-        p_numero_id: numeroId, p_wa_id: waId, p_pessoa: user.id,
+        p_numero_id: numeroId, p_wa_id: waGravar, p_pessoa: user.id,
         p_nome: perfil?.full_name ?? user.email ?? null,
       });
       if (erroDono) console.error("[atendimento] assumir ao responder", erroDono.message);
     }
-    return json({ ok: true, wamid: wamidM, gravado: !erroGravaM });
+    return json({ ok: true, wamid: wamidM, wa_id: waGravar, gravado: !erroGravaM });
   }
 
   // ── REAÇÃO (26/11/2026) ─────────────────────────────────────────────────

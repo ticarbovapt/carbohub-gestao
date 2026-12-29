@@ -85,6 +85,10 @@ export const SHOTS = [
     [2, (p) => p.locator('[role="menu"] [role="menuitem"]').nth(1)],
     [3, (p) => p.locator('[role="menu"] [role="menuitem"]').nth(2)],
   ] },
+  { chave: "posvenda-chamar", papel: "colaborador", url: "/pos-venda?pedido=900008&demo=chamar", viewport: { width: 1440, height: 1100 }, pad: 12,
+    clip: (p) => [dlg(p).getByText("Cliente", { exact: true }), dlg(p).locator("[data-chamar-no-whatsapp]"), dlg(p).getByText("Natal / RN")], marcas: [
+    [1, (p) => dlg(p).locator("[data-chamar-no-whatsapp]")],
+  ] },
   { chave: "posvenda-reembolso", papel: "colaborador", url: "/conversas?de=558488123456", viewport: { width: 1440, height: 1500 }, pad: 10,
     antes: async (p) => {
       await p.getByRole("button", { name: /Cliente escolheu/ }).nth(1).click();

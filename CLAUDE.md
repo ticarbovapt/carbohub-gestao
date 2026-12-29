@@ -3870,6 +3870,33 @@ webhook com log cru e reprocessamento.
      espera resposta ou está não lida (também em Aguardando) com a janela aberta, pela
      janela que fecha antes; depois quem espera com a janela fechada; o resto no fim.
 
+18. ⭐ **O mesmo cliente em outro número, e chamar o cliente a partir do pedido**
+   (`20261336`, 29/12/2026, etapa 3 do documento do pós-venda).
+   ```
+   carbo_wa_conversas_do_fone(p_fone)   jsonb {chave, nao_contatar, conversas[]}: as conversas do
+                                        telefone (DDD + 8 finais) nos números ativos. Só leitura.
+   lib/contatoDoCliente.ts              regras puras (teste `contatoDoCliente.test.ts`)
+   hooks/useConversasDoFone.ts          aceita o telefone do pedido ou o wa_id da conversa
+   components/posvenda/ContatoDoPedido.tsx   o botão do bloco Cliente do pedido aberto
+   _shared/waDestino.ts                 as duas formas do número e o wa_id que a Meta devolve
+   ```
+   - **Na conversa aberta**: a faixa "Também falou no <número>" e "Ver junto", que põe as
+     mensagens da outra caixa na MESMA linha do tempo (`juntarMensagens`), só para leitura
+     (o `Balao` vai sem `ctx`: sem citar nem reagir). ⚠️ Só a LISTA desenhada muda;
+     `c.mensagens` (janela, rolagem, pendências) continua sendo só desta caixa.
+   - **No pedido aberto do Pós-venda**: "Conversa" abre a conversa certa (a do número
+     `funcao = 'sac'`; sem ela, a mais recente); sem conversa nenhuma, "Chamar no WhatsApp"
+     envia o modelo de atendimento do SAC pelo `whatsapp-responder` (as travas dele: uma vez
+     por 24 h, "Não contatar", modelo aprovado na conta). Sem a função no banco, o link de
+     antes (`?busca=`).
+   - ⚠️ **O `whatsapp-responder` grava a conversa no `wa_id` que a META devolve**
+     (`waIdDoEnvio`), e o "uma vez por 24 h" olha as duas formas do número
+     (`variantesDoWaId`): chamado pelo telefone do pedido (com o nono dígito), o cliente
+     responde no `wa_id` da Meta, e gravar o mandado partiria a conversa em duas.
+   - ⚠️ O texto do modelo de retomada fala em "atendimento em aberto". Modelo próprio para
+     o primeiro contato = INSERT em `carbo_wa_modelos_atendimento` (o botão usa o primeiro
+     modelo do número), depois de aprovado na Meta.
+
 ### O número dos DISPAROS manda o cliente para o SAC (30/11/2026, `20261214`)
 Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé
 (1255756280958635) é dos avisos, recompra e carrinho. Quem escreve nele recebe
