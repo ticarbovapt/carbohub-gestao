@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Copy, ExternalLink, PackageX, Plus, Truck } from "lucide-react";
+import { Copy, ExternalLink, MousePointerClick, PackageX, Plus, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { brl } from "@carbo/shell";
 import { cn } from "@/lib/utils";
@@ -10,6 +10,7 @@ import {
   useComprasDoCliente, usePosVendaDoCliente, type CompraDoCliente, type PedidoDoCliente,
 } from "@/hooks/usePosVendaCasos";
 import { AbrirCaso, ChipDesfecho, ChipTipo } from "@/components/posvenda/CasoPosVenda";
+import { EscolhaDoCliente } from "@/components/posvenda/EscolhaDoCliente";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -150,6 +151,7 @@ export default function PosVendaDoCliente({ waId }: { waId: string }) {
   const q = usePosVendaDoCliente(waId);
   const qc = useComprasDoCliente(waId);
   const [abrindo, setAbrindo] = useState<PedidoDoCliente | null>(null);
+  const [escolhendo, setEscolhendo] = useState<PedidoDoCliente | null>(null);
   const [todos, setTodos] = useState(false);
   const navigate = useNavigate();
   const pedidos = q.data ?? [];
@@ -205,12 +207,21 @@ export default function PosVendaDoCliente({ waId }: { waId: string }) {
                 ) : (
                   <span className="block text-[11px] text-muted-foreground">sem caso</span>
                 )}
-                {!aberto && (
-                  <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]"
-                    onClick={() => setAbrindo(p)}>
-                    <Plus className="mr-1 h-3 w-3" />Abrir caso
-                  </Button>
-                )}
+                <span className="flex flex-wrap gap-1.5">
+                  {!aberto && (
+                    <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]"
+                      onClick={() => setAbrindo(p)}>
+                      <Plus className="mr-1 h-3 w-3" />Abrir caso
+                    </Button>
+                  )}
+                  {/* O cliente já disse o que quer (novo envio ou reembolso): um clique leva o caso ao passo certo. */}
+                  {p.etapa !== "cancelado" && !p.canal_fora && (
+                    <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]"
+                      onClick={() => setEscolhendo(p)}>
+                      <MousePointerClick className="mr-1 h-3 w-3" />Cliente escolheu
+                    </Button>
+                  )}
+                </span>
               </li>
             );
           })}
@@ -221,6 +232,11 @@ export default function PosVendaDoCliente({ waId }: { waId: string }) {
           className="w-full border-t border-border px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground hover:text-foreground">
           {todos ? "Mostrar só os 3 mais recentes" : `Mostrar os ${pedidos.length} pedidos`}
         </button>
+      )}
+      {escolhendo && (
+        <Dialog open onOpenChange={(o) => !o && setEscolhendo(null)}>
+          <EscolhaDoCliente p={escolhendo} numero={numeroDoPedido(escolhendo)} fechar={() => setEscolhendo(null)} />
+        </Dialog>
       )}
       {abrindo && (
         <Dialog open onOpenChange={(o) => !o && setAbrindo(null)}>

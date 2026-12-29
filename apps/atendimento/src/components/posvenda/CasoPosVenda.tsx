@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Banknote, Check, ChevronDown, ChevronRight, Clock, Copy, CornerUpLeft, ExternalLink, FileQuestion, GitBranch, HandCoins, Hourglass,
-  Loader2, MessageSquarePlus, MoreHorizontal, PackageMinus, PackageSearch, PackageX, Replace, RotateCcw, Send, Undo2,
+  Loader2, MessageSquarePlus, MoreHorizontal, PackageCheck, PackageMinus, PackageSearch, PackageX, Replace, RotateCcw, Send, Undo2,
   UserX, Wrench, XCircle, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -656,7 +656,10 @@ const depoisDoMenu = (fn: () => void) => () => { setTimeout(fn, 0); };
 function CasoAberto({ caso, hist, reembolsos, p }: { caso: Caso; hist: HistCaso[]; reembolsos: Reembolso[]; p: Pendencia }) {
   const voltar = useVoltarCaso(p.bling_id);
   const encerrar = useEncerrarCaso(p.bling_id);
+  const responderDireto = useResponderCaso(p.bling_id);
   const passo = passoDe(caso.tipo, caso.passo);
+  // O caso espera o envio (reenvio ou troca): é onde cabe "o original foi entregue".
+  const noEnvio = ["reenvio", "troca"].includes(caso.passo);
   const trilha = useMemo(() => trilhaValida(hist), [hist]);
   // Histórico longo empurra o passo atual para fora da tela: mostra os 3 últimos.
   const [tudo, setTudo] = useState(false);
@@ -688,6 +691,20 @@ function CasoAberto({ caso, hist, reembolsos, p }: { caso: Caso; hist: HistCaso[
     });
   };
 
+  // O caso está em "Reenviar" e o pedido ORIGINAL chegou ao cliente (envio
+  // cancelado, ou o pacote apareceu): encerra como resolvido, sem reenviar. O
+  // reenvio que esperava etiqueta sai do quadro sozinho (20261327).
+  const originalEntregue = async () => {
+    const nota = await pedirTexto({
+      titulo: "Encerrar: o original foi entregue", rotulo: "Anotação", multilinha: true, confirmar: "Encerrar",
+    });
+    if (nota === null) return;
+    responderDireto.mutate({ caso: caso.id, passo: caso.passo, opcao: "original_entregue", desfecho: "resolvido", nota: nota || null }, {
+      onSuccess: () => toast.success("Caso encerrado"),
+      onError: (e) => toast.error("Não foi possível encerrar", { description: mensagemDoErro(e) }),
+    });
+  };
+
   // Abre a página do fluxo em que o PASSO ATUAL está desenhado, marcado.
   const paginaDoFluxo = `/pos-venda/fluxos?tipo=${encodeURIComponent(caso.tipo)}&passo=${encodeURIComponent(caso.passo)}`;
   const acoes = (
@@ -710,6 +727,11 @@ function CasoAberto({ caso, hist, reembolsos, p }: { caso: Caso; hist: HistCaso[
           {podeEncerrar && (
             <>
               <DropdownMenuSeparator />
+              {noEnvio && (
+                <DropdownMenuItem disabled={responderDireto.isPending} onSelect={depoisDoMenu(() => void originalEntregue())}>
+                  <PackageCheck className="mr-2 h-4 w-4" />O original foi entregue
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem disabled={encerrar.isPending} onSelect={depoisDoMenu(() => fazerEncerrar("sem_retorno"))}>
                 <UserX className="mr-2 h-4 w-4" />Cliente não respondeu
               </DropdownMenuItem>

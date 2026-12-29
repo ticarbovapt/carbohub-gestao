@@ -220,6 +220,30 @@ export function useEstadoCaso(blingId: number) {
     rpc("carbo_posvenda_caso_estado", { p_caso: v.caso, p_estado: v.estado }), blingId);
 }
 
+/**
+ * "O cliente escolheu" (20261332): abre o caso já no passo de destino, ou leva
+ * o caso aberto até ele. Novo envio entra no quadro de Reenvios sozinho.
+ */
+export function useClienteEscolheu(blingId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { tipo: string; passo: string; escolha: "reenvio" | "reembolso"; endereco?: string | null }) => {
+      const { data, error } = await db.rpc("carbo_posvenda_cliente_escolheu", {
+        p_bling_id: blingId, p_tipo: v.tipo, p_passo: v.passo, p_escolha: v.escolha, p_endereco: v.endereco?.trim() || null,
+      });
+      if (error) throw error;
+      return data as { caso: string; como: "abriu" | "avancou" | "ja_estava" };
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["posvenda_casos", blingId] });
+      qc.invalidateQueries({ queryKey: ["posvenda"] });
+      qc.invalidateQueries({ queryKey: ["posvenda_cliente"] });
+      qc.invalidateQueries({ queryKey: ["posvenda_painel"] });
+      qc.invalidateQueries({ queryKey: ["esteira", "reenvios"] });
+    },
+  });
+}
+
 export function useVoltarCaso(blingId: number) {
   return useMutacaoCaso((caso: string) => rpc("carbo_posvenda_caso_voltar", { p_caso: caso }), blingId);
 }

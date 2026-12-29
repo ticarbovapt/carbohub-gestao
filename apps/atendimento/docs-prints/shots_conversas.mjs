@@ -100,7 +100,7 @@ export const SHOTS = [
     [19, sel('button[title^="Enviar —"]')],
   ] },
   // ── O painel do contato ──
-  { chave: "conversa-painel", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 2300 }, pad: 4,
+  { chave: "conversa-painel", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 2600 }, pad: 4,
     clip: (p) => painel(p), marcas: [
     [1, (p) => painel(p).locator("p.text-\\[15px\\]").first()],
     [2, sel('button[aria-label="Copiar número"]')],
@@ -116,6 +116,21 @@ export const SHOTS = [
     [12, (p) => painel(p).getByText("Links de checkout").locator("..")],
     [13, (p) => painel(p).getByText("Pós-venda", { exact: true }).first()],
     [14, (p) => painel(p).locator("[data-retomar]").getByText("Retomar contato", { exact: true })],
+    [15, (p) => painel(p).getByRole("button", { name: /Cliente escolheu/ }).first()],
+  ] },
+  // ── O cliente escolheu (20261332) ──
+  { chave: "conversa-cliente-escolheu", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 1100 }, pad: 8,
+    antes: async (p) => {
+      await painel(p).getByRole("button", { name: /Cliente escolheu/ }).first().click();
+      await p.getByRole("dialog").getByRole("radio", { name: "Novo envio" }).click();
+      await p.locator("#escolha-endereco").fill("Rua das Acácias, 120, ap. 302, Lagoa Nova, Natal/RN, 59075-000");
+      await p.waitForTimeout(300);
+    },
+    clip: (p) => p.getByRole("dialog"), marcas: [
+    [1, (p) => p.getByRole("dialog").getByRole("radiogroup", { name: "Motivo" })],
+    [2, (p) => p.getByRole("dialog").getByRole("radiogroup", { name: "Escolha" })],
+    [3, (p) => p.locator("#escolha-endereco")],
+    [4, (p) => p.getByRole("dialog").getByRole("button", { name: "Registrar" })],
   ] },
   // ── Retomar contato (20261263) ──
   { chave: "conversa-retomar-rapido", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: ALTA, pad: 6,
