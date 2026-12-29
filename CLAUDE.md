@@ -3125,6 +3125,9 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    outro meio"). O passo de pedir o reembolso mostra o PRAZO da PayT quando o pedido é dela
    (`lib/posvendaReembolso.ts`, teste `reembolsoPayt.test.ts`): Pix 89 dias e cartão 180
    dias depois da compra; passado o do cartão, "o reembolso é feito por fora". Só aviso.
+   ⚠️ A página para o cliente digitar a própria chave Pix (seção 5 do documento) NÃO
+   será feita, por decisão do dono do processo em 29/12/2026: a chave é pedida na
+   conversa e o atendente a copia para o pedido de reembolso. Não propor de novo.
 
 9. **Fluxogramas** (`docs/posvenda/fluxos/*.png`, 17/11/2026, pedido do dono do processo): um por
    tipo de caso + visão geral + reembolso, GERADOS do `posvendaCasos.ts` por
