@@ -195,3 +195,24 @@ select migracao, alvo, ok, detalhe, feito_em
 
 -- BLOCO 12 — mudar o prazo do "sem retorno" (padrão 7 dias). Edite o número.
 -- update public.carbo_posvenda_config set sem_retorno_dias = 7 where id;
+
+-- BLOCO 13 — o contador COMO A TELA MOSTRA, e do que ele é feito.
+-- "na_tela" = entra no número de "Para tratar"; "antiga" = reclamação de mais de
+-- 30 dias sem problema de entrega (a tela guarda em "Antigas", fora do número).
+-- As datas dizem de quando são os pedidos de cada grupo.
+select case when coalesce((i -> 'reclamacao' ->> 'antiga')::boolean, false)
+                 and i ->> 'problema' is null then 'antiga' else 'na_tela' end as onde,
+       i ->> 'atencao' as fila,
+       coalesce(i ->> 'problema', '(só reclamação)') as motivo,
+       count(*) as pedidos,
+       min(left(i ->> 'data_pedido', 10)) as mais_antigo,
+       max(left(i ->> 'data_pedido', 10)) as mais_novo
+  from (select jsonb_array_elements(public.carbo_posvenda(p_so_atencao => true) -> 'itens') as i
+          from (select set_config('request.jwt.claims', json_build_object(
+                         'sub', (select p.id from public.profiles p
+                                  where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                         'role', 'authenticated')::text, true) as c offset 0) s
+         where s.c is not null) x
+ where i ->> 'atencao' is not null
+ group by 1, 2, 3
+ order by 1 desc, 2, 4 desc;
