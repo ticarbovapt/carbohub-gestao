@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, type AtalhoPeriodo } from "@carbo/shell";
+import { IndicadoresReenvios, QuadroReenvios } from "@/components/esteira/QuadroReenvios";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { juntarPorPessoa } from "@/lib/carrinhoPessoa";
 import { CarboBadge } from "@/components/ui/carbo-badge";
@@ -1556,7 +1557,7 @@ export default function EsteiraOnline() {
    * São quadros de naturezas diferentes e por isso não cabem lado a lado:
    * dividir a largura faria os três ficarem apertados para servir a perguntas
    * que ninguém faz ao mesmo tempo. */
-  type Pipeline = "entrega" | "recompra" | "carrinho";
+  type Pipeline = "entrega" | "recompra" | "carrinho" | "reenvios";
   /* ── O estado da tela mora na URL ──────────────────────────────────────
    *
    *   ?quadro=recompra|carrinho        o quadro (ausente = da venda à entrega)
@@ -1621,7 +1622,7 @@ export default function EsteiraOnline() {
    * estado, todo F5 devolvia "Da venda à entrega" e não dava para mandar o link
    * da régua de recompra para ninguém. "entrega" é o padrão e por isso NÃO vai
    * para a URL — o endereço de sempre continua sendo o da esteira de entrega. */
-  const PIPELINES: Pipeline[] = ["entrega", "recompra", "carrinho"];
+  const PIPELINES: Pipeline[] = ["entrega", "recompra", "carrinho", "reenvios"];
   const pipelineDaUrl = (params.get("quadro") ?? params.get("pipeline")) as Pipeline | null;
   const pipeline: Pipeline = pipelineDaUrl && PIPELINES.includes(pipelineDaUrl) ? pipelineDaUrl : "entrega";
   const setPipeline = (v: Pipeline) =>
@@ -1965,7 +1966,7 @@ export default function EsteiraOnline() {
                 <Settings2 className="h-3.5 w-3.5" /> Mensagens ao cliente
               </Link>
             </Button>
-            {pipeline === "carrinho" ? (
+            {pipeline === "reenvios" ? <IndicadoresReenvios /> : pipeline === "carrinho" ? (
               <>
                 <Indicador icon={ShoppingBag} cor="text-amber-500"
                            rotulo="em perseguição" valor={erroCarrinhos ? "—" : String(carrinhoResumo.ativos)} />
@@ -2021,6 +2022,7 @@ export default function EsteiraOnline() {
             <SelectItem value="entrega">Da venda à entrega</SelectItem>
             <SelectItem value="recompra">Régua de recompra</SelectItem>
             <SelectItem value="carrinho">Recuperação de carrinho</SelectItem>
+            <SelectItem value="reenvios">Reenvios</SelectItem>
           </SelectContent>
         </Select>
         {pipeline === "recompra" && fluxosRecompra.length > 0 && (
@@ -2152,7 +2154,8 @@ export default function EsteiraOnline() {
 
       {/* ── Quadro da régua de recompra ─────────────────────────────────── */}
       {/* ── Quadro da recuperação de carrinho ───────────────────────────── */}
-      {pipeline === "carrinho" ? (
+      {/* Reenvios (20261327): quadro próprio, com leitura e ações próprias. */}
+      {pipeline === "reenvios" ? <QuadroReenvios /> : pipeline === "carrinho" ? (
         <>
           {erroCarrinhos ? (
             <ErroDeLeitura erro={erroCarrinhos} tentar={refetchCarrinhos} o="os carrinhos" />
