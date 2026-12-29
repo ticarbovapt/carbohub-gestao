@@ -4,12 +4,18 @@ import {
   Truck, Package, FileText, CheckCircle2, ShoppingCart, Copy, XCircle, Loader2, MapPin, Phone,
   CalendarClock, ExternalLink, MessageSquare, AlertTriangle, Clock, Box, User, Hash, Search,
   Settings2, Link2, BellRing, BellOff, ShoppingBag, Mail, Timer, ChevronsLeftRight, ChevronsRightLeft,
-  PhoneOff, ClipboardCheck, PackageX,
+  PhoneOff, ClipboardCheck, PackageX, MessageCircleWarning,
 } from "lucide-react";
 import { toast } from "sonner";
 import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, type AtalhoPeriodo } from "@carbo/shell";
 import { IndicadoresReenvios, QuadroReenvios } from "@/components/esteira/QuadroReenvios";
 import { SaudeDaEsteira } from "@/components/esteira/SaudeDaEsteira";
+import { useAtencaoEsteira } from "@/hooks/useAtencaoEsteira";
+import {
+  alertasDoJulgamento, contarPorMotivo, motivoDaFila, naFila, pesoDoMotivo,
+  type JulgamentoDoPedido, type MotivoDaFila,
+} from "@/lib/atencaoEsteira";
+import { PAGO_PARADO_MIN } from "@/lib/saudeEsteira";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { juntarPorPessoa } from "@/lib/carrinhoPessoa";
 import {
@@ -260,7 +266,40 @@ type Alerta = { nivel: "erro" | "aviso"; texto: string; Icon: typeof AlertTriang
 /** Referência ESTÁVEL do "sem problemas": mapa novo a cada render refaria os memos. */
 const SEM_PROBLEMAS = new Map<number, ProblemaTransp>();
 
-function alertasDoCard(row: EsteiraRow, r?: RastreioCard, p?: ParadoRow, t?: ProblemaTransp): Alerta[] {
+/**
+ * O julgamento do Pós-venda para um card. `undefined` = ainda não há (função
+ * ausente ou leitura em curso): valem as regras antigas da tela. Objeto = o
+ * Pós-venda julgou; `item` ausente quer dizer "não pede nada".
+ */
+type Julgado = { item?: JulgamentoDoPedido } | undefined;
+
+function alertasDoCard(row: EsteiraRow, r?: RastreioCard, p?: ParadoRow, t?: ProblemaTransp, jg?: Julgado): Alerta[] {
+  // ⚠️ Com o julgamento do Pós-venda carregado, o alerta do card é o DELE: a
+  // mesma régua das duas telas (29/12/2026: a Esteira dizia 727 e o Pós-venda,
+  // 470). As regras daqui ("atrasado" pela previsão do Melhor Envio, "parado há
+  // Nd" na etapa, "não anda sozinho") ficam só para quando ele não veio.
+  if (jg) {
+    const a: Alerta[] = [];
+    if (row.etapa !== "cancelado") {
+      const nome = t ? alertaDoProblema({ ...t, estado: "pendente" })?.texto ?? null : null;
+      for (const x of alertasDoJulgamento(jg.item, nome)) {
+        a.push({ nivel: x.nivel, texto: x.texto, dica: x.dica,
+                 Icon: x.tipo === "cliente" ? MessageCircleWarning : x.tipo === "espera" ? Clock
+                     : jg.item?.problema === "transportadora" ? PackageX : AlertTriangle });
+      }
+      // Problema da transportadora que já tem caso aberto ou reenvio não entra
+      // na lista do Pós-venda (ninguém precisa agir): o card diz com quem está.
+      if (!a.length && t?.estado === "em_tratamento") {
+        const em = alertaDoProblema(t);
+        if (em) a.push({ nivel: "aviso", texto: em.texto, dica: em.dica, Icon: PackageX });
+      }
+    }
+    if (row.me_situacao === "gerado" && row.me_expirado_em && row.etapa !== "entregue" && row.etapa !== "cancelado") {
+      const dias = Math.floor((new Date(row.me_expirado_em).getTime() - Date.now()) / 86_400_000);
+      if (dias <= 3) a.push({ nivel: "aviso", texto: dias <= 0 ? "etiqueta vence hoje" : `etiqueta vence em ${dias}d`, Icon: Clock });
+    }
+    return a;
+  }
   const a: Alerta[] = [];
   const at = row.etapa === "cancelado" ? null : alertaDoProblema(t);
   if (at?.nivel === "erro") a.push({ nivel: "erro", texto: at.texto, Icon: PackageX, dica: at.dica });
@@ -508,10 +547,12 @@ function ChipAviso({ sinal }: { sinal: Sinal }) {
 // processo: "parece confuso"): quem e quanto · canal, cidade e idade · UM
 // alerta e onde está · conferência (transportadora, NF, rastreio) em cinza. O
 // canal voltou a ser chip — curto e na linha que já existia, sem custar altura.
-function Card({ row, rastreio, cor, sinal, parada, problema, onClick, tratado }: {
+function Card({ row, rastreio, cor, sinal, parada, problema, julgado, onClick, tratado }: {
   row: EsteiraRow; rastreio?: RastreioCard; cor: string; sinal: Sinal;
   // O que a transportadora registrou (avaria, extravio, devolução…).
   problema?: ProblemaTransp;
+  // O que o Pós-venda julga deste pedido (ver `Julgado`).
+  julgado?: Julgado;
   // Encerrado na Pendências — só chega aqui com o botão "Tratados" ligado.
   tratado?: boolean;
   // ⚠️ Vem da view `carbo_esteira_parados`, não de conta feita aqui. A mesma
@@ -521,9 +562,10 @@ function Card({ row, rastreio, cor, sinal, parada, problema, onClick, tratado }:
   parada?: ParadoRow;
   onClick: () => void;
 }) {
-  const alertas = alertasDoCard(row, rastreio, parada, problema);
+  const alertas = alertasDoCard(row, rastreio, parada, problema, julgado);
   const principal = alertas[0];
-  const parado = empacado(row);
+  // Com o julgamento do Pós-venda, "parado" é o que ELE diz (já está nos alertas).
+  const parado = julgado ? false : empacado(row);
   const quando = idade(row.data_pedido);
   const cidade = row.entrega_cidade ? `${row.entrega_cidade}/${row.entrega_uf}` : null;
   const emPreparacao = row.me_situacao === "rascunho" || row.me_situacao === "pago";
@@ -545,6 +587,7 @@ function Card({ row, rastreio, cor, sinal, parada, problema, onClick, tratado }:
       onClick={onClick}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}
       data-problema-transp={problema?.estado}
+      data-na-fila={julgado ? (naFila(julgado.item) ? motivoDaFila(julgado.item) : undefined) : undefined}
       className={`group relative cursor-pointer rounded-lg border bg-card px-3 py-2.5 pl-3.5 transition-all
         hover:border-carbo-green/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-carbo-green/40 ${borda}`}
     >
@@ -966,9 +1009,10 @@ function ProblemaDaTransportadora({ row, problema }: { row: EsteiraRow; problema
   );
 }
 
-export function Detalhe({ row, rastreio, parada, problema, avisos, templates, onClose }: {
+export function Detalhe({ row, rastreio, parada, problema, julgado, avisos, templates, onClose }: {
   row: EsteiraRow; rastreio?: RastreioCard; parada?: ParadoRow;
   problema?: ProblemaTransp;
+  julgado?: Julgado;
   avisos?: Map<string, EnvioMsg>;
   templates?: Array<{ etapa: EtapaMsg; ativo: boolean; titulo: string }>;
   onClose: () => void;
@@ -978,8 +1022,10 @@ export function Detalhe({ row, rastreio, parada, problema, avisos, templates, on
   const cidade = [row.entrega_cidade, row.entrega_uf].filter(Boolean).join("/");
   const etapa = ETAPAS.find((e) => e.key === row.etapa);
   // Todos os alertas do card — no card só aparece o mais grave.
-  const alertas = alertasDoCard(row, rastreio, parada, problema);
+  const alertas = alertasDoCard(row, rastreio, parada, problema, julgado);
   const atrasado = rastreio?.atrasado && !rastreio?.entregue_em;
+  // Está na fila do Pós-venda ou aguardando algo: o tratamento é lá.
+  const noPosVenda = !!julgado?.item && !problema;
 
   return (
     <Dialog open onOpenChange={onClose}>
@@ -1047,6 +1093,13 @@ export function Detalhe({ row, rastreio, parada, problema, avisos, templates, on
                     )}>
               <Link2 className="h-3.5 w-3.5" /> Copiar link
             </Button>
+            {noPosVenda && (
+              <Button size="sm" variant="outline" className="h-8 gap-1.5" asChild>
+                <a href={`https://atendimento.carbohub.com.br/pos-venda?pedido=${row.bling_id}`} data-abrir-posvenda>
+                  <ExternalLink className="h-3.5 w-3.5" /> Abrir no Pós-venda
+                </a>
+              </Button>
+            )}
           </div>
         </DialogHeader>
 
@@ -1700,6 +1753,10 @@ export default function EsteiraOnline() {
   const setSoProblemas = (f: (v: boolean) => boolean) => setAtencaoUrl(f(soProblemas) ? "1" : null);
   const soTransp = atencaoUrl === "transp" || atencaoUrl.startsWith("transp:");
   const tipoTransp = atencaoUrl.startsWith("transp:") ? atencaoUrl.slice(7) : "";
+  // Com "só os que precisam de atenção": um motivo de cada vez (`?motivo=parado`,
+  // `?motivo=pago` para a coluna Pago acima de 8 horas).
+  const [motivoUrl, setMotivoUrl] = useParamUrl("motivo", "", { replace: true });
+  const motivoFila = soProblemas ? motivoUrl : "";
   // ⚠️ O caminho da Esteira difere entre os apps (/ecommerce/esteira no admin,
   // /logistica/esteira no Ops) e este arquivo é byte a byte idêntico nos dois.
   // Mandar o caminho ATUAL na URL faz o botão "voltar" da outra tela acertar
@@ -1718,6 +1775,9 @@ export default function EsteiraOnline() {
   const { data: parados = new Map<number, ParadoRow>(), error: erroParados, refetch: refetchParados } = useEsteiraParados();
   // O que a transportadora registrou (avaria, extravio, devolução…), por pedido.
   const { data: problemasTransp = SEM_PROBLEMAS, error: erroProblemas, refetch: refetchProblemas } = useProblemasTransp();
+  // O julgamento do Pós-venda: `null`/`undefined` = não veio (valem as regras da tela).
+  const { data: julgamentos, error: erroJulgamentos, refetch: refetchJulgamentos } = useAtencaoEsteira();
+  const julgadoDe = (id: number): Julgado => (julgamentos ? { item: julgamentos.get(id) } : undefined);
   // Pedido travado ANTES do período escolhido. Ver useEsteiraTravadosAntigos.
   const { data: travadosTodos = [], error: erroTravados, refetch: refetchTravados } = useEsteiraTravadosAntigos(de);
   // Tratado na Pendências sai do quadro (ver useTratadosNaPendencia); `?tratados=1`
@@ -1733,14 +1793,24 @@ export default function EsteiraOnline() {
       if (buscaNoBanco) return [];
       const base = verTratados ? travadosTodos : travadosTodos.filter((r) => !ehTratado(r));
       // Com o filtro de problema da transportadora, só os que têm um pendente.
-      if (!soTransp) return base;
-      return base.filter((r) => {
-        const pt = problemasTransp.get(r.bling_id);
-        return pt?.estado === "pendente" && (!tipoTransp || pt.problema === tipoTransp);
-      });
+      if (soTransp) {
+        return base.filter((r) => {
+          const pt = problemasTransp.get(r.bling_id);
+          const pendente = julgamentos ? motivoDaFila(julgamentos.get(r.bling_id)) === "transportadora" : pt?.estado === "pendente";
+          return pendente && (!tipoTransp || pt?.problema === tipoTransp);
+        });
+      }
+      // Com o julgamento do Pós-venda, o filtro de atenção vale aqui também.
+      if (soProblemas && julgamentos) {
+        return base.filter((r) => {
+          const j = julgamentos.get(r.bling_id);
+          return naFila(j) && (!motivoFila || motivoDaFila(j) === motivoFila);
+        });
+      }
+      return base;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [travadosTodos, tratados, verTratados, buscaNoBanco, soTransp, tipoTransp, problemasTransp],
+    [travadosTodos, tratados, verTratados, buscaNoBanco, soTransp, tipoTransp, problemasTransp, julgamentos, soProblemas, motivoFila],
   );
   const { data: recompra = [], error: erroRecompra, refetch: refetchRecompra } = useRecompraPipeline();
   const { data: enviosRecompra } = useEnviosRecompra();
@@ -1930,6 +2000,9 @@ export default function EsteiraOnline() {
     // Quem pediu "problema na transportadora" não quer ver o que nem saiu.
     if (soTransp) return [];
     let r = aguardando ?? [];
+    // "Só os que precisam de atenção": no Pago, quem passou de 8 horas (o
+    // cliente pagou e o pedido ainda não chegou ao Bling).
+    if (soProblemas) r = motivoFila && motivoFila !== "pago" ? [] : r.filter((x) => x.minutos_parado > PAGO_PARADO_MIN);
     if (canal !== "all") r = r.filter((x) => x.canal === canal);
     const t = busca.trim().toLowerCase();
     if (t) {
@@ -1940,7 +2013,13 @@ export default function EsteiraOnline() {
         (x.pedido_loja ?? "").toLowerCase().includes(t));
     }
     return r;
-  }, [aguardando, canal, busca, soTransp]);
+  }, [aguardando, canal, busca, soTransp, soProblemas, motivoFila]);
+  /** No Pago há mais de 8 horas, com os filtros de canal e busca (entra em "precisam de atenção"). */
+  const pagosAtrasados = useMemo(() => {
+    let r = (aguardando ?? []).filter((x) => x.minutos_parado > PAGO_PARADO_MIN);
+    if (canal !== "all") r = r.filter((x) => x.canal === canal);
+    return r.length;
+  }, [aguardando, canal]);
 
   // Os códigos visíveis, e só eles: quem some no filtro não precisa de trajeto.
   const codigos = useMemo(
@@ -1956,8 +2035,14 @@ export default function EsteiraOnline() {
   /** Problema da transportadora que ninguém pegou: vale também no entregue
    *  (a avaria registrada num pacote "entregue" é o caso que motivou isto). */
   const pendenteNaTransp = (r: EsteiraRow) =>
-    r.etapa !== "cancelado" && problemaPendente(problemasTransp.get(r.bling_id));
+    r.etapa !== "cancelado" && (julgamentos
+      ? motivoDaFila(julgamentos.get(r.bling_id)) === "transportadora"
+      : problemaPendente(problemasTransp.get(r.bling_id)));
   const ehProblema = (r: EsteiraRow) => {
+    // ⚠️ Com o julgamento do Pós-venda, "precisa de atenção" é a fila DELE
+    // (a mesma conta da tela Pós-venda › Para tratar). O resto desta função é
+    // a régua antiga, que só vale enquanto ele não veio.
+    if (julgamentos) return r.etapa !== "cancelado" && naFila(julgamentos.get(r.bling_id));
     if (pendenteNaTransp(r)) return true;
     if (r.etapa === "cancelado" || r.etapa === "entregue") return false;
     const t = rastreioDe(r.rastreio);
@@ -1982,19 +2067,41 @@ export default function EsteiraOnline() {
     () => (soTransp
       ? linhas.filter((r) => pendenteNaTransp(r)
           && (!tipoTransp || problemasTransp.get(r.bling_id)?.problema === tipoTransp))
-      : soProblemas ? linhas.filter(ehProblema) : linhas),
+      : soProblemas
+        ? linhas.filter((r) => ehProblema(r)
+            && (!motivoFila || !julgamentos || motivoDaFila(julgamentos.get(r.bling_id)) === motivoFila))
+        : linhas),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [linhas, soProblemas, soTransp, tipoTransp, mapaRastreio, problemasTransp],
+    [linhas, soProblemas, soTransp, tipoTransp, mapaRastreio, problemasTransp, julgamentos, motivoFila],
   );
+  /** A fila do Pós-venda no período, por motivo (os botões com o filtro ligado). */
+  const filaPorMotivo = useMemo(() => {
+    if (!julgamentos) return [];
+    const js: JulgamentoDoPedido[] = [];
+    for (const r of linhas) {
+      const j = julgamentos.get(r.bling_id);
+      if (j && r.etapa !== "cancelado") js.push(j);
+    }
+    return contarPorMotivo(js);
+  }, [linhas, julgamentos]);
   /** Os pendentes do período, por tipo (os botões da barra). */
   const pendentesTransp = useMemo(() => {
     const ps: ProblemaTransp[] = [];
+    let total = 0;
     for (const r of linhas) {
+      if (r.etapa === "cancelado") continue;
       const p = problemasTransp.get(r.bling_id);
-      if (p && r.etapa !== "cancelado" && p.estado === "pendente") ps.push(p);
+      const pendente = julgamentos
+        ? motivoDaFila(julgamentos.get(r.bling_id)) === "transportadora"
+        : p?.estado === "pendente";
+      if (!pendente) continue;
+      total++;
+      // O tipo vem do que a transportadora registrou; sem registro dela
+      // (problema informado só pelo Melhor Envio), não entra nos botões por tipo.
+      if (p) ps.push({ ...p, estado: "pendente" });
     }
-    return { total: ps.length, porTipo: contarPendentes(ps) };
-  }, [linhas, problemasTransp]);
+    return { total, porTipo: contarPendentes(ps) };
+  }, [linhas, problemasTransp, julgamentos]);
 
   /**
    * Ordem dentro da coluna: URGÊNCIA primeiro, data como desempate — e o mais
@@ -2006,6 +2113,17 @@ export default function EsteiraOnline() {
    * o topo tem que ser o que está parado há mais tempo.
    */
   const urgencia = (r: EsteiraRow) => {
+    // Com o julgamento do Pós-venda: a fila dele primeiro, na ordem dos motivos
+    // (cliente esperando resposta, transportadora, parado…); depois quem aguarda.
+    if (julgamentos) {
+      const j = julgamentos.get(r.bling_id);
+      if (naFila(j)) {
+        const m = motivoDaFila(j);
+        return -40 + pesoDoMotivo(m) * 2
+          + (m === "transportadora" ? Math.min(pesoDoProblema(problemasTransp.get(r.bling_id)?.problema), 9) / 10 : 0);
+      }
+      return j?.aguardando ? 1 : 2;
+    }
     // Problema registrado pela transportadora vem antes de tudo, o mais grave em cima.
     if (pendenteNaTransp(r)) return -20 + pesoDoProblema(problemasTransp.get(r.bling_id)?.problema);
     const t = rastreioDe(r.rastreio);
@@ -2041,11 +2159,12 @@ export default function EsteiraOnline() {
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visiveis, mapaRastreio, problemasTransp]);
+  }, [visiveis, mapaRastreio, problemasTransp, julgamentos]);
 
   const cancelados = visiveis.filter((r) => r.etapa === "cancelado");
   const aEntregar = visiveis.filter((r) => r.etapa !== "cancelado" && r.etapa !== "entregue");
-  const problemas = linhas.filter(ehProblema).length;
+  // "Precisam de atenção": a fila do Pós-venda no período + o Pago acima de 8 horas.
+  const problemas = linhas.filter(ehProblema).length + pagosAtrasados;
 
   return (
     /* `h-full min-h-0 flex-col`: a altura vem do <main>, que já é
@@ -2200,6 +2319,19 @@ export default function EsteiraOnline() {
             <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{problemas}</span>
           )}
         </Button>
+        {pipeline === "entrega" && soProblemas && (filaPorMotivo.length > 0 || pagosAtrasados > 0) && (
+          <div className="order-last flex w-full flex-wrap items-center gap-1.5" data-filtro-motivos>
+            {[...filaPorMotivo.map((m) => ({ id: m.motivo as MotivoDaFila | "pago", rotulo: m.rotulo, n: m.n })),
+              ...(pagosAtrasados > 0 ? [{ id: "pago" as const, rotulo: "Pago há mais de 8 h", n: pagosAtrasados }] : []),
+            ].map((m) => (
+              <Button key={m.id} size="sm" variant={motivoFila === m.id ? "default" : "outline"} className="h-9 gap-1.5"
+                      onClick={() => setMotivoUrl(motivoFila === m.id ? null : m.id)}>
+                {m.rotulo}
+                <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{m.n}</span>
+              </Button>
+            ))}
+          </div>
+        )}
         {pipeline === "entrega" && (pendentesTransp.total > 0 || soTransp) && (
           <div className="flex flex-wrap items-center gap-1.5" data-filtro-transp>
             <Button size="sm" variant={soTransp && !tipoTransp ? "default" : "outline"}
@@ -2277,6 +2409,7 @@ export default function EsteiraOnline() {
       {pipeline === "entrega" && erroAguardando && <ErroDeLeitura compacto erro={erroAguardando} tentar={refetchAguardando} o="os pedidos pagos (coluna Pago)" />}
       {pipeline === "entrega" && erroParados && <ErroDeLeitura compacto erro={erroParados} tentar={refetchParados} o="os pedidos parados" />}
       {pipeline === "entrega" && erroProblemas && <ErroDeLeitura compacto erro={erroProblemas} tentar={refetchProblemas} o="os problemas registrados pela transportadora" />}
+      {pipeline === "entrega" && erroJulgamentos && <ErroDeLeitura compacto erro={erroJulgamentos} tentar={refetchJulgamentos} o="o que o Pós-venda julga de cada pedido" />}
       {pipeline === "entrega" && erroTravados && <ErroDeLeitura compacto erro={erroTravados} tentar={refetchTravados} o="os travados de antes do período" />}
 
       {/* Link recebido apontando para fora da janela de tempo. Sem este aviso o
@@ -2519,7 +2652,7 @@ export default function EsteiraOnline() {
 
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2">
                   <Cortada itens={cards} render={(r) => (
-                    <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} tratado={verTratados && ehTratado(r)}
+                    <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} tratado={verTratados && ehTratado(r)}
                           cor={etapa.color} sinal={sinalDe(r)} onClick={() => abrirCard(r)} />
                   )} />
                   {cards.length === 0 && (
@@ -2565,7 +2698,7 @@ export default function EsteiraOnline() {
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-4">
             {travadosAntigos.slice(0, 40).map((r) => (
-              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} tratado={verTratados && ehTratado(r)}
+              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} tratado={verTratados && ehTratado(r)}
                     cor={ETAPAS.find((e) => e.key === r.etapa)?.color ?? "#64748b"}
                     sinal={null} onClick={() => abrirCard(r)} />
             ))}
@@ -2589,7 +2722,7 @@ export default function EsteiraOnline() {
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-5">
             {cancelados.map((r) => (
-              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} tratado={verTratados && ehTratado(r)}
+              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} tratado={verTratados && ehTratado(r)}
                     cor="#ef4444" sinal={null} onClick={() => abrirCard(r)} />
             ))}
           </div>
@@ -2601,7 +2734,7 @@ export default function EsteiraOnline() {
 
       {aberto && (
         <Detalhe row={aberto} rastreio={rastreioDe(aberto.rastreio)} parada={parados.get(aberto.bling_id)}
-                 problema={problemasTransp.get(aberto.bling_id)}
+                 problema={problemasTransp.get(aberto.bling_id)} julgado={julgadoDe(aberto.bling_id)}
                  avisos={avisos} templates={templates}
                  onClose={() => abrirCard(null)} />
       )}

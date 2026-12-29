@@ -81,10 +81,10 @@ describe("saúde da Esteira", () => {
     expect(nomeDoAlarme("bling2")).toBe("Conexão do Bling 2");
     expect(nomeDoAlarme("novo")).toBe("novo");
   });
-  it("Pago: só conta como parado depois de 3 dias", () => {
+  it("Pago: conta como parado depois de 8 horas", () => {
     const pagos = [
-      { minutos_parado: 30, total: 100 }, { minutos_parado: 72 * 60, total: 50 },
-      { minutos_parado: 72 * 60 + 1, total: 107.8 }, { minutos_parado: 244 * 60, total: 59.9 },
+      { minutos_parado: 30, total: 100 }, { minutos_parado: 8 * 60, total: 50 },
+      { minutos_parado: 8 * 60 + 1, total: 107.8 }, { minutos_parado: 244 * 60, total: 59.9 },
     ];
     const r = resumirPago(pagos)!;
     expect(r).toMatchObject({ total: 4, parados: 2, maisAntigoMin: 244 * 60 });

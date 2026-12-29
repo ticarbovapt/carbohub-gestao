@@ -2582,6 +2582,31 @@ useProblemasTransp()               em `useEsteiraOnline.ts` (PGRST202 = mapa vaz
 5. ⚠️ PENDENTE (decisão do dono do processo): aviso no sininho quando surge um problema
    novo (quem recebe) e mensagem ao cliente. Nada disso existe.
 
+### ⭐ Esteira: "precisa de atenção" é o julgamento do PÓS-VENDA (29/12/2026, `20261340`)
+Queixa do dono do processo: a Esteira dizia 727 pedidos com problema e o Pós-venda, 470.
+Eram duas réguas: a da Esteira morava na TELA ("atrasado" pela previsão do Melhor Envio,
+"não anda sozinho", "parado há Nd" na etapa) e a do Pós-venda no banco.
+```
+carbo_esteira_atencao()        chama `carbo_posvenda(p_so_atencao => true)` e devolve o mínimo por pedido
+lib/atencaoEsteira.ts          naFila · motivoDaFila · alertasDoJulgamento (teste `src/test/esteira/atencaoEsteira.test.ts`)
+hooks/useAtencaoEsteira.ts     5 min + foco; `null` = função ausente (valem as regras antigas da tela)
+```
+1. ⚠️ **Uma régua só: a do banco.** Com o julgamento carregado, contagem, filtro, ordem da
+   coluna e alerta do card saem dele. `naFila` = o recorte de Pós-venda › Para tratar
+   (`precisaDeAtencao` sem `ehAntiga`): mudou lá, mude aqui. As regras antigas de
+   `alertasDoCard`/`ehProblema` só valem enquanto a função não responde.
+2. **Mais o Pago acima de 8 horas** (dono do processo): entra em "precisam de atenção"
+   e tem o motivo próprio (`?motivo=pago`). `PAGO_PARADO_MIN` (em `lib/saudeEsteira.ts`)
+   vale para a contagem, o filtro e o sinal "Pago" da saúde.
+3. Com o filtro ligado, um botão por motivo (`?atencao=1&motivo=`): cliente esperando
+   resposta · transportadora · parado · não saiu do CD · atrasado · etiqueta · cliente
+   reclamou · pago. O botão "Problema na transportadora" conta pelo MESMO julgamento.
+4. Pedido com reclamação pendente aparece em vermelho também em "Entregue", no topo.
+5. Problema da transportadora com caso aberto ou reenvio não vem na lista do Pós-venda:
+   o card mostra em âmbar pelo `carbo_esteira_problemas_transp` (`em_tratamento`).
+6. ⚠️ Mercado Livre e Amazon não entram (canais fora do Pós-venda). "Etiqueta vence em Nd"
+   segue como aviso âmbar e NÃO conta.
+
 ### Esteira: a SAÚDE aparece na tela (29/12/2026, `20261339`)
 Dono do processo: "não quero nada em sininho, quero que fique claro na tela para ver se
 está com problema". Faixa de cinco sinais no quadro Da venda à entrega (Robôs · Avisos ·
@@ -2600,7 +2625,7 @@ components/esteira/SaudeDaEsteira.tsx a faixa e o diálogo
    (`carbo_esteira_alarme_fonte`, `carbo_esteira_alarme`): vigia novo aparece sozinho, só
    falta o nome em `NOME_DO_ALARME`.
 3. ⚠️ A coluna "Pago" NÃO é lida pela função: a tela conta do que já leu (`resumirPago`,
-   parado = mais de 3 dias).
+   parado = mais de 8 horas, `PAGO_PARADO_MIN`).
 4. Limites de falha (medidos em 29/12): avisos do pedido 2% laranja, 5% vermelho; recompra
    e carrinho 25% e 40% (o normal da Meta é 10 a 15%). "Esperando" fica laranja com 10 ou
    mais há mais de um dia pelo mesmo motivo.
