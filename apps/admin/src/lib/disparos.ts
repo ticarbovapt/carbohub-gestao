@@ -4,16 +4,41 @@
 
 export type Publico = "carrinho" | "clientes" | "recompra" | "todos";
 
-/** ⚠️ Os ids são os que `carbo_campanha_publico_base` aceita: id novo aqui sem o banco é recusado lá. */
+/** O que a tela oferece. ⚠️ Os ids são os que `carbo_campanha_publico_base` aceita.
+ *  `recompra` saiu da lista (29/12/2026): é "Clientes" com a última compra há mais
+ *  de N dias. O id continua LIDO nos disparos antigos (`rotuloDoPublico`). */
 export const PUBLICOS: { id: Publico; rotulo: string }[] = [
-  { id: "carrinho", rotulo: "Carrinhos abandonados" },
-  { id: "clientes", rotulo: "Clientes (quem já comprou)" },
-  { id: "recompra", rotulo: "Clientes sem comprar há um tempo" },
-  { id: "todos", rotulo: "Clientes + carrinhos abandonados" },
+  { id: "clientes", rotulo: "Clientes" },
+  { id: "carrinho", rotulo: "Carrinhos" },
+  { id: "todos", rotulo: "Clientes + carrinhos" },
+];
+const ROTULO_DO_PUBLICO: Record<string, string> = {
+  clientes: "Clientes", carrinho: "Carrinhos abandonados", todos: "Clientes + carrinhos", recompra: "Clientes",
+};
+
+export const temClientes = (p: string | null | undefined) => p === "clientes" || p === "todos" || p === "recompra";
+export const temCarrinhos = (p: string | null | undefined) => p === "carrinho" || p === "todos";
+
+/** Como recortar os clientes pela ÚLTIMA compra. */
+export type ModoCompra = "qualquer" | "periodo" | "sem_comprar";
+export const MODOS_COMPRA: { id: ModoCompra; rotulo: string }[] = [
+  { id: "qualquer", rotulo: "Qualquer data" },
+  { id: "periodo", rotulo: "No período" },
+  { id: "sem_comprar", rotulo: "Há mais de" },
 ];
 
-/** Os públicos que têm o lado CLIENTE e aceitam "Última compra até" (20261322). */
-export const aceitaComprouAte = (publico: string | null | undefined) => publico === "clientes" || publico === "todos";
+/** O filtro por disparo anterior. ⚠️ Os ids são os do banco (`ref_quem`, 20261324). */
+export type RefQuem = "respondeu" | "nao_respondeu" | "recebeu" | "fora_respondeu" | "fora_recebeu";
+export const FILTROS_REF: { id: RefQuem; rotulo: string }[] = [
+  { id: "respondeu", rotulo: "Só quem respondeu" },
+  { id: "nao_respondeu", rotulo: "Só quem recebeu e não respondeu" },
+  { id: "recebeu", rotulo: "Só quem recebeu" },
+  { id: "fora_respondeu", rotulo: "Tirar quem respondeu" },
+  { id: "fora_recebeu", rotulo: "Tirar quem recebeu" },
+];
+/** De qual disparo: qualquer um, os do modelo escolhido, ou o id de um disparo. */
+export const REF_QUALQUER = "qualquer";
+export const REF_MODELO = "modelo";
 
 export type OrigemVar = "primeiro_nome" | "nome" | "fixo";
 export const ORIGENS: { id: OrigemVar; rotulo: string }[] = [
@@ -25,36 +50,108 @@ export const ORIGENS: { id: OrigemVar; rotulo: string }[] = [
 /** O formato do `montarPayload` do servidor: `fixo` é a reserva de uma origem que não existe. */
 export interface VarDisparo { nome: string; de: OrigemVar; fallback?: string }
 
-export interface ParamsPublico { dias?: number; sem_comprar_dias?: number; pular_dias?: number; comprou_ate?: string }
+export interface ParamsPublico {
+  /** Antigos: `dias` vale para os dois lados; `sem_comprar_dias` só no público `recompra`. */
+  dias?: number; sem_comprar_dias?: number;
+  pular_dias?: number;
+  comprou_de?: string; comprou_ate?: string;
+  carrinho_dias?: number;
+  ref_quem?: RefQuem; ref_disparo?: string; ref_modelo?: string; ref_dias?: number;
+}
+
+/** O que a pessoa preencheu no bloco Público. */
+export interface CamposPublico {
+  compra: ModoCompra; comprouDe: string; comprouAte: string; semComprar: string;
+  carrinhoDias: string;
+  pular: string;
+  refQuem: RefQuem | ""; refAlvo: string; refDias: string;
+}
+export const CAMPOS_VAZIOS: CamposPublico = {
+  compra: "qualquer", comprouDe: "", comprouAte: "", semComprar: "30",
+  carrinhoDias: "", pular: "", refQuem: "", refAlvo: REF_MODELO, refDias: "",
+};
 
 const inteiro = (v: string | number | null | undefined): number | null => {
   const n = Math.floor(Number(String(v ?? "").trim()));
   return Number.isFinite(n) && n > 0 ? n : null;
 };
+const ehDia = (v: string | null | undefined): v is string => /^\d{4}-\d{2}-\d{2}$/.test((v ?? "").trim());
+const ehUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-/** O que vai ao banco: só o que foi preenchido, e `sem_comprar_dias` só na recompra. */
-export function paramsDoPublico(publico: Publico, campos: { dias?: string; semComprar?: string; pular?: string; comprouAte?: string }): ParamsPublico {
+/** Hoje em Brasília (AAAA-MM-DD). */
+export function hojeEmBrasilia(agora: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora);
+}
+/** O dia `dias` antes de `dia` (data pura, sem fuso). */
+export function diaMenos(dia: string, dias: number): string {
+  const [a, m, d] = dia.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d - dias, 12)).toISOString().slice(0, 10);
+}
+const diaBr = (dia: string) => { const [a, m, d] = dia.split("-"); return `${d}/${m}/${a}`; };
+
+/** O que vai ao banco: só o que foi preenchido e só o que vale para o público. */
+export function paramsDoPublico(
+  publico: Publico, c: Partial<CamposPublico>, ctx: { modelo?: string | null; hoje?: string } = {},
+): ParamsPublico {
   const p: ParamsPublico = {};
-  const dias = inteiro(campos.dias);
-  if (dias) p.dias = dias;
-  if (publico === "recompra") p.sem_comprar_dias = inteiro(campos.semComprar) ?? 30;
-  // Só o dia inteiro (AAAA-MM-DD): o banco converte com `::date` e recusaria outra coisa.
-  const ate = (campos.comprouAte ?? "").trim();
-  if (aceitaComprouAte(publico) && /^\d{4}-\d{2}-\d{2}$/.test(ate)) p.comprou_ate = ate;
-  const pular = inteiro(campos.pular);
+  if (temClientes(publico)) {
+    if (c.compra === "periodo") {
+      if (ehDia(c.comprouDe)) p.comprou_de = c.comprouDe.trim();
+      if (ehDia(c.comprouAte)) p.comprou_ate = c.comprouAte.trim();
+    } else if (c.compra === "sem_comprar") {
+      // "Há mais de N dias" = a última compra foi até N dias atrás.
+      const n = inteiro(c.semComprar);
+      if (n) p.comprou_ate = diaMenos(ctx.hoje ?? hojeEmBrasilia(), n);
+    }
+  }
+  if (temCarrinhos(publico)) {
+    const carr = inteiro(c.carrinhoDias);
+    if (carr) p.carrinho_dias = carr;
+  }
+  const pular = inteiro(c.pular);
   if (pular) p.pular_dias = pular;
+  if (c.refQuem) {
+    p.ref_quem = c.refQuem;
+    const alvo = c.refAlvo ?? REF_QUALQUER;
+    if (alvo === REF_MODELO) { if (ctx.modelo) p.ref_modelo = ctx.modelo; }
+    else if (ehUuid(alvo)) p.ref_disparo = alvo;
+    const dias = inteiro(c.refDias);
+    if (dias) p.ref_dias = dias;
+  }
   return p;
 }
 
-export function rotuloDoPublico(publico: string, params: ParamsPublico | null | undefined): string {
-  const base = publico === "recompra" ? "Clientes" : PUBLICOS.find((x) => x.id === publico)?.rotulo ?? publico;
-  const partes = [base];
-  if (publico === "recompra") partes.push(`sem comprar há ${params?.sem_comprar_dias ?? 30} dias`);
-  if (params?.comprou_ate && aceitaComprouAte(publico)) {
-    const [a, m, d] = params.comprou_ate.split("-");
-    partes.push(`última compra até ${d}/${m}/${a}`);
+/** O que falta no bloco Público para o disparo poder ser salvo; nulo = pode. */
+export function faltaNoPublico(publico: Publico | "", c: Partial<CamposPublico>, ctx: { modelo?: string | null } = {}): string | null {
+  if (!publico) return "Escolha o público.";
+  if (temClientes(publico)) {
+    if (c.compra === "periodo" && ehDia(c.comprouDe) && ehDia(c.comprouAte) && c.comprouDe > c.comprouAte) {
+      return "Na última compra, a data inicial é depois da final.";
+    }
+    if (c.compra === "periodo" && !ehDia(c.comprouDe) && !ehDia(c.comprouAte)) return "Escolha o período da última compra.";
+    if (c.compra === "sem_comprar" && !inteiro(c.semComprar)) return "Informe há quantos dias foi a última compra.";
   }
+  if (c.refQuem && (c.refAlvo ?? REF_QUALQUER) === REF_MODELO && !ctx.modelo) return "Escolha o modelo.";
+  return null;
+}
+
+export function rotuloDoPublico(publico: string, params: ParamsPublico | null | undefined): string {
+  const partes = [ROTULO_DO_PUBLICO[publico] ?? publico];
+  if (publico === "recompra") partes.push(`sem comprar há ${params?.sem_comprar_dias ?? 30} dias`);
+  if (temClientes(publico)) {
+    const de = ehDia(params?.comprou_de) ? params!.comprou_de! : null;
+    const ate = ehDia(params?.comprou_ate) ? params!.comprou_ate! : null;
+    if (de && ate) partes.push(`última compra de ${diaBr(de)} a ${diaBr(ate)}`);
+    else if (ate) partes.push(`última compra até ${diaBr(ate)}`);
+    else if (de) partes.push(`última compra a partir de ${diaBr(de)}`);
+  }
+  if (params?.carrinho_dias && temCarrinhos(publico)) partes.push(`carrinhos dos últimos ${params.carrinho_dias} dias`);
   if (params?.dias) partes.push(`últimos ${params.dias} dias`);
+  if (params?.ref_quem) {
+    const filtro = FILTROS_REF.find((f) => f.id === params.ref_quem)?.rotulo ?? params.ref_quem;
+    const alvo = params.ref_modelo ? `modelo ${params.ref_modelo}` : params.ref_disparo ? "um disparo" : "qualquer disparo";
+    partes.push(`${filtro.toLowerCase()} (${alvo}${params.ref_dias ? `, últimos ${params.ref_dias} dias` : ""})`);
+  }
   return partes.join(" · ");
 }
 

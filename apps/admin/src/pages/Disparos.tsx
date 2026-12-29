@@ -19,13 +19,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DatePickerInput } from "@/components/ui/date-picker-input";
+import { PublicoDoDisparo } from "@/components/disparos/PublicoDoDisparo";
 import { ModelosDaMeta } from "@/components/disparos/ModelosDaMeta";
 import { ResultadoDoDisparo } from "@/components/disparos/ResultadoDoDisparo";
 import {
-  ORIGENS, PUBLICOS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, aceitaComprouAte, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
+  CAMPOS_VAZIOS, ORIGENS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, faltaNasVariaveis, faltaNoPublico, hojeEmBrasilia, limiteDoNumero, motivoLegivel, paramsDoPublico,
   csvDasPessoas, duracao, podeReenviarDepois, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
-  type OrigemVar, type Publico, type StatusDisparo, type VarDisparo,
+  type CamposPublico, type OrigemVar, type Publico, type StatusDisparo, type VarDisparo,
 } from "@/lib/disparos";
 import {
   PESSOAS_POR_PAGINA, lerTodasAsPessoas, useAcaoDisparo, useCriarDisparo, useDisparo, useDisparos, useModelos, useNumerosWa, usePessoas,
@@ -44,9 +44,9 @@ function Selo({ status }: { status: StatusDisparo }) {
   return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${s.classe}`}>{s.rotulo}</span>;
 }
 
-function Balao({ texto }: { texto: string }) {
+function Balao({ texto, rola }: { texto: string; rola?: boolean }) {
   return (
-    <div className="rounded-xl bg-muted/40 p-4">
+    <div className={`rounded-xl bg-muted/40 p-4 ${rola ? "max-h-[min(26rem,42vh)] overflow-y-auto" : ""}`}>
       <div className="ml-auto max-w-sm whitespace-pre-wrap break-words rounded-lg rounded-tr-sm bg-emerald-100 px-3 py-2 text-sm text-emerald-950 shadow-sm dark:bg-emerald-900/60 dark:text-emerald-50">
         {texto || "—"}
       </div>
@@ -148,11 +148,11 @@ function Teste({ numeroId, modelo, idioma, variaveis, bloqueio }: {
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
         <div className="space-y-1.5">
-          <Label htmlFor="teste-para">Celular do teste</Label>
+          <Label htmlFor="teste-para">Celular</Label>
           <Input id="teste-para" inputMode="tel" placeholder="DDD + número" value={para} onChange={(e) => setPara(e.target.value)} />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="teste-nome">Nome no teste</Label>
+          <Label htmlFor="teste-nome">Nome</Label>
           <Input id="teste-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
         </div>
         <Button variant="outline" onClick={() => void enviar()} disabled={testar.isPending || !!bloqueio || para.replace(/\D/g, "").length < 10}>
@@ -180,18 +180,16 @@ function Bloco({ titulo, children, acao }: { titulo: string; children: React.Rea
   );
 }
 
-// ── Novo disparo ────────────────────────────────────────────────────────────
+// ── Novo disparo ───────────────────────────────────────────────────────────
 function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: string) => void }) {
   const numeros = useNumerosWa();
+  const anteriores = useDisparos();
   const [nome, setNome] = useState("");
   const [numeroId, setNumeroId] = useState("");
   const [modeloChave, setModeloChave] = useState("");
   const [vars, setVars] = useState<VarDisparo[]>([]);
   const [publico, setPublico] = useState<Publico | "">("");
-  const [dias, setDias] = useState("");
-  const [semComprar, setSemComprar] = useState("30");
-  const [pular, setPular] = useState("");
-  const [comprouAte, setComprouAte] = useState("");
+  const [campos, setCampos] = useState<CamposPublico>(CAMPOS_VAZIOS);
   const [porMinuto, setPorMinuto] = useState(String(RITMO_PADRAO));
 
   useEffect(() => {
@@ -212,19 +210,28 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
   const mudarVar = (nomeVar: string, troca: Partial<VarDisparo>) =>
     setVars((atual) => atual.map((v) => (v.nome === nomeVar ? { ...v, ...troca } : v)));
 
-  const params = useMemo(() => (publico ? paramsDoPublico(publico, { dias, semComprar, pular, comprouAte }) : {}),
-    [publico, dias, semComprar, pular, comprouAte]);
-  const previa = usePrevia(publico, params);
+  const hoje = hojeEmBrasilia();
+  const params = useMemo(
+    () => (publico ? paramsDoPublico(publico, campos, { modelo: modelo?.nome ?? null, hoje }) : {}),
+    [publico, campos, modelo?.nome, hoje],
+  );
+  const faltaPublico = faltaNoPublico(publico, campos, { modelo: modelo?.nome ?? null });
+  // O que falta no PRÓPRIO bloco (período invertido, dias em branco): com isso a
+  // prévia não é pedida, e o bloco diz o que falta no lugar do número.
+  const avisoPublico = publico ? faltaNoPublico(publico, campos, { modelo: "-" }) : null;
+  const previa = usePrevia(avisoPublico ? "" : publico, params);
   const numeroSel = (numeros.data ?? []).find((n) => n.phone_number_id === numeroId) ?? null;
   const limite = limiteDoNumero(numeroSel?.qualidade_limite);
   const faltaVar = faltaNasVariaveis(vars);
   const criar = useCriarDisparo();
+  // Só disparo que já enviou serve de referência para "respondeu / recebeu".
+  const comEnvio = useMemo(() => (anteriores.data ?? []).filter((d) => d.status !== "rascunho" && d.enviados > 0), [anteriores.data]);
 
   const falta = !nome.trim() ? "Dê um nome ao disparo."
     : !modelo ? "Escolha o modelo."
     : faltaVar ? faltaVar
-    : !publico ? "Escolha o público."
-    : previa.data && previa.data.total === 0 ? "Este público está vazio."
+    : faltaPublico ? faltaPublico
+    : previa.data && previa.data.total === 0 ? "Ninguém se encaixa neste público."
     : null;
 
   const salvar = async () => {
@@ -247,7 +254,7 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
         title="Novo disparo" icon={Send}
         actions={<Button variant="ghost" onClick={cancelar}><ArrowLeft className="mr-1.5 h-4 w-4" />Voltar</Button>}
       />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-5">
           <Bloco titulo="Disparo">
             <div className="grid gap-3 sm:grid-cols-2">
@@ -266,32 +273,30 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
                   </Select>
                 )}
               </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Modelo</Label>
+                {modelos.error ? <ErroDeLeitura erro={modelos.error} tentar={() => modelos.refetch()} o="os modelos da Meta" />
+                  : modelos.isLoading ? <Skeleton className="h-10 w-full" /> : (
+                    <div className="flex gap-2">
+                      <Select value={modeloChave} onValueChange={escolherModelo}>
+                        <SelectTrigger className="min-w-0 flex-1"><SelectValue placeholder="Modelo aprovado na Meta" /></SelectTrigger>
+                        <SelectContent>
+                          {(modelos.data ?? []).map((m) => (
+                            <SelectItem key={`${m.nome}|${m.idioma}`} value={`${m.nome}|${m.idioma}`} disabled={!m.enviavel}>
+                              {m.nome}{m.idioma !== "pt_BR" ? ` (${m.idioma})` : ""}{m.enviavel ? "" : ` · ${m.motivo}`}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <Button variant="outline" size="icon" aria-label="Atualizar modelos" onClick={() => modelos.refetch()} disabled={modelos.isFetching || !numeroId}>
+                        <RefreshCw className={`h-4 w-4 ${modelos.isFetching ? "animate-spin" : ""}`} />
+                      </Button>
+                    </div>
+                  )}
+              </div>
             </div>
-          </Bloco>
-
-          <Bloco
-            titulo="Modelo"
-            acao={(
-              <Button variant="ghost" size="sm" onClick={() => modelos.refetch()} disabled={modelos.isFetching || !numeroId}>
-                <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${modelos.isFetching ? "animate-spin" : ""}`} />Atualizar
-              </Button>
-            )}
-          >
-            {modelos.error ? <ErroDeLeitura erro={modelos.error} tentar={() => modelos.refetch()} o="os modelos da Meta" />
-              : modelos.isLoading ? <Skeleton className="h-10 w-full" /> : (
-                <Select value={modeloChave} onValueChange={escolherModelo}>
-                  <SelectTrigger><SelectValue placeholder="Modelo aprovado na Meta" /></SelectTrigger>
-                  <SelectContent>
-                    {(modelos.data ?? []).map((m) => (
-                      <SelectItem key={`${m.nome}|${m.idioma}`} value={`${m.nome}|${m.idioma}`} disabled={!m.enviavel}>
-                        {m.nome}{m.idioma !== "pt_BR" ? ` (${m.idioma})` : ""}{m.enviavel ? "" : ` · ${m.motivo}`}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
             {vars.length > 0 && (
-              <div className="mt-4 space-y-3">
+              <div className="mt-4 space-y-2 border-t pt-4">
                 {vars.map((v) => (
                   <div key={v.nome} className="grid gap-2 sm:grid-cols-[5rem_minmax(0,11rem)_minmax(0,1fr)] sm:items-center">
                     <span className="font-mono text-sm text-muted-foreground">{`{{${v.nome}}}`}</span>
@@ -311,78 +316,17 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
           </Bloco>
 
           <Bloco titulo="Público">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className={`space-y-1.5 ${publico === "recompra" ? "" : "sm:col-span-2"}`}>
-                <Label>Quem recebe</Label>
-                <Select value={publico} onValueChange={(v) => setPublico(v as Publico)}>
-                  <SelectTrigger><SelectValue placeholder="Público" /></SelectTrigger>
-                  <SelectContent>{PUBLICOS.map((p) => <SelectItem key={p.id} value={p.id}>{p.rotulo}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
-              {publico === "recompra" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="pub-sem">Sem comprar há (dias)</Label>
-                  <Input id="pub-sem" inputMode="numeric" value={semComprar} onChange={(e) => setSemComprar(e.target.value.replace(/\D/g, ""))} />
-                </div>
-              )}
-              {aceitaComprouAte(publico) && (
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label className="block">Clientes com a última compra até</Label>
-                  <div><DatePickerInput value={comprouAte} onChange={setComprouAte} placeholder="Qualquer data" disableFuture /></div>
-                </div>
-              )}
-              <div className="space-y-1.5">
-                <Label htmlFor="pub-dias">Só dos últimos (dias)</Label>
-                <Input id="pub-dias" inputMode="numeric" placeholder="Todos" value={dias} onChange={(e) => setDias(e.target.value.replace(/\D/g, ""))} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pub-pular">Pular quem recebeu disparo há menos de (dias)</Label>
-                <Input id="pub-pular" inputMode="numeric" placeholder="Não pular" value={pular} onChange={(e) => setPular(e.target.value.replace(/\D/g, ""))} />
-              </div>
-            </div>
-            {publico && (
-              <div className="mt-4">
-                {previa.error ? <ErroDeLeitura erro={previa.error} tentar={() => previa.refetch()} o="o público" />
-                  : !previa.data ? <Skeleton className="h-16 w-full" /> : (
-                    <>
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="text-3xl font-semibold tabular-nums">{fmtNumero(previa.data.total)}</span>
-                        <span className="text-sm text-muted-foreground">{previa.data.total === 1 ? "pessoa" : "pessoas"}</span>
-                        {previa.isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {[
-                          publico === "todos" ? `${fmtNumero(previa.data.clientes)} clientes · ${fmtNumero(previa.data.carrinhos)} carrinhos` : null,
-                          previa.data.nao_contatar ? `${fmtNumero(previa.data.nao_contatar)} em "não contatar"` : null,
-                          previa.data.recebeu_recente ? `${fmtNumero(previa.data.recebeu_recente)} já receberam` : null,
-                          previa.data.sem_nome ? `${fmtNumero(previa.data.sem_nome)} sem nome` : null,
-                        ].filter(Boolean).join(" · ")}
-                      </p>
-                      {limite != null && previa.data.total > limite && (
-                        <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-                          Passa do limite diário deste número na Meta ({fmtNumero(limite)}).
-                        </p>
-                      )}
-                      {previa.data.amostra.length > 0 && (
-                        <ul className="mt-3 grid gap-x-6 gap-y-1 text-xs text-muted-foreground sm:grid-cols-2">
-                          {previa.data.amostra.map((a) => (
-                            <li key={a.telefone} className="flex justify-between gap-3">
-                              <span className="truncate">{a.nome ?? "Sem nome"}</span>
-                              <span className="shrink-0 tabular-nums">{a.telefone}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  )}
-              </div>
-            )}
+            <PublicoDoDisparo
+              publico={publico} campos={campos}
+              onPublico={setPublico} onCampos={(troca) => setCampos((atual) => ({ ...atual, ...troca }))}
+              modelo={modelo?.nome ?? null} disparos={comEnvio} previa={previa} limite={limite} aviso={avisoPublico}
+            />
           </Bloco>
         </div>
 
         <div className="space-y-5 lg:sticky lg:top-4 lg:self-start">
           <Bloco titulo="Mensagem">
-            <Balao texto={modelo ? previaDoTexto(modelo.texto, vars, previa.data?.amostra.find((a) => a.nome)?.nome ?? "Maria Souza") : ""} />
+            <Balao rola texto={modelo ? previaDoTexto(modelo.texto, vars, previa.data?.amostra.find((a) => a.nome)?.nome ?? "Maria Souza") : ""} />
           </Bloco>
           <Bloco titulo="Teste">
             <Teste

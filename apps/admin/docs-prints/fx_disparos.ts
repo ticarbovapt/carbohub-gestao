@@ -82,10 +82,17 @@ export const RPC_FX: Record<string, unknown> = {
       }),
     };
   },
-  carbo_campanha_previa: (a: { p_publico?: string }) => {
-    const base = a?.p_publico === "carrinho" ? [612, 0, 612] : a?.p_publico === "clientes" ? [1819, 1819, 0] : a?.p_publico === "recompra" ? [742, 742, 0] : [2431, 1819, 612];
+  carbo_campanha_previa: (a: { p_publico?: string; p_params?: Record<string, unknown> }) => {
+    const cheio = a?.p_publico === "carrinho" ? [612, 0, 612] : a?.p_publico === "clientes" ? [1819, 1819, 0] : a?.p_publico === "recompra" ? [742, 742, 0] : [2431, 1819, 612];
+    const par = a?.p_params ?? {};
+    // Cada recorte encolhe o público, para o print mostrar a conta andando.
+    const fator = (par.comprou_ate || par.comprou_de ? 0.62 : 1) * (par.ref_quem ? 0.18 : 1);
+    const base = cheio.map((n, i) => (i === 2 ? Math.round(n * (par.carrinho_dias ? 0.4 : 1) * (par.ref_quem ? 0.18 : 1)) : Math.round(n * fator)));
+    base[0] = a?.p_publico === "carrinho" ? base[2] : a?.p_publico === "todos" || !a?.p_publico ? base[1] + base[2] : base[1];
+    const pulados = par.pular_dias ? 143 : 0;
     return {
-      encontrados: base[0] + 37, nao_contatar: 37, recebeu_recente: 0, total: base[0], sem_nome: 54, clientes: base[1], carrinhos: base[2],
+      encontrados: base[0] + 37 + pulados, nao_contatar: 37, recebeu_recente: pulados, total: base[0], sem_nome: 54, clientes: base[1], carrinhos: base[2],
+      ...(par.ref_quem ? { fora_do_filtro: Math.round(base[0] / 0.18) - base[0] } : {}),
       amostra: NOMES.slice(0, 8).map((nome, i) => ({ nome, telefone: fone(i), origem: i % 3 ? "cliente" : "carrinho", quando: ha(60 * (i + 2)) })),
     };
   },

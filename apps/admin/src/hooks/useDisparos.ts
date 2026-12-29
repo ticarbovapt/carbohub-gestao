@@ -22,6 +22,8 @@ export interface ModeloDisparo {
 export interface Previa {
   encontrados: number; nao_contatar: number; recebeu_recente: number; total: number; sem_nome: number;
   clientes: number; carrinhos: number;
+  /** Quantos o filtro de disparo anterior tirou (só vem quando há filtro; 20261324). */
+  fora_do_filtro?: number;
   amostra: { nome: string | null; telefone: string; origem: string; quando: string | null }[];
 }
 export interface DisparoLinha {
