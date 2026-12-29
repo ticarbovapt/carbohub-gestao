@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { statusDoMelhorEnvio } from "@/lib/rastreioStatus";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle, BarChart3, Check, ChevronLeft, ChevronRight, Clock, Download, ExternalLink, Loader2, MessageCircle, MessageSquareWarning,
@@ -388,7 +389,7 @@ function LateralDoPedido({ p }: { p: Pendencia }) {
           )}
           {p.previsao && <Linha rotulo="Previsão">{dia(p.previsao)}</Linha>}
           {p.entregue_em && <Linha rotulo="Entregue em">{dia(p.entregue_em)}</Linha>}
-          {p.rastreio_status && !p.transp?.titulo && <Linha rotulo="Melhor Envio">{p.rastreio_status}</Linha>}
+          {p.rastreio_status && !p.transp?.titulo && <Linha rotulo="Melhor Envio">{statusDoMelhorEnvio(p.rastreio_status)}</Linha>}
         </dl>
       </Bloco>
 
