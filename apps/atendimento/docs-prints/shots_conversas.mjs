@@ -100,7 +100,7 @@ export const SHOTS = [
     [19, sel('button[title^="Enviar —"]')],
   ] },
   // ── O painel do contato ──
-  { chave: "conversa-painel", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 1700 }, pad: 4,
+  { chave: "conversa-painel", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 2300 }, pad: 4,
     clip: (p) => painel(p), marcas: [
     [1, (p) => painel(p).locator("p.text-\\[15px\\]").first()],
     [2, sel('button[aria-label="Copiar número"]')],
