@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // ze-chat-lead — recebe os contatos do Zé, o assistente do CarboZé
 //
-// 1. grava: comercial → card no Carbo Sales (`carbo_assistente_lead`, 20261327);
-//    SAC → quadro do Atendimento (`carbo_assistente_sac`, 20261328);
+// 1. grava: comercial → card no Carbo Sales (`carbo_assistente_lead`, 20261328);
+//    SAC → quadro do Atendimento (`carbo_assistente_sac`, 20261329);
 // 2. o número do SAC manda a primeira mensagem no WhatsApp, com o modelo
 //    aprovado. Sem modelo aprovado não manda, e o chat mostra o botão de sempre.
 // As regras estão em `_shared/zeChat.ts` e `_shared/zeMensagem.ts`.

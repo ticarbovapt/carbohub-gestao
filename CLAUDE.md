@@ -8726,8 +8726,8 @@ landing-grupocarbo   index.html           gravarLead() · irProSac() · ENVIO_LI
 supabase/functions   ze-chat-lead         recebe (navegador, sem login, sem segredo) e manda a mensagem
                      _shared/zeChat.ts    TODA a regra: origem, limpeza, assuntos (vitest: src/test/ze-chat)
                      _shared/zeMensagem.ts  o que vai no WhatsApp e o "Não fui eu"
-migrações            20261327             f16 · carbo_assistente_envios · _lead · _lead_pegar
-                     20261328             SAC: _sac · _mensagem_reservar/_concluir · _engano · _sac_quadro
+migrações            20261328             f16 · carbo_assistente_envios · _lead · _lead_pegar
+                     20261329             SAC: _sac · _mensagem_reservar/_concluir · _engano · _sac_quadro
 apps/crm             /assistente/contatos   Pipelines com `funilFixo` (menu Assistente › Contatos)
 apps/atendimento     /assistente-carboze    quadro dos pedidos do SAC
 ```

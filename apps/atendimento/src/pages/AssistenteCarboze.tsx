@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Atendimento → `/assistente-carboze`: quem pediu o SAC ao Zé, o assistente do
-// CarboZé (20261328). O nosso número manda a primeira mensagem no WhatsApp, e o
+// CarboZé (20261329). O nosso número manda a primeira mensagem no WhatsApp, e o
 // quadro mostra quem respondeu, quem está sendo atendido e quem falta chamar.
 // Estado na URL: ?periodo=7|30|90 &busca= &ver=<cartões por coluna> &pedido=<id>
 // ⚠️ Ninguém arrasta cartão: a coluna sai da conversa do WhatsApp.

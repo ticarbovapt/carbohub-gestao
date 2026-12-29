@@ -123,7 +123,7 @@ export function Layout() {
         // As conversas do chat de carbovapt.com (20261311/20261312): quem deixou o
         // contato e em que ponto parou.
         { to: "/assistente-do-site", label: "Assistente do site", icon: Bot },
-        // Quem pediu o SAC ao Zé, o assistente do CarboZé (20261328).
+        // Quem pediu o SAC ao Zé, o assistente do CarboZé (20261329).
         { to: "/assistente-carboze", label: "Assistente CarboZé", icon: Headset },
     ] },
     { label: "Pedidos e pós-venda", items: [

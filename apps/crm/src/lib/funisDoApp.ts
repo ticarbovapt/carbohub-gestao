@@ -26,7 +26,7 @@ export const FUNIL_ASSISTENTE: FunnelType = "f16";
 
 /**
  * Funil cujo card SEM DONO é fila aberta: todo vendedor vê e pode assumir. A
- * policy do banco (20261327) é quem libera; aqui é só para o recorte "só os
+ * policy do banco (20261328) é quem libera; aqui é só para o recorte "só os
  * meus" do colaborador não esconder a fila.
  */
 export const temFilaAberta = (id: string | null | undefined) => id === FUNIL_ASSISTENTE;

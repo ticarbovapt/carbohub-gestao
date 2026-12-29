@@ -3,9 +3,9 @@
 //
 // O Zé roda no navegador de quem visita a página (repo `landing-grupocarbo`). Os
 // caminhos que chegam aqui:
-//   parceiro   "Quero ser parceiro"       → card no Carbo Sales (20261327)
-//   litragem   compra de 500 mL ou 1 L    → card no Carbo Sales (20261327)
-//   sac        dúvida, FDS, pedido, troca, suporte a parceiro → Atendimento (20261328)
+//   parceiro   "Quero ser parceiro"       → card no Carbo Sales (20261328)
+//   litragem   compra de 500 mL ou 1 L    → card no Carbo Sales (20261328)
+//   sac        dúvida, FDS, pedido, troca, suporte a parceiro → Atendimento (20261329)
 // Depois de gravar, o número do SAC manda a primeira mensagem no WhatsApp
 // (`zeMensagem.ts`). Caminho novo entra em `limparEnvio`, no CHECK de
 // `carbo_assistente_envios` e com a função de destino dele.
@@ -82,7 +82,7 @@ export function telefoneDoBrasil(v: unknown): string | null {
 /** O que se quer comprar por fora do site. */
 export const VERSOES: Record<string, string> = { "500": "500 mL", "1l": "1 L" };
 
-/** Os assuntos do SAC: o texto que vai na mensagem e no recado. Lista fechada (CHECK da 20261328). */
+/** Os assuntos do SAC: o texto que vai na mensagem e no recado. Lista fechada (CHECK da 20261329). */
 export const ASSUNTOS: Record<string, string> = {
   duvida: "Dúvida sobre o CarboZé",
   fds: "Ficha com Dados de Segurança (FDS)",

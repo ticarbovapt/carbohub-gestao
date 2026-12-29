@@ -5,7 +5,7 @@
 -- Pedido do dono do processo: quem escolhe "Quero ser parceiro" no Zé ouve "o
 -- nosso time comercial entrará em contato", e o contato tem de estar no Sales
 -- para o vendedor chamar. A compra de 500 mL e de 1 L (fora do site) promete a
--- mesma coisa e vai para a mesma fila. O SAC entra na 20261328.
+-- mesma coisa e vai para a mesma fila. O SAC entra na 20261329.
 --
 -- ── O que muda ──────────────────────────────────────────────────────────────
 --   f16   funil novo em `crm_sales_leads`: "Assistente · Contatos", com as
@@ -262,11 +262,11 @@ begin
     end if;
   end loop;
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261327', 'crm_lead_detalhe conhece a fila do assistente', v_feito is not null,
+  values ('20261328', 'crm_lead_detalhe conhece a fila do assistente', v_feito is not null,
           coalesce(v_feito, 'não achei a guarda com UMA chamada de crm_is_gestor()'));
 exception when others then
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261327', 'crm_lead_detalhe conhece a fila do assistente', false, sqlerrm);
+  values ('20261328', 'crm_lead_detalhe conhece a fila do assistente', false, sqlerrm);
 end $$;
 
 
@@ -331,10 +331,10 @@ begin
   on conflict do nothing;
   perform public.carbo_seg_calcular();
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261327', 'mapa de uso do assistente no Sales', true, 'registrado');
+  values ('20261328', 'mapa de uso do assistente no Sales', true, 'registrado');
 exception when others then
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261327', 'mapa de uso do assistente no Sales', false, sqlerrm);
+  values ('20261328', 'mapa de uso do assistente no Sales', false, sqlerrm);
 end $$;
 
 notify pgrst, 'reload schema';
