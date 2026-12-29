@@ -4006,7 +4006,7 @@ function PainelContato({ c, meuId, onVerPedido }: {
           {pedidoDaConversa(c) != null && <CompraOriginal c={c} onVerPedido={onVerPedido} />}
 
           {/* ── Pós-venda: os pedidos deste telefone e o caso de cada um ──── */}
-          <PosVendaDoCliente waId={c.wa_id} />
+          <PosVendaDoCliente waId={c.wa_id} numeroId={c.numero_id} />
 
           {/* ── Os links de checkout ────────────────────────────────────────
               DEPOIS do pedido, e a ordem é a do atendimento: primeiro se vê o

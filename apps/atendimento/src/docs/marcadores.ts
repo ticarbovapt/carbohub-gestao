@@ -96,6 +96,11 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     3: { x: 19.46, y: 92.9, w: 45.45, h: 2.67 },
     4: { x: 66.66, y: 92.9, w: 24.79, h: 2.67 },
   },
+  "conversa-anexar-ao-caso": {
+    1: { x: 4.8, y: 16.18, w: 21.58, h: 30.19 },
+    2: { x: 73.04, y: 16.18, w: 21.58, h: 30.19 },
+    3: { x: 81.86, y: 82.37, w: 13.34, h: 9.66 },
+  },
   "conversa-barra": {
     1: { x: 3.51, y: 48.44, w: 92.98, h: 25 },
     2: { x: 3.74, y: 5, w: 92.52, h: 10.31 },

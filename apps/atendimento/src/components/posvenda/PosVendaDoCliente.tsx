@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Copy, ExternalLink, MousePointerClick, PackageX, Plus, Truck } from "lucide-react";
+import { Copy, ExternalLink, MousePointerClick, PackageX, Paperclip, Plus, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { brl } from "@carbo/shell";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import {
 } from "@/hooks/usePosVendaCasos";
 import { AbrirCaso, ChipDesfecho, ChipTipo } from "@/components/posvenda/CasoPosVenda";
 import { EscolhaDoCliente } from "@/components/posvenda/EscolhaDoCliente";
+import { AnexarDaConversa } from "@/components/posvenda/AnexosDoCaso";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -147,11 +148,12 @@ function Compra({ c }: { c: CompraDoCliente }) {
   );
 }
 
-export default function PosVendaDoCliente({ waId }: { waId: string }) {
+export default function PosVendaDoCliente({ waId, numeroId }: { waId: string; numeroId?: string | null }) {
   const q = usePosVendaDoCliente(waId);
   const qc = useComprasDoCliente(waId);
   const [abrindo, setAbrindo] = useState<PedidoDoCliente | null>(null);
   const [escolhendo, setEscolhendo] = useState<PedidoDoCliente | null>(null);
+  const [anexando, setAnexando] = useState<PedidoDoCliente | null>(null);
   const [todos, setTodos] = useState(false);
   const navigate = useNavigate();
   const pedidos = q.data ?? [];
@@ -221,6 +223,12 @@ export default function PosVendaDoCliente({ waId }: { waId: string }) {
                       <MousePointerClick className="mr-1 h-3 w-3" />Cliente escolheu
                     </Button>
                   )}
+                  {aberto && p.caso && (
+                    <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-[11px]"
+                      onClick={() => setAnexando(p)}>
+                      <Paperclip className="mr-1 h-3 w-3" />Anexar fotos
+                    </Button>
+                  )}
                 </span>
               </li>
             );
@@ -232,6 +240,12 @@ export default function PosVendaDoCliente({ waId }: { waId: string }) {
           className="w-full border-t border-border px-3 py-1.5 text-left text-[11px] font-medium text-muted-foreground hover:text-foreground">
           {todos ? "Mostrar só os 3 mais recentes" : `Mostrar os ${pedidos.length} pedidos`}
         </button>
+      )}
+      {anexando?.caso && (
+        <Dialog open onOpenChange={(o) => !o && setAnexando(null)}>
+          <AnexarDaConversa casoId={anexando.caso.id} waId={waId} numeroId={numeroId}
+            titulo={numeroDoPedido(anexando)} fechar={() => setAnexando(null)} />
+        </Dialog>
       )}
       {escolhendo && (
         <Dialog open onOpenChange={(o) => !o && setEscolhendo(null)}>

@@ -240,7 +240,13 @@ export const FX: Record<string, unknown> = {
   carbo_wa_atendentes: ATENDENTES,
   // Busca e galeria dentro de uma conversa leem a view direto (o mock ignora o
   // `ilike`, então a busca devolve a conversa inteira).
-  carbo_wa_conversas: MSGS,
+  // Fotos e vídeo do cliente, só no print de anexar ao caso (`&demo=anexos`).
+  carbo_wa_conversas: () => (location.search.includes("demo=anexos") ? [...MSGS,
+    dele(rodrigo, 118, null, { tipo: "image", midia_id: "foto-caixa-1" }),
+    dele(rodrigo, 117, null, { tipo: "image", midia_id: "foto-caixa-2" }),
+    dele(rodrigo, 116, "Olha como chegou", { tipo: "image", midia_id: "foto-caixa-3" }),
+    dele(rodrigo, 115, null, { tipo: "video", midia_id: "video-caixa-1" }),
+  ] : MSGS),
 };
 
 // O resumo por conversa (`carbo_wa_caixa_resumo`, 20261187) montado das

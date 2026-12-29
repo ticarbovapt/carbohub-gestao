@@ -30,6 +30,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { ESTADOS, ROTULO_ESTADO, estadoDoCaso, type EstadoCaso } from "@/lib/posvendaFila";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Pendencia } from "@/hooks/usePendenciasEntrega";
+import { AnexosDoCaso } from "@/components/posvenda/AnexosDoCaso";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // O caso de pós-venda de um pedido: escolher o tipo, seguir o roteiro passo a
@@ -750,6 +751,7 @@ function CasoAberto({ caso, hist, reembolsos, p }: { caso: Caso; hist: HistCaso[
     <section className="space-y-5">
       <CabecaDoCaso caso={caso} acoes={acoes} />
       <DonoEEstado caso={caso} blingId={p.bling_id} />
+      <AnexosDoCaso casoId={caso.id} />
 
       <ol className="space-y-0">
         {escondidos > 0 && (
@@ -806,6 +808,7 @@ function CasoEncerrado({ caso, hist, p }: { caso: Caso; hist: HistCaso[]; p: Pen
       </button>
       {aberto && (
         <div className="space-y-3 border-t px-4 py-4">
+          <AnexosDoCaso casoId={caso.id} somenteLeitura />
           <ol>{trilha.map((h, i) => <ItemTrilha key={h.id} h={h} ultimo={i === trilha.length - 1} />)}</ol>
           <div className="flex justify-end">
             <Button type="button" variant="outline" size="sm" disabled={voltar.isPending} onClick={reabrir}>

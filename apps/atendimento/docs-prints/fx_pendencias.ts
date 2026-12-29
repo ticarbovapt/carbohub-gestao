@@ -158,6 +158,13 @@ const casoDe = (bling: unknown) => {
 };
 
 export const RPC_FX: Record<string, unknown> = {
+  // Anexos do caso (20261335): só nos prints pedidos com `demo=anexos`.
+  carbo_posvenda_caso_anexos_lista: () => (location.search.includes("demo=anexos") && !location.pathname.startsWith("/conversas") ? [
+    { id: "ax1", wamid: "w-f1", midia_id: "foto-caixa-1", mime: "image/jpeg", tipo: "image", nome: null, direcao: "entrada", ocorrido_em: ts(1), anexado_por_nome: "Rafael Costa", anexado_em: ts(1) },
+    { id: "ax2", wamid: "w-f2", midia_id: "foto-caixa-2", mime: "image/jpeg", tipo: "image", nome: null, direcao: "entrada", ocorrido_em: ts(1), anexado_por_nome: "Rafael Costa", anexado_em: ts(1) },
+    { id: "ax3", wamid: "w-v1", midia_id: "video-caixa-1", mime: "video/mp4", tipo: "video", nome: null, direcao: "entrada", ocorrido_em: ts(1), anexado_por_nome: "Rafael Costa", anexado_em: ts(1) },
+  ] : []),
+  carbo_posvenda_caso_anexar: (a: { p_wamids: string[] }) => ({ anexados: a.p_wamids.length, ja_estavam: 0, sem_arquivo: 0 }),
   carbo_posvenda_caso_atribuir: (a: { p_caso: string; p_pessoa: string | null }) => {
     const c = CASOS.find((x) => x.id === a.p_caso)!;
     const para = a.p_pessoa ?? EU;

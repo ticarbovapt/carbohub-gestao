@@ -23,6 +23,9 @@ const noPainel = (t) => (p) => painel(p).getByText(t, { exact: false }).first();
 /** O balão (a caixa arredondada) que contém o texto. */
 const balao = (t) => (p) => conversa(p).locator("div.rounded-lg").filter({ hasText: t }).last();
 
+/** Uma "foto" de caixa amassada, desenhada (o harness não tem arquivo de cliente). */
+const FOTO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><rect width="320" height="240" fill="#d9d2c5"/><rect y="170" width="320" height="70" fill="#b9b0a0"/><path d="M70 90 L170 70 L262 96 L250 190 L160 214 L78 186 Z" fill="#c69c6d"/><path d="M70 90 L160 116 L262 96" fill="none" stroke="#8a6a44" stroke-width="3"/><path d="M160 116 L160 214" stroke="#8a6a44" stroke-width="3"/><path d="M92 128 L128 150 L104 172" fill="none" stroke="#6f5334" stroke-width="4"/><path d="M190 136 L226 128 L214 168" fill="none" stroke="#6f5334" stroke-width="4"/><rect x="176" y="150" width="46" height="22" fill="#f4f1ea"/></svg>`;
+
 export const SHOTS = [
   // ── A tela inteira ──
   { chave: "conversas", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: TELA, marcas: [
@@ -131,6 +134,22 @@ export const SHOTS = [
     [2, (p) => p.getByRole("dialog").getByRole("radiogroup", { name: "Escolha" })],
     [3, (p) => p.locator("#escolha-endereco")],
     [4, (p) => p.getByRole("dialog").getByRole("button", { name: "Registrar" })],
+  ] },
+  // ── Anexar fotos da conversa ao caso (20261335) ──
+  { chave: "conversa-anexar-ao-caso", papel: "colaborador", url: `/conversas?de=${RODRIGO}&demo=anexos`, viewport: { width: 1440, height: 1100 }, pad: 8,
+    antes: async (p) => {
+      await p.route(/whatsapp-midia-baixar\?media_id=foto/, (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: FOTO }));
+      await painel(p).getByRole("button", { name: /Anexar fotos/ }).first().click();
+      const d = p.locator("[data-anexar-da-conversa]");
+      await d.locator("img").first().waitFor();
+      await d.getByRole("checkbox").nth(0).click();
+      await d.getByRole("checkbox").nth(1).click();
+      await p.waitForTimeout(300);
+    },
+    clip: (p) => p.locator("[data-anexar-da-conversa]"), marcas: [
+    [1, (p) => p.locator("[data-anexar-da-conversa]").getByRole("checkbox").nth(0)],
+    [2, (p) => p.locator("[data-anexar-da-conversa]").getByRole("checkbox").nth(3)],
+    [3, (p) => p.locator("[data-anexar-da-conversa]").getByRole("button", { name: /^Anexar/ })],
   ] },
   // ── Retomar contato (20261263) ──
   { chave: "conversa-retomar-rapido", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: ALTA, pad: 6,

@@ -338,6 +338,16 @@ export const SECOES_CONVERSAS: Secao[] = [
         ],
       },
       {
+        titulo: "Anexar fotos ao caso",
+        texto: "No cartão Pós-venda, o pedido com caso aberto tem o botão “Anexar fotos”. Ele mostra as fotos, os vídeos e os documentos desta conversa para você escolher o que vai para o caso. Os anexos aparecem no caso, no Pós-venda, para quem for tratar.",
+        print: { chave: "conversa-anexar-ao-caso", legenda: "Escolhendo o que anexar ao caso do pedido." },
+        itens: [
+          { n: 1, titulo: "Marcar", texto: "Clique no arquivo para marcar ou desmarcar. O que já está no caso aparece marcado, com “já no caso”." },
+          { n: 2, titulo: "Fotos, vídeos e documentos", texto: "Vêm do mais novo para o mais antigo, com quem mandou e quando. Áudio e figurinha não entram." },
+          { n: 3, titulo: "Anexar", texto: "Junta os arquivos marcados ao caso e registra no histórico dele. No caso, o × tira o anexo; a conversa não muda." },
+        ],
+      },
+      {
         titulo: "Retomar contato num dia",
         texto: "Quando você combina de voltar a falar com o cliente (ou precisa conferir algo depois), marque o dia no painel do contato. A partir desse dia a conversa fica fixa no topo da lista até alguém do time escrever para a pessoa — a resposta de qualquer um vale, e o aviso automático não conta. Mensagem mandada antes do dia não tira o lembrete. Com a janela de 24 h fechada, use “Retomar atendimento” no campo de resposta.",
         print: { chave: "conversa-retomar-rapido", legenda: "O bloco Retomar contato no painel da Luana, sem lembrete." },
