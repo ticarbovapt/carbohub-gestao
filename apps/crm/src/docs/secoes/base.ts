@@ -86,13 +86,13 @@ export const SECOES_BASE: Secao[] = [
     ],
   },
 
-  // ── Assistente › Parceiros ──────────────────────────────────────────────────
+  // ── Assistente › Contatos ──────────────────────────────────────────────────
   {
-    id: "assistente-parceiros",
-    titulo: "Assistente · Parceiros",
-    rota: "/assistente/parceiros",
+    id: "assistente-contatos",
+    titulo: "Assistente · Contatos",
+    rota: "/assistente/contatos",
     resumo:
-      "Quem conversou com o Zé, o assistente do CarboZé, e escolheu “Quero ser parceiro”. A pessoa deixa nome, cidade, WhatsApp e perfil, e ouve que o time comercial vai entrar em contato: o card aparece aqui na hora, para alguém chamar.",
+      "Quem conversou com o Zé, o assistente do CarboZé, e quer falar com o comercial: escolheu “Quero ser parceiro” ou quer comprar o CarboZé de 500 mL ou de 1 L, que não ficam no site. A pessoa deixa nome, cidade e WhatsApp, e ouve que o time comercial vai entrar em contato: o card aparece aqui na hora, para alguém chamar.",
     regras: {
       colaborador: [
         "Vê todos os cards sem responsável e os que estão com você.",
@@ -103,10 +103,10 @@ export const SECOES_BASE: Secao[] = [
     blocos: [
       {
         titulo: "A fila",
-        print: { chave: "assistente-parceiros", legenda: "Assistente · Parceiros, visão do colaborador." },
+        print: { chave: "assistente-contatos", legenda: "Assistente · Contatos, visão do colaborador." },
         itens: [
           { n: 1, titulo: "Assistente", texto: "O que chega pelo assistente do CarboZé tem este grupo no menu, separado de Funis: não entra no “Todos” nem nas outras pipelines." },
-          { n: 2, titulo: "Card novo", texto: "Cai em Lead Recebido. Quem disse ter estabelecimento comercial já vem com o segmento PDV CarboZé; os outros vêm “A definir”." },
+          { n: 2, titulo: "Card novo", texto: "Cai em Lead Recebido. Quem disse ter estabelecimento comercial já vem com o segmento PDV CarboZé; os outros vêm “A definir”. A primeira linha da anotação diz o que a pessoa quer." },
           { n: 3, titulo: "WhatsApp", texto: "Clique no número para abrir a conversa com a pessoa." },
           { n: 4, titulo: "Sem responsável", texto: "Ninguém pegou ainda. Avançar o card, ou marcá-lo como perdido, já o coloca no seu nome." },
           { n: 5, titulo: "Etapas", texto: "As mesmas do Inbound: contato, qualificação, orçamento, proposta, negociação, formalização e ganho." },
@@ -114,10 +114,10 @@ export const SECOES_BASE: Secao[] = [
       },
       {
         titulo: "Assumir o card",
-        print: { chave: "assistente-parceiros-card", legenda: "Um card que acabou de chegar." },
+        print: { chave: "assistente-contatos-card", legenda: "Um card que acabou de chegar." },
         itens: [
           { n: 1, titulo: "Assumir este card", texto: "Coloca o card no seu nome antes de chamar a pessoa. Se um colega foi mais rápido, o sistema avisa." },
-          { n: 2, titulo: "O que a pessoa informou", texto: "Nome, perfil, cidade e WhatsApp. Se ela preencher de novo com o mesmo WhatsApp e o card ainda estiver aberto, vira mais uma anotação aqui, e não outro card." },
+          { n: 2, titulo: "O que a pessoa informou", texto: "O que ela quer, nome, cidade e WhatsApp. Se ela preencher de novo com o mesmo WhatsApp e o card ainda estiver aberto, vira mais uma anotação aqui, e não outro card." },
         ],
       },
     ],

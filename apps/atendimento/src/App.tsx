@@ -12,6 +12,7 @@ import Conversas from "./pages/Conversas";
 import MinhaFila from "./pages/MinhaFila";
 import Escalados from "./pages/Escalados";
 import AssistenteSite from "./pages/AssistenteSite";
+import AssistenteCarboze from "./pages/AssistenteCarboze";
 import MinhasMonitorias from "./pages/MinhasMonitorias";
 import MeusFeedbacks from "./pages/MeusFeedbacks";
 import MercadoLivre from "./pages/MercadoLivre";
@@ -50,6 +51,7 @@ export default function App() {
         <Route path="/minha-fila" element={<MinhaFila />} />
         <Route path="/escalados" element={<Escalados />} />
         <Route path="/assistente-do-site" element={<AssistenteSite />} />
+        <Route path="/assistente-carboze" element={<AssistenteCarboze />} />
         <Route path="/monitoria" element={<MinhasMonitorias />} />
         <Route path="/feedbacks" element={<MeusFeedbacks />} />
         <Route path="/mercado-livre" element={<MercadoLivre />} />

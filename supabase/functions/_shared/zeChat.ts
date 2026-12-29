@@ -1,14 +1,18 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // zeChat — as regras do que o Zé (o assistente do CarboZé) manda ao sistema
 //
-// O Zé roda no navegador de quem visita a página (repo `landing-grupocarbo`).
-// Hoje só um caminho chega aqui: "Quero ser parceiro", que vira card no Carbo
-// Sales (/assistente/parceiros, 20261322). Caminho novo entra em `limparEnvio`,
-// no CHECK de `carbo_assistente_envios` e com a função de destino dele.
+// O Zé roda no navegador de quem visita a página (repo `landing-grupocarbo`). Os
+// caminhos que chegam aqui:
+//   parceiro   "Quero ser parceiro"       → card no Carbo Sales (20261327)
+//   litragem   compra de 500 mL ou 1 L    → card no Carbo Sales (20261327)
+//   sac        dúvida, FDS, pedido, troca, suporte a parceiro → Atendimento (20261328)
+// Depois de gravar, o número do SAC manda a primeira mensagem no WhatsApp
+// (`zeMensagem.ts`). Caminho novo entra em `limparEnvio`, no CHECK de
+// `carbo_assistente_envios` e com a função de destino dele.
 //
 // ⚠️ QUEM CHAMA É O NAVEGADOR DE UM DESCONHECIDO. Não existe segredo que caiba
 // numa página pública: só passam os campos conhecidos, cada um com teto, e o
-// freio de volume mora no banco (`carbo_assistente_parceiro`).
+// freio de volume mora no banco.
 //
 // Regras puras, sem Deno e sem rede, para o vitest alcançar (`src/test/ze-chat/`).
 // ─────────────────────────────────────────────────────────────────────────────
@@ -49,8 +53,7 @@ export const PERFIS: Record<string, { rotulo: string; segmento: string }> = {
 /** Texto de gente: sem caractere de controle, numa linha só, com teto. Vazio vira `null`. */
 function texto(v: unknown, teto: number): string | null {
   if (typeof v !== "string") return null;
-  // deno-lint-ignore no-control-regex
-  const t = v.replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/\s+/g, " ").trim();
+  const t = v.replace(/\p{Cc}+/gu, " ").replace(/\s+/g, " ").trim();
   return t ? t.slice(0, teto) : null;
 }
 
@@ -76,36 +79,74 @@ export function telefoneDoBrasil(v: unknown): string | null {
     : `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
 }
 
-export interface EnvioParceiro {
+/** O que se quer comprar por fora do site. */
+export const VERSOES: Record<string, string> = { "500": "500 mL", "1l": "1 L" };
+
+/** Os assuntos do SAC: o texto que vai na mensagem e no recado. Lista fechada (CHECK da 20261328). */
+export const ASSUNTOS: Record<string, string> = {
+  duvida: "Dúvida sobre o CarboZé",
+  fds: "Ficha com Dados de Segurança (FDS)",
+  pedido: "Onde está meu pedido",
+  produto: "Problema com o produto",
+  troca: "Troca ou devolução",
+  outro: "Atendimento do CarboZé",
+  carga_onde: "Parceiro: onde está minha carga",
+  carga_quando: "Parceiro: quando minha carga chega",
+  parceiro_produto: "Parceiro: problema com o produto",
+};
+
+/** CPF com os dígitos certos, formatado. Errado ou ausente, `null`: não impede o atendimento. */
+export function cpfValido(v: unknown): string | null {
+  const c = typeof v === "string" && v.length <= 40 ? v.replace(/\D/g, "") : "";
+  if (!/^\d{11}$/.test(c) || /^(\d)\1+$/.test(c)) return null;
+  const digito = (k: number) => {
+    let t = 0;
+    for (let i = 0; i < k; i++) t += Number(c[i]) * (k + 1 - i);
+    return (t * 10) % 11 % 10;
+  };
+  return digito(9) === Number(c[9]) && digito(10) === Number(c[10])
+    ? c.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4") : null;
+}
+
+export interface EnvioComercial {
+  caminho: "parceiro" | "litragem";
   conversa: string;
   nome: string;
   cidade: string;
   uf: string | null;
   telefone: string;
-  perfil: string;
+  /** "Quer ser parceiro", "Quer comprar o CarboZé de 1 L": abre a anotação do card. */
+  interesse: string;
+  perfil: string | null;
   segmento: string;
   pagina: string | null;
   dados: Record<string, unknown>;
 }
-type Resultado = { ok: true; envio: EnvioParceiro } | { ok: false; erro: string };
+export interface EnvioSac {
+  caminho: "sac";
+  conversa: string;
+  assunto: string;
+  nome: string;
+  telefone: string;
+  pagina: string | null;
+  dados: Record<string, unknown>;
+}
+export type Envio = EnvioComercial | EnvioSac;
+type Resultado = { ok: true; envio: Envio } | { ok: false; erro: string };
 
 /** Confere e LIMPA o que o navegador mandou. O que não é conhecido é descartado. */
 export function limparEnvio(bruto: unknown): Resultado {
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return { ok: false, erro: "corpo inválido" };
   const b = bruto as Record<string, unknown>;
 
-  if (b.caminho !== "parceiro") return { ok: false, erro: "caminho desconhecido" };
+  const caminho = b.caminho;
+  if (caminho !== "parceiro" && caminho !== "litragem" && caminho !== "sac") return { ok: false, erro: "caminho desconhecido" };
   const conversa = typeof b.conversa === "string" ? b.conversa.trim().toLowerCase() : "";
   if (!UUID.test(conversa)) return { ok: false, erro: "conversa inválida" };
   const nome = texto(b.nome, 120);
   if (!nome) return { ok: false, erro: "nome vazio" };
-  const local = texto(b.cidade, 80);
-  if (!local) return { ok: false, erro: "cidade vazia" };
   const telefone = telefoneDoBrasil(b.whatsapp);
   if (!telefone) return { ok: false, erro: "whatsapp inválido" };
-  const chave = typeof b.perfil === "string" ? b.perfil : "";
-  if (!Object.prototype.hasOwnProperty.call(PERFIS, chave)) return { ok: false, erro: "perfil desconhecido" };
-  const perfil = PERFIS[chave];
 
   // Só o caminho da página: a query string pode trazer identificador de anúncio.
   let pagina: string | null = null;
@@ -116,19 +157,55 @@ export function limparEnvio(bruto: unknown): Resultado {
     } catch { /* página ilegível: fica sem */ }
   }
 
+  const daLista = (lista: Record<string, unknown>, v: unknown) =>
+    typeof v === "string" && Object.prototype.hasOwnProperty.call(lista, v) ? v : null;
+
+  if (caminho === "sac") {
+    const assunto = daLista(ASSUNTOS, b.assunto);
+    if (!assunto) return { ok: false, erro: "assunto desconhecido" };
+    const dados: Record<string, unknown> = {
+      nome, whatsapp: telefone, assunto: ASSUNTOS[assunto],
+      mensagem: texto(b.mensagem, 1500), cpf: cpfValido(b.cpf), pedido: texto(b.pedido, 80), empresa: texto(b.empresa, 120),
+    };
+    for (const k of Object.keys(dados)) if (dados[k] === null) delete dados[k];
+    return { ok: true, envio: { caminho, conversa, assunto, nome, telefone, pagina, dados } };
+  }
+
+  const local = texto(b.cidade, 80);
+  if (!local) return { ok: false, erro: "cidade vazia" };
+  const base = { conversa, nome, telefone, pagina, ...separarCidade(local) };
+  if (caminho === "litragem") {
+    const versao = daLista(VERSOES, b.versao);
+    if (!versao) return { ok: false, erro: "versão desconhecida" };
+    const interesse = `Quer comprar o CarboZé de ${VERSOES[versao]}`;
+    return {
+      ok: true,
+      envio: {
+        caminho, ...base, interesse, perfil: null, segmento: "a_definir",
+        dados: { nome, cidade: local, whatsapp: telefone, versao: VERSOES[versao], assunto: `Compra do CarboZé de ${VERSOES[versao]}` },
+      },
+    };
+  }
+  const chave = daLista(PERFIS, b.perfil);
+  if (!chave) return { ok: false, erro: "perfil desconhecido" };
+  const perfil = PERFIS[chave];
   return {
     ok: true,
     envio: {
-      conversa, nome, telefone, pagina, ...separarCidade(local),
-      perfil: perfil.rotulo, segmento: perfil.segmento,
-      dados: { nome, cidade: local, whatsapp: telefone, perfil: perfil.rotulo },
+      caminho, ...base, interesse: "Quer ser parceiro", perfil: perfil.rotulo, segmento: perfil.segmento,
+      dados: { nome, cidade: local, whatsapp: telefone, perfil: perfil.rotulo, assunto: "Quero ser parceiro" },
     },
   };
 }
 
+/** O que o Zé diz no fim: a mensagem do SAC saiu, já tinha saído, ou a pessoa precisa do botão do WhatsApp. */
+export type Mensagem = "enviada" | "ja_enviada" | "nao_enviada";
+
 export interface Dependencias {
   /** Grava. Devolve `{ ok: false, motivo }` quando o freio do banco recusa. */
-  registrar(envio: EnvioParceiro, origem: string): Promise<{ ok: boolean; motivo?: string }>;
+  registrar(envio: Envio, origem: string): Promise<{ ok: boolean; motivo?: string }>;
+  /** Manda a primeira mensagem no WhatsApp. Nunca deve derrubar a resposta: o contato já está gravado. */
+  mensagem(envio: Envio): Promise<Mensagem>;
   /** Resumo irreversível de quem chamou (para o freio). Nunca o IP em claro. */
   resumirOrigem(ip: string): Promise<string>;
 }
@@ -175,7 +252,13 @@ export async function atender(req: Request, dep: Dependencias): Promise<Response
         ? json(400, { erro: "dados inválidos" }, cors)
         : json(429, { erro: "muitas chamadas", motivo: r.motivo ?? null }, cors);
     }
-    return json(200, { ok: true }, cors);
+    let mensagem: Mensagem = "nao_enviada";
+    try {
+      mensagem = await dep.mensagem(limpo.envio);
+    } catch (e) {
+      console.error("[ze-chat-lead] falha ao mandar a mensagem:", (e as Error)?.message ?? e);
+    }
+    return json(200, { ok: true, mensagem }, cors);
   } catch (e) {
     // Sem dado de cliente no log: só a mensagem do erro.
     console.error("[ze-chat-lead] falha ao gravar:", (e as Error)?.message ?? e);

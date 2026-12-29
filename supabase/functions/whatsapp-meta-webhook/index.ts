@@ -36,6 +36,7 @@ import {
   interpretar, assinaturaConfere, statusDeTemplate,
 } from "../_shared/metaWebhook.ts";
 import { buscarEGuardar } from "../_shared/waMidiaCofre.ts";
+import { ehEngano } from "../_shared/zeMensagem.ts";
 
 // deno-lint-ignore-file no-explicit-any
 
@@ -118,6 +119,8 @@ Deno.serve(async (req: Request) => {
   let status = 0, inbound = 0, templates = 0, repetidos = 0;
   // Mídia que o cliente mandou: guardada no NOSSO storage depois de responder.
   const midiasAGuardar: string[] = [];
+  // "Não fui eu", respondido à mensagem do Zé (20261328): encerra e não saúda.
+  const enganos: { numeroId: string; waId: string; wamid: string }[] = [];
   // Mensagens que podem receber o aviso "fale com o SAC" (20261214).
   const paraRedirecionar: { numeroId: string; waId: string; wamid: string }[] = [];
   const paraAgradecer: { numeroId: string; waId: string; texto: string; csatId: string; nota: number }[] = [];
@@ -240,7 +243,8 @@ Deno.serve(async (req: Request) => {
             if (e2b) throw new Error(`mensagem ${acao.wamid}: ${e2b.message}`);
             inbound++;
             if (acao.midiaId) midiasAGuardar.push(acao.midiaId);
-            if (acao.formato !== "reaction") paraRedirecionar.push({ numeroId, waId: acao.waId, wamid: acao.wamid });
+            if (ehEngano(acao.formato, acao.texto)) enganos.push({ numeroId, waId: acao.waId, wamid: acao.wamid });
+            else if (acao.formato !== "reaction") paraRedirecionar.push({ numeroId, waId: acao.waId, wamid: acao.wamid });
           } else if (acao.tipo === "template") {
             const novo = statusDeTemplate(acao.evento);
             // Evento desconhecido não vira status inventado: o CHECK recusaria
@@ -299,6 +303,15 @@ Deno.serve(async (req: Request) => {
     const guardar = Promise.all(midiasAGuardar.map((id) => buscarEGuardar(supabase, id, TOKEN, VERSAO)));
     const rt = (globalThis as any).EdgeRuntime;
     if (rt?.waitUntil) rt.waitUntil(guardar); else await guardar;
+  }
+  // O banco confere se a resposta é mesmo a uma mensagem do Zé. Se não for (ou se
+  // a função ainda não existe), a mensagem fica como qualquer outra.
+  for (const it of enganos) {
+    const { data, error } = await supabase.rpc("carbo_assistente_engano", {
+      p_numero_id: it.numeroId, p_wa_id: it.waId, p_wamid: it.wamid,
+    });
+    if (error && error.code !== "PGRST202") console.error("[ze] engano", error.message);
+    if (data !== true) paraRedirecionar.push(it);
   }
   // ⚠️ (30/11/2026) O número dos DISPAROS manda o cliente para o SAC. Quem
   // decide é o banco (`carbo_wa_redirecionar_decidir`: ligado, 1x/24 h, não

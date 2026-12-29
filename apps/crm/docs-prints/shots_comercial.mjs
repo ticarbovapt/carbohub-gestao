@@ -11,17 +11,17 @@ const LARGO = { width: 1920, height: 1000 };
 
 const doZe = (nome) => (p) => p.locator('[aria-roledescription="draggable"]').filter({ hasText: nome });
 export const SHOTS = [
-  // ── Assistente › Parceiros ──
-  { chave: "assistente-parceiros", papel: "colaborador", url: "/assistente/parceiros", espera: 1300, marcas: [
-    [1, sel('aside a[href="/assistente/parceiros"]')],
+  // ── Assistente › Contatos ──
+  { chave: "assistente-contatos", papel: "colaborador", url: "/assistente/contatos", espera: 1300, marcas: [
+    [1, sel('aside a[href="/assistente/contatos"]')],
     [2, doZe("Marta Nogueira")],
     [3, (p) => doZe("Marta Nogueira")(p).locator('a[title="Abrir no WhatsApp"]')],
     [4, (p) => doZe("Marta Nogueira")(p).getByText("sem responsável")],
     [5, doZe("Lívia Campos")],
   ] },
-  { chave: "assistente-parceiros-card", papel: "colaborador", url: "/assistente/parceiros?lead=z1", espera: 1500, marcas: [
+  { chave: "assistente-contatos-card", papel: "colaborador", url: "/assistente/contatos?lead=z1", espera: 1500, marcas: [
     [1, (p) => dlg(p).getByRole("button", { name: "Assumir este card" })],
-    [2, (p) => dlg(p).getByText("Quer ser parceiro.")],
+    [2, (p) => dlg(p).getByText("Nome: Marta Nogueira")],
   ] },
   // ── Metas ──
   { chave: "metas", papel: "colaborador", url: "/metas", viewport: ALTO, marcas: [

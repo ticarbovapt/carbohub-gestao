@@ -18,16 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ConversaAberta } from "@/components/assistente/ConversaAberta";
 import { useQuadroAssistente, type CartaoAssistente } from "@/hooks/useAssistenteSite";
-import { COLUNAS, PASSO, PERIODOS, SITUACOES, TETO, foneBr, type Situacao } from "@/lib/assistenteSite";
-
-function haQuanto(iso: string) {
-  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  if (min < 1) return "agora";
-  if (min < 60) return `há ${min} min`;
-  const h = Math.floor(min / 60);
-  if (h < 24) return `há ${h} h`;
-  return `há ${Math.floor(h / 24)} d`;
-}
+import { COLUNAS, PASSO, PERIODOS, SITUACOES, TETO, foneBr, haQuanto, type Situacao } from "@/lib/assistenteSite";
 
 function Cartao({ c, abrir }: { c: CartaoAssistente; abrir: () => void }) {
   const terminou = c.etapa === "resumo_pronto" || c.etapa === "ficha" || c.etapa === "duvida";

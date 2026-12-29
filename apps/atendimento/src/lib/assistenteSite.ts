@@ -74,6 +74,15 @@ export const SITUACOES: { id: Situacao; rotulo: string }[] = [
   { id: "todas", rotulo: "Todas" },
 ];
 
+export function haQuanto(iso: string) {
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 1) return "agora";
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h} h`;
+  return `há ${Math.floor(h / 24)} d`;
+}
+
 export const soDigitos = (t: string | null | undefined) => (t ?? "").replace(/\D/g, "");
 
 /** `(84) 99999-0000` a partir do que o chat guardou (com ou sem 55, com ou sem máscara). */

@@ -8680,20 +8680,24 @@ docs-prints/                          o gerador (fora do build) — ver o README
    esticados ficavam enormes. Os marcadores ficam na camada do mesmo tamanho
    da imagem — é o que mantém o % certo no celular.
 
-### Assistente do CarboZé (o Zé) no Sales — `/assistente/parceiros` (29/12/2026)
+### Assistente do CarboZé (o Zé) no Sales e no Atendimento (29/12/2026)
 O Zé é uma página estática (repo `landing-grupocarbo`, `index.html`). Pedido do
-dono do processo: quem escolhe "Quero ser parceiro" ouve "o time comercial vai
-entrar em contato", então tem de estar no Sales. É o PRIMEIRO caminho; os outros
-entram aos poucos, cada um com o seu destino (SAC → Atendimento).
+dono do processo: cada caminho cai no lugar de quem trata, e quem precisa do SAC
+é chamado PELO NOSSO número (muita gente não percebia que tinha de abrir o
+WhatsApp e escrever).
 
 ```
-landing-grupocarbo   index.html           gravarLead() no fim de revenda()
-supabase/functions   ze-chat-lead         recebe (navegador, sem login, sem segredo)
-                     _shared/zeChat.ts    TODA a regra: origem, limpeza (vitest: src/test/ze-chat)
-migração             20261322             f16 · carbo_assistente_envios · _parceiro · _lead_pegar
-apps/crm             /assistente/parceiros  Pipelines com `funilFixo` (menu Assistente › Parceiros)
+landing-grupocarbo   index.html           gravarLead() · irProSac() · ENVIO_LIGADO
+supabase/functions   ze-chat-lead         recebe (navegador, sem login, sem segredo) e manda a mensagem
+                     _shared/zeChat.ts    TODA a regra: origem, limpeza, assuntos (vitest: src/test/ze-chat)
+                     _shared/zeMensagem.ts  o que vai no WhatsApp e o "Não fui eu"
+migrações            20261327             f16 · carbo_assistente_envios · _lead · _lead_pegar
+                     20261328             SAC: _sac · _mensagem_reservar/_concluir · _engano · _sac_quadro
+apps/crm             /assistente/contatos   Pipelines com `funilFixo` (menu Assistente › Contatos)
+apps/atendimento     /assistente-carboze    quadro dos pedidos do SAC
 ```
 
+**Comercial (Sales)**: `parceiro` ("Quero ser parceiro") e `litragem` (500 mL e 1 L).
 1. **É o funil `f16`** em `crm_sales_leads`, com as etapas do Inbound. ⚠️ Fica
    fora de `FUNIS_VISIVEIS` e do "Todos" (`recorteDoApp`): a tela é própria.
    `/funis?funil=f16` (link do Admin) redireciona.
@@ -8706,12 +8710,38 @@ apps/crm             /assistente/parceiros  Pipelines com `funilFixo` (menu Assi
    rede, no freio (100 por hora por origem) ou com erro: "Tentar de novo", com o
    mesmo id de conversa, que não duplica.
 4. Mesmo WhatsApp com card f16 aberto ⇒ anotação no card que existe, não outro.
-5. **Endereço novo do Zé** ⇒ `ORIGENS_DO_ZE` em `zeChat.ts`. Hoje passam
-   `assistente.` e `asistente.grupocarbo.com.br` e os `landing-grupocarbo*.vercel.app`.
-6. **Origem nova de lead** precisa entrar no CHECK `crm_sales_leads_source_ck`
-   além de `SOURCES`; funil novo, no `crm_sales_leads_funnel_type_check`.
-7. **Caminho novo do chat** ⇒ `limparEnvio` (`zeChat.ts`), o CHECK de
-   `carbo_assistente_envios.caminho`, a função de destino e o item no menu.
+
+**SAC (Atendimento)**: `sac`, com o `assunto` numa lista fechada (dúvida, FDS,
+pedido, produto, troca, outro e os três de "Já sou parceiro").
+5. ⚠️ **O que liga é a APROVAÇÃO do modelo na Meta** (`ze_sac_atendimento`,
+   `ze_sac_fotos`, `ze_comercial_recebido`, conta do CarboZé). A função relê a
+   Meta sozinha, no máximo a cada 5 minutos. Sem modelo, o pedido fica gravado, o
+   cartão nasce em "Falta chamar" e o Zé mostra o botão do WhatsApp de antes.
+   Desligar tudo: `carbo_assistente_mensagem_config.ativo = false`.
+   ⚠️ No `index.html` do Zé há DUAS chaves: `ENVIO_LIGADO` (grava o contato; só
+   depois da função no ar) e `SAC_LIGADO` (pede o WhatsApp e usa o SAC ativo; só
+   depois dos modelos aprovados). As duas nasceram desligadas.
+6. ⚠️ **NADA do que a pessoa digitou vai na mensagem**, só o primeiro nome limpo
+   e o assunto da NOSSA lista: quem digita pode pôr o telefone de outra pessoa. O
+   resto (CPF, mensagem, empresa) é recado interno na conversa (`carbo_wa_notas`).
+7. ⚠️ **Envia UMA vez** (`_reservar` antes, `_concluir` depois): resposta perdida
+   da Meta vira falha, nunca reenvio. Quem pede de novo em 12 h sem ter respondido
+   não recebe outra; freios de 10 por hora por origem e 300 por dia.
+8. **"Não fui eu"** (botão do modelo) encerra o pedido e a conversa sem saudação e
+   sem fila, no `whatsapp-meta-webhook`, e aquele telefone não é chamado de novo
+   por 30 dias.
+9. ⚠️ A SITUAÇÃO do cartão é calculada da conversa
+   (`carbo_assistente_sac_situacoes`); ninguém arrasta. Situação nova ⇒ `COLUNAS`
+   em `apps/atendimento/src/lib/assistenteCarboze.ts`, senão o cartão some.
+
+**Para mexer**
+10. **Endereço novo do Zé** ⇒ `ORIGENS_DO_ZE` em `zeChat.ts`. Hoje passam
+    `assistente.` e `asistente.grupocarbo.com.br` e os `landing-grupocarbo*.vercel.app`.
+11. **Origem nova de lead** precisa entrar no CHECK `crm_sales_leads_source_ck`
+    além de `SOURCES`; funil novo, no `crm_sales_leads_funnel_type_check`.
+12. **Caminho novo do chat** ⇒ `limparEnvio` (`zeChat.ts`), o CHECK de
+    `carbo_assistente_envios.caminho`, a função de destino e a tela. **Assunto novo
+    do SAC** ⇒ `ASSUNTOS` (`zeChat.ts`), `carbo_assistente_sac` e `ASSUNTO` da tela.
 
 ### Documentação do Sales — `/documentacao` (26/10/2026)
 Mesmo molde da do Pré-Vendas (seção acima), com o motor COPIADO para `apps/crm`

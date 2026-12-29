@@ -1,19 +1,19 @@
 -- ═════════════════════════════════════════════════════════════════════════════
--- Assistente do CarboZé (o Zé) — "Quero ser parceiro" vira card no Carbo Sales
+-- Assistente do CarboZé (o Zé) — os contatos COMERCIAIS viram card no Carbo Sales
 -- (29/12/2026)
 --
 -- Pedido do dono do processo: quem escolhe "Quero ser parceiro" no Zé ouve "o
 -- nosso time comercial entrará em contato", e o contato tem de estar no Sales
--- para o vendedor chamar. É o PRIMEIRO caminho do Zé; os outros (SAC, compra de
--- 500 mL e 1 L…) entram depois, cada um com o seu destino.
+-- para o vendedor chamar. A compra de 500 mL e de 1 L (fora do site) promete a
+-- mesma coisa e vai para a mesma fila. O SAC entra na 20261328.
 --
 -- ── O que muda ──────────────────────────────────────────────────────────────
---   f16   funil novo em `crm_sales_leads`: "Assistente · Parceiros", com as
+--   f16   funil novo em `crm_sales_leads`: "Assistente · Contatos", com as
 --         MESMAS etapas do Inbound (f11). Aparece só no Sales, em
---         /assistente/parceiros — não entra em Funis nem no "Todos".
+--         /assistente/contatos — não entra em Funis nem no "Todos".
 --   carbo_assistente_envios          um registro por conversa enviada (o que o
 --                                    chat mandou, e em que card virou).
---   carbo_assistente_parceiro(...)   grava o envio e cria o card. Só a edge
+--   carbo_assistente_lead(...)   grava o envio e cria o card. Só a edge
 --                                    function `ze-chat-lead` chama.
 --   carbo_assistente_lead_pegar(id)  o vendedor assume o card da fila.
 --
@@ -69,7 +69,7 @@ create table if not exists public.carbo_assistente_envios (
   -- O id nasce no navegador, um por conversa: reenviar não duplica.
   conversa    uuid not null,
   -- O caminho do chat. Caminho novo entra aqui e na função dele.
-  caminho     text not null check (caminho in ('parceiro')),
+  caminho     text not null check (caminho in ('parceiro','litragem')),
   lead_id     uuid references public.crm_sales_leads(id) on delete set null,
   dados       jsonb not null default '{}'::jsonb,
   pagina      text,
@@ -94,12 +94,15 @@ comment on table public.carbo_assistente_envios is
 -- ── Gravar (só a edge function chama) ───────────────────────────────────────
 -- Devolve {ok: true} ou {ok: false, motivo} quando o freio recusa. A recusa do
 -- freio NÃO é erro: a função responde 429 e o chat diz que não conseguiu enviar.
-create or replace function public.carbo_assistente_parceiro(
+create or replace function public.carbo_assistente_lead(
+  p_caminho  text,
   p_conversa uuid,
   p_nome     text,
   p_cidade   text,
   p_uf       text,
   p_telefone text,
+  -- O que a pessoa quer ("Quer ser parceiro", "Quer comprar o CarboZé de 1 L").
+  p_interesse text,
   p_perfil   text,
   p_segmento text,
   p_dados    jsonb,
@@ -117,16 +120,17 @@ declare
   v_n     integer;
   v_nota  text;
 begin
-  if p_conversa is null or coalesce(btrim(p_nome), '') = '' or v_chave is null then
+  if p_conversa is null or p_caminho not in ('parceiro', 'litragem') or p_caminho is null
+     or coalesce(btrim(p_nome), '') = '' or coalesce(btrim(p_interesse), '') = '' or v_chave is null then
     return jsonb_build_object('ok', false, 'motivo', 'invalido');
   end if;
 
   -- Uma por vez para o mesmo telefone: dois cliques não criam dois cards.
-  perform pg_advisory_xact_lock(hashtextextended('carbo_assistente_parceiro:' || v_chave, 0));
+  perform pg_advisory_xact_lock(hashtextextended('carbo_assistente_lead:' || v_chave, 0));
 
   -- O mesmo envio de novo (o chat tentou outra vez porque a rede caiu): já está guardado.
   if exists (select 1 from public.carbo_assistente_envios
-              where conversa = p_conversa and caminho = 'parceiro') then
+              where conversa = p_conversa and caminho = p_caminho) then
     return jsonb_build_object('ok', true, 'repetido', true);
   end if;
 
@@ -139,6 +143,7 @@ begin
   end if;
 
   v_nota := concat_ws(E'\n',
+    p_interesse || '.',
     'Perfil: ' || nullif(btrim(p_perfil), ''),
     'Cidade: ' || nullif(btrim(concat_ws('/', nullif(btrim(p_cidade), ''), nullif(btrim(p_uf), ''))), ''),
     'WhatsApp: ' || p_telefone);
@@ -159,14 +164,14 @@ begin
     values
       ('f16', 'novo', coalesce(nullif(p_segmento, ''), 'a_definir'), btrim(p_nome), p_telefone, p_telefone,
        nullif(btrim(p_cidade), ''), nullif(btrim(p_uf), ''), 'assistente_ze', 'morno', v_nota,
-       jsonb_build_object('assistente', jsonb_build_object('perfil', p_perfil, 'conversa', p_conversa)),
+       jsonb_build_object('assistente', jsonb_build_object('caminho', p_caminho, 'interesse', p_interesse, 'perfil', p_perfil, 'conversa', p_conversa)),
        null, null)
     returning id into v_lead;
     v_novo := true;
   end if;
 
   insert into public.carbo_assistente_envios (conversa, caminho, lead_id, dados, pagina, origem)
-  values (p_conversa, 'parceiro', v_lead, coalesce(p_dados, '{}'::jsonb), p_pagina, p_origem);
+  values (p_conversa, p_caminho, v_lead, coalesce(p_dados, '{}'::jsonb), p_pagina, p_origem);
 
   -- A linha do tempo é um extra: se ela falhar, o contato continua gravado.
   begin
@@ -175,20 +180,20 @@ begin
     values
       -- Tudo no corpo: a linha do tempo mostra o assunto OU o corpo.
       (v_lead, 'note',
-       concat_ws(E'\n', case when v_novo then 'Quer ser parceiro.' else 'Quer ser parceiro (preencheu de novo).' end,
+       concat_ws(E'\n', case when v_novo then null else 'Preencheu de novo no assistente.' end,
                  'Nome: ' || btrim(p_nome), v_nota),
        'done', now(), null, 'Assistente Zé');
   exception when others then
-    raise warning '[carbo_assistente_parceiro] linha do tempo não gravada: %', sqlerrm;
+    raise warning '[carbo_assistente_lead] linha do tempo não gravada: %', sqlerrm;
   end;
 
   return jsonb_build_object('ok', true, 'novo', v_novo);
 end $$;
 
 -- Função nova nasce aberta a anon — fecha aqui. Só o servidor grava.
-revoke all on function public.carbo_assistente_parceiro(uuid, text, text, text, text, text, text, jsonb, text, text)
+revoke all on function public.carbo_assistente_lead(text, uuid, text, text, text, text, text, text, text, jsonb, text, text)
   from public, anon, authenticated;
-grant execute on function public.carbo_assistente_parceiro(uuid, text, text, text, text, text, text, jsonb, text, text)
+grant execute on function public.carbo_assistente_lead(text, uuid, text, text, text, text, text, text, text, jsonb, text, text)
   to service_role;
 
 
@@ -257,11 +262,11 @@ begin
     end if;
   end loop;
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261322', 'crm_lead_detalhe conhece a fila do assistente', v_feito is not null,
+  values ('20261327', 'crm_lead_detalhe conhece a fila do assistente', v_feito is not null,
           coalesce(v_feito, 'não achei a guarda com UMA chamada de crm_is_gestor()'));
 exception when others then
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261322', 'crm_lead_detalhe conhece a fila do assistente', false, sqlerrm);
+  values ('20261327', 'crm_lead_detalhe conhece a fila do assistente', false, sqlerrm);
 end $$;
 
 
@@ -326,10 +331,10 @@ begin
   on conflict do nothing;
   perform public.carbo_seg_calcular();
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261322', 'mapa de uso do assistente no Sales', true, 'registrado');
+  values ('20261327', 'mapa de uso do assistente no Sales', true, 'registrado');
 exception when others then
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261322', 'mapa de uso do assistente no Sales', false, sqlerrm);
+  values ('20261327', 'mapa de uso do assistente no Sales', false, sqlerrm);
 end $$;
 
 notify pgrst, 'reload schema';

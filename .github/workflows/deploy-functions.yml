@@ -303,7 +303,7 @@ jobs:
           # Chamada pelo cron `vapt-chat-confirmacao-1min`, com o CRON_SECRET.
           # Só envia com o modelo aprovado pela Meta na conta do número.
           dep vapt-chat-confirmacao --no-verify-jwt
-          # O Zé, o assistente do CarboZé: "Quero ser parceiro" vira card no Sales
-          # (20261322). Mesma guarda do vapt-chat-eventos: sem login e sem segredo,
+          # O Zé, o assistente do CarboZé: comercial vira card no Sales (20261327) e SAC
+          # vai ao Atendimento, com a mensagem no WhatsApp (20261328). Mesma guarda do vapt-chat-eventos: sem login e sem segredo,
           # só as origens do Zé, e o freio no banco.
           dep ze-chat-lead --no-verify-jwt

@@ -21,19 +21,19 @@ export const funilVisivel = (id: FunnelType) => FUNIS_VISIVEIS.includes(id);
 /** Pipeline aberta quando a URL não diz qual. */
 export const FUNIL_PADRAO: FunnelType = "f13";
 
-/** O funil do assistente do CarboZé ("Quero ser parceiro"): tela própria, no menu Assistente. */
+/** O funil do assistente do CarboZé ("Quero ser parceiro" e compra de 500 mL ou 1 L): tela própria, no menu Assistente. */
 export const FUNIL_ASSISTENTE: FunnelType = "f16";
 
 /**
  * Funil cujo card SEM DONO é fila aberta: todo vendedor vê e pode assumir. A
- * policy do banco (20261322) é quem libera; aqui é só para o recorte "só os
+ * policy do banco (20261327) é quem libera; aqui é só para o recorte "só os
  * meus" do colaborador não esconder a fila.
  */
 export const temFilaAberta = (id: string | null | undefined) => id === FUNIL_ASSISTENTE;
 
 /** Endereço da tela que mostra o card. */
 export const telaDoFunil = (id: string | null | undefined) =>
-  id === FUNIL_ASSISTENTE ? "/assistente/parceiros" : "/funis";
+  id === FUNIL_ASSISTENTE ? "/assistente/contatos" : "/funis";
 
 /**
  * Recorte da visão "Todos" (e da contagem das abas). No Sales é tudo MENOS o

@@ -52,10 +52,10 @@ const OUTROS = [
 ];
 
 // Assistente do CarboZé (f16): sem criador; sem dono = fila aberta, que o colaborador também vê.
-const ZE = (perfil: string, cid: string, fone: string) => `Perfil: ${perfil}\nCidade: ${cid}\nWhatsApp: ${fone}`;
+const ZE = (perfil: string, cid: string, fone: string) => `Quer ser parceiro.\nPerfil: ${perfil}\nCidade: ${cid}\nWhatsApp: ${fone}`;
 const ASSISTENTE = F("f16", U.colab, [
   { id: "z1", stage: "novo", assigned_to: null, contact_name: "Marta Nogueira", contact_phone: "(84) 98800-1122", contact_whatsapp: "(84) 98800-1122", city: "Caicó", state: "RN", lead_segment: "pdv_carboze", notes: ZE("Tenho estabelecimento comercial", "Caicó/RN", "(84) 98800-1122"), updated_at: d(0, 1), created_at: d(0, 1) },
-  { id: "z2", stage: "novo", assigned_to: null, contact_name: "Edson Pires", contact_phone: "(83) 98711-3344", contact_whatsapp: "(83) 98711-3344", city: "Patos", state: "PB", lead_segment: "a_definir", notes: ZE("Estou iniciando na revenda", "Patos/PB", "(83) 98711-3344"), updated_at: d(0, 6), created_at: d(0, 6) },
+  { id: "z2", stage: "novo", assigned_to: null, contact_name: "Edson Pires", contact_phone: "(83) 98711-3344", contact_whatsapp: "(83) 98711-3344", city: "Patos", state: "PB", lead_segment: "a_definir", notes: "Quer comprar o CarboZé de 1 L.\nCidade: Patos/PB\nWhatsApp: (83) 98711-3344", updated_at: d(0, 6), created_at: d(0, 6) },
   { id: "z3", stage: "contato", contact_name: "Lívia Campos", contact_phone: "(84) 98655-7788", contact_whatsapp: "(84) 98655-7788", city: "Assú", state: "RN", lead_segment: "a_definir", notes: ZE("Tenho carteira de clientes", "Assú/RN", "(84) 98655-7788"), updated_at: d(1), created_at: d(2) },
 ]).map((x) => ({ ...x, created_by: null, segment: null, ramo: null, source: "assistente_ze", temperature: "morno", estimated_revenue: 0 }));
 

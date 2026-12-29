@@ -47,8 +47,8 @@ export default function App() {
         <Route path="/funis" element={<Pipelines />} />
         {/* O que chega pelo assistente do CarboZé. Caminho novo do chat = item novo aqui e no menu.
             `key`: sem ela o quadro reaproveitaria o estado (filtros) de /funis. */}
-        <Route path="/assistente" element={<Navigate to="/assistente/parceiros" replace />} />
-        <Route path="/assistente/parceiros" element={<Pipelines key="assistente" funilFixo={FUNIL_ASSISTENTE} />} />
+        <Route path="/assistente" element={<Navigate to="/assistente/contatos" replace />} />
+        <Route path="/assistente/contatos" element={<Pipelines key="assistente" funilFixo={FUNIL_ASSISTENTE} />} />
         <Route path="/crm/pipelines" element={<IrPara para="/funis" />} />
         {/* compat: rotas antigas por funil (/crm/f1…) → a tela dos funis.
             ⚠️ Fica DEPOIS de /crm/pipelines só por leitura: o react-router

@@ -162,7 +162,7 @@ function FunnelTab({ active, onClick, icon, label, count, color, loading }: {
 }
 
 /**
- * `/funis` e as telas de um funil só (`/assistente/parceiros`). Com `funilFixo`
+ * `/funis` e as telas de um funil só (`/assistente/contatos`). Com `funilFixo`
  * o quadro é o mesmo, sem a escolha de funil e sem cadastro à mão: quem cria o
  * card é o assistente.
  *

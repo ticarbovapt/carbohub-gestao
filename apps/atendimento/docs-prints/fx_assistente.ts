@@ -48,7 +48,42 @@ const DETALHE: Record<string, unknown> = {
   ],
 };
 
+// O quadro /assistente-carboze (os pedidos do SAC pelo Zé).
+type Pedido = Record<string, unknown> & { id: string; nome: string; situacao: string };
+const pedido = (id: string, situacao: string, assunto: string, nome: string, telefone: string, min: number, mensagem: string | null, extra: Record<string, unknown> = {}): Pedido => ({
+  id, situacao, assunto, nome, telefone, mensagem, empresa: null, espera: false, falhou: false, engano: false,
+  responsavel_nome: null, recebido_em: ha(min + 3), ultima_em: ha(min), ...extra,
+});
+const PEDIDOS: Pedido[] = [
+  pedido("s1", "chamar", "pedido", "Luciana Prado", "(84) 90000-0201", 22, "Comprei no site oficial há 8 dias", { falhou: true }),
+  pedido("s2", "enviada", "duvida", "Bruno Tavares", "(81) 90000-0202", 4, "O CarboZé pode ser usado em motor de barco?"),
+  pedido("s3", "enviada", "troca", "Célia Moura", "(85) 90000-0203", 51, "Recebi frascos em vez de sachês"),
+  pedido("s4", "respondeu", "produto", "Fábio Lins", "(84) 90000-0204", 12, "Dois sachês vieram abertos"),
+  pedido("s5", "respondeu", "carga_onde", "Renato", "(83) 90000-0205", 33, null, { empresa: "Distribuidora Agreste" }),
+  pedido("s6", "atendimento", "pedido", "Patrícia Nóbrega", "(84) 90000-0206", 18, "Mercado Livre, o rastreio não atualiza", { responsavel_nome: "Ana Beatriz", espera: true }),
+  pedido("s7", "atendimento", "fds", "Jonas Freitas", "(11) 90000-0207", 140, "Gostaria de receber a FDS do CarboZé.", { responsavel_nome: "Ana Beatriz" }),
+  pedido("s8", "sem_resposta", "duvida", "Teresa Cunha", "(71) 90000-0208", 2900, "Funciona em motor a diesel antigo?"),
+  pedido("s9", "resolvido", "outro", "Wagner Reis", "(84) 90000-0209", 1500, "Quero a nota fiscal da compra", { responsavel_nome: "Ana Beatriz" }),
+];
+const PEDIDO_ABERTO = {
+  ...PEDIDOS[3], cpf: "123.456.789-09", pedido: null, wa_id: "558490000204", numero_id: "1347087218483622",
+  msg_status: "enviada", msg_motivo: null, msg_em: ha(15), msg_erro: null, entregue_em: ha(15), lido_em: ha(13),
+  msg_texto: "Olá, Fábio! Aqui é o SAC do CarboZé.\n\nVocê pediu atendimento no chat do nosso site e vamos continuar por aqui.\n\nAssunto: Problema com o produto\n\nPara o nosso time analisar o seu caso, envie nesta conversa:\n1. Fotos e vídeo do problema\n2. Foto do lote e da validade, que ficam no rótulo\n3. Fotos do saco de envio, do jeito que chegou\n4. Fotos da embalagem dos frascos ou dos sachês\n\nSe não tiver as fotos agora, toque em *Continuar atendimento*.\n\nAtendemos de segunda a sexta, das 8h às 17h, exceto feriados.",
+  resolvido_em: null, resolvido_nota: null, resolvido_por_nome: null,
+};
+
 export const RPC_FX: Record<string, unknown> = {
+  carbo_assistente_sac_quadro: (a: { p_busca?: string | null; p_limite?: number }) => {
+    const colunas: Record<string, { total: number; itens: Pedido[] }> = {};
+    for (const p of PEDIDOS.filter((x) => !a?.p_busca || x.nome.toLowerCase().includes(a.p_busca.toLowerCase()))) {
+      const c = (colunas[p.situacao] ??= { total: 0, itens: [] });
+      c.total++;
+      if (c.itens.length < (a?.p_limite ?? 30)) c.itens.push(p);
+    }
+    return { dias: 30, limite: a?.p_limite ?? 30, colunas };
+  },
+  carbo_assistente_sac_detalhe: PEDIDO_ABERTO,
+  carbo_assistente_sac_marcar: null,
   carbo_vapt_chat_quadro: (a: { p_colunas?: { id: string; etapas: string[]; limite?: number }[]; p_situacao?: string; p_teste?: boolean; p_dias?: number }) => {
     const sit = a?.p_situacao ?? "abertas";
     const base = CARTOES.filter((c) => c.teste === !!a?.p_teste);

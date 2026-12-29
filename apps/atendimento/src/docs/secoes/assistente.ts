@@ -58,4 +58,55 @@ export const SECOES_ASSISTENTE: Secao[] = [
       },
     ],
   },
+  // ── Assistente CarboZé (o Zé) ── prints: assistente-carboze*
+  {
+    id: "assistente-carboze",
+    titulo: "Assistente CarboZé",
+    rota: "/assistente-carboze",
+    resumo:
+      "O Zé é o assistente virtual do CarboZé. Quando ele não resolve sozinho, pede o WhatsApp da pessoa e o número do SAC manda a primeira mensagem para ela. O quadro mostra quem recebeu, quem respondeu, quem está sendo atendido e quem falta chamar.",
+    regras: {
+      colaborador: [
+        "Cada cartão é um pedido feito no Zé: dúvida, FDS, onde está o pedido, problema com o produto, troca ou devolução, outro assunto e o suporte a parceiros (marca “Parceiro”).",
+        "O atendimento acontece em Conversas, no número CarboZé SAC. Ninguém arrasta cartão: a coluna muda sozinha conforme a conversa anda.",
+        "Falta chamar: a mensagem não saiu ou não foi entregue, e a pessoa ainda não escreveu. Chame você: abra o cartão para ver o motivo e copiar o telefone.",
+        "Mensagem enviada: a pessoa recebeu e ainda não respondeu. Só dá para escrever texto livre depois que ela tocar em “Continuar atendimento” ou responder.",
+        "Respondeu: ela está esperando alguém do time. A conversa entra na fila de atendimento como qualquer outra.",
+        "Em atendimento: alguém do time já respondeu. “Esperando resposta” quer dizer que a última mensagem é da pessoa.",
+        "Não respondeu: passaram 24 horas sem resposta.",
+        "Resolvido: a conversa foi resolvida em Conversas, ou o pedido foi marcado aqui.",
+        "O que a pessoa contou ao Zé (mensagem, CPF, pedido, empresa) aparece no cartão e também como recado interno na conversa. Na mensagem enviada a ela vão só o primeiro nome e o assunto.",
+        "“Não foi a pessoa” é quem recebeu a mensagem e tocou em “Não fui eu”: alguém digitou o telefone errado. O pedido se encerra sozinho.",
+        "Quem pede de novo em até 12 horas sem ter respondido não recebe outra mensagem: o novo pedido entra como recado na mesma conversa.",
+        "Quem quer ser parceiro ou comprar 500 mL e 1 L não aparece aqui: vai para o Carbo Sales.",
+      ],
+      gestor: ["O quadro é o mesmo para todo mundo que tem o Atendimento."],
+    },
+    blocos: [
+      {
+        titulo: "O quadro",
+        print: { chave: "assistente-carboze", legenda: "Menu Atendimento → Assistente CarboZé." },
+        itens: [
+          { n: 1, titulo: "Período", texto: "Pedidos feitos nos últimos 7, 30 ou 90 dias." },
+          { n: 2, titulo: "Busca", texto: "Por nome, empresa ou telefone (quatro dígitos ou mais)." },
+          { n: 3, titulo: "Falta chamar", texto: "A pessoa não recebeu a nossa mensagem. Comece por esta coluna." },
+          { n: 4, titulo: "Mensagem enviada", texto: "O SAC já chamou e a pessoa tem 24 horas para responder antes de ir para “Não respondeu”." },
+          { n: 5, titulo: "Respondeu", texto: "Está esperando o time. Atenda em Conversas." },
+          { n: 6, titulo: "Esperando resposta", texto: "Já está em atendimento, e a última mensagem é da pessoa." },
+          { n: 7, titulo: "Não respondeu", texto: "Mais de 24 horas sem resposta à nossa mensagem." },
+          { n: 8, titulo: "Parceiro", texto: "Veio por “Já sou parceiro” no Zé." },
+        ],
+      },
+      {
+        titulo: "O pedido aberto",
+        print: { chave: "assistente-carboze-pedido", legenda: "O cartão aberto, com o que a pessoa contou ao Zé." },
+        itens: [
+          { n: 1, titulo: "Conversas", texto: "Abre a conversa da pessoa no WhatsApp do SAC. Ao lado, o botão de copiar o telefone." },
+          { n: 2, titulo: "Pedido", texto: "O assunto, o que a pessoa escreveu e os dados que ela informou." },
+          { n: 3, titulo: "WhatsApp", texto: "A mensagem que o SAC mandou, com a hora em que foi entregue e lida. Se não saiu, o motivo." },
+          { n: 4, titulo: "Marcar como resolvido", texto: "Encerra o pedido no quadro, com a anotação que escrever. Não muda a conversa em Conversas." },
+        ],
+      },
+    ],
+  },
 ];

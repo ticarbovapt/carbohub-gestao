@@ -57,7 +57,7 @@ export function SalesShell() {
     // O que chega pelo assistente do CarboZé (o Zé): um item por caminho do chat
     // que termina no Sales.
     { label: "Assistente", items: [
-        { to: "/assistente/parceiros", label: "Parceiros", icon: Handshake },
+        { to: "/assistente/contatos", label: "Contatos", icon: Handshake },
     ] },
     { label: "Pedidos", items: [
         // "meus pedidos" mentia para o gestor, que vê o quadro inteiro. O que a

@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 import { Outlet, useNavigate } from "react-router-dom";
-import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, Handshake, MapPin, ArrowUpCircle, type LucideIcon, Bot } from "lucide-react";
+import { MessagesSquare, LayoutDashboard, MessageCircle, PackageSearch, PackageX, Send, BookOpen, Gauge, BarChart3, GitBranch, ListTodo, ClipboardCheck, Store, ShoppingBag, Handshake, MapPin, ArrowUpCircle, type LucideIcon, Bot, Headset } from "lucide-react";
 import { TopBar } from "@/components/TopBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useAccessPing } from "@/hooks/useAccessPing";
@@ -123,6 +123,8 @@ export function Layout() {
         // As conversas do chat de carbovapt.com (20261311/20261312): quem deixou o
         // contato e em que ponto parou.
         { to: "/assistente-do-site", label: "Assistente do site", icon: Bot },
+        // Quem pediu o SAC ao Zé, o assistente do CarboZé (20261328).
+        { to: "/assistente-carboze", label: "Assistente CarboZé", icon: Headset },
     ] },
     { label: "Pedidos e pós-venda", items: [
         { to: "/ecommerce/esteira", label: "Esteira do On-line", icon: PackageSearch },

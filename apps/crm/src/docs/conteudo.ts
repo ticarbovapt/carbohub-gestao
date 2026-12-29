@@ -18,7 +18,7 @@ import { SECOES_CAMPO } from "./secoes/campo";
 const TODAS = [...SECOES_BASE, ...SECOES_VENDER, ...SECOES_COMERCIAL, ...SECOES_RASTREIO, ...SECOES_CAMPO, ...SECOES_FIM];
 
 /** A ordem do índice: a do menu. Seção que não estiver aqui vai para o fim. */
-const ORDEM = ["comece", "navegacao", "chat", "pipeline", "assistente-parceiros", "vender", "vendas", "metas", "pdvs", "visitas",
+const ORDEM = ["comece", "navegacao", "chat", "pipeline", "assistente-contatos", "vender", "vendas", "metas", "pdvs", "visitas",
   "rastreio", "meu-estoque", "compras", "os", "equipe", "bugs", "perfil"];
 const pos = (id: string) => (ORDEM.indexOf(id) === -1 ? ORDEM.length : ORDEM.indexOf(id));
 
