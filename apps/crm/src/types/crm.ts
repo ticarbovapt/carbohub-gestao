@@ -1,4 +1,4 @@
-export type FunnelType = "f1" | "f2" | "f3" | "f4" | "f5" | "f6" | "f7" | "f8" | "f9" | "f10" | "f11" | "f12" | "f13" | "f14" | "f15";
+export type FunnelType = "f1" | "f2" | "f3" | "f4" | "f5" | "f6" | "f7" | "f8" | "f9" | "f10" | "f11" | "f12" | "f13" | "f14" | "f15" | "f16";
 
 export type LeadStage =
   | "a_contatar" | "tentativa_1" | "tentativa_2"
@@ -313,6 +313,9 @@ export const FUNNEL_CONFIG: Record<FunnelType, FunnelConfig> = {
   f13:{ id: "f13", name: "Comercial Expansão",               shortName: "Comercial Expansão", description: "PDVs, frotistas, licenciados e contas com motores/estoque", icon: "🚀", color: "#3BC770", cycleLabel: "7-60 dias", stages: STAGES_EXPANSAO },
   f15:{ id: "f15", name: "Closer",                           shortName: "Closer",        description: "Closer — fecha o que o SDR qualificou", icon: "💼", color: "#16A34A", cycleLabel: "1-15 dias", stages: STAGES_INBOUND },
   f14:{ id: "f14", name: "Pré-Vendas",                       shortName: "Pré-Vendas",    description: "SDR — qualifica o lead e repassa ao closer", icon: "🎯", color: "#65A30D", cycleLabel: "1-30 dias", stages: STAGES_PREVENDAS },
+  // Assistente do CarboZé (o Zé): "Quero ser parceiro". Mora em /assistente/parceiros
+  // (20261322), fora de Funis e do "Todos".
+  f16:{ id: "f16", name: "Assistente · Parceiros",           shortName: "Assistente",    description: "Quero ser parceiro, pelo assistente do CarboZé", icon: "🤝", color: "#3BC770", cycleLabel: "1-15 dias", stages: STAGES_INBOUND },
 };
 
 /**
@@ -494,6 +497,7 @@ export const SOURCES = [
   { id: "google_merchant",  label: "Google Merchant" },
   { id: "organico",         label: "Orgânico" },
   { id: "bling",            label: "Bling" },
+  { id: "assistente_ze",    label: "Assistente Zé" },
   { id: "outro",            label: "Outro" },
 ] as const;
 

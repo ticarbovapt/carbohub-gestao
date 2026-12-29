@@ -51,10 +51,18 @@ const OUTROS = [
   ]),
 ];
 
+// Assistente do CarboZé (f16): sem criador; sem dono = fila aberta, que o colaborador também vê.
+const ZE = (perfil: string, cid: string, fone: string) => `Perfil: ${perfil}\nCidade: ${cid}\nWhatsApp: ${fone}`;
+const ASSISTENTE = F("f16", U.colab, [
+  { id: "z1", stage: "novo", assigned_to: null, contact_name: "Marta Nogueira", contact_phone: "(84) 98800-1122", contact_whatsapp: "(84) 98800-1122", city: "Caicó", state: "RN", lead_segment: "pdv_carboze", notes: ZE("Tenho estabelecimento comercial", "Caicó/RN", "(84) 98800-1122"), updated_at: d(0, 1), created_at: d(0, 1) },
+  { id: "z2", stage: "novo", assigned_to: null, contact_name: "Edson Pires", contact_phone: "(83) 98711-3344", contact_whatsapp: "(83) 98711-3344", city: "Patos", state: "PB", lead_segment: "a_definir", notes: ZE("Estou iniciando na revenda", "Patos/PB", "(83) 98711-3344"), updated_at: d(0, 6), created_at: d(0, 6) },
+  { id: "z3", stage: "contato", contact_name: "Lívia Campos", contact_phone: "(84) 98655-7788", contact_whatsapp: "(84) 98655-7788", city: "Assú", state: "RN", lead_segment: "a_definir", notes: ZE("Tenho carteira de clientes", "Assú/RN", "(84) 98655-7788"), updated_at: d(1), created_at: d(2) },
+]).map((x) => ({ ...x, created_by: null, segment: null, ramo: null, source: "assistente_ze", temperature: "morno", estimated_revenue: 0 }));
+
 export const leads = (papel: string): L[] => {
-  const todos = [...F13_COLAB, ...F13_OUTRO, ...OUTROS];
+  const todos = [...F13_COLAB, ...F13_OUTRO, ...OUTROS, ...ASSISTENTE];
   if (papel === "gestor") return todos.map((x) => ({ ...x, assigned_to_nome: nomeDe(x.assigned_to as string | null) }));
-  return todos.filter((x) => x.created_by === U.colab.id || x.assigned_to === U.colab.id)
+  return todos.filter((x) => x.created_by === U.colab.id || x.assigned_to === U.colab.id || (x.funnel_type === "f16" && !x.assigned_to))
     .map((x) => ({ ...x, assigned_to_nome: x.assigned_to === U.colab.id ? U.colab.full_name : null }));
 };
 const nomeDe = (id: string | null) => Object.values(U).find((x) => x.id === id)?.full_name ?? null;
@@ -65,6 +73,7 @@ export const atividades = [
   { id: "a3", lead_id: "c4", activity_type: "stage_change", subject: null, body: null, status: "done", due_at: null, done_at: null, stage_from: "contato", stage_to: "qualificado", created_by: U.colab.id, created_by_name: U.colab.full_name, created_at: d(1), pinned: false },
   { id: "a4", lead_id: "c4", activity_type: "task", subject: null, body: "Levar amostra no posto da Prudente", status: "pending", due_at: d(-2), done_at: null, stage_from: null, stage_to: null, created_by: U.colab.id, created_by_name: U.colab.full_name, created_at: d(1, 2), pinned: false },
   { id: "a5", lead_id: "c4", activity_type: "note", subject: null, body: "Indicação do Posto Boa Viagem.", status: "done", due_at: null, done_at: null, stage_from: null, stage_to: null, created_by: U.colab.id, created_by_name: U.colab.full_name, created_at: d(2), pinned: false },
+  { id: "a6", lead_id: "z1", activity_type: "note", subject: null, body: "Quer ser parceiro.\nNome: Marta Nogueira\nPerfil: Tenho estabelecimento comercial\nCidade: Caicó/RN\nWhatsApp: (84) 98800-1122", status: "done", due_at: null, done_at: d(0, 1), stage_from: null, stage_to: null, created_by: null, created_by_name: "Assistente Zé", created_at: d(0, 1), pinned: false },
 ];
 
 export const leadFixtures: Record<string, unknown> = {
@@ -81,6 +90,7 @@ export const rpcCrm = (papel: string): Record<string, unknown> => ({
   crm_lead_orcamento_vigente: () => [],
   crm_sales_lead_repassar: () => "i-novo",
   crm_sales_lead_pegar: null,
+  carbo_assistente_lead_pegar: null,
   crm_sales_lead_transfer: null,
   crm_sales_lead_arquivar: null,
 });

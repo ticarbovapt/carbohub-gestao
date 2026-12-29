@@ -3,7 +3,7 @@ import { Outlet, useNavigate } from "react-router-dom";
 import {
   KanbanSquare, ClipboardList, TrendingUp, Target,
   Wind, ShoppingCart, ShoppingBag, MessagesSquare, MapPin,
-  CalendarCheck, PackageCheck, BookOpen,
+  CalendarCheck, PackageCheck, BookOpen, Handshake,
 } from "lucide-react";
 import { ChatBadge, ChatProvider } from "@carbo/chat";
 import { Sidebar, type ShellNavSection, StatusTarja, NovaVersao, usePaginaAtual } from "@carbo/shell";
@@ -53,6 +53,11 @@ export function SalesShell() {
         { to: "/metas", label: "Metas de Vendedores", icon: Target },
         { to: "/pdvs", label: "Pontos de Venda", icon: MapPin },
         { to: "/rtm/agenda", label: "Agenda de visitas", icon: CalendarCheck },
+    ] },
+    // O que chega pelo assistente do CarboZé (o Zé): um item por caminho do chat
+    // que termina no Sales.
+    { label: "Assistente", items: [
+        { to: "/assistente/parceiros", label: "Parceiros", icon: Handshake },
     ] },
     { label: "Pedidos", items: [
         // "meus pedidos" mentia para o gestor, que vê o quadro inteiro. O que a

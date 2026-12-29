@@ -118,3 +118,7 @@ verify_jwt = false
 # A confirmação do assistente do site no WhatsApp: chamada pelo cron, com o CRON_SECRET.
 [functions.vapt-chat-confirmacao]
 verify_jwt = false
+
+# Assistente do CarboZé (o Zé): chamada pelo navegador do visitante, sem login.
+[functions.ze-chat-lead]
+verify_jwt = false

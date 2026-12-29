@@ -29,7 +29,8 @@ import { useVendedoresDir } from "@/hooks/useVendas";
 import { useAuth } from "@/contexts/AuthContext";
 import { StageProgressBar, getStageGroup } from "./StageProgressBar";
 import { playMoveSuccess } from "@/lib/sfx";
-import { USA_SEGMENTO } from "@/lib/funisDoApp";
+import { USA_SEGMENTO, telaDoFunil, temFilaAberta } from "@/lib/funisDoApp";
+import { usePegarDoAssistente } from "@/hooks/usePegarDoAssistente";
 import { DatePickerInput } from "@/components/ui/date-picker-input";
 
 const hojeISO = () => new Date().toISOString().slice(0, 10);
@@ -80,7 +81,7 @@ export function DealDetail({ lead, funnelType, onClose }: DealDetailProps) {
   // link do funil errado abriria a aba errada antes de achar o card.
   const [linkCopiado, setLinkCopiado] = useState(false);
   const copiarLink = async () => {
-    const url = `${window.location.origin}/funis?funil=${lead.funnel_type}&lead=${lead.id}`;
+    const url = `${window.location.origin}${telaDoFunil(lead.funnel_type)}?funil=${lead.funnel_type}&lead=${lead.id}`;
     try {
       await navigator.clipboard.writeText(url);
       setLinkCopiado(true);
@@ -102,6 +103,7 @@ export function DealDetail({ lead, funnelType, onClose }: DealDetailProps) {
   const arquivar = useArquivarLead();
   const repassar = useRepassarLead();
   const pegar = usePegarLead();
+  const pegarDaFila = usePegarDoAssistente();
   const addActivity = useAddLeadActivity();
   const updateLead = useUpdateCRMLead();
   const togglePin = useToggleActivityPin();
@@ -542,6 +544,19 @@ export function DealDetail({ lead, funnelType, onClose }: DealDetailProps) {
                 <Button size="sm" className="w-full" disabled={pegar.isPending}
                   onClick={() => pegar.mutate(lead.id)}>
                   {pegar.isPending ? "Assumindo…" : "Pegar este card"}
+                </Button>
+              </div>
+            )}
+
+            {/* Card do assistente ainda sem dono: quem assumir primeiro fica com ele. */}
+            {temFilaAberta(lead.funnel_type) && !lead.assigned_to && !terminal && (
+              <div className="rounded-lg border border-primary/40 bg-primary/5 p-3 space-y-2">
+                <p className="flex items-center gap-1.5 text-sm font-medium">
+                  <ArrowRight className="h-4 w-4 text-primary" /> Sem responsável
+                </p>
+                <Button size="sm" className="w-full" disabled={pegarDaFila.isPending}
+                  onClick={() => pegarDaFila.mutate(lead.id)}>
+                  {pegarDaFila.isPending ? "Assumindo…" : "Assumir este card"}
                 </Button>
               </div>
             )}

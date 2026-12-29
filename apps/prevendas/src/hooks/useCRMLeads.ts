@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import type { CRMLead, FunnelType } from "@/types/crm";
 import { getStagesForFunnel, getLostStage, isWonStage, isLostStage, isHandoffStage, isTerminalStage } from "@/types/crm";
 import { useAuth } from "@/contexts/AuthContext";
-import { recorteDoApp } from "@/lib/funisDoApp";
+import { recorteDoApp, temFilaAberta } from "@/lib/funisDoApp";
 import { playMoveSuccess, playMoveError } from "@/lib/sfx";
 
 // Leads do Carbo Sales = tabelas PRÓPRIAS (crm_sales_leads / crm_sales_lead_activities),
@@ -166,7 +166,9 @@ export function useCRMLeads(funnelType: FunnelType, assignedFilter?: string) {
           .order("id");
 
         if (ownOnly) {
-          query = query.or(`created_by.eq.${user!.id},assigned_to.eq.${user!.id}`);
+          // Fila aberta: o card sem dono é de quem assumir primeiro.
+          query = query.or(`created_by.eq.${user!.id},assigned_to.eq.${user!.id}${
+            temFilaAberta(funnelType) ? ",assigned_to.is.null" : ""}`);
         } else if (assignedFilter) {
           query = query.eq("assigned_to", assignedFilter);
         }

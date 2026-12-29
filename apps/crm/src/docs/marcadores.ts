@@ -3,6 +3,17 @@ import type { Caixa } from "./tipos";
 // ⚠️ GERADO por docs-prints/gerar.mjs (mede o elemento de verdade na tela).
 // Não edite à mão: refaça o print e gere de novo. Caixas em % da imagem.
 export const MARCADORES: Record<string, Record<number, Caixa>> = {
+  "assistente-parceiros": {
+    1: { x: 0.83, y: 46.67, w: 14.93, h: 4 },
+    2: { x: 18.96, y: 50.39, w: 18.75, h: 20.44 },
+    3: { x: 25.58, y: 53.83, w: 7.68, h: 1.8 },
+    4: { x: 19.86, y: 63.78, w: 6.1, h: 1.83 },
+    5: { x: 39.79, y: 50.39, w: 18.75, h: 20.44 },
+  },
+  "assistente-parceiros-card": {
+    1: { x: 4.36, y: 40.39, w: 33.69, h: 4 },
+    2: { x: 45.76, y: 58.06, w: 49.88, h: 11.11 },
+  },
   "bug-dialogo": {
     1: { x: 7.22, y: 10.07, w: 85.56, h: 7.38 },
     2: { x: 7.22, y: 27.38, w: 85.56, h: 5.37 },
@@ -98,7 +109,7 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
   "inicio": {
     1: { x: 1.11, y: 7.83, w: 11.74, h: 3.11 },
     2: { x: 0, y: 12.56, w: 16.6, h: 87.44 },
-    3: { x: 0.83, y: 70.89, w: 14.93, h: 4 },
+    3: { x: 0.83, y: 78.78, w: 14.93, h: 4 },
     4: { x: 13.54, y: 7.83, w: 1.94, h: 3.11 },
     5: { x: 4.03, y: 1.11, w: 10.72, h: 4 },
     6: { x: 78.02, y: 1.11, w: 2.5, h: 4 },

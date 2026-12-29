@@ -9,7 +9,20 @@ const linhaPdv = (nome) => (p) => p.locator("tbody tr").filter({ hasText: nome }
 const ALTO = { width: 1440, height: 1500 };
 const LARGO = { width: 1920, height: 1000 };
 
+const doZe = (nome) => (p) => p.locator('[aria-roledescription="draggable"]').filter({ hasText: nome });
 export const SHOTS = [
+  // ── Assistente › Parceiros ──
+  { chave: "assistente-parceiros", papel: "colaborador", url: "/assistente/parceiros", espera: 1300, marcas: [
+    [1, sel('aside a[href="/assistente/parceiros"]')],
+    [2, doZe("Marta Nogueira")],
+    [3, (p) => doZe("Marta Nogueira")(p).locator('a[title="Abrir no WhatsApp"]')],
+    [4, (p) => doZe("Marta Nogueira")(p).getByText("sem responsável")],
+    [5, doZe("Lívia Campos")],
+  ] },
+  { chave: "assistente-parceiros-card", papel: "colaborador", url: "/assistente/parceiros?lead=z1", espera: 1500, marcas: [
+    [1, (p) => dlg(p).getByRole("button", { name: "Assumir este card" })],
+    [2, (p) => dlg(p).getByText("Quer ser parceiro.")],
+  ] },
   // ── Metas ──
   { chave: "metas", papel: "colaborador", url: "/metas", viewport: ALTO, marcas: [
     [1, (p) => p.getByRole("button", { name: "Mensal" }).locator("..")],

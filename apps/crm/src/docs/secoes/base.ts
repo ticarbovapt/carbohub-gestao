@@ -52,7 +52,7 @@ export const SECOES_BASE: Secao[] = [
         print: { chave: "inicio", legenda: "O Carbo Sales, com a barra lateral e a barra de cima." },
         itens: [
           { n: 1, titulo: "Logo", texto: "Volta para o Hub (carbohub.com.br). Com o botão do meio do mouse, abre em outra guia." },
-          { n: 2, titulo: "Menu", texto: "Carbo Chat; Comercial (Funis, Vendas, Metas, Pontos de Venda, Agenda de visitas); Pedidos (Rastreio de venda, Meu Estoque, Requisição de Compra); Descarbonização (Ordens de Serviço). A tela em que você está fica destacada." },
+          { n: 2, titulo: "Menu", texto: "Carbo Chat; Comercial (Funis, Vendas, Metas, Pontos de Venda, Agenda de visitas); Assistente (Parceiros); Pedidos (Rastreio de venda, Meu Estoque, Requisição de Compra); Descarbonização (Ordens de Serviço). A tela em que você está fica destacada." },
           { n: 3, titulo: "Documentação", texto: "Esta página." },
           { n: 4, titulo: "Recolher menu", texto: "Deixa a barra lateral só com os ícones, para sobrar espaço para o quadro. No celular o menu abre pelo botão ☰ do topo." },
           { n: 5, titulo: "Trocar de sistema", texto: "Lista os sistemas liberados para você e o Início (o Hub)." },
@@ -82,6 +82,43 @@ export const SECOES_BASE: Secao[] = [
         titulo: "Venda on-line",
         texto:
           "Quem foi escolhido para receber o aviso de venda do e-commerce ouve um som e vê um aviso no canto da tela, em qualquer sistema que estiver usando. Para entrar ou sair dessa lista, fale com o TI.",
+      },
+    ],
+  },
+
+  // ── Assistente › Parceiros ──────────────────────────────────────────────────
+  {
+    id: "assistente-parceiros",
+    titulo: "Assistente · Parceiros",
+    rota: "/assistente/parceiros",
+    resumo:
+      "Quem conversou com o Zé, o assistente do CarboZé, e escolheu “Quero ser parceiro”. A pessoa deixa nome, cidade, WhatsApp e perfil, e ouve que o time comercial vai entrar em contato: o card aparece aqui na hora, para alguém chamar.",
+    regras: {
+      colaborador: [
+        "Vê todos os cards sem responsável e os que estão com você.",
+        "Depois que um colega assume, o card sai da sua tela.",
+      ],
+      gestor: ["Vê todos os cards.", "Transfere o card para um vendedor. Mover o card não o coloca no seu nome."],
+    },
+    blocos: [
+      {
+        titulo: "A fila",
+        print: { chave: "assistente-parceiros", legenda: "Assistente · Parceiros, visão do colaborador." },
+        itens: [
+          { n: 1, titulo: "Assistente", texto: "O que chega pelo assistente do CarboZé tem este grupo no menu, separado de Funis: não entra no “Todos” nem nas outras pipelines." },
+          { n: 2, titulo: "Card novo", texto: "Cai em Lead Recebido. Quem disse ter estabelecimento comercial já vem com o segmento PDV CarboZé; os outros vêm “A definir”." },
+          { n: 3, titulo: "WhatsApp", texto: "Clique no número para abrir a conversa com a pessoa." },
+          { n: 4, titulo: "Sem responsável", texto: "Ninguém pegou ainda. Avançar o card, ou marcá-lo como perdido, já o coloca no seu nome." },
+          { n: 5, titulo: "Etapas", texto: "As mesmas do Inbound: contato, qualificação, orçamento, proposta, negociação, formalização e ganho." },
+        ],
+      },
+      {
+        titulo: "Assumir o card",
+        print: { chave: "assistente-parceiros-card", legenda: "Um card que acabou de chegar." },
+        itens: [
+          { n: 1, titulo: "Assumir este card", texto: "Coloca o card no seu nome antes de chamar a pessoa. Se um colega foi mais rápido, o sistema avisa." },
+          { n: 2, titulo: "O que a pessoa informou", texto: "Nome, perfil, cidade e WhatsApp. Se ela preencher de novo com o mesmo WhatsApp e o card ainda estiver aberto, vira mais uma anotação aqui, e não outro card." },
+        ],
       },
     ],
   },

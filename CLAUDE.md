@@ -8638,6 +8638,39 @@ docs-prints/                          o gerador (fora do build) — ver o README
    esticados ficavam enormes. Os marcadores ficam na camada do mesmo tamanho
    da imagem — é o que mantém o % certo no celular.
 
+### Assistente do CarboZé (o Zé) no Sales — `/assistente/parceiros` (29/12/2026)
+O Zé é uma página estática (repo `landing-grupocarbo`, `index.html`). Pedido do
+dono do processo: quem escolhe "Quero ser parceiro" ouve "o time comercial vai
+entrar em contato", então tem de estar no Sales. É o PRIMEIRO caminho; os outros
+entram aos poucos, cada um com o seu destino (SAC → Atendimento).
+
+```
+landing-grupocarbo   index.html           gravarLead() no fim de revenda()
+supabase/functions   ze-chat-lead         recebe (navegador, sem login, sem segredo)
+                     _shared/zeChat.ts    TODA a regra: origem, limpeza (vitest: src/test/ze-chat)
+migração             20261322             f16 · carbo_assistente_envios · _parceiro · _lead_pegar
+apps/crm             /assistente/parceiros  Pipelines com `funilFixo` (menu Assistente › Parceiros)
+```
+
+1. **É o funil `f16`** em `crm_sales_leads`, com as etapas do Inbound. ⚠️ Fica
+   fora de `FUNIS_VISIVEIS` e do "Todos" (`recorteDoApp`): a tela é própria.
+   `/funis?funil=f16` (link do Admin) redireciona.
+2. ⚠️ **O card nasce sem dono e sem criador** (`created_by` nulo, `source =
+   'assistente_ze'`): fila aberta a quem tem o Carbo Sales. São policies NOVAS
+   (`crm_sales_leads_assistente_fila_*`), somadas às antigas. Assumir é
+   `carbo_assistente_lead_pegar`; mover o card sem dono também assume (gatilho),
+   menos para o gestor.
+3. ⚠️ O chat só diz "recebemos" com 200, e 200 só sai com o card GRAVADO. Sem
+   rede, no freio (100 por hora por origem) ou com erro: "Tentar de novo", com o
+   mesmo id de conversa, que não duplica.
+4. Mesmo WhatsApp com card f16 aberto ⇒ anotação no card que existe, não outro.
+5. **Endereço novo do Zé** ⇒ `ORIGENS_DO_ZE` em `zeChat.ts`. Hoje passam
+   `assistente.` e `asistente.grupocarbo.com.br` e os `landing-grupocarbo*.vercel.app`.
+6. **Origem nova de lead** precisa entrar no CHECK `crm_sales_leads_source_ck`
+   além de `SOURCES`; funil novo, no `crm_sales_leads_funnel_type_check`.
+7. **Caminho novo do chat** ⇒ `limparEnvio` (`zeChat.ts`), o CHECK de
+   `carbo_assistente_envios.caminho`, a função de destino e o item no menu.
+
 ### Documentação do Sales — `/documentacao` (26/10/2026)
 Mesmo molde da do Pré-Vendas (seção acima), com o motor COPIADO para `apps/crm`
 (`pages/Documentacao.tsx`, `components/docs/PrintAnotado.tsx`, `docs/tipos.ts`,

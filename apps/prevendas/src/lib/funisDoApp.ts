@@ -15,6 +15,9 @@ export const funilVisivel = (id: FunnelType) => FUNIS_VISIVEIS.includes(id);
 /** Pipeline aberta quando a URL não diz qual. */
 export const FUNIL_PADRAO: FunnelType = "f14";
 
+/** Fila aberta (card sem dono que todo vendedor vê) é do Sales, no assistente do CarboZé. Aqui não há. */
+export const temFilaAberta = (_id: string | null | undefined) => false;
+
 /**
  * Recorte da visão "Todos" (e da contagem das abas). Aqui é SÓ f14 e f15: sem isso
  * o gestor, que enxerga a base inteira pela RLS, carregaria todos os leads do

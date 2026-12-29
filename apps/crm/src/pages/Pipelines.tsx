@@ -1,6 +1,6 @@
 import { FiltrosCelular, FAIXA_KPI_CELULAR } from "@/components/FiltrosCelular";
 import { useState, useMemo, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useParamUrl, ErroDeLeitura } from "@carbo/shell";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { CarboKPI } from "@/components/ui/carbo-kpi";
@@ -35,7 +35,7 @@ import type { FunnelType, CRMLead } from "@/types/crm";
 import { toast } from "sonner";
 import { playMoveSuccess } from "@/lib/sfx";
 import { SEGMENTS, segmentOf, isFunilDeSdr } from "@/types/crm";
-import { FUNIS_VISIVEIS, FUNIL_PADRAO, USA_SEGMENTO, MOSTRA_QUENTES_E_TENTATIVAS } from "@/lib/funisDoApp";
+import { FUNIS_VISIVEIS, FUNIL_PADRAO, USA_SEGMENTO, MOSTRA_QUENTES_E_TENTATIVAS, FUNIL_ASSISTENTE, telaDoFunil } from "@/lib/funisDoApp";
 
 // Só as pipelines vivas viram aba. As antigas seguem em FUNNEL_CONFIG para
 // resolver nome/ícone de histórico e links antigos.
@@ -161,7 +161,22 @@ function FunnelTab({ active, onClick, icon, label, count, color, loading }: {
   );
 }
 
-export default function Pipelines() {
+/**
+ * `/funis` e as telas de um funil só (`/assistente/parceiros`). Com `funilFixo`
+ * o quadro é o mesmo, sem a escolha de funil e sem cadastro à mão: quem cria o
+ * card é o assistente.
+ *
+ * Link do Admin e link antigo dizem `/funis?funil=f16` — cai na tela certa.
+ */
+export default function Pipelines({ funilFixo }: { funilFixo?: FunnelType }) {
+  const [sp] = useSearchParams();
+  if (!funilFixo && sp.get("funil") === FUNIL_ASSISTENTE) {
+    return <Navigate to={`${telaDoFunil(FUNIL_ASSISTENTE)}?${sp.toString()}`} replace />;
+  }
+  return <Quadro funilFixo={funilFixo} />;
+}
+
+function Quadro({ funilFixo }: { funilFixo?: FunnelType }) {
   // Funil ativo vem da URL (?funil=…): "todos" mostra o consolidado, ou um funil
   // específico. Default: f13 (Comercial Expansão), que absorveu as 9 antigas.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -173,9 +188,9 @@ export default function Pipelines() {
   const leadParam = searchParams.get("lead");
   // Link antigo (?funil=f3) apontaria pra uma pipeline sem aba e sem leads —
   // cai na Comercial Expansão, que é pra onde aqueles leads foram.
-  const funil = (funilParam === "todos" || (funilParam && FUNNEL_IDS.includes(funilParam))
+  const funil = (funilFixo ?? (funilParam === "todos" || (funilParam && FUNNEL_IDS.includes(funilParam))
     ? funilParam
-    : FUNIL_PADRAO) as FunnelType | "todos";
+    : FUNIL_PADRAO)) as FunnelType | "todos";
   // ⚠️ Parte de `window.location.search`, não do `prev`: no RR 6.30 o `prev`
   // é o do último render, e duas gravações no mesmo clique se apagariam (ver
   // `useParamUrl`). Push: o Voltar desfaz a troca de funil.
@@ -253,11 +268,13 @@ export default function Pipelines() {
   const [segFilter, setSegFilter] = useState<string[]>(() => {
     const fromUrl = searchParams.get("segmento") ?? searchParams.get("seg");
     if (fromUrl) return fromUrl.split(",").filter(Boolean);
+    // O filtro lembrado é o de Funis: aplicado aqui, esconderia card da fila.
+    if (funilFixo) return [];
     try { return JSON.parse(localStorage.getItem(SEG_KEY) || "[]") as string[]; } catch { return []; }
   });
   const toggleSeg = (id: string) => setSegFilter((prev) => {
     const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-    try { localStorage.setItem(SEG_KEY, JSON.stringify(next)); } catch { /* ok */ }
+    if (!funilFixo) try { localStorage.setItem(SEG_KEY, JSON.stringify(next)); } catch { /* ok */ }
     const sp = new URLSearchParams(window.location.search);
     sp.delete("seg");
     next.length ? sp.set("segmento", next.join(",")) : sp.delete("segmento");
@@ -266,7 +283,7 @@ export default function Pipelines() {
   });
   const limparSeg = () => {
     setSegFilter([]);
-    try { localStorage.setItem(SEG_KEY, "[]"); } catch { /* ok */ }
+    if (!funilFixo) try { localStorage.setItem(SEG_KEY, "[]"); } catch { /* ok */ }
     const sp = new URLSearchParams(window.location.search); sp.delete("seg"); sp.delete("segmento");
     setSearchParams(sp, { replace: true });
   };
@@ -552,7 +569,7 @@ export default function Pipelines() {
         <CarboPageHeader
           title={isAll ? "Todos os funis" : (FUNNEL_CONFIG[ft]?.name ?? "Funil de Vendas")}
           icon={KanbanSquare}
-          actions={<CarboButton onClick={() => { setFormStage(undefined); setIsFormOpen(true); }}><Plus className="h-4 w-4 mr-1" /> Novo Lead</CarboButton>}
+          actions={funilFixo ? undefined : <CarboButton onClick={() => { setFormStage(undefined); setIsFormOpen(true); }}><Plus className="h-4 w-4 mr-1" /> Novo Lead</CarboButton>}
         />
 
         {/* KPIs */}
@@ -576,7 +593,7 @@ export default function Pipelines() {
         )}
 
         {/* Seletor de funil — botões, um por pipeline, com contagem de leads */}
-        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&>*]:shrink-0">
+        {!funilFixo && <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0 md:pb-0 [&>*]:shrink-0">
           {/* "Todos" com uma pipeline só seria a mesma pipeline duas vezes. */}
           {FUNNELS.length > 1 && (
             <FunnelTab active={isAll} onClick={() => setFunil("todos")} icon="🗂️" label="Todos" count={e2 ? "—" : allLeads.length} loading={l2} />
@@ -585,7 +602,7 @@ export default function Pipelines() {
             <FunnelTab key={f.id} active={funil === f.id} onClick={() => setFunil(f.id)}
               icon={f.icon} label={f.shortName} count={e2 ? "—" : countByFunnel[f.id] ?? 0} color={f.color} loading={l2} />
           ))}
-        </div>
+        </div>}
 
         {/* SITUAÇÃO — "o que exige a minha atenção agora?". É uma pergunta
             diferente de "em que etapa está?", por isso filtro e não coluna.
@@ -641,7 +658,7 @@ export default function Pipelines() {
             onMarkLost={(lead) => { setLostReason(""); setLostDialogLead(lead); }}
             onLeadClick={abrirCard}
             onDragMove={handleDragMove}
-            onAddLead={(stageId) => { setFormStage(stageId); setIsFormOpen(true); }}
+            onAddLead={funilFixo ? undefined : (stageId) => { setFormStage(stageId); setIsFormOpen(true); }}
             ownersById={ownersById}
           />
         ) : (

@@ -21,14 +21,28 @@ export const funilVisivel = (id: FunnelType) => FUNIS_VISIVEIS.includes(id);
 /** Pipeline aberta quando a URL não diz qual. */
 export const FUNIL_PADRAO: FunnelType = "f13";
 
+/** O funil do assistente do CarboZé ("Quero ser parceiro"): tela própria, no menu Assistente. */
+export const FUNIL_ASSISTENTE: FunnelType = "f16";
+
+/**
+ * Funil cujo card SEM DONO é fila aberta: todo vendedor vê e pode assumir. A
+ * policy do banco (20261322) é quem libera; aqui é só para o recorte "só os
+ * meus" do colaborador não esconder a fila.
+ */
+export const temFilaAberta = (id: string | null | undefined) => id === FUNIL_ASSISTENTE;
+
+/** Endereço da tela que mostra o card. */
+export const telaDoFunil = (id: string | null | undefined) =>
+  id === FUNIL_ASSISTENTE ? "/assistente/parceiros" : "/funis";
+
 /**
  * Recorte da visão "Todos" (e da contagem das abas). No Sales é tudo MENOS o
- * Pré-Vendas — e não "só as visíveis", porque lead remanescente de f1..f9 ainda
+ * Pré-Vendas e o assistente — e não "só as visíveis", porque lead remanescente de f1..f9 ainda
  * aparecia ali, e esconder isso agora seria mudar o Sales de lambuja.
  */
 export function recorteDoApp<Q extends { not: (c: string, op: string, v: string) => Q }>(q: Q): Q {
-  // f14 (SDR) e f15 (closer) são do Pré-Vendas.
-  return q.not("funnel_type", "in", "(f14,f15)");
+  // f14 (SDR) e f15 (closer) são do Pré-Vendas; o f16 tem tela própria.
+  return q.not("funnel_type", "in", "(f14,f15,f16)");
 }
 
 /**
