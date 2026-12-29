@@ -122,15 +122,19 @@ async function reconferir(
   // Paginado (1.000 por página, ordem estável): o corte calado do PostgREST
   // faria um teto > 1.000 devolver 1.000 sem avisar.
   const alvos: any[] = [];
+  // Só a data (AAAA-MM-DD): sem `:` nem `+` para o filtro `or` do PostgREST.
+  const desde = new Date(Date.now() - 120 * 86_400_000).toISOString().slice(0, 10);
   for (let de = 0; alvos.length < RECONFERIR_MAX; de += 1000) {
     const { data, error } = await supabase
       .from("melhorenvio_envios")
       .select("me_id,status_me,pago_em,gerado_em,postado_em,entregue_em,cancelado_em,expirado_em," +
               "tracking,melhorenvio_tracking,protocol")
-      // Paga OU gerada: a etiqueta paga que saiu da listagem antes de ser
-      // gerada nunca era relida (o filtro era só `gerado_em`), e ficava
-      // "paga" para sempre. Rascunho de carrinho (nem paga nem gerada) segue fora.
-      .or("gerado_em.not.is.null,pago_em.not.is.null")
+      // Paga, gerada OU criada nos últimos 120 dias. O filtro era só
+      // `gerado_em`: a etiqueta que entrou na cópia ainda no CARRINHO e só foi
+      // paga depois de sair da listagem recente ficava "no carrinho" para
+      // sempre, com o pacote já entregue (29/12/2026: ~80 reenvios assim).
+      // O item de carrinho antigo (mais de 120 dias) segue fora.
+      .or(`gerado_em.not.is.null,pago_em.not.is.null,criado_em_me.gte.${desde}`)
       .is("entregue_em", null).is("cancelado_em", null).is("expirado_em", null)
       .order("atualizado_em", { ascending: true }).order("me_id")
       .range(de, de + 999);

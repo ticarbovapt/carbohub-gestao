@@ -131,3 +131,53 @@ select i ->> 'problema' as motivo,
  where x.i ->> 'atencao' = 'agir' and x.i ->> 'problema' in ('nao_postado', 'parado')
  group by 1, 2
  order by 1, 3 desc;
+
+
+-- ── BLOCO 5 · as etiquetas "no carrinho" dos clientes que esperam etiqueta ────
+-- Blocos 1 e 2 voltaram vazios em 29/12: os ~80 de "Etiqueta gerada" estavam
+-- ligados a etiquetas que a nossa cópia tinha como item de carrinho. Aqui se vê
+-- se a cópia já sabe a verdade (status_me e quando foi conferida).
+select public.melhorenvio_situacao(s.cancelado_em, s.expirado_em, s.entregue_em, s.postado_em, s.gerado_em, s.pago_em) as situacao_na_copia,
+       s.status_me,
+       case when s.atualizado_em > now() - interval '1 hour' then 'ha menos de 1 h'
+            when s.atualizado_em > now() - interval '1 day' then 'ha menos de 1 dia'
+            else 'ha mais de 1 dia' end as copia_conferida,
+       count(*) as etiquetas,
+       count(distinct r.id) as reenvios,
+       min(s.criado_em_me)::date as mais_antiga, max(s.criado_em_me)::date as mais_nova
+  from public.carbo_reenvios r
+  join public.bling2_esteira e on e.bling_id = r.bling_id
+  join public.melhorenvio_envios s
+    on s.destinatario_doc = nullif(regexp_replace(coalesce(e.cliente_doc, ''), '\D', '', 'g'), '')
+   and s.bling_id is distinct from r.bling_id
+   and s.cancelado_em is null
+   and s.criado_em_me >= r.criado_em - interval '7 days'
+   and not exists (select 1 from public.carbo_reenvios x where x.me_id = s.me_id)
+ where r.me_id is null and r.nao_enviar_em is null
+ group by 1, 2, 3
+ order by etiquetas desc;
+
+
+-- ── BLOCO 6 · o quadro agora, sem depender da tela ───────────────────────────
+select case when r.nao_enviar_em is not null then '6 nao enviar'
+            when r.me_id is null and public.carbo_reenvio_codigo_de(r.rastreio) is null then '1 aguardando etiqueta'
+            when r.me_id is null then '2 so codigo digitado'
+            when s.entregue_em is not null then '5 entregue (Melhor Envio)'
+            when s.postado_em is not null then '4 postado (Melhor Envio)'
+            else '3 etiqueta ' || public.melhorenvio_situacao(s.cancelado_em, s.expirado_em, s.entregue_em, s.postado_em, s.gerado_em, s.pago_em)
+       end as situacao,
+       count(*) as reenvios
+  from public.carbo_reenvios r
+  left join public.melhorenvio_envios s on s.me_id = r.me_id
+ group by 1
+ order by 1;
+
+
+-- ── BLOCO 7 · o que o robô do Melhor Envio fez nas últimas rodadas ───────────
+-- `gerados`, `codigos`, `postados` = o que ele PREENCHEU na cópia em cada rodada.
+select to_char(h.created at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as quando, h.status_code,
+       (h.content::jsonb) -> 'reconferencia' as reconferencia
+  from net._http_response h
+ where h.content like '%"reconferencia"%'
+ order by h.created desc
+ limit 4;
