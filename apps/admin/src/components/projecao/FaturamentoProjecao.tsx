@@ -58,7 +58,7 @@ export function FaturamentoProjecao({ ativa }: { ativa: boolean }) {
   useEffect(() => { if (ativa) void atual.refetch(); }, [ativa]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const r = useMemo(
-    () => resumirFaturamento(atual.data ?? [], anterior.data ?? [], hoje),
+    () => resumirFaturamento(atual.data?.linhas ?? [], anterior.data?.linhas ?? [], hoje),
     [atual.data, anterior.data, hoje],
   );
   const temAnterior = !anterior.error && anterior.data != null;
@@ -126,11 +126,25 @@ export function FaturamentoProjecao({ ativa }: { ativa: boolean }) {
                     <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-muted-foreground">
                       <p className="tabular-nums">
                         {k.notas.toLocaleString("pt-BR")} {k.notas === 1 ? "nota" : "notas"}
+                        {k.pedidosPlataforma > 0 && (
+                          <span data-fat-plataforma> + {k.pedidosPlataforma.toLocaleString("pt-BR")} {k.pedidosPlataforma === 1 ? "pedido" : "pedidos"} do ML Full</span>
+                        )}
                         {k.parte != null && <> · {pctFmt(k.parte)} do total</>}
                         {k.hoje > 0 && <> · hoje {brlCompacto(k.hoje)}</>}
                       </p>
                       {temAnterior && <Variacao v={k.variacao} contra={p.nomeAnterior} />}
                     </div>
+                    {/* O vendido do mês é o número da Meta Ecommerce: faturado e
+                        vendido não são iguais (pago que ainda não tem nota). */}
+                    {c.key === "online" && atual.data?.vendido && (
+                      <p className="mt-1 text-xs tabular-nums text-muted-foreground" data-fat-vendido>
+                        Vendido no mês <span className="font-semibold text-foreground">{brl0(atual.data.vendido.valor)}</span>
+                        {" · "}{atual.data.vendido.pedidos.toLocaleString("pt-BR")} pedidos
+                      </p>
+                    )}
+                    {c.key === "online" && atual.data?.erros.plataforma && (
+                      <p className="mt-1 text-xs text-red-500">ML Full não foi lido: {atual.data.erros.plataforma}</p>
+                    )}
                   </div>
                 );
               })}

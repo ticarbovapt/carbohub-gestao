@@ -58,3 +58,28 @@ select coalesce(x ->> 'canal', '(sem canal)') as canal,
  where (x ->> 'papel') = 'venda' and (x ->> 'motivo') is null and (x ->> 'segmento') = 'online'
  group by 1
  order by 3 desc;
+
+-- BLOCO 6 — depois da 20261342: o que a TELA mostra no On-line, aberto em três partes.
+--   notas_bling   notas on-line do Bling no mês (PayT, Shopee…)
+--   ml_full       venda paga do ML Full no mês (não tem nota no Bling)
+--   vendido       tudo o que foi vendido e pago on-line no mês (o número da Meta Ecommerce)
+-- A tela mostra notas_bling + ml_full no cartão On-line e `vendido` na linha de baixo.
+with p as (
+  select date_trunc('month', (now() at time zone 'America/Sao_Paulo'))::date as de,
+         (now() at time zone 'America/Sao_Paulo')::date as ate
+), lim as (
+  select de::timestamp at time zone 'America/Sao_Paulo' as ini,
+         (ate + 1)::timestamp at time zone 'America/Sao_Paulo' as fim from p
+)
+select
+  (select round(sum((x ->> 'valor')::numeric), 2)
+     from p, jsonb_array_elements(public.carbo_nfs_do_mes_base(p.de, p.ate) -> 'notas') x
+    where (x ->> 'papel') = 'venda' and (x ->> 'motivo') is null and (x ->> 'segmento') = 'online') as notas_bling,
+  (select round(sum(e.total), 2) from public.ecommerce_orders e, lim
+    where e.platform in (select l.plataforma_fatura from public.bling_lojas l where l.plataforma_fatura is not null)
+      and e.ordered_at >= lim.ini and e.ordered_at < lim.fim
+      and public.ecommerce_status_e_venda(e.status)) as ml_full,
+  (select round(sum(e.total), 2) from public.ecommerce_orders e, lim
+    where e.platform in ('mercadolivre','mercadolivre_full','amazon','nuvemshop','shopee','payt')
+      and e.ordered_at >= lim.ini and e.ordered_at < lim.fim
+      and public.ecommerce_status_e_venda(e.status)) as vendido;

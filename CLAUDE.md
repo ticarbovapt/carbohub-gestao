@@ -5460,6 +5460,18 @@ hooks/useProjecaoRastreio.ts           a leitura dos pedidos
    Conferir: `supabase/consultas/projecao_faturamento.sql` (no SQL Editor a
    função recusa; o bloco faz a conta pelas `_base`). Regere o `carbo_seg_uso`
    antes de aplicar o plano de segurança (o Admin usa a função nova).
+9b. ⭐ **O On-line soma o ML Full, e a tela mostra o VENDIDO** (`20261342`, 29/12/2026, queixa do
+   dono do processo: R$ 242 mil na Projeção × R$ 290 mil na Meta Ecommerce). Medido: as notas
+   on-line do Bling eram só PayT e Shopee; os R$ 40,6 mil do ML Full não têm nota no Bling.
+   `carbo_projecao_faturamento` soma no canal `online`, por dia da compra, a venda paga das
+   plataformas de `bling_lojas.plataforma_fatura` (a decisão de 16/10, 20261091) e devolve
+   `valor_plataforma`/`pedidos_plataforma` por linha e `vendido_online` (a régua da Meta
+   Ecommerce: venda paga, soma de `total`, dia de Brasília). `notas` segue só nota do Bling.
+   ⚠️ Faturado ≠ vendido (pago sem nota, nota de compra do mês anterior): a linha "Vendido
+   no mês" é o número que bate com a Meta Ecommerce. ⚠️ As duas partes novas rodam em bloco
+   próprio: falhou, vai em `erros` e a tela diz; as notas continuam saindo. ⚠️ O Finanças ›
+   NFs do mês NÃO mudou (as `_base` não foram tocadas). Loja nova que fature na plataforma:
+   preencher `plataforma_fatura` e ela entra sozinha.
 10. **Atendimento** (quinta tela, `?tela=atendimento`; REFEITA em 23/12/2026,
    `20261310`, com as decisões do dono do processo): a FRASE do topo ("Tudo em
    dia" / "N clientes além do prazo" / "N conversas com risco"), quem espera

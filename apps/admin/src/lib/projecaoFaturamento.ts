@@ -2,12 +2,18 @@
 // Projeção · Faturamento do mês (22/12/2026) — regras PURAS
 // (teste em `src/test/projecao/faturamento.test.ts`).
 //
-// O banco (`carbo_projecao_faturamento`, 20261294) devolve o faturamento por
-// DIA e por CANAL, pelas NOTAS emitidas no período — a mesma regra do
-// Finanças → NFs do mês (nota de venda que soma, pelo dia da emissão):
-//   online     NF-e de pedido on-line
+// O banco (`carbo_projecao_faturamento`, 20261294 + 20261342) devolve o
+// faturamento por DIA e por CANAL, pelas NOTAS emitidas no período — a mesma
+// regra do Finanças → NFs do mês (nota de venda que soma, pelo dia da emissão):
+//   online     NF-e de pedido on-line + a venda paga do ML Full (a nota do
+//              Full é emitida pelo Mercado Livre, não pelo Bling)
 //   b2b        NF-e de pedido que não é on-line
 //   carbovapt  NFS-e do Portal Nacional
+// ⚠️ 29/12/2026: sem o ML Full a tela dizia R$ 242 mil de on-line e a Meta
+//    Ecommerce, R$ 290 mil. `plataforma`/`pedidosPlataforma` dizem quanto do
+//    canal veio de plataforma (sem nota no Bling); `notas` é só nota do Bling.
+//    O VENDIDO do mês (`lerVendido`) é o número da Meta Ecommerce: faturado e
+//    vendido não são iguais (pago que ainda não tem nota).
 // Aqui as linhas viram: o total do mês até hoje, cada canal, o que entrou
 // hoje, a comparação com o mês anterior ATÉ O MESMO DIA e a curva acumulada.
 //
@@ -26,7 +32,20 @@ export const CANAIS_FAT: { key: CanalFat; label: string; cor: string }[] = [
   { key: "carbovapt", label: "CarboVAPT", cor: "#06a5c0" },
 ];
 
-export interface LinhaFat { dia: string; canal: CanalFat; valor: number; notas: number }
+export interface LinhaFat {
+  dia: string; canal: CanalFat; valor: number; notas: number;
+  /** Quanto de `valor` veio de plataforma que fatura fora do Bling (ML Full), e em quantos pedidos. */
+  plataforma: number; pedidosPlataforma: number;
+}
+
+/** O vendido on-line do período (a régua da Meta Ecommerce). Nulo = o banco não devolveu. */
+export interface VendidoOnline { valor: number; pedidos: number }
+export function lerVendido(x: unknown): VendidoOnline | null {
+  if (!x || typeof x !== "object") return null;
+  const v = Number((x as any).valor);
+  if (!Number.isFinite(v)) return null;
+  return { valor: v, pedidos: Number((x as any).pedidos) || 0 };
+}
 
 const EH_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const centavos = (v: number) => Math.round(v * 100) / 100;
@@ -38,7 +57,10 @@ export function normalizarLinhas(x: unknown): LinhaFat[] {
     const dia = String(l?.dia ?? "").slice(0, 10);
     const canal = l?.canal as CanalFat;
     if (!EH_DIA.test(dia) || !CANAIS_FAT.some((c) => c.key === canal)) continue;
-    out.push({ dia, canal, valor: Number(l?.valor) || 0, notas: Number(l?.notas) || 0 });
+    out.push({
+      dia, canal, valor: Number(l?.valor) || 0, notas: Number(l?.notas) || 0,
+      plataforma: Number(l?.valor_plataforma) || 0, pedidosPlataforma: Number(l?.pedidos_plataforma) || 0,
+    });
   }
   return out;
 }
@@ -85,6 +107,9 @@ export function periodosDoMes(hoje: string): PeriodosFat {
 export interface CanalResumo {
   valor: number;
   notas: number;
+  /** Do valor, quanto veio de plataforma (ML Full) e em quantos pedidos. */
+  plataforma: number;
+  pedidosPlataforma: number;
   /** % do total do mês; nulo quando o total é zero. */
   parte: number | null;
   hoje: number;
@@ -130,9 +155,11 @@ export function resumirFaturamento(atual: LinhaFat[], anterior: LinhaFat[], hoje
     const meus = doMes.filter((l) => l.canal === c.key);
     const valor = centavos(meus.reduce((s, l) => s + l.valor, 0));
     const qtd = meus.reduce((s, l) => s + l.notas, 0);
+    const plat = centavos(meus.reduce((s, l) => s + (l.plataforma || 0), 0));
+    const pedPlat = meus.reduce((s, l) => s + (l.pedidosPlataforma || 0), 0);
     const doDia = centavos(meus.filter((l) => l.dia === hoje).reduce((s, l) => s + l.valor, 0));
     const antes = centavos(doAnterior.filter((l) => l.canal === c.key && diaDe(l) <= p.dia).reduce((s, l) => s + l.valor, 0));
-    canais[c.key] = { valor, notas: qtd, parte: null, hoje: doDia, antes, variacao: variacao(valor, antes) };
+    canais[c.key] = { valor, notas: qtd, plataforma: plat, pedidosPlataforma: pedPlat, parte: null, hoje: doDia, antes, variacao: variacao(valor, antes) };
     total += valor; notas += qtd; hojeTotal += doDia; antesTotal += antes;
   }
   total = centavos(total); hojeTotal = centavos(hojeTotal); antesTotal = centavos(antesTotal);

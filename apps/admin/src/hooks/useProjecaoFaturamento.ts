@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { hojeEmBrasilia, normalizarLinhas, periodosDoMes, type LinhaFat } from "@/lib/projecaoFaturamento";
+import {
+  hojeEmBrasilia, lerVendido, normalizarLinhas, periodosDoMes, type LinhaFat, type VendidoOnline,
+} from "@/lib/projecaoFaturamento";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Faturamento do mês para a tela de projeção. Só LEITURA
@@ -17,10 +19,18 @@ import { hojeEmBrasilia, normalizarLinhas, periodosDoMes, type LinhaFat } from "
 
 const db = supabase as unknown as { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: any; error: any }> };
 
-async function ler(de: string, ate: string): Promise<LinhaFat[]> {
+/** As linhas por dia e canal, o vendido on-line do período e o que o banco não conseguiu ler. */
+export interface FaturamentoLido { linhas: LinhaFat[]; vendido: VendidoOnline | null; erros: Record<string, string> }
+
+async function ler(de: string, ate: string): Promise<FaturamentoLido> {
   const { data, error } = await db.rpc("carbo_projecao_faturamento", { p_de: de, p_ate: ate });
   if (error) throw error;
-  return normalizarLinhas(data?.linhas);
+  const e = data?.erros && typeof data.erros === "object" ? data.erros : {};
+  return {
+    linhas: normalizarLinhas(data?.linhas),
+    vendido: lerVendido(data?.vendido_online),
+    erros: Object.fromEntries(Object.entries(e).map(([k, v]) => [k, String(v)])),
+  };
 }
 
 export function useProjecaoFaturamento(ativa: boolean) {
