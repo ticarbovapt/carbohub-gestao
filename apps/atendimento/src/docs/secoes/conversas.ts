@@ -300,7 +300,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 10, titulo: "Etiquetas para marcar", texto: "A lista de etiquetas, aberta. Clique no título para recolher ou mostrar — veja abaixo." },
           { n: 11, titulo: "Pedido", texto: "O pedido de que a conversa trata: número, etapa, valor, data e os itens comprados. Clique para abrir o card completo da Esteira do On-line sem sair da conversa." },
           { n: 12, titulo: "Links de checkout", texto: "Os links de compra dos kits, do preço cheio ao maior desconto. O ícone de copiar põe o link na área de transferência para colar na resposta; a seta abre o checkout numa nova aba. Nada é enviado sozinho." },
-          { n: 13, titulo: "Pós-venda", texto: "Os pedidos deste telefone com o caso de pós-venda de cada um. “Abrir caso” começa um caso daqui mesmo; a seta abre o pedido no Pós-venda." },
+          { n: 13, titulo: "Pós-venda", texto: "Os pedidos deste telefone, do mais recente para o mais antigo: etapa, valor, nota fiscal, transportadora e rastreio (o ícone ao lado copia o código), o que a transportadora informou por último e o caso de pós-venda. Com o pedido ainda no centro de distribuição aparece “No prazo do CD” ou “Fora do prazo do CD”, contado em dias úteis desde a compra. Pedido de canal que o pós-venda não atende traz o aviso com o texto pronto para copiar. No topo ficam as compras pagas que ainda não viraram pedido. “Abrir caso” começa um caso daqui mesmo; a seta abre o pedido no Pós-venda." },
           { n: 14, titulo: "Retomar contato", texto: "O dia marcado para voltar a falar com o cliente, ou os botões para marcar um. Veja “Retomar contato num dia”, abaixo." },
         ],
       },

@@ -251,6 +251,33 @@ export interface PedidoDoCliente {
   total: number | null;
   etapa: string;
   caso: { id: string; tipo: string; passo: string; status: "aberto" | "encerrado"; desfecho: string | null; aberto_em: string } | null;
+  // Desde a 20261326 (ausentes enquanto a migração não chega):
+  pedido_loja?: string | null;
+  nf_numero?: string | null;
+  transportadora?: string | null;
+  rastreio?: string | null;
+  url_rastreio?: string | null;
+  previsao?: string | null;
+  entregue_em?: string | null;
+  rastreio_status?: string | null;
+  /** Dias úteis desde a compra (feriados do cadastro). */
+  dias_uteis?: number | null;
+  /** Só enquanto o pedido está com a gente (sem postagem). */
+  prazo_cd?: { dias: number; limite: number; dentro: boolean } | null;
+  /** Canal que o pós-venda não atende, com o texto pronto. */
+  canal_fora?: { motivo: string; rotulo: string; orientacao: string | null } | null;
+  /** O que a transportadora diz (robô `rastreio-transportadora`). */
+  transp?: { situacao: string; titulo: string | null; em: string | null; local: string | null; problema: string | null; problema_titulo: string | null } | null;
+}
+
+/** Compra do telefone numa plataforma que ainda não virou pedido na Esteira (20261326). */
+export interface CompraDoCliente {
+  plataforma: string;
+  compra: string;
+  em: string;
+  situacao: "paga" | "aguardando_pagamento";
+  valor: number | null;
+  itens: { nome: string | null; qtd: number | null }[];
 }
 
 /** Os pedidos do telefone da conversa (os 10 mais recentes), com o caso de cada um (20261174). */
@@ -264,6 +291,25 @@ export function usePosVendaDoCliente(waId: string | null) {
       const { data, error } = await db.rpc("carbo_posvenda_do_cliente", { p_wa_id: waId });
       if (error) throw error;
       return (data ?? []) as PedidoDoCliente[];
+    },
+  });
+}
+
+/** As compras do telefone que ainda não têm pedido na Esteira (últimos 45 dias).
+ *  Sem a função (front antes do SQL) devolve lista vazia; outro erro sobe. */
+export function useComprasDoCliente(waId: string | null) {
+  return useQuery({
+    queryKey: ["posvenda_cliente_compras", waId],
+    enabled: !!waId,
+    staleTime: 60_000,
+    retry: (n, e: any) => n < 1 && !["PGRST202", "42883", "42501"].includes(e?.code ?? ""),
+    queryFn: async (): Promise<CompraDoCliente[]> => {
+      const { data, error } = await db.rpc("carbo_posvenda_compras_do_cliente", { p_wa_id: waId });
+      if (error) {
+        if (["PGRST202", "42883"].includes((error as any).code ?? "")) return [];
+        throw error;
+      }
+      return (data ?? []) as CompraDoCliente[];
     },
   });
 }

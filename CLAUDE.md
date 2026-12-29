@@ -3302,6 +3302,19 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    chamavam "Seguinte". ⚠️ Bugs 9, 10 e 11 (texto do modelo, "#" no rastreio, áudio) esperam
    medição em produção; a regra de lida do gestor ("fantasma") não mudou.
 
+12g. **Etapa 3: o pedido inteiro na conversa** (29/12/2026, `20261326`). O cartão Pós-venda do
+   painel do contato (`components/posvenda/PosVendaDoCliente.tsx`) mostra, por pedido do
+   telefone: etapa, valor, NF, transportadora e rastreio (copiar/abrir), o que a transportadora
+   diz, "No prazo do CD · n/5 dias úteis" ou "Fora do prazo do CD" (só com o pedido ainda com a
+   gente) e o aviso de canal fora com o texto para copiar. `carbo_posvenda_do_cliente` ganhou os
+   campos (só ACRESCENTA; mesmas fontes e contas da `carbo_posvenda` — mudou lá, mude aqui).
+   Em cima, `carbo_posvenda_compras_do_cliente(wa_id)`: compras do telefone nos últimos 45 dias
+   (PayT pelo carrinho, as outras pelo número do pedido) que ainda NÃO têm pedido na Esteira —
+   a régua do "Pago" (`pedido_loja`; na PayT a transação). Sem a função a lista vem vazia.
+   ⚠️ Faltam da seção 1 do documento: histórico das duas caixas junto e "iniciar conversa com
+   modelo a partir do pedido". Medir os bugs 9, 10 e 11:
+   `supabase/consultas/posvenda_etapa2_medir.sql`.
+
 ### Conversas — fase 1 da varredura (23/11/2026)
 Chamados do Atendimento ("mensagens não carregam", "histórico some", "mensagem
 amarela", "não consigo mandar PNG/JPG") + varredura do front e do banco. Plano
