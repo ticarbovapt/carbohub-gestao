@@ -69,7 +69,7 @@ export const rotuloDoAlerta = (a: string | null | undefined) => (a ? ALERTA[a] ?
 
 const MOTIVO: Record<string, string> = {
   faltante: "Faltou item", avaria: "Avaria", defeito: "Defeito", errado: "Produto errado",
-  arrependimento: "Arrependimento", nao_recebeu: "Não recebeu", atraso: "Atraso", devolvido: "Devolvido ao remetente",
+  arrependimento: "Arrependimento", nao_recebeu: "Não recebeu", nao_recebido: "Não recebeu", atraso: "Atraso", devolvido: "Devolvido ao remetente",
   compensacao: "Compensação", outro: "Outro",
 };
 /** O motivo do reenvio: o tipo do caso por extenso, ou o que foi escrito à mão. */
@@ -112,17 +112,61 @@ export function reenvioCasaBusca(r: Reenvio, termo: string): boolean {
   return d.length >= 4 && (r.cliente_fone ?? "").replace(/\D/g, "").includes(d);
 }
 
-export function porColunaDeReenvio(itens: Reenvio[]): Map<ColunaReenvio, Reenvio[]> {
+const diaEmBrasilia = (quando: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(quando);
+/** Dias inteiros de um dia (AAAA-MM-DD ou instante) até hoje, pelo calendário de Brasília. */
+export function diasCorridos(iso: string | null | undefined, agora: Date = new Date()): number | null {
+  if (!iso) return null;
+  const dia = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : Number.isNaN(new Date(iso).getTime()) ? null : diaEmBrasilia(new Date(iso));
+  if (!dia) return null;
+  return Math.round((Date.parse(`${diaEmBrasilia(agora)}T12:00:00Z`) - Date.parse(`${dia}T12:00:00Z`)) / 86_400_000);
+}
+
+/** Há quantos dias o problema dura: atraso conta da previsão; parado, do último evento. */
+export function diasDoProblema(r: Reenvio, agora: Date = new Date()): number | null {
+  const d = r.alerta === "atrasado" ? diasCorridos(r.previsao, agora)
+    : r.alerta === "parado" ? diasCorridos(r.ultimo_em ?? r.postado_em, agora) : null;
+  return d != null && d > 0 ? d : null;
+}
+
+/** O problema do reenvio numa frase curta: "Atrasado 6 dias", "Parado há 19 dias", "Avaria". */
+export function problemaDoReenvio(r: Reenvio, agora: Date = new Date()): string {
+  if (!r.alerta) return "";
+  const d = diasDoProblema(r, agora);
+  if (r.alerta === "atrasado" && d) return `Atrasado ${d} ${d === 1 ? "dia" : "dias"}`;
+  if (r.alerta === "parado" && d) return `Parado há ${d} ${d === 1 ? "dia" : "dias"}`;
+  return rotuloDoAlerta(r.alerta);
+}
+
+// O que pede ação primeiro: o que a transportadora acusou, depois a etiqueta
+// morta, depois o atraso e por último o pacote sem evento.
+const ORDEM_DO_PROBLEMA = ["extravio", "avaria", "devolucao", "recusado", "apreensao", "entrega_falhou", "entrega_parcial", "coleta",
+  "etiqueta_cancelada", "etiqueta_vencida", "etiqueta_expirada", "outro", "atrasado", "parado"];
+const pesoDoProblema = (a: string | null) => { const i = ORDEM_DO_PROBLEMA.indexOf(a ?? ""); return i < 0 ? ORDEM_DO_PROBLEMA.length : i; };
+
+/** Os tipos de problema que existem no quadro agora, com a contagem (para filtrar num clique). */
+export function problemasDoQuadro(itens: Reenvio[]): { alerta: string; rotulo: string; n: number }[] {
+  const m = new Map<string, number>();
+  for (const r of itens) if (r.coluna === "problema" && r.alerta) m.set(r.alerta, (m.get(r.alerta) ?? 0) + 1);
+  return [...m].map(([alerta, n]) => ({ alerta, rotulo: rotuloDoAlerta(alerta), n }))
+    .sort((a, b) => pesoDoProblema(a.alerta) - pesoDoProblema(b.alerta));
+}
+
+export function porColunaDeReenvio(itens: Reenvio[], agora: Date = new Date()): Map<ColunaReenvio, Reenvio[]> {
   const m = new Map<ColunaReenvio, Reenvio[]>();
   for (const r of itens) {
     const lista = m.get(r.coluna);
     if (lista) lista.push(r); else m.set(r.coluna, [r]);
   }
-  // Quem espera há mais tempo primeiro; entregue, o mais recente primeiro.
+  // Quem espera há mais tempo primeiro; entregue, o mais recente primeiro; com
+  // problema, o mais grave e, dentro dele, o que dura há mais dias.
   for (const [col, lista] of m) {
     lista.sort((a, b) => (col === "entregue"
       ? String(b.entregue_em ?? b.criado_em).localeCompare(String(a.entregue_em ?? a.criado_em))
-      : String(a.criado_em).localeCompare(String(b.criado_em))));
+      : col === "problema"
+        ? pesoDoProblema(a.alerta) - pesoDoProblema(b.alerta)
+          || (diasDoProblema(b, agora) ?? 0) - (diasDoProblema(a, agora) ?? 0)
+          || String(a.criado_em).localeCompare(String(b.criado_em))
+        : String(a.criado_em).localeCompare(String(b.criado_em))));
   }
   return m;
 }

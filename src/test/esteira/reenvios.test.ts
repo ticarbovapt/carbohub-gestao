@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  COLUNAS_REENVIO, diasDesde, porColunaDeReenvio, reenvioCasaBusca, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoAlerta, rotuloDoMotivo, semPostagem,
+  COLUNAS_REENVIO, diasCorridos, diasDesde, porColunaDeReenvio, problemaDoReenvio, problemasDoQuadro, reenvioCasaBusca, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoAlerta, rotuloDoMotivo, semPostagem,
   type Reenvio,
 } from "../../../apps/admin/src/lib/reenvios";
 import { FLUXOS } from "../../../apps/atendimento/src/lib/posvendaCasos";
@@ -17,6 +17,28 @@ const R = (extra: Partial<Reenvio>): Reenvio => ({
 });
 
 describe("quadro de reenvios", () => {
+  it("o problema vem com os dias, e a coluna põe o mais grave em cima", () => {
+    const agora = new Date("2026-12-29T15:00:00Z");
+    expect(diasCorridos("2026-12-23", agora)).toBe(6);
+    // 02h de Brasília do dia 29 ainda é dia 29 (05h UTC), e 23h do dia 28 é dia 28.
+    expect(diasCorridos("2026-12-29T02:30:00Z", agora)).toBe(1);
+    const atrasado = R({ id: "a", coluna: "problema", alerta: "atrasado", previsao: "2026-12-23" });
+    const atrasadoPouco = R({ id: "b", coluna: "problema", alerta: "atrasado", previsao: "2026-12-28" });
+    const parado = R({ id: "c", coluna: "problema", alerta: "parado", ultimo_em: "2026-12-10T15:00:00Z" });
+    const avaria = R({ id: "d", coluna: "problema", alerta: "avaria" });
+    expect(problemaDoReenvio(atrasado, agora)).toBe("Atrasado 6 dias");
+    expect(problemaDoReenvio(atrasadoPouco, agora)).toBe("Atrasado 1 dia");
+    expect(problemaDoReenvio(parado, agora)).toBe("Parado há 19 dias");
+    expect(problemaDoReenvio(avaria, agora)).toBe("Avaria");
+    // Sem a data, não inventa número.
+    expect(problemaDoReenvio(R({ coluna: "problema", alerta: "atrasado" }), agora)).toBe("Atrasado");
+    const col = porColunaDeReenvio([parado, atrasadoPouco, atrasado, avaria], agora).get("problema")!;
+    expect(col.map((r) => r.id)).toEqual(["d", "a", "b", "c"]);
+    expect(problemasDoQuadro([parado, atrasadoPouco, atrasado, avaria, R({ alerta: null })])).toEqual([
+      { alerta: "avaria", rotulo: "Avaria", n: 1 }, { alerta: "atrasado", rotulo: "Atrasado", n: 2 }, { alerta: "parado", rotulo: "Parado", n: 1 },
+    ]);
+    expect(rotuloDoMotivo("nao_recebido")).toBe("Não recebeu");
+  });
   it("diz o que o Melhor Envio diz da etiqueta, e quando ela está sem postagem", () => {
     expect(rotuloDaEtiqueta("gerado")).toBe("Gerada");
     expect(rotuloDaEtiqueta("pago")).toBe("Paga, ainda não gerada");

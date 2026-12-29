@@ -8,9 +8,9 @@
 // do Melhor Envio e pelo que a transportadora diz; aqui só se desenha e se
 // corrige o casamento (vincular, desfazer, não enviar).
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Copy, ExternalLink, Link2, Loader2, PackagePlus, Plus, Search, Tag, Truck, Unlink } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, ChevronDown, Copy, ExternalLink, Link2, Loader2, PackagePlus, Plus, Search, Tag, Truck, Unlink } from "lucide-react";
 import { toast } from "sonner";
-import { ErroDeLeitura, QuadroRolavel, confirmar, pedirTexto } from "@carbo/shell";
+import { ErroDeLeitura, QuadroRolavel, confirmar, pedirTexto, useParamUrl } from "@carbo/shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,7 +19,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useAcaoReenvio, useCandidatas, useReenvios } from "@/hooks/useReenvios";
 import {
   COLUNAS_REENVIO, COLUNA_NAO_ENVIAR, ROTULO_ORIGEM, ROTULO_VINCULO, diasDesde, porColunaDeReenvio, reenvioCasaBusca,
-  resumoDosReenvios, rotuloDoAlerta, rotuloDoMotivo, type ColunaReenvio, type Reenvio, rotuloDaEtiqueta, semPostagem,
+  problemaDoReenvio, problemasDoQuadro, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoMotivo, semPostagem,
+  type ColunaReenvio, type Reenvio,
 } from "@/lib/reenvios";
 
 // O Pós-venda e as Conversas moram SÓ no Atendimento: link absoluto, porque a
@@ -73,7 +74,6 @@ export function IndicadoresReenvios() {
 }
 
 function Card({ r, cor, abrir }: { r: Reenvio; cor: string; abrir: () => void }) {
-  const motivo = rotuloDoMotivo(r.motivo ?? r.caso?.tipo);
   const referencia = r.coluna === "entregue" ? r.entregue_em : r.coluna === "em_transito" || r.coluna === "problema" ? r.postado_em ?? r.criado_em : r.criado_em;
   return (
     <button type="button" onClick={abrir} data-reenvio={r.id}
@@ -87,13 +87,14 @@ function Card({ r, cor, abrir }: { r: Reenvio; cor: string; abrir: () => void })
         <span className="font-mono">{r.pedido ?? `#${Math.abs(r.bling_id)}`}</span>
         {r.canal ? ` · ${r.canal}` : ""}{r.cidade ? ` · ${r.cidade}${r.uf ? `/${r.uf}` : ""}` : ""}
       </div>
-      {(motivo || r.alerta || r.reembolso) && (
+      {/* O card diz o PROBLEMA do reenvio, com os dias. O motivo do reenvio (por
+          que ele existe) fica no reenvio aberto: os dois juntos se confundiam. */}
+      {(r.alerta || (r.reembolso && r.coluna !== "entregue" && r.coluna !== "nao_enviar")) && (
         <div className="mt-1.5 flex flex-wrap gap-1">
-          {r.alerta && <span className={`${chip} bg-red-500/15 text-red-700 dark:text-red-400`}>{rotuloDoAlerta(r.alerta)}</span>}
+          {r.alerta && <span className={`${chip} bg-red-500/15 text-xs font-semibold text-red-700 dark:text-red-400`}>{problemaDoReenvio(r)}</span>}
           {r.reembolso && r.coluna !== "entregue" && r.coluna !== "nao_enviar" && (
             <span className={`${chip} bg-red-500/15 text-red-700 dark:text-red-400`}><AlertTriangle className="h-3 w-3 shrink-0" />Pedido com reembolso</span>
           )}
-          {motivo && <span className={`${chip} bg-muted text-muted-foreground`}>{motivo}</span>}
         </div>
       )}
       {r.codigo ? (
@@ -106,7 +107,7 @@ function Card({ r, cor, abrir }: { r: Reenvio; cor: string; abrir: () => void })
       ) : null}
       {semPostagem(r) && (
         <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
-          Melhor Envio: {(rotuloDaEtiqueta(r.etiqueta_situacao) ?? "etiqueta").toLowerCase()}{r.gerado_em ? ` ${diaMes(r.gerado_em)}` : ""}, sem postagem
+          {r.gerado_em ? `Gerada ${diaMes(r.gerado_em)} · sem postagem` : `${rotuloDaEtiqueta(r.etiqueta_situacao) ?? "Etiqueta"} · sem postagem`}
         </div>
       )}
       {(r.alerta_titulo || r.ultimo_titulo) && r.coluna !== "aguardando" && (
@@ -210,9 +211,37 @@ function Vincular({ r, feito }: { r: Reenvio; feito: () => void }) {
   );
 }
 
+const TOM = {
+  problema: { classe: "bg-red-500/10 text-red-700 dark:text-red-400", icon: AlertTriangle },
+  espera: { classe: "bg-amber-500/10 text-amber-700 dark:text-amber-400", icon: Tag },
+  andamento: { classe: "bg-sky-500/10 text-sky-700 dark:text-sky-400", icon: Truck },
+  ok: { classe: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", icon: CheckCircle2 },
+  neutro: { classe: "bg-muted text-muted-foreground", icon: Ban },
+} as const;
+
+/** A situação do reenvio numa linha: é o que se lê primeiro ao abrir o card. */
+function situacaoDoReenvio(r: Reenvio): { tom: keyof typeof TOM; titulo: string; detalhe: string | null } {
+  switch (r.coluna) {
+    case "nao_enviar": return { tom: "neutro", titulo: "Não enviar", detalhe: r.nao_enviar_motivo };
+    case "problema": return {
+      tom: "problema", titulo: problemaDoReenvio(r),
+      detalhe: r.alerta === "atrasado" && r.previsao ? `Previsão ${diaMes(r.previsao)}`
+        : r.alerta_titulo && r.alerta_titulo !== r.ultimo_titulo ? r.alerta_titulo : null,
+    };
+    case "entregue": return { tom: "ok", titulo: r.entregue_em ? `Entregue em ${diaMes(r.entregue_em)}` : "Entregue", detalhe: null };
+    case "em_transito": return { tom: "andamento", titulo: "Em trânsito", detalhe: r.previsao ? `Previsão ${diaMes(r.previsao)}` : null };
+    case "etiqueta": return {
+      tom: "espera", titulo: r.me_id ? "Etiqueta gerada, sem postagem" : "Código informado, sem postagem",
+      detalhe: r.gerado_em ? `Gerada ${diaMes(r.gerado_em)}` : null,
+    };
+    default: return { tom: "espera", titulo: "Aguardando etiqueta", detalhe: ha(r.criado_em) };
+  }
+}
+
 function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
   const acao = useAcaoReenvio();
   const [vinculando, setVinculando] = useState(false);
+  const [detalhes, setDetalhes] = useState(false);
   const motivo = rotuloDoMotivo(r.motivo ?? r.caso?.tipo);
   const rodar = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); toast.success(ok); fechar(); } catch (e) { toast.error((e as Error).message); }
@@ -227,64 +256,83 @@ function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
     }
   };
   const fone = (r.cliente_fone ?? "").replace(/\D/g, "");
+  const sit = situacaoDoReenvio(r);
+  const Icone = TOM[sit.tom].icon;
+  const destino = [r.cidade, r.uf].filter(Boolean).join("/");
   return (
-    <DialogContent className="sm:max-w-xl">
+    <DialogContent className="sm:max-w-lg">
       <DialogHeader>
-        <DialogTitle>
-          {r.cliente ?? "Sem nome"}
-          <span className="ml-2 text-sm font-normal text-muted-foreground">
-            <span className="font-mono">{r.pedido ?? `#${Math.abs(r.bling_id)}`}</span>{r.canal ? ` · ${r.canal}` : ""}
-          </span>
-        </DialogTitle>
+        <DialogTitle>{r.cliente ?? "Sem nome"}</DialogTitle>
+        <p className="text-sm text-muted-foreground">
+          <span className="font-mono">{r.pedido ?? `#${Math.abs(r.bling_id)}`}</span>{r.canal ? ` · ${r.canal}` : ""}{destino ? ` · ${destino}` : ""}
+        </p>
       </DialogHeader>
 
-      {r.reembolso && r.coluna !== "entregue" && (
-        <p className="flex items-start gap-1.5 rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
+      <div data-situacao={r.coluna} className={`flex items-start gap-2 rounded-lg px-3 py-2.5 ${TOM[sit.tom].classe}`}>
+        <Icone className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold leading-5">{sit.titulo}</p>
+          {sit.detalhe && <p className="text-xs opacity-90">{sit.detalhe}</p>}
+        </div>
+      </div>
+      {r.reembolso && r.coluna !== "entregue" && r.coluna !== "nao_enviar" && (
+        <p className="flex items-start gap-1.5 rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />Este pedido já tem reembolso registrado.
-        </p>
-      )}
-      {r.alerta && (
-        <p className="flex items-start gap-1.5 rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-400">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{rotuloDoAlerta(r.alerta)}{r.alerta_titulo ? `: ${r.alerta_titulo}` : ""}
         </p>
       )}
 
       <dl className="divide-y">
-        <Dado rotulo="Reenvio">{ROTULO_ORIGEM[r.origem]} · {diaHora(r.criado_em)}</Dado>
-        {motivo && <Dado rotulo="Motivo">{motivo}</Dado>}
-        {(r.cidade || r.uf) && <Dado rotulo="Destino">{[r.cidade, r.uf].filter(Boolean).join("/")}</Dado>}
-        <Dado rotulo="Etiqueta">
-          {r.codigo ? (
+        {r.codigo && (
+          <Dado rotulo="Rastreio">
             <span className="inline-flex items-center gap-1.5">
               {r.transportadora ? `${r.transportadora} · ` : ""}<span className="font-mono">{r.codigo}</span>
               <button type="button" aria-label="Copiar rastreio" onClick={() => copiar(r.codigo!, "Rastreio")} className="rounded p-0.5 hover:bg-muted"><Copy className="h-3.5 w-3.5" /></button>
               {r.url_rastreio && <a href={r.url_rastreio} target="_blank" rel="noreferrer" aria-label="Abrir rastreio" className="rounded p-0.5 hover:bg-muted"><ExternalLink className="h-3.5 w-3.5" /></a>}
             </span>
-          ) : "ainda sem etiqueta"}
-        </Dado>
-        {r.me_id && (rotuloDaEtiqueta(r.etiqueta_situacao) || r.protocolo) && (
-          <Dado rotulo="Melhor Envio">
-            <span className="inline-flex flex-wrap items-center gap-x-1.5">
-              {rotuloDaEtiqueta(r.etiqueta_situacao)}{r.gerado_em ? ` em ${diaMes(r.gerado_em)}` : ""}
-              {r.protocolo && (
-                <>
-                  <span className="font-mono">{r.protocolo}</span>
-                  <button type="button" aria-label="Copiar protocolo" onClick={() => copiar(r.protocolo!, "Protocolo")} className="rounded p-0.5 hover:bg-muted"><Copy className="h-3.5 w-3.5" /></button>
-                </>
-              )}
-              {r.conferido_me_em && <span className="text-muted-foreground">conferido {diaHora(r.conferido_me_em)}</span>}
-            </span>
           </Dado>
         )}
-        {r.me_id && r.vinculo && <Dado rotulo="Casada">{ROTULO_VINCULO[r.vinculo]}</Dado>}
-        {!r.me_id && r.codigo && <Dado rotulo="Casada">código digitado, sem etiqueta no Melhor Envio</Dado>}
-        {r.postado_em && <Dado rotulo="Postado">{diaHora(r.postado_em)}</Dado>}
-        {r.ultimo_titulo && <Dado rotulo="Último evento">{r.ultimo_titulo}{r.ultimo_local ? ` · ${r.ultimo_local}` : ""} · {diaHora(r.ultimo_em)}</Dado>}
-        {r.previsao && !r.entregue_em && <Dado rotulo="Previsão">{diaMes(r.previsao)}</Dado>}
-        {r.entregue_em && <Dado rotulo="Entregue">{diaHora(r.entregue_em)}</Dado>}
-        {r.nao_enviar_em && <Dado rotulo="Não enviar">{r.nao_enviar_motivo ?? ""} · {diaHora(r.nao_enviar_em)}</Dado>}
+        {r.ultimo_titulo && r.coluna !== "entregue" && (
+          <Dado rotulo="Último evento">{r.ultimo_titulo}{r.ultimo_local ? ` · ${r.ultimo_local}` : ""}{r.ultimo_em ? ` · ${diaMes(r.ultimo_em)}` : ""}</Dado>
+        )}
+        <Dado rotulo={motivo ? "Motivo do reenvio" : "Origem"}>{motivo || ROTULO_ORIGEM[r.origem]} · {diaMes(r.criado_em)}</Dado>
         {r.observacao && <Dado rotulo="Anotação"><span className="whitespace-pre-wrap">{r.observacao}</span></Dado>}
       </dl>
+
+      {(r.me_id || r.postado_em || r.entregue_em) && (
+        <div>
+          <button type="button" onClick={() => setDetalhes((v) => !v)} aria-expanded={detalhes}
+            className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground">
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${detalhes ? "rotate-180" : ""}`} />Detalhes da etiqueta
+          </button>
+          {detalhes && (
+            <dl className="mt-1 divide-y rounded-lg border px-3 text-muted-foreground">
+              {r.gerado_em && <Dado rotulo="Gerada">{diaHora(r.gerado_em)}</Dado>}
+              {r.postado_em && <Dado rotulo="Postada">{diaHora(r.postado_em)}</Dado>}
+              {r.entregue_em && <Dado rotulo="Entregue">{diaHora(r.entregue_em)}</Dado>}
+              {r.me_id && (rotuloDaEtiqueta(r.etiqueta_situacao) || r.protocolo) && (
+                <Dado rotulo="Melhor Envio">
+                  <span className="inline-flex flex-wrap items-center justify-end gap-x-1.5">
+                    {rotuloDaEtiqueta(r.etiqueta_situacao)}
+                    {r.protocolo && (
+                      <>
+                        <span className="font-mono">{r.protocolo}</span>
+                        <button type="button" aria-label="Copiar protocolo" onClick={() => copiar(r.protocolo!, "Protocolo")} className="rounded p-0.5 hover:bg-muted"><Copy className="h-3.5 w-3.5" /></button>
+                      </>
+                    )}
+                  </span>
+                </Dado>
+              )}
+              {r.conferido_me_em && <Dado rotulo="Conferida">{diaHora(r.conferido_me_em)}</Dado>}
+              {r.me_id && r.vinculo && <Dado rotulo="Ligada">{ROTULO_VINCULO[r.vinculo]}</Dado>}
+              {r.me_id && (
+                <div className="py-1.5 text-right">
+                  <Button size="sm" variant="ghost" className="h-7" onClick={() => void desfazer()} disabled={acao.isPending}><Unlink className="mr-1.5 h-3.5 w-3.5" />Desfazer vínculo</Button>
+                </div>
+              )}
+            </dl>
+          )}
+        </div>
+      )}
 
       {vinculando && <Vincular r={r} feito={fechar} />}
 
@@ -295,14 +343,11 @@ function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
         {r.nao_enviar_em && (
           <Button onClick={() => void rodar(() => acao.mutateAsync({ acao: "reativar", id: r.id }), "Reenvio de volta ao quadro")} disabled={acao.isPending}>Voltar ao quadro</Button>
         )}
-        <Button asChild variant="outline"><a href={`${ATENDIMENTO}/pos-venda?pedido=${r.bling_id}`}>Abrir no pós-venda</a></Button>
         {fone.length >= 10 && <Button asChild variant="outline"><a href={`${ATENDIMENTO}/conversas?busca=${fone}`}>Conversa</a></Button>}
-        <span className="ml-auto flex gap-2">
-          {r.me_id && <Button variant="ghost" onClick={() => void desfazer()} disabled={acao.isPending}><Unlink className="mr-1.5 h-4 w-4" />Desfazer vínculo</Button>}
-          {!r.nao_enviar_em && r.coluna !== "entregue" && !r.postado_em && (
-            <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => void naoEnviar()} disabled={acao.isPending}>Não enviar</Button>
-          )}
-        </span>
+        <Button asChild variant="outline"><a href={`${ATENDIMENTO}/pos-venda?pedido=${r.bling_id}`}>Abrir no pós-venda</a></Button>
+        {!r.nao_enviar_em && r.coluna !== "entregue" && !r.postado_em && (
+          <Button variant="ghost" className="ml-auto text-destructive hover:text-destructive" onClick={() => void naoEnviar()} disabled={acao.isPending}>Não enviar</Button>
+        )}
       </div>
     </DialogContent>
   );
@@ -354,7 +399,10 @@ export function QuadroReenvios() {
   const [novo, setNovo] = useState(false);
   const [verNaoEnviar, setVerNaoEnviar] = useState(false);
 
-  const itens = useMemo(() => (q.data?.itens ?? []).filter((r) => reenvioCasaBusca(r, busca)), [q.data, busca]);
+  const [problema, setProblema] = useParamUrl("problema", "", { replace: true });
+  const problemas = useMemo(() => problemasDoQuadro(q.data?.itens ?? []), [q.data]);
+  const itens = useMemo(() => (q.data?.itens ?? []).filter((r) => reenvioCasaBusca(r, busca) && (!problema || r.alerta === problema)),
+    [q.data, busca, problema]);
   const porColuna = useMemo(() => porColunaDeReenvio(itens), [itens]);
   const aberto = (q.data?.itens ?? []).find((r) => r.id === abertoId) ?? null;
   const naoEnviar = porColuna.get("nao_enviar") ?? [];
@@ -368,6 +416,14 @@ export function QuadroReenvios() {
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Cliente, pedido, rastreio, telefone…" className="h-9 pl-8" aria-label="Buscar reenvio" />
         </div>
+        {problemas.map((p) => (
+          <button key={p.alerta} type="button" aria-pressed={problema === p.alerta} data-problema={p.alerta}
+            onClick={() => setProblema(problema === p.alerta ? "" : p.alerta)}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium transition-colors ${
+              problema === p.alerta ? "border-red-500 bg-red-500/15 text-red-700 dark:text-red-400" : "border-red-500/30 text-red-700 hover:bg-red-500/10 dark:text-red-400"}`}>
+            {p.rotulo}<span className="tabular-nums">{p.n}</span>
+          </button>
+        ))}
         {(naoEnviar.length > 0 || verNaoEnviar) && (
           <Button size="sm" variant={verNaoEnviar ? "default" : "outline"} className="h-9 gap-1.5" onClick={() => setVerNaoEnviar((v) => !v)}>
             Não enviar

@@ -29,6 +29,8 @@ export const REENVIOS = [
   R(8, "em_transito", "Igor Fonseca", { ...etiqueta(8), origem: "melhor_envio", motivo: null, caso: null, etiqueta_situacao: "postado", postado_em: dia(1), ultimo_titulo: "Objeto coletado", ultimo_em: dia(1), previsao: data(-5) }),
   R(9, "problema", "Marina Lopes", { ...etiqueta(9, "J&T Express"), etiqueta_situacao: "postado", postado_em: dia(6), alerta: "avaria", alerta_titulo: "Objeto avariado", ultimo_titulo: "Objeto avariado", ultimo_em: dia(1) }),
   R(10, "problema", "Thiago Barros", { ...etiqueta(10), etiqueta_situacao: "postado", postado_em: dia(12), alerta: "atrasado", ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(5), previsao: data(4) }),
+  R(14, "problema", "Helena Duarte", { ...etiqueta(14, "Correios"), etiqueta_situacao: "postado", postado_em: dia(20), alerta: "parado", ultimo_titulo: "Seu pacote está em movimentação", ultimo_em: dia(11), ultimo_local: "Aracaju/SE", previsao: null, motivo: "devolvido" }),
+  R(15, "problema", "Otávio Reis", { ...etiqueta(15), etiqueta_situacao: "postado", postado_em: dia(9), alerta: "atrasado", ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(2), previsao: data(1), motivo: "atraso" }),
   R(11, "entregue", "Aline Costa", { ...etiqueta(11), etiqueta_situacao: "entregue", postado_em: dia(8), entregue_em: dia(2), ultimo_titulo: "Entregue", ultimo_em: dia(2), caso: { id: "c-11", tipo: "nao_recebeu", status: "encerrado", passo: "reenvio", desfecho: "reenvio" } }),
   R(12, "entregue", "Bruno Dias", { ...etiqueta(12, "Correios"), etiqueta_situacao: "entregue", postado_em: dia(9), entregue_em: dia(4), ultimo_titulo: "Entregue", ultimo_em: dia(4) }),
   R(13, "nao_enviar", "Sílvia Prado", { nao_enviar_em: dia(1), nao_enviar_motivo: "Cliente preferiu o reembolso" }),
