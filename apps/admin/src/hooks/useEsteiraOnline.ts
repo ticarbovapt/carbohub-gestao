@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { EnvioMsg } from "@/hooks/useMensagensCliente";
 import { lerTudo } from "@/lib/lerTudo";
 import { lerSemTeto } from "@carbo/shell";
+import { mapaDeProblemas, type ProblemaTransp } from "@/lib/problemaTransp";
 
 /**
  * ⚠️ NENHUMA leitura desta tela pode ter teto (19/10/2026). Com mais de 500
@@ -360,6 +361,34 @@ export function useEsteiraParados() {
     // Parado é problema de DIAS. Recarregar de minuto em minuto não descobriria
     // nada mais cedo e só gastaria consulta.
     refetchInterval: 10 * 60_000,
+  });
+}
+
+/* ─── O problema que a TRANSPORTADORA registrou (29/12/2026) ───────────────
+ *
+ * Avaria, extravio, devolução: o robô `rastreio-transportadora` lê desde
+ * 28/12, e só o Pós-venda mostrava. Medido em 29/12: 49 avarias com o card em
+ * "Entregue". A leitura é por FUNÇÃO (`carbo_esteira_problemas_transp`,
+ * 20261338): a tabela não tem leitura para quem está logado.
+ *
+ * ⚠️ Só leitura: não muda etapa nem dispara mensagem.
+ * ⚠️ Front antes do SQL: sem a função (PGRST202) o mapa vem vazio e o quadro
+ * fica como era. Qualquer outro erro SOBE (a tela mostra).
+ */
+export function useProblemasTransp() {
+  return useQuery({
+    queryKey: ["esteira-problemas-transp"],
+    queryFn: async (): Promise<Map<number, ProblemaTransp>> => {
+      const { data, error } = await (supabase as any).rpc("carbo_esteira_problemas_transp");
+      if (error) {
+        if (error.code === "PGRST202") return new Map();
+        throw error;
+      }
+      return mapaDeProblemas(data);
+    },
+    // O robô relê cada pedido de 3 em 3 horas; 5 minutos aqui é sobra.
+    refetchInterval: 5 * 60_000,
+    refetchOnWindowFocus: true,
   });
 }
 

@@ -2559,6 +2559,29 @@ rollback moram em `docs/esteira/README.md`; o raio-x (só leitura) em
    diária da API do Bling, limites do Melhor Envio e do ML, faixa de envios da
    Meta e disco/CPU do banco — medir com volume real.
 
+### Esteira: o problema que a TRANSPORTADORA registrou aparece no card (29/12/2026, `20261338`)
+Queixa do dono do processo: avaria só era vista quando o cliente reclamava. O robô
+`rastreio-transportadora` já lia avaria, extravio e devolução desde 28/12, mas só o
+Pós-venda mostrava. Medido em 29/12 (`supabase/consultas/esteira_saude.sql`): 215 pedidos
+com problema registrado, 49 avarias com o card em "Entregue".
+```
+carbo_esteira_problemas_transp()   jsonb, só leitura, guarda `carbo_e_time_interno()`
+lib/problemaTransp.ts              regras puras (teste `src/test/esteira/problemaTransp.test.ts`)
+useProblemasTransp()               em `useEsteiraOnline.ts` (PGRST202 = mapa vazio)
+```
+1. **Só tela e leitura**: o card NÃO muda de coluna, nada toca `bling2_esteira` nem a
+   fila do WhatsApp. O alerta vem primeiro no card e vale também em "Entregue" (o card
+   sobe ao topo da coluna). `?atencao=transp` (e `transp:<tipo>`) filtra; entra também em
+   "Só os que precisam de atenção".
+2. ⚠️ **`estado`** vem do banco: `resolvido` (tratativa final, a régua do `trato_final`
+   do `carbo_posvenda`) não é alerta · `em_tratamento` (caso aberto, reenvio ativo,
+   tratativa em andamento) é âmbar e não conta no botão · `pendente` é vermelho.
+   Tratativa nova no CHECK de `carbo_entrega_trato` ⇒ entra na função.
+3. O card aberto leva ao Pós-venda (`atendimento…/pos-venda?pedido=`), onde se trata.
+4. Arquivos IDÊNTICOS em admin · mkt · atendimento, como o resto da Esteira.
+5. ⚠️ PENDENTE (decisão do dono do processo): aviso no sininho quando surge um problema
+   novo (quem recebe) e mensagem ao cliente. Nada disso existe.
+
 ### ⚠️ 667 cards parados em "Etiqueta" já entregues: o espelho só via 500 (13/11/2026)
 Não era a view: era de onde ela lê o "postado"/"entregue". O
 `melhor-envio-envios` lia as 500 etiquetas MAIS RECENTES do ME (~5 dias), e

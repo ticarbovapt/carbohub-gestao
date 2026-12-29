@@ -103,7 +103,30 @@ const TRATADOS = [
 ];
 const TRATO = [{ bling_id: 9014, situacao: "resolvido" }];
 let leituras = 0;
-const esteira = () => (leituras++ % 2 === 0 ? [...ESTEIRA, ...TRATADOS, ...ANTIGOS] : ANTIGOS);
+// Problema registrado pela TRANSPORTADORA (20261338). Só entram com
+// `?demo=transp`, para não mudar a contagem dos prints que já existiam.
+const comProblemaTransp = () => typeof location !== "undefined" && location.search.includes("demo=transp");
+const COM_PROBLEMA = [
+  ped(9015, "Helena Duarte", "Nuvemshop", "Natal", "RN", 149.5, 9, "entregue", {
+    ...comNF("000381", 8), transportadora: "JeT", servico: "Standard", rastreio: "888030000000015",
+  }),
+  ped(9016, "Otávio Brito", "PayT", "Recife", "PE", 119.6, 13, "em_transito", {
+    ...comNF("000377", 12), transportadora: "JeT", servico: "Standard", rastreio: "888030000000016",
+  }),
+  ped(9017, "Daniela Farias", "Nuvemshop", "Fortaleza", "CE", 179.5, 16, "em_transito", {
+    ...comNF("000366", 15), transportadora: "JeT", servico: "Standard", rastreio: "888030000000017",
+  }),
+];
+const PROBLEMAS_TRANSP = () => (comProblemaTransp() ? [
+  { bling_id: 9015, problema: "avaria", titulo: "Seu pacote foi avariado", em: dias(2), situacao: "entregue",
+    ultimo_titulo: "Seu pacote foi entregue", ultimo_em: dias(1), lido_em: hrs(1), estado: "pendente", porque: null },
+  { bling_id: 9017, problema: "devolucao", titulo: "Seu pacote será devolvido", em: dias(3), situacao: "devolucao",
+    ultimo_titulo: "Seu pacote será devolvido", ultimo_em: dias(3), lido_em: hrs(1), estado: "pendente", porque: null },
+  { bling_id: 9016, problema: "extravio", titulo: "Seu pacote foi extraviado", em: dias(5), situacao: "problema",
+    ultimo_titulo: "Seu pacote foi extraviado", ultimo_em: dias(5), lido_em: hrs(2), estado: "em_tratamento", porque: "caso_aberto" },
+] : []);
+const esteira = () => (leituras++ % 2 === 0
+  ? [...ESTEIRA, ...(comProblemaTransp() ? COM_PROBLEMA : []), ...TRATADOS, ...ANTIGOS] : ANTIGOS);
 
 // ── Rastreio dos códigos ────────────────────────────────────────────────────
 const ev = (m: number, descricao: string, cidade: string, uf: string) => ({ ocorrido_em: min(m), descricao, status: null, cidade, uf });
@@ -324,4 +347,4 @@ const buscaGeral = (a: Record<string, unknown>) => {
     [r.cliente, r.pedido_loja, r.pedido_codigo, r.rastreio, r.nf_numero, r.entrega_cidade]
       .some((v) => String(v ?? "").toLowerCase().includes(t)));
 };
-export const RPC_FX: Record<string, unknown> = { carbo_esteira_busca: buscaGeral };
+export const RPC_FX: Record<string, unknown> = { carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP };

@@ -41,14 +41,14 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 5, titulo: "Canal", texto: "Mostra só um canal de venda: Nuvemshop, PayT, Mercado Livre, Amazon…" },
           { n: 6, titulo: "Período", texto: "Quais pedidos entram no quadro pela data da compra: Hoje, Ontem, Últimos 7, 30 ou 90 dias, Últimos 6 ou 12 meses, Este mês (até hoje), Mês fechado… (escolhe o mês ao lado) ou Por período… (abre as duas datas). O padrão é Últimos 30 dias. Não vale enquanto há busca." },
           { n: 7, titulo: "Aviso", texto: "Filtra pelo WhatsApp da etapa atual: Sem aviso enviado (inclui os que estão na fila e os sem telefone), Aviso com erro (a mensagem não chegou) e Aviso enviado (enviado, entregue ou lido)." },
-          { n: 8, titulo: "Só os que precisam de atenção", texto: "Deixa no quadro apenas os problemas: entrega atrasada, pedido que não anda sozinho, etiqueta vencida, cancelada ou perto de vencer, e pedido parado há mais de uma semana na mesma etapa. O número ao lado é quantos são." },
+          { n: 8, titulo: "Só os que precisam de atenção", texto: "Deixa no quadro apenas os problemas: problema registrado pela transportadora (avaria, extravio, devolução), entrega atrasada, pedido que não anda sozinho, etiqueta vencida, cancelada ou perto de vencer, e pedido parado há mais de uma semana na mesma etapa. O número ao lado é quantos são." },
           { n: 9, titulo: "Tratados", texto: "Pedido que o atendimento encerrou na tela de Pós-venda (Resolvido, Reembolsado ou Sem solução) sai do quadro, porque já tem dono e não vai andar sozinho. O botão mostra quantos estão escondidos com os filtros atuais; clique para trazê-los de volta, marcados com \"tratado na Pendências\". Entregue nunca sai. O botão só aparece quando há algum." },
           { n: 10, titulo: "Pago", texto: "Compras já pagas na loja que ainda não chegaram ao Bling. Aparece só quando há alguém dentro. Cada etapa tem uma cor própria, que aparece na bolinha do título e na faixa à esquerda de cada card: laranja (Pago), roxo (Confirmado), rosa (Sem etiqueta), índigo (Etiqueta), ciano (Em trânsito) e verde (Entregue). O tempo fica laranja depois de 2 horas e vermelho depois de 6 (na PayT, 4 e 8, porque ela leva até 8 horas para mandar ao Bling) — é hora de cobrar o faturamento. Vazia quer dizer que tudo o que foi pago já chegou ao Bling." },
           { n: 11, titulo: "Confirmado", texto: "Pedido atendido no Bling, ainda sem nota fiscal." },
           { n: 12, titulo: "Sem etiqueta", texto: "A nota já saiu e ainda não existe etiqueta de envio. É trabalho de expedição." },
           { n: 13, titulo: "Etiqueta", texto: "Etiqueta gerada, esperando a postagem." },
           { n: 14, titulo: "Em trânsito", texto: "Postado e a caminho do cliente." },
-          { n: 15, titulo: "Entregue", texto: "Entrega confirmada. Aqui o mais recente fica no topo; nas outras colunas o topo é quem está esperando há mais tempo." },
+          { n: 15, titulo: "Entregue", texto: "Entrega confirmada. Aqui o mais recente fica no topo; nas outras colunas o topo é quem está esperando há mais tempo. Pedido entregue com avaria registrada pela transportadora sobe para o topo, em vermelho." },
           { n: 16, titulo: "Travados de antes do período", texto: "Pedidos mais antigos que o período escolhido e que ainda não chegaram a Entregue. Ficariam escondidos pelo filtro de data, e são justamente os que esperam há mais tempo. Clique para abrir." },
           { n: 17, titulo: "Cancelados", texto: "Pedidos cancelados no período (no Bling, na nota ou na própria loja). Ficam fora das colunas, mas não somem." },
         ],
@@ -86,6 +86,26 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 5, titulo: "Não anda sozinho", texto: "O pedido não avança sozinho para Em trânsito e Entregue: a loja ainda não foi ligada a ele. Não é atraso da transportadora — esse avanço precisa de alguém." },
           { n: 6, titulo: "Sem NF", texto: "Pedido confirmado que ainda não tem nota fiscal. Em Confirmado é o normal, por isso fica em cinza." },
           { n: 7, titulo: "Quem comprou", texto: "No card do Pago: o produto, o telefone e o e-mail de quem comprou. Clique no telefone, no e-mail ou no número do pedido (na PayT, o código do carrinho) para copiar." },
+        ],
+      },
+      {
+        titulo: "Problema registrado pela transportadora",
+        texto:
+          "Avaria, extravio e devolução ao remetente aparecem no card assim que a transportadora registra, antes de o cliente reclamar. A leitura é feita a cada 3 horas para cada pedido em andamento. O card não muda de coluna: um pacote avariado pode estar em Entregue.",
+        print: { chave: "esteira-transp", legenda: "Pedidos com problema registrado pela transportadora." },
+        itens: [
+          { n: 1, titulo: "Problema na transportadora", texto: "Deixa no quadro só os pedidos com problema registrado que ninguém pegou ainda. O número é quantos são no período. Com o filtro ligado aparecem os botões por tipo (Avaria, Extravio, Devolução ao remetente…). O botão só aparece quando há algum." },
+          { n: 2, titulo: "Avaria em pedido entregue", texto: "O nome do problema e o dia em que a transportadora registrou, em vermelho. Passe o mouse para ler o texto do evento. Fica no topo da coluna." },
+          { n: 3, titulo: "Devolução ao remetente", texto: "O pacote está voltando ou vai voltar. Também em vermelho e no topo, acima dos atrasados." },
+          { n: 4, titulo: "Em tratamento", texto: "Em laranja quando alguém já pegou: caso aberto no Pós-venda, reenvio no quadro ou tratativa em andamento. Esses não contam no botão. Pedido encerrado no Pós-venda (resolvido, reembolsado ou sem solução) não mostra alerta." },
+        ],
+      },
+      {
+        titulo: "O problema no card aberto",
+        print: { chave: "esteira-transp-detalhe", legenda: "Um pedido entregue com avaria registrada." },
+        itens: [
+          { n: 1, titulo: "O que a transportadora registrou", texto: "O problema, o dia, o texto do evento e a situação: Sem tratamento, com quem está (caso aberto, reenvio, aguardando a transportadora) ou como foi resolvido." },
+          { n: 2, titulo: "Abrir no Pós-venda", texto: "Abre o pedido no Pós-venda do Carbo Atendimento, onde se abre o caso e se registra o reenvio ou o reembolso." },
         ],
       },
       {

@@ -61,6 +61,28 @@ próximo candidato, sem pressa: 1,5 s está longe dos 8 s.
 `net._http_response` em todas as faixas de 10 min de 22:50 a 00:50 UTC
 (~54 respostas por faixa). Antes eram ~15 por hora.
 
+## 0e. Saúde medida em 29/12/2026 e o problema da transportadora no card
+
+Queixa do dono do processo: "parece que está sempre falhando em algo… não sei nem se as
+mensagens funcionam… tem pedidos travados no Pago". Medido com
+`supabase/consultas/esteira_saude.sql` (uma tabela, sete partes):
+
+```
+Pago            98 pedidos, 88 de menos de 1 dia; 10 da PayT há mais de 3 dias
+                (7 não estão no Bling, 2 o cliente comprou de novo depois, 1 no Bling sem atender)
+WhatsApp 7 dias etapas do pedido: ~3.300 avisos, 17 falhas (0,5%); recompra: as falhas
+                são o limite de marketing da Meta
+                "confirmado": 179 de 1.075 esperando o número do pedido (a investigar)
+                "saiu para entrega": nenhum enviado em 7 dias (332 freados de propósito)
+Cards           etiqueta vencida ou cancelada: ~55; em trânsito há mais de 30 dias: 413
+Transportadora  215 pedidos com problema registrado; 49 avarias com o card em "Entregue"
+```
+
+Feito (20261338, só tela e leitura): o problema registrado pela transportadora aparece no
+card, sobe ao topo da coluna e tem filtro próprio. Próximos, esperando o dono do processo:
+aviso no sininho de quem atende, "resolvido por fora" no Pago, coluna recolhida para os
+cards mortos, painel dos avisos em "Mensagens ao cliente".
+
 ## 0d. Escala de 100× — a esteira em tabela (16/11/2026)
 
 Pedido do dono do processo: a esteira tem de aguentar **100× as vendas de hoje,
