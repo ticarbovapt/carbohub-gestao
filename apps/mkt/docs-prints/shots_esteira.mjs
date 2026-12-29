@@ -143,6 +143,31 @@ export const SHOTS = [
     [7, (p) => card("Camila Rezende")(p).getByText(/respondeu há/)],
     [8, (p) => card("Camila Rezende")(p).getByRole("link", { name: /abrir conversa/ })],
   ] },
+  // ── Reenvios (20261327) ──
+  { chave: "esteira-reenvios", papel: "colaborador", url: "/ecommerce/esteira?quadro=reenvios", viewport: { width: 1920, height: 1000 }, marcas: [
+    [1, (p) => p.locator("main").getByText("sem etiqueta", { exact: true }).locator("..").locator("..")],
+    [2, (p) => p.getByRole("button", { name: /Novo reenvio/ })],
+    [3, col("Aguardando etiqueta")],
+    [4, col("Etiqueta gerada")],
+    [5, col("Em trânsito")],
+    [6, col("Com problema")],
+    [7, col("Entregue")],
+    [8, (p) => p.getByRole("button", { name: /^Não enviar/ })],
+    [9, (p) => p.locator("main").getByText(/reenvio ainda vai sair/)],
+  ] },
+  { chave: "esteira-reenvio-aberto", papel: "colaborador", url: "/ecommerce/esteira?quadro=reenvios", viewport: LARGO, pad: 8,
+    antes: async (p) => {
+      await p.locator("button[data-reenvio]").first().click();
+      await p.getByRole("button", { name: "Vincular etiqueta" }).click();
+      await p.waitForTimeout(500);
+    },
+    clip: (p) => dlg(p), marcas: [
+    [1, (p) => dlg(p).getByText("Reenvio", { exact: true })],
+    [2, (p) => dlg(p).locator("#reenvio-codigo")],
+    [3, (p) => dlg(p).getByRole("button", { name: "É esta" }).first()],
+    [4, (p) => dlg(p).getByRole("link", { name: "Abrir no pós-venda" })],
+    [5, (p) => dlg(p).getByRole("button", { name: "Não enviar" })],
+  ] },
   // ── Mensagens ao cliente ──
   { chave: "mensagens", papel: "colaborador", url: "/ecommerce/mensagens", viewport: { width: 1440, height: 1100 }, marcas: [
     [1, (p) => p.getByRole("link", { name: /Voltar à Esteira/ })],

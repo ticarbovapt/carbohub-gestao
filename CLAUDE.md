@@ -3315,6 +3315,41 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    modelo a partir do pedido". Medir os bugs 9, 10 e 11:
    `supabase/consultas/posvenda_etapa2_medir.sql`.
 
+12h. ⭐ **Quadro de REENVIOS na Esteira** (29/12/2026, `20261327`, etapa 4; pedido do dono do
+   processo: acompanhar o reenvio pelo Melhor Envio, "o problema é só o casamento").
+   `?quadro=reenvios` na Esteira (admin · mkt · atendimento, IDÊNTICOS:
+   `components/esteira/QuadroReenvios.tsx`, `hooks/useReenvios.ts`, `lib/reenvios.ts`,
+   `docs-prints/fx_reenvios.ts`; teste `src/test/esteira/reenvios.test.ts`). Medir e ensaiar:
+   `supabase/consultas/reenvios_quadro.sql`.
+   ```
+   carbo_reenvios (+ _recusas)   um reenvio = o pedido ORIGINAL + o caso + a etiqueta (me_id)
+   carbo_reenvios_casar(ensaio)  cron `carbo-reenvios-casar-5min` (SQL puro)
+   carbo_reenvios_quadro()       a tela (jsonb; a COLUNA é derivada aqui, nunca gravada)
+   carbo_reenvio_vincular / _desvincular / _nao_enviar / _criar / _candidatas
+   carbo_reenvios_codigos        os códigos que o robô `rastreio-transportadora` passa a ler
+   ```
+   - **Como entra**: caso de pós-venda no passo de envio (`reenvio`/`troca` —
+     `carbo_reenvio_passo_de_envio`, CONTRATO com os passos `enviar(...)` do `posvendaCasos.ts`,
+     o teste compara) · tratativa "Reenviado" · segunda etiqueta do MESMO pedido criada depois
+     de a primeira ser POSTADA (etiqueta refeita porque a primeira venceu NÃO entra) · à mão,
+     pelo número do pedido. Os gatilhos nunca derrubam o caso (erro = WARNING).
+   - **Como casa** (só par ÚNICO dos dois lados, na porta mais forte; o resto a pessoa escolhe
+     na tela): `codigo` (o rastreio digitado no caso é o da etiqueta) → `mesmo_pedido` (outra
+     etiqueta do pedido, que não é a primeira) → `documento` (etiqueta SEM pedido, mesmo
+     CPF/CNPJ, criada perto do reenvio). Compra NOVA do mesmo cliente não casa: a etiqueta
+     dela é a primeira do pedido dela. "Desfazer vínculo" grava a recusa e o robô não religa.
+   - **Colunas**: Aguardando etiqueta · Etiqueta gerada · Em trânsito · Com problema (avaria,
+     extravio, devolução, atrasado = previsão + folga, parado = `parado_dias`, etiqueta
+     cancelada/vencida antes de postar) · Entregue (30 dias) · Não enviar (recolhida).
+   - **Trava de duplicidade** = AVISO: reenvio que ainda vai sair em pedido com caso encerrado
+     em reembolso mostra "Pedido com reembolso" no card e na faixa do topo.
+   - ⚠️ A etiqueta continua sendo comprada no painel do Melhor Envio; nada aqui compra,
+     move card da Esteira ou manda mensagem. ⚠️ Os códigos de reenvio vão ao robô SEM
+     `bling_id` (o problema do reenvio não pode virar problema do envio ORIGINAL no Pós-venda).
+     ⚠️ `carbo_rastreio_transp_fila` mora INTEIRA na `20261327` daqui em diante.
+   - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
+     a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
+
 ### Conversas — fase 1 da varredura (23/11/2026)
 Chamados do Atendimento ("mensagens não carregam", "histórico some", "mensagem
 amarela", "não consigo mandar PNG/JPG") + varredura do front e do banco. Plano
