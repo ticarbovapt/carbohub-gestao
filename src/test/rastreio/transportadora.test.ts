@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-  classificar, dataPrevista, interpretar, tipoDoCodigo, type EventoMR,
+  chaveDoTitulo, classificar, dataPrevista, interpretar, tipoDoCodigo, type EventoMR,
 } from "../../../supabase/functions/_shared/rastreioTransportadora";
+import DICIONARIO from "./dicionario.json";
 
 const ev = (dia: string, id: number, title = "", flag?: string): EventoMR =>
   ({ createdAt: `2026-12-${dia}T12:00:00.000Z`, translatedEventId: id, title, flag });
@@ -129,5 +130,62 @@ describe("dataPrevista", () => {
     expect(dataPrevista("2026-12-31T02:00:00.000Z")).toBe("2026-12-30");
     expect(dataPrevista("")).toBeNull();
     expect(dataPrevista("xx")).toBeNull();
+  });
+});
+
+// O Melhor Rastreio nem sempre manda o número do evento (29/12/2026: 136
+// pedidos com "coletado pela transportadora" lidos como "aguardando coleta").
+describe("evento sem o número do dicionário", () => {
+  const semId = (dia: string, title: string, flag: string, id: number | null = null): EventoMR =>
+    ({ createdAt: `2026-12-${dia}T12:00:00.000Z`, translatedEventId: id, title, flag });
+
+  it("coletado pela transportadora, sem número, conta como coleta", () => {
+    for (const id of [null, 0, 999, 4321]) {
+      const r = interpretar([
+        semId("20", "Aguardando postagem", "POSTING", 31),
+        semId("24", "Seu pacote foi coletado pela transportadora", "POSTING", id),
+      ]);
+      expect(r.situacao, `id ${id}`).toBe("em_transito");
+      expect(r.coletado_em, `id ${id}`).toBe("2026-12-24T12:00:00.000Z");
+    }
+  });
+  it("recebido no Ponto, sem número, também saiu do CD", () => {
+    const r = interpretar([semId("29", "Seu pacote foi recebido no Ponto", "POSTING")]);
+    expect(r.situacao).toBe("em_transito");
+    expect(r.coletado_em).toBe("2026-12-29T12:00:00.000Z");
+  });
+  it("aguardando postagem, sem número, continua não sendo coleta", () => {
+    const r = interpretar([semId("20", "Aguardando postagem", "POSTING")]);
+    expect(r.situacao).toBe("aguardando_coleta");
+    expect(r.coletado_em).toBeNull();
+  });
+  it("só o título inteiro vale: trecho de texto não prova coleta nem entrega", () => {
+    expect(classificar(semId("20", "Coletado", "POSTING"))).toBe("pre");
+    expect(classificar(semId("20", "Seu pacote foi coletado pela transportadora ontem", "POSTING"))).toBe("pre");
+    expect(classificar(semId("20", "Pacote entregue", "", 999))).toBe("incerto");
+  });
+  it("caixa, acento e pontuação do título não importam", () => {
+    expect(classificar(semId("20", "  SEU PACOTE FOI COLETADO PELA TRANSPORTADORA. ", "POSTING"))).toBe("coletado");
+    expect(chaveDoTitulo("A entrega não pôde ser efetuada!")).toBe("a entrega nao pode ser efetuada");
+  });
+  it("o número, quando vem e é conhecido, continua mandando", () => {
+    // 31 = aguardando postagem, mesmo que o título diga outra coisa.
+    expect(classificar(semId("20", "Seu pacote foi coletado pela transportadora", "POSTING", 31))).toBe("pre");
+  });
+  it("todo título do dicionário, sem número, lê igual ao número dele", () => {
+    const lista = DICIONARIO as { referenceId: number; title: string; flag: string }[];
+    expect(lista.length).toBeGreaterThan(130);
+    for (const d of lista) {
+      // 999 e os eventos de teste deles ficam fora da leitura pelo título.
+      if ([999, 125, 127, 128].includes(d.referenceId)) continue;
+      const comId = classificar({ translatedEventId: d.referenceId, title: d.title, flag: d.flag });
+      const sem = classificar({ translatedEventId: null, title: d.title, flag: d.flag });
+      expect(sem, `${d.referenceId} ${d.title}`).toEqual(comId);
+    }
+  });
+  it("evento sem tradução com o texto na descrição continua lido pela palavra", () => {
+    const e = { translatedEventId: 999, title: "Este evento ainda não está traduzido", flag: "INFO" };
+    expect(classificar({ ...e, description: "Objeto avariado na unidade" })).toEqual({ problema: "avaria" });
+    expect(classificar({ ...e, description: "Objeto em rota" })).toBe("incerto");
   });
 });

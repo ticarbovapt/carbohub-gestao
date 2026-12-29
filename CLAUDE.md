@@ -3255,6 +3255,13 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    - ⚠️ **A `flag` do evento ENGANA** ("será devolvido" vem POSTED, "devolvido ao remetente"
      vem DELIVERED): a leitura é pelo `translatedEventId` (dicionário lido em 28/12/2026).
      ID novo cai na flag; evento sem tradução (999) só acusa problema pelo texto.
+   - ⚠️ **O número do evento nem sempre vem** (29/12/2026: 136 pedidos com "coletado pela
+     transportadora" lidos como "aguardando coleta", e por isso em "não postado"). Sem o
+     número vale o TÍTULO inteiro do dicionário (`POR_TITULO`, em
+     `_shared/rastreioTransportadora.ts`; o dicionário de 29/12 está em
+     `src/test/rastreio/dicionario.json` e o teste compara título × número); só depois a
+     flag. Fora o 999 (o texto vem na descrição). Dicionário mudou ⇒ regere o arquivo e o mapa.
+     O `received` do Melhor Envio é "recebida num ponto de distribuição": já saiu do CD.
    - ⚠️ **`carbo_rastreio_transp` NÃO move card da Esteira nem dispara mensagem.** Ligar os
      eventos à Esteira avisa cliente no WhatsApp: é outra decisão.
    - ⚠️ O robô vai devagar (1 código por ~1,3 s, 80 s por rodada, cron `4-59/5`) e PARA em

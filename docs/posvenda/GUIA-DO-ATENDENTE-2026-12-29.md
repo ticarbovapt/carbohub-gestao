@@ -222,7 +222,7 @@ reenvio é informado ao cliente por você, na conversa.
 
 | # | Bug | Situação | Observação |
 | --- | --- | --- | --- |
-| 1 | "Nunca postado" em pedido já coletado | FEITO | Lê a coleta na transportadora |
+| 1 | "Nunca postado" em pedido já coletado | FEITO (corrigido de novo em 29/12) | Lê a coleta na transportadora, também quando o evento chega sem o número do dicionário. Os pedidos são relidos em até 3 horas |
 | 2 | "Etiqueta vencida" em pedido entregue | FEITO | |
 | 3 | "Entregue" quando a transportadora marcou avariado | FEITO | Avaria, extravio e devolução viram problema |
 | 4 | Rastreio parado de sincronizar | FEITO | Pedidos de até 400 dias são relidos |

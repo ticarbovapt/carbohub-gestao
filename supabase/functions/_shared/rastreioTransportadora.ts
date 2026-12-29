@@ -12,6 +12,8 @@
 // "Pacote devolvido ao remetente" (20) vem como DELIVERED, e POSTING mistura
 // "Aguardando postagem" (31) com "Seu pacote foi coletado" (33). Por isso a
 // leitura é pelo ID; a flag é só a reserva para ID que ainda não conhecemos.
+// ⚠️ O ID nem sempre vem (29/12/2026): sem ele vale o TÍTULO inteiro do
+// dicionário (`POR_TITULO`), e só depois a flag.
 // ⚠️ Evento sem tradução (999) é lido pelo TEXTO, e só para o que é problema:
 // palavra nunca vira "entregue".
 //
@@ -115,6 +117,85 @@ const POR_ID: Record<number, Classe> = {
   119: P("outro"),
 };
 
+/**
+ * O mesmo dicionário, pelo TÍTULO (sem acento, só letras e números) → `referenceId`.
+ * Existe porque o Melhor Rastreio nem sempre manda o número: "Seu pacote foi
+ * coletado pela transportadora" e "Seu pacote foi recebido no Ponto" chegam
+ * sem ele (medido em 29/12/2026: 136 pedidos lidos como "aguardando coleta"
+ * com a coleta registrada), e a flag dos dois é POSTING, a mesma de
+ * "Aguardando postagem". Só vale o título INTEIRO e igual; trecho de texto
+ * continua sem provar coleta nem entrega. Título repetido no dicionário tem
+ * a mesma leitura em todos os números (o teste confere).
+ * ⚠️ Ficam FORA o 999 ("Este evento ainda não está traduzido": o texto de
+ * verdade vem na descrição e é lido pela palavra) e os eventos de teste deles.
+ */
+const POR_TITULO: Record<string, number> = {
+  "rastreio adicionado ao melhor rastreio": 1, "seu pacote foi recebido pela transportadora": 2,
+  "seu pacote foi postado": 3, "seu pacote foi postado apos o horario limite": 4,
+  "seu pacote esta em movimentacao": 5, "seu pacote foi transferido para outra unidade": 6,
+  "seu pacote ainda nao entrou na unidade de destino": 7, "seu pacote chegou na transportadora": 8,
+  "pacote disponivel para retirada na transportadora": 9, "o trajeto do pacote esta sendo corrigido": 10,
+  "seu pacote seguira o trajeto no proximo dia util": 11, "seu pacote esta em processo de fiscalizacao": 12,
+  "seu pacote foi liberado pela fiscalizacao": 13, "seu pacote embarcou no veiculo": 14,
+  "seu pacote saiu para entrega": 15, "o prazo da entrega pode sofrer alteracoes": 16,
+  "a entrega nao pode ser efetuada": 17, "pacote devolvido ao remetente": 20,
+  "seu pacote esta disponivel para retirada em caixa postal": 21,
+  "seu pacote sera direcionado para entrega interna": 22, "seu pacote foi entregue": 23,
+  "solicitacao de suspensao de entrega recebida": 24, "o prazo de retirada do pacote foi encerrado": 25,
+  "seu pacote foi devolvido aos correios": 26, "seu pacote sera devolvido": 27,
+  "seu pacote saiu para devolucao ao remetente": 28, "seu pacote foi extraviado": 29,
+  "a informacao anterior pode ser desconsiderada": 30, "aguardando postagem": 31,
+  "seu pacote foi recebido no ponto": 32, "seu pacote foi coletado pela transportadora": 33,
+  "pacote aguardando prazo de refugo": 34, "seu pacote esta em processo de fiscalizacao na sefaz": 35,
+  "seu pacote esta em processo de fiscalizacao no ibama": 36,
+  "seu pacote esta em processo de fiscalizacao no exercito": 37,
+  "seu pacote esta em processo de fiscalizacao no vigiagro": 38,
+  "seu pacote esta em processo de fiscalizacao na policia federal": 39,
+  "seu pacote esta em processo de fiscalizacao no inmetro": 40,
+  "seu pacote esta em processo de fiscalizacao na anatel": 41,
+  "seu pacote esta em processo de fiscalizacao na anvisa": 42, "seu pacote foi apreendido pelo ibama": 43,
+  "seu pacote foi apreendido pelo exercito": 44, "seu pacote foi apreendido pelo vigiagro": 45,
+  "seu pacote foi apreendido pela policia federal": 46, "seu pacote foi apreendido pelo inmetro": 47,
+  "seu pacote foi apreendido pela anatel": 48,
+  "seu pacote foi apreendido pela anvisa ou pela vigilancia sanitaria": 49,
+  "seu pacote foi apreendido pela policia civil ou militar": 50, "seu pacote foi apreendido pelos bombeiros": 51,
+  "seu pacote foi apreendido pelos orgaos de fiscalizacao": 52, "seu pacote foi encaminhado para apreensao": 53,
+  "seu pacote esta em processo de fiscalizacao na receita federal": 54, "pacote recusado": 55,
+  "pacote recusado por avaria": 56, "seu pacote foi recusado por divergencia de pedido": 57,
+  "seu pacote foi avariado": 58, "seu pacote chegou na unidade de destino": 59,
+  "o pedido esta pronto para ser postado": 64, "o endereco de coleta nao foi localizado": 65,
+  "mudanca no destino da entrega": 67, "seu pacote foi sinistrado": 69, "nao foi possivel coletar seu pacote": 70,
+  "a coleta foi cancelada": 71, "seu pacote esta sendo coletado": 72, "seu pacote esta disponivel para retirada": 73,
+  "seu pacote esta em processo de fiscalizacao na suframa": 74, "aguardando proximo voo": 75,
+  "seu pacote sofreu avaria parcial": 76, "seu pacote foi liberado pela fiscalizacao com revisao de tributos": 77,
+  "seu pacote foi entregue parcialmente": 78, "seu pacote esta separado para embarque": 80,
+  "um de seus pacotes foi apreendido pelos orgaos de fiscalizacao": 83, "cte do pacote emitido": 84,
+  "seu pacote esta aguardando desembarque": 85, "postagem cancelada no ponto": 86,
+  "problemas na documentacao do pacote": 87, "objeto encaminhado para emissao de dsi": 88,
+  "pacote destinado a outro pais": 89, "verificando situacao do objeto": 90,
+  "acao para liberacao do pacote nao realizada pelo remetente": 91, "objeto nao localizado no fluxo postal": 92,
+  "a coleta foi recusada": 94, "a coleta esta fora dos padroes aceitos": 95, "pacotes unitizados": 96,
+  "entrega agendada": 97, "atraso operacional": 98, "seu pacote foi apreendido pelo segope": 99,
+  "seu pacote com conteudo perigoso foi liberado pela fiscalizacao": 100,
+  "seu pacote sera devolvido por determinacao da receita federal": 101, "seu pacote chegou no brasil": 102,
+  "seu pacote chegou no brasil com codigo de rastreio diferente": 103, "endereco em zona rural": 104,
+  "adicionado no sistema": 105, "seu pacote foi conferido pela transportadora": 106,
+  "seu pacote entrou no centro de distribuicao": 107, "pacote devolvido ao ponto": 109,
+  "a etiqueta de postagem expirou": 110, "seu pacote esta indo para o centro de distribuicao": 111,
+  "seu pacote saiu do centro internacional": 112,
+  "seu pacote sera devolvido por determinacao da autoridade competente": 113,
+  "seu pacote foi entregue numa caixa de correios inteligente": 114, "seu pacote entrou no brasil": 115,
+  "pacote devolvido ao cd": 117, "seu pacote foi coletado": 118,
+  "seus pacotes foram liberados parcialmente pela fiscalizacao": 119,
+  "pacote aguardando retirada pela transportadora": 122, "mercadoria furtada": 124, 
+  "extravio parcial": 126, "ct e cancelado": 130, "pacote disponivel para retirada nos correios": 132,
+  "fluxo postal encerrado por inatividade": 135, "envio em andamento": 136, "pacote violado": 137,
+  "pacote em processo de analise pela transportadora": 138, 
+};
+
+export const chaveDoTitulo = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
 /** Reserva para ID que o dicionário ganhou depois: a flag (menos precisa). */
 const POR_FLAG: Record<string, Classe> = {
   ADDED: "nada", INFO: "nada", POSTING: "pre", POSTED: "coletado", MOVEMENT: "coletado",
@@ -139,6 +220,9 @@ export function classificar(e: EventoMR): Classe {
   const id = Number(e.translatedEventId);
   const texto = `${e.title ?? ""} ${e.description ?? ""}`;
   if (Number.isFinite(id) && id !== 999 && POR_ID[id] !== undefined) return POR_ID[id];
+  // Sem o número (ou com um que não conhecemos): o título inteiro do dicionário.
+  const ref = POR_TITULO[chaveDoTitulo(e.title ?? "")];
+  if (ref !== undefined && POR_ID[ref] !== undefined) return POR_ID[ref];
   const palavra = pelaPalavra(texto);
   if (palavra) return palavra;
   // Sem tradução e sem palavra de problema: houve ALGO (conta como atividade),
