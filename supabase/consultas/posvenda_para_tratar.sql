@@ -304,3 +304,37 @@ with itens as materialized (
 select bloco, recorte, pedidos, com_reclamacao, com_reenvio
   from linhas
  order by split_part(bloco, ' ', 1)::int, recorte;
+
+-- BLOCO 15 — "não postado" que o Melhor Envio diz "received" (29/12/2026).
+-- "received" = a encomenda foi recebida num ponto de distribuição (Pegaki): já saiu do CD.
+-- Aqui: há quantos dias cada um está no ponto sem a transportadora movimentar (pelo último
+-- evento que ela informa). É o que diz quantos saem de "Precisamos agir" se "recebido no
+-- ponto" passar a contar como "saiu do CD" e quantos voltariam como "parado" (7 dias).
+with itens as materialized (
+  select i
+    from (select jsonb_array_elements(public.carbo_posvenda(p_so_atencao => true) -> 'itens') as i
+            from (select set_config('request.jwt.claims', json_build_object(
+                           'sub', (select p.id from public.profiles p
+                                    where 'carbo_atendimento' = any (p.allowed_interfaces) limit 1),
+                           'role', 'authenticated')::text, true) as c offset 0) s
+           where s.c is not null) x
+   where i ->> 'problema' = 'nao_postado' and i ->> 'atencao' is not null
+), p as (
+  select coalesce(i ->> 'rastreio_status', '(nada)') as me_status,
+         (i -> 'transp' ->> 'em')::timestamptz as tr_em,
+         left(coalesce(i -> 'transp' ->> 'titulo', '(sem evento)'), 60) as tr_titulo
+    from itens
+)
+select me_status,
+       case when tr_em is null then 'e) sem data'
+            when now() - tr_em < interval '3 days' then 'a) até 2 dias'
+            when now() - tr_em < interval '7 days' then 'b) 3 a 6 dias'
+            when now() - tr_em < interval '15 days' then 'c) 7 a 14 dias'
+            else 'd) 15 dias ou mais' end as no_ponto_ha,
+       tr_titulo as ultimo_evento,
+       count(*) as pedidos,
+       min(tr_em)::date as mais_antigo,
+       max(tr_em)::date as mais_recente
+  from p
+ group by 1, 2, 3
+ order by 1, 2, 4 desc;
