@@ -359,11 +359,19 @@ export default function DashboardComercial() {
   const { data: canalMetas, error: erroMetas, refetch: refetchMetas } = useCanalMetas(year);
   // Unidades vendidas por produto — o mesmo recorte de período do resto da tela.
   const { data: unidades, error: erroUnidades } = useUnidadesVendidas({ from: filters.from, to: filters.to });
-  // ⚠️ SEM filtro, de propósito — e a tela escreve isso. A pergunta do
-  // estabilizador é de produção ("quanto líquido esta operação já consumiu"),
-  // não de recorte comercial; amarrá-la ao filtro do topo faria o número do
-  // insumo mudar ao escolher um vendedor.
-  const estabilizador = useConsumoEstabilizador();
+  // ⚠️ OBEDECE O FILTRO, como todo o resto desta tela.
+  //
+  // Este bloco nasceu preso ao histórico inteiro: a ideia era que "quanto
+  // líquido a operação consome" fosse pergunta de produção, não de recorte
+  // comercial. Na prática a tela ficou dizendo duas datas ao mesmo tempo —
+  // "Unidades vendidas: 01/10 a 29/12" logo acima de "Estabilizador: todo o
+  // histórico" — e quem lê de cima para baixo soma os dois sem perceber que
+  // são períodos diferentes. Um filtro no topo que não vale para um bloco é
+  // pior do que não ter filtro.
+  //
+  // Quem quiser o histórico inteiro escolhe "Todo o período" no próprio
+  // seletor, que é onde essa decisão deve morar.
+  const estabilizador = useConsumoEstabilizador({ from: filters.from, to: filters.to });
   // Mesma régua de largura dos gráficos de venda: no celular o eixo com um
   // rótulo por mês se atropela, então ele inclina e encolhe.
   const mobile = useIsMobile();
@@ -1295,7 +1303,7 @@ export default function DashboardComercial() {
                   de propósito, e um total sem data ao lado seria lido como "do
                   recorte atual". */}
               <p className="text-xs text-board-muted mt-0.5">
-                Todo o histórico · {fmtNum(estabilizador.unidades)} unidades vendidas
+                {periodoLabel.charAt(0).toUpperCase() + periodoLabel.slice(1)} · {fmtNum(estabilizador.unidades)} unidades vendidas
               </p>
             </div>
             <div className="text-right">
@@ -1347,12 +1355,16 @@ export default function DashboardComercial() {
                   ))}
                 </ComposedChart>
               </ResponsiveContainer>
-              {/* ⚠️ O mês corrente é PARCIAL, e isso precisa estar escrito: a
-                  última barra sempre parece queda, e sem o aviso ela é lida
-                  como tendência. */}
-              <p className="px-2 pt-1 text-[10px] text-board-muted">
-                Mês corrente parcial.
-              </p>
+              {/* ⚠️ O aviso só aparece quando a última barra É o mês corrente.
+                  Ele existe porque o mês pela metade sempre parece queda; num
+                  recorte que termina em outubro, a mesma frase diria que um
+                  mês fechado está incompleto — aviso que mente é pior que
+                  aviso nenhum. */}
+              {estabilizador.meses.at(-1)?.mes === new Date().toISOString().slice(0, 7) && (
+                <p className="px-2 pt-1 text-[10px] text-board-muted">
+                  Mês corrente parcial.
+                </p>
+              )}
             </div>
           )}
 
