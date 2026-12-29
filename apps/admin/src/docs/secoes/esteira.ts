@@ -318,7 +318,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 5, titulo: "Variáveis", texto: "Os dados que entram na mensagem. Com asterisco laranja é obrigatória: sem o dado, a mensagem espera até ele existir, em vez de sair incompleta. As outras têm um texto de reserva (por exemplo, “tudo bem” no lugar do nome)." },
           { n: 6, titulo: "Como chega no WhatsApp", texto: "A pré-visualização com dados de exemplo. Se faltar algum dado obrigatório, aparece embaixo, em laranja, o que está segurando o envio." },
           { n: 7, titulo: "Salvar", texto: "Grava o texto e, na mensagem de Entregue, quantos minutos esperar depois da entrega. “Alterações não salvas” aparece enquanto houver algo para gravar." },
-          { titulo: "Quando sai", texto: "“Saiu para entrega” não é coluna da esteira: vem do rastreio da transportadora. As de carrinho vão para quem ainda não comprou." },
+          { titulo: "Quando sai", texto: "“Pagamento confirmado” sai quando o cliente paga na PayT ou na Nuvemshop, antes de o pedido chegar ao Bling: é o primeiro aviso, para ele não ficar sem notícia enquanto o pedido está na coluna Pago. Ao ligar, só recebe quem pagar dali em diante. “Saiu para entrega” não é coluna da esteira: vem do rastreio da transportadora. As de carrinho vão para quem ainda não comprou." },
         ],
       },
       {

@@ -191,6 +191,8 @@ const NOME_ETAPA: Record<string, string> = {
   carrinho_3: "Carrinho · última mensagem",
   // Disparo pontual à lista de pedidos atrasados (20261194).
   aviso_atraso: "Pedido atrasado · já enviado",
+  // "Recebemos o seu pagamento", na hora em que o cliente paga (20261341).
+  pagamento: "Pagamento confirmado",
 };
 
 /**
@@ -204,8 +206,10 @@ const NOME_ETAPA: Record<string, string> = {
  * existe. O que a pessoa deixou no carrinho já está no PRÓPRIO balão da
  * mensagem (produtos, valor e link), então esconder o card não tira nada.
  */
+// ⚠️ No aviso de pagamento (20261341) também não: o id é da COMPRA (um hash),
+// porque o pedido ainda nem existe no Bling.
 const pedidoDaConversa = (c: { bling_id: number | null; sobre_a_etapa: string | null }) =>
-  c.sobre_a_etapa?.startsWith("carrinho_") ? null : c.bling_id;
+  c.sobre_a_etapa?.startsWith("carrinho_") || c.sobre_a_etapa === "pagamento" ? null : c.bling_id;
 
 /** Cor por nível, num lugar só: o badge, a barra e a lista têm de contar a
  *  mesma história — badge verde com barra vermelha é pior que nenhum dos dois. */

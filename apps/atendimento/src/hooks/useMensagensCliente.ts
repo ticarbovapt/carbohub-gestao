@@ -10,6 +10,11 @@ import { supabase } from "@/integrations/supabase/client";
  */
 
 export type EtapaMsg =
+  // "Recebemos o seu pagamento" (20261341): sai quando o cliente PAGA, antes de
+  // o pedido existir no Bling. ⚠️ Fica FORA de `ORDEM_ETAPAS` de propósito: não
+  // é etapa do card (a chave do envio é a compra, não o pedido), e na lista de
+  // avisos do card apareceria para sempre como "sem registro".
+  | "pagamento"
   | "confirmado" | "nf_emitida" | "etiqueta" | "em_transito" | "saiu_entrega" | "entregue"
   | "recompra"
   // A régua de 7 dias (20261177): Sachês e Frascos, Dia 1 a Dia 7.
@@ -145,6 +150,7 @@ export const ORDEM_ETAPAS: EtapaMsg[] =
 export type GrupoMsg = "entrega" | "recompra" | "carrinho";
 
 export const GRUPO_DA_ETAPA: Record<EtapaMsg, GrupoMsg> = {
+  pagamento: "entrega",
   confirmado: "entrega", nf_emitida: "entrega", etiqueta: "entrega",
   em_transito: "entrega", saiu_entrega: "entrega", entregue: "entrega",
   recompra: "recompra",

@@ -439,7 +439,7 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     3: { x: 89.77, y: 10.45, w: 6.9, h: 1.82 },
     4: { x: 20, y: 14.64, w: 76.67, h: 3.27 },
     5: { x: 20, y: 19, w: 76.67, h: 1.5 },
-    6: { x: 22.85, y: 25.32, w: 10.09, h: 2 },
+    6: { x: 22.85, y: 70.5, w: 10.09, h: 2 },
   },
   "mensagens-editor": {
     1: { x: 4.38, y: 10.11, w: 12.62, h: 4.54 },

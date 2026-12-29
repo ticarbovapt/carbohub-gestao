@@ -2582,6 +2582,35 @@ useProblemasTransp()               em `useEsteiraOnline.ts` (PGRST202 = mapa vaz
 5. ⚠️ PENDENTE (decisão do dono do processo): aviso no sininho quando surge um problema
    novo (quem recebe) e mensagem ao cliente. Nada disso existe.
 
+### WhatsApp: "recebemos o seu pagamento", na hora em que o cliente PAGA (29/12/2026, `20261341`)
+Dono do processo: quem está na coluna "Pago" não recebia nada. O primeiro aviso
+(`confirmado`, modelo `pedido_confirmado_separacao`) só sai com o pedido ATENDIDO no Bling
+(PayT: até 8 h) e ainda espera o número CZ. O cliente pagava e ficava horas sem notícia.
+```
+etapa `pagamento`                     modelo próprio (`pagamento_confirmado`, {{1}} nome · {{2}} produto)
+carbo_pagamento_aviso_compras(desde)  compras pagas de PayT e Nuvemshop, uma por COMPRA
+carbo_pagamento_aviso_enfileirar(ensaio)   cron `carbo-pagamento-aviso-1min` → `carbo_msg_disparo`
+carbo_pagamento_aviso_config          marco zero + janela (12 h)
+supabase/consultas/aviso_de_pagamento.sql   conferir, ensaiar, ligar, acompanhar
+```
+1. ⚠️ **Nenhuma edge function mudou**: reaproveita o disparo que o `whatsapp-meta` já lê
+   (`carbo_msg_disparo_fila`, 20261194), com as travas dela (ligado, APPROVED, número ativo).
+2. ⚠️ **NASCE DESLIGADO, e ligar não manda para trás**: o gatilho
+   `trg_pagamento_aviso_marco` põe o marco zero em AGORA quando `ativo` vira true (pela
+   tela ou por SQL). Só compra das últimas `janela_horas`.
+3. ⚠️ O `bling_id` em `carbo_msg_disparo`/`carbo_msg_envios` é SINTÉTICO (hash negativo
+   da compra, 52 bits): etapa exclusiva, não colide. PayT = o CARRINHO (venda + upsell =
+   uma mensagem). Nas Conversas, `pedidoDaConversa` não abre card para `pagamento`.
+4. `pagamento` está em `EtapaMsg`/`GRUPO_DA_ETAPA` (aparece em Mensagens ao cliente) e
+   FORA de `ORDEM_ETAPAS` de propósito: na lista de avisos do card apareceria para sempre
+   como "sem registro".
+5. ⚠️ Mercado Livre, Amazon e Shopee ficam de fora (a plataforma fala com o comprador).
+   É aviso de serviço: não respeita "não contatar" nem janela de horário.
+6. ⚠️ PENDENTE: o card do "Pago" ainda não mostra se o aviso saiu; e o `confirmado`
+   continua saindo depois (com o CZ). O texto do modelo foi proposto por mim e precisa
+   ser CRIADO e aprovado na Meta (Admin › Disparos › Modelos) com o nome
+   `pagamento_confirmado` e categoria Utilidade.
+
 ### ⭐ Esteira: "precisa de atenção" é o julgamento do PÓS-VENDA (29/12/2026, `20261340`)
 Queixa do dono do processo: a Esteira dizia 727 pedidos com problema e o Pós-venda, 470.
 Eram duas réguas: a da Esteira morava na TELA ("atrasado" pela previsão do Melhor Envio,
