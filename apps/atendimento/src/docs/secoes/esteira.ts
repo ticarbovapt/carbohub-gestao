@@ -34,7 +34,7 @@ export const SECOES_ESTEIRA: Secao[] = [
         titulo: "Da venda à entrega",
         print: { chave: "esteira", legenda: "O quadro “Da venda à entrega”, com os filtros e os números do topo." },
         itens: [
-          { n: 1, titulo: "Qual quadro", texto: "Troca entre os três quadros da tela: Da venda à entrega (o padrão), Régua de recompra e Recuperação de carrinho. O quadro escolhido fica no endereço da página, então dá para mandar o link para alguém." },
+          { n: 1, titulo: "Qual quadro", texto: "Troca entre os quatro quadros da tela: Da venda à entrega (o padrão), Régua de recompra, Recuperação de carrinho e Reenvios. O quadro escolhido fica no endereço da página, então dá para mandar o link para alguém." },
           { n: 2, titulo: "Mensagens ao cliente", texto: "Abre a tela onde estão os textos do WhatsApp que o cliente recebe a cada etapa. Veja a seção “Mensagens ao cliente”." },
           { n: 3, titulo: "Números do topo", texto: "Pedidos em andamento (ainda não entregues), quanto eles somam em reais (a entregar), quantos já foram entregues, quantos precisam de atenção e quantos estão sem telefone (esses não recebem aviso nenhum). Contam só o que os filtros deixam à vista." },
           { n: 4, titulo: "Buscar", texto: "Procura em TODOS os pedidos on-line, de qualquer data: com 3 letras ou mais o período é ignorado (fica apagado) e os tratados aparecem junto. Acha por nome, e-mail, telefone, CPF/CNPJ, número CZ (o que o cliente vê), código do carrinho ou da transação da PayT, número do pedido na loja ou no Bling, rastreio, nota fiscal ou cidade. Mostra até 300 pedidos, os mais recentes primeiro. Apagou a busca, o quadro volta ao período." },
@@ -191,6 +191,34 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 6, titulo: "Carrinho da PayT", texto: "Carrinho do checkout da PayT, no mesmo quadro." },
           { n: 7, titulo: "Respondeu", texto: "Há quanto tempo o cliente respondeu." },
           { n: 8, titulo: "Abrir conversa", texto: "Abre a conversa com o cliente no Carbo Atendimento, para alguém responder." },
+        ],
+      },
+      {
+        titulo: "Reenvios",
+        texto:
+          "Os pedidos que estão sendo enviados de novo ao cliente. O reenvio entra aqui sozinho quando o caso de pós-venda chega ao passo de enviar, quando o pedido é marcado como reenviado no Pós-venda, ou quando o Melhor Envio mostra uma segunda etiqueta do mesmo pedido depois de a primeira ter sido postada. A etiqueta continua sendo comprada no Melhor Envio: o sistema liga a etiqueta ao reenvio e acompanha a entrega.",
+        print: { chave: "esteira-reenvios", legenda: "O quadro de reenvios." },
+        itens: [
+          { n: 1, titulo: "Números do topo", texto: "Reenvios em andamento, quantos ainda não têm etiqueta, quantos estão com problema e quantos foram entregues." },
+          { n: 2, titulo: "Novo reenvio", texto: "Lança um reenvio pelo número do pedido, para o que não veio de um caso." },
+          { n: 3, titulo: "Aguardando etiqueta", texto: "O reenvio foi decidido e a etiqueta ainda não apareceu no Melhor Envio. Quem espera há mais tempo fica em cima." },
+          { n: 4, titulo: "Etiqueta gerada", texto: "A etiqueta existe e ainda não foi postada." },
+          { n: 5, titulo: "Em trânsito", texto: "Postado, com o último evento da transportadora e a previsão." },
+          { n: 6, titulo: "Com problema", texto: "Avaria, extravio, devolução, entrega atrasada, pacote parado ou etiqueta cancelada ou vencida antes de postar. O card diz qual." },
+          { n: 7, titulo: "Entregue", texto: "Chegou ao cliente. Sai do quadro depois de 30 dias." },
+          { n: 8, titulo: "Não enviar", texto: "Os reenvios que alguém decidiu não fazer, com o motivo. Fechados por padrão." },
+          { n: 9, titulo: "Pedido com reembolso", texto: "Aviso de que um reenvio que ainda vai sair é de um pedido que já tem reembolso registrado." },
+        ],
+      },
+      {
+        titulo: "O reenvio aberto",
+        print: { chave: "esteira-reenvio-aberto", legenda: "Um reenvio aberto, escolhendo a etiqueta." },
+        itens: [
+          { n: 1, titulo: "De onde veio", texto: "Caso de pós-venda, marcado como reenviado, segunda etiqueta no Melhor Envio ou lançado à mão, com a data." },
+          { n: 2, titulo: "Código de rastreio", texto: "Cole o código da etiqueta e clique em Vincular. Se o código não for de uma etiqueta do Melhor Envio, ele fica guardado e é acompanhado mesmo assim." },
+          { n: 3, titulo: "É esta", texto: "As etiquetas do Melhor Envio do mesmo cliente que ainda não estão em nenhum reenvio. Quando só existe uma possível, o sistema liga sozinho; quando há mais de uma, a escolha é feita aqui." },
+          { n: 4, titulo: "Abrir no pós-venda", texto: "Abre o pedido no Pós-venda do Carbo Atendimento." },
+          { n: 5, titulo: "Não enviar", texto: "Tira o reenvio do quadro, com o motivo. Só aparece antes de o pacote ser postado." },
         ],
       },
     ],

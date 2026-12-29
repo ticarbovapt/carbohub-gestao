@@ -8,7 +8,8 @@ import * as quadros from "./fx_quadros";
 import * as visoes from "./fx_visoes";
 import * as ecommerce from "./fx_ecommerce";
 import * as esteira from "./fx_esteira";
+import * as reenvios from "./fx_reenvios";
 
-const AREAS = [comercial, quadros, visoes, ecommerce, esteira] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
+const AREAS = [comercial, quadros, visoes, ecommerce, esteira, reenvios] as { FX?: Record<string, unknown>; RPC_FX?: Record<string, unknown> }[];
 export const FX_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.FX ?? {}));
 export const RPC_AREAS: Record<string, unknown> = Object.assign({}, ...AREAS.map((a) => a.RPC_FX ?? {}));

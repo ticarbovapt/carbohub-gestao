@@ -1,0 +1,125 @@
+// Regras PURAS do quadro de Reenvios (Esteira do On-line, `?quadro=reenvios`).
+// IDÊNTICO em admin · mkt · atendimento. Quem decide a coluna é o BANCO
+// (`carbo_reenvios_quadro`, migração 20261327); aqui só rótulo, busca e conta.
+// Teste: `src/test/esteira/reenvios.test.ts`.
+
+export type ColunaReenvio = "aguardando" | "etiqueta" | "em_transito" | "problema" | "entregue" | "nao_enviar";
+
+export interface Reenvio {
+  id: string;
+  bling_id: number;
+  coluna: ColunaReenvio;
+  /** Por que está em "Com problema": avaria, extravio, devolucao, atrasado, parado, etiqueta_vencida… */
+  alerta: string | null;
+  alerta_titulo: string | null;
+  origem: "caso" | "tratativa" | "melhor_envio" | "manual";
+  motivo: string | null;
+  observacao: string | null;
+  criado_em: string;
+  pedido: string | null;
+  canal: string | null;
+  cliente: string | null;
+  cliente_fone: string | null;
+  cidade: string | null;
+  uf: string | null;
+  data_pedido: string | null;
+  me_id: string | null;
+  vinculo: "codigo" | "mesmo_pedido" | "documento" | "manual" | null;
+  rastreio_digitado: string | null;
+  codigo: string | null;
+  transportadora: string | null;
+  url_rastreio: string | null;
+  etiqueta_em: string | null;
+  postado_em: string | null;
+  entregue_em: string | null;
+  previsao: string | null;
+  ultimo_titulo: string | null;
+  ultimo_em: string | null;
+  ultimo_local: string | null;
+  consultado_em: string | null;
+  nao_enviar_em: string | null;
+  nao_enviar_motivo: string | null;
+  caso: { id: string; tipo: string; status: string; passo: string; desfecho: string | null } | null;
+  /** O mesmo pedido tem reembolso decidido (trava de duplicidade). */
+  reembolso: string | null;
+}
+
+export const COLUNAS_REENVIO: { key: ColunaReenvio; label: string; color: string }[] = [
+  { key: "aguardando", label: "Aguardando etiqueta", color: "#f59e0b" },
+  { key: "etiqueta", label: "Etiqueta gerada", color: "#6366f1" },
+  { key: "em_transito", label: "Em trânsito", color: "#0ea5e9" },
+  { key: "problema", label: "Com problema", color: "#ef4444" },
+  { key: "entregue", label: "Entregue", color: "#10b981" },
+];
+export const COLUNA_NAO_ENVIAR = { key: "nao_enviar" as const, label: "Não enviar", color: "#94a3b8" };
+
+const ALERTA: Record<string, string> = {
+  avaria: "Avaria", extravio: "Extravio", apreensao: "Apreensão", recusado: "Recusado",
+  devolucao: "Devolvido ao remetente", coleta: "Problema na coleta", etiqueta_expirada: "Etiqueta expirada",
+  entrega_falhou: "Entrega não realizada", entrega_parcial: "Entrega parcial", outro: "Problema na transportadora",
+  atrasado: "Atrasado", parado: "Parado", etiqueta_cancelada: "Etiqueta cancelada", etiqueta_vencida: "Etiqueta vencida",
+};
+export const rotuloDoAlerta = (a: string | null | undefined) => (a ? ALERTA[a] ?? a : "");
+
+const MOTIVO: Record<string, string> = {
+  faltante: "Faltou item", avaria: "Avaria", defeito: "Defeito", errado: "Produto errado",
+  arrependimento: "Arrependimento", nao_recebeu: "Não recebeu", atraso: "Atraso", devolvido: "Devolvido ao remetente",
+  compensacao: "Compensação", outro: "Outro",
+};
+/** O motivo do reenvio: o tipo do caso por extenso, ou o que foi escrito à mão. */
+export const rotuloDoMotivo = (m: string | null | undefined) => (m ? MOTIVO[m] ?? m : "");
+
+export const ROTULO_ORIGEM: Record<Reenvio["origem"], string> = {
+  caso: "Caso de pós-venda", tratativa: "Marcado como reenviado", melhor_envio: "Segunda etiqueta no Melhor Envio", manual: "Lançado à mão",
+};
+export const ROTULO_VINCULO: Record<NonNullable<Reenvio["vinculo"]>, string> = {
+  codigo: "pelo código digitado", mesmo_pedido: "segunda etiqueta do pedido", documento: "pelo CPF/CNPJ", manual: "escolhida à mão",
+};
+
+const semAcento = (s: string) => s.normalize("NFKC").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+/** A busca do quadro: nome, pedido, rastreio, cidade ou telefone (só dígitos). */
+export function reenvioCasaBusca(r: Reenvio, termo: string): boolean {
+  const t = semAcento(termo.trim());
+  if (!t) return true;
+  const texto = semAcento([r.cliente, r.pedido, r.codigo, r.rastreio_digitado, r.cidade, r.transportadora].filter(Boolean).join(" "));
+  if (texto.includes(t)) return true;
+  const d = t.replace(/\D/g, "");
+  return d.length >= 4 && (r.cliente_fone ?? "").replace(/\D/g, "").includes(d);
+}
+
+export function porColunaDeReenvio(itens: Reenvio[]): Map<ColunaReenvio, Reenvio[]> {
+  const m = new Map<ColunaReenvio, Reenvio[]>();
+  for (const r of itens) {
+    const lista = m.get(r.coluna);
+    if (lista) lista.push(r); else m.set(r.coluna, [r]);
+  }
+  // Quem espera há mais tempo primeiro; entregue, o mais recente primeiro.
+  for (const [col, lista] of m) {
+    lista.sort((a, b) => (col === "entregue"
+      ? String(b.entregue_em ?? b.criado_em).localeCompare(String(a.entregue_em ?? a.criado_em))
+      : String(a.criado_em).localeCompare(String(b.criado_em))));
+  }
+  return m;
+}
+
+export interface ResumoReenvios { abertos: number; semEtiqueta: number; comProblema: number; entregues: number; comReembolso: number }
+export function resumoDosReenvios(itens: Reenvio[]): ResumoReenvios {
+  const vivos = itens.filter((r) => r.coluna !== "nao_enviar");
+  return {
+    abertos: vivos.filter((r) => r.coluna !== "entregue").length,
+    semEtiqueta: vivos.filter((r) => r.coluna === "aguardando").length,
+    comProblema: vivos.filter((r) => r.coluna === "problema").length,
+    entregues: vivos.filter((r) => r.coluna === "entregue").length,
+    // Reenvio que ainda vai sair e o pedido já tem reembolso: alguém precisa olhar.
+    comReembolso: vivos.filter((r) => r.reembolso && (r.coluna === "aguardando" || r.coluna === "etiqueta")).length,
+  };
+}
+
+/** Dias inteiros entre um instante e agora (nunca negativo). */
+export function diasDesde(iso: string | null | undefined, agora: Date = new Date()): number | null {
+  if (!iso) return null;
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return null;
+  return Math.max(0, Math.floor((agora.getTime() - t) / 86_400_000));
+}
