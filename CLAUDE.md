@@ -3347,6 +3347,14 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      move card da Esteira ou manda mensagem. ⚠️ Os códigos de reenvio vão ao robô SEM
      `bling_id` (o problema do reenvio não pode virar problema do envio ORIGINAL no Pós-venda).
      ⚠️ `carbo_rastreio_transp_fila` mora INTEIRA na `20261327` daqui em diante.
+   - ⚠️ **"Etiqueta gerada" só com etiqueta de verdade** (`20261328`, 29/12/2026, 1º uso: 80
+     reenvios em "Etiqueta gerada" com tudo enviado). O casamento não liga RASCUNHO de carrinho
+     (nem paga, nem gerada, nem postada); a coluna exige etiqueta paga/gerada ou código; o card
+     diz o que o Melhor Envio diz ("Melhor Envio: gerada 22/12, sem postagem") e o reenvio
+     aberto mostra protocolo e quando a cópia foi conferida. E a reconferência do
+     `melhor-envio-envios` passou a PREENCHER código de rastreio, pagamento e geração (antes só
+     postagem/entrega) e a reler etiqueta paga ainda não gerada: sem código o robô da
+     transportadora não lê nada. Medir: `supabase/consultas/reenvios_etiqueta_gerada.sql`.
    - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
      a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
 

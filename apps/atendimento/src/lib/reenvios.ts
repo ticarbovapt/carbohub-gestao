@@ -30,6 +30,12 @@ export interface Reenvio {
   transportadora: string | null;
   url_rastreio: string | null;
   etiqueta_em: string | null;
+  /** O que o MELHOR ENVIO diz da etiqueta ligada (20261328): rascunho, pago, gerado, postado… */
+  etiqueta_situacao?: string | null;
+  protocolo?: string | null;
+  gerado_em?: string | null;
+  /** Quando a nossa cópia do Melhor Envio conferiu esta etiqueta pela última vez. */
+  conferido_me_em?: string | null;
   postado_em: string | null;
   entregue_em: string | null;
   previsao: string | null;
@@ -75,6 +81,24 @@ export const ROTULO_ORIGEM: Record<Reenvio["origem"], string> = {
 export const ROTULO_VINCULO: Record<NonNullable<Reenvio["vinculo"]>, string> = {
   codigo: "pelo código digitado", mesmo_pedido: "segunda etiqueta do pedido", documento: "pelo CPF/CNPJ", manual: "escolhida à mão",
 };
+
+const ROTULO_ETIQUETA: Record<string, string> = {
+  rascunho: "No carrinho", pago: "Paga, ainda não gerada", gerado: "Gerada", postado: "Postada",
+  entregue: "Entregue", vencido: "Vencida", cancelado: "Cancelada",
+};
+/** A situação da etiqueta como o Melhor Envio a informa. Desconhecida sai como veio. */
+export function rotuloDaEtiqueta(situacao: string | null | undefined): string | null {
+  if (!situacao) return null;
+  return ROTULO_ETIQUETA[situacao] ?? situacao;
+}
+
+/**
+ * O reenvio tem etiqueta e ninguém (nem o Melhor Envio, nem a transportadora)
+ * registrou a postagem: é o que a coluna "Etiqueta gerada" mostra.
+ */
+export function semPostagem(r: Reenvio): boolean {
+  return r.coluna === "etiqueta" && !!r.me_id && !r.postado_em;
+}
 
 const semAcento = (s: string) => s.normalize("NFKC").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 

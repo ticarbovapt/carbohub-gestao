@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  COLUNAS_REENVIO, diasDesde, porColunaDeReenvio, reenvioCasaBusca, resumoDosReenvios, rotuloDoAlerta, rotuloDoMotivo,
+  COLUNAS_REENVIO, diasDesde, porColunaDeReenvio, reenvioCasaBusca, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoAlerta, rotuloDoMotivo, semPostagem,
   type Reenvio,
 } from "../../../apps/admin/src/lib/reenvios";
 import { FLUXOS } from "../../../apps/atendimento/src/lib/posvendaCasos";
@@ -17,6 +17,16 @@ const R = (extra: Partial<Reenvio>): Reenvio => ({
 });
 
 describe("quadro de reenvios", () => {
+  it("diz o que o Melhor Envio diz da etiqueta, e quando ela está sem postagem", () => {
+    expect(rotuloDaEtiqueta("gerado")).toBe("Gerada");
+    expect(rotuloDaEtiqueta("pago")).toBe("Paga, ainda não gerada");
+    expect(rotuloDaEtiqueta("situacao_nova")).toBe("situacao_nova");
+    expect(rotuloDaEtiqueta(null)).toBeNull();
+    expect(semPostagem(R({ coluna: "etiqueta", me_id: "me-1" }))).toBe(true);
+    // Código digitado sem etiqueta ligada: não há o que o Melhor Envio diga.
+    expect(semPostagem(R({ coluna: "etiqueta", codigo: "AB123456789BR" }))).toBe(false);
+    expect(semPostagem(R({ coluna: "em_transito", me_id: "me-1", postado_em: "2026-12-22T12:00:00Z" }))).toBe(false);
+  });
   it("busca por nome sem acento, pedido, rastreio e telefone", () => {
     const r = R({ codigo: "ME261234567BR" });
     expect(reenvioCasaBusca(r, "")).toBe(true);
