@@ -61,3 +61,26 @@ describe("em atendimento por X", () => {
     expect(primeiroNomeDe(null)).toBe("Alguém");
   });
 });
+
+import { aplicarFiltrosDaCaixa, FILTROS_VAZIOS, type Conversa } from "../../../apps/atendimento/src/lib/conversas";
+
+describe("ordem \"Janela fechando primeiro\"", () => {
+  const conv = (o: Partial<Conversa> & { wa_id: string }): Conversa => ({
+    ultima_em: "2026-12-29T10:00:00Z", janela_ate: null, aguardando_desde: null,
+    parece_encerrada: false, tags: [], ...o,
+  } as unknown as Conversa);
+  const lista = [
+    conv({ wa_id: "sem-espera", ultima_em: "2026-12-29T14:59:00Z", janela_ate: "2026-12-29T16:00:00Z" }),
+    conv({ wa_id: "fecha-em-5h", aguardando_desde: "2026-12-28T20:00:00Z", janela_ate: "2026-12-29T20:00:00Z" }),
+    conv({ wa_id: "fecha-em-1h", aguardando_desde: "2026-12-29T09:00:00Z", janela_ate: "2026-12-29T16:00:00Z" }),
+    conv({ wa_id: "janela-fechada", aguardando_desde: "2026-12-27T09:00:00Z", janela_ate: "2026-12-28T09:00:00Z" }),
+    conv({ wa_id: "nao-lida-em-aguardando", nao_lida: true, janela_ate: "2026-12-29T18:00:00Z" }),
+    conv({ wa_id: "so-obrigado", aguardando_desde: "2026-12-29T14:00:00Z", parece_encerrada: true, janela_ate: "2026-12-29T15:30:00Z" }),
+  ];
+  it("quem espera com a janela aberta vem pela janela que fecha antes; fechada depois; o resto no fim", () => {
+    const ordem = aplicarFiltrosDaCaixa(lista, { ...FILTROS_VAZIOS, ordem: "janela" }, AGORA).map((c) => c.wa_id);
+    expect(ordem).toEqual([
+      "fecha-em-1h", "nao-lida-em-aguardando", "fecha-em-5h", "janela-fechada", "sem-espera", "so-obrigado",
+    ]);
+  });
+});

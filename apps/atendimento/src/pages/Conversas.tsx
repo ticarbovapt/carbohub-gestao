@@ -4223,7 +4223,7 @@ export default function Conversas() {
     responsavel: pResp, tag: pTag, etapa: pEtapa,
     status: pStatus as TipoFiltros["status"],
     // Padrão (23/11/2026): quem espera há mais tempo primeiro.
-    ordem: pOrdem === "antigas" ? "antigas" : pOrdem === "espera" ? "espera" : "recentes",
+    ordem: pOrdem === "antigas" ? "antigas" : pOrdem === "espera" ? "espera" : pOrdem === "janela" ? "janela" : "recentes",
   }), [pResp, pTag, pEtapa, pStatus, pOrdem]);
   const setFiltros = (f: TipoFiltros | ((atual: TipoFiltros) => TipoFiltros)) => {
     const n = typeof f === "function" ? f(filtros) : f;
@@ -4830,6 +4830,7 @@ export default function Conversas() {
                       <option value="recentes">Mais recentes primeiro</option>
                       <option value="antigas">Mais antigas primeiro</option>
                       <option value="espera">Esperando há mais tempo</option>
+                      <option value="janela">Janela fechando primeiro</option>
                     </select>
                   </div>
                 )}

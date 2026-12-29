@@ -94,7 +94,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 2, titulo: "Etiqueta", texto: "Só as conversas com uma etiqueta." },
           { n: 3, titulo: "Etapa do aviso", texto: "Pelo assunto do último aviso automático: Compra identificada, Nota fiscal emitida, Aguardando coleta, A caminho, Saiu para entrega, Entregue, Hora de repor ou um dos lembretes de carrinho." },
           { n: 4, titulo: "Status", texto: "Pela situação: Aberto, Em atendimento, Aguardando ou Resolvido." },
-          { n: 5, titulo: "Ordem", texto: "Mais recentes primeiro (o padrão), mais antigas primeiro, ou esperando há mais tempo (quem perguntou primeiro e ainda não teve resposta vem no topo)." },
+          { n: 5, titulo: "Ordem", texto: "Mais recentes primeiro (o padrão), mais antigas primeiro, esperando há mais tempo (quem perguntou primeiro e ainda não teve resposta vem no topo) ou janela fechando primeiro (quem espera resposta ou está não lida, inclusive em Aguardando, pela janela de 24 h que fecha antes; depois quem espera com a janela já fechada)." },
         ],
       },
       {
