@@ -3371,6 +3371,11 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    - **Anotação do reenvio** (`20261331`, `carbo_reenvio_anotar(id, texto)`): o PORQUÊ do
      problema, escrito no reenvio aberto e mostrado no card (faixa âmbar, até 3 linhas); a
      busca também a lê. É a coluna `observacao` que já existia. Só texto: não muda coluna.
+   - **Encerrar reenvio** (29/12/2026, só tela): o reenvio JÁ POSTADO também sai do quadro com
+     motivo (devolução pedida por nós, reembolso, acordo). É o MESMO `carbo_reenvio_nao_enviar`:
+     antes da postagem o botão diz "Não enviar", depois "Encerrar reenvio" (`podeEncerrar`,
+     `jaFoiPostado`); a coluna recolhida passou a se chamar "Encerrados" (a chave continua
+     `nao_enviar`). Encerrado sai da leitura do robô da transportadora; "Voltar ao quadro" desfaz.
    - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
      a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
 

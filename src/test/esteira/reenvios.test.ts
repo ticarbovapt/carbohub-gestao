@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
-  COLUNAS_REENVIO, diasCorridos, diasDesde, porColunaDeReenvio, problemaDoReenvio, problemasDoQuadro, reenvioCasaBusca, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoAlerta, rotuloDoMotivo, semPostagem,
+  COLUNAS_REENVIO, COLUNA_NAO_ENVIAR, diasCorridos, jaFoiPostado, podeEncerrar, diasDesde, porColunaDeReenvio, problemaDoReenvio, problemasDoQuadro, reenvioCasaBusca, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoAlerta, rotuloDoMotivo, semPostagem,
   type Reenvio,
 } from "../../../apps/admin/src/lib/reenvios";
 import { FLUXOS } from "../../../apps/atendimento/src/lib/posvendaCasos";
@@ -17,6 +17,16 @@ const R = (extra: Partial<Reenvio>): Reenvio => ({
 });
 
 describe("quadro de reenvios", () => {
+  it("encerrar: vale para o que ainda não foi entregue nem encerrado, postado ou não", () => {
+    expect(COLUNA_NAO_ENVIAR.label).toBe("Encerrados");
+    expect(podeEncerrar(R({ coluna: "aguardando" }))).toBe(true);
+    const comProblema = R({ coluna: "problema", alerta: "devolucao", postado_em: "2026-12-10T15:00:00Z" });
+    expect(podeEncerrar(comProblema)).toBe(true);
+    expect(jaFoiPostado(comProblema)).toBe(true);
+    expect(jaFoiPostado(R({ coluna: "etiqueta", me_id: "me-1" }))).toBe(false);
+    expect(podeEncerrar(R({ coluna: "entregue", entregue_em: "2026-12-20T15:00:00Z" }))).toBe(false);
+    expect(podeEncerrar(R({ coluna: "nao_enviar", nao_enviar_em: "2026-12-20T15:00:00Z" }))).toBe(false);
+  });
   it("o problema vem com os dias, e a coluna põe o mais grave em cima", () => {
     const agora = new Date("2026-12-29T15:00:00Z");
     expect(diasCorridos("2026-12-23", agora)).toBe(6);

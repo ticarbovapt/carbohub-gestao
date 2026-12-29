@@ -57,7 +57,17 @@ export const COLUNAS_REENVIO: { key: ColunaReenvio; label: string; color: string
   { key: "problema", label: "Com problema", color: "#ef4444" },
   { key: "entregue", label: "Entregue", color: "#10b981" },
 ];
-export const COLUNA_NAO_ENVIAR = { key: "nao_enviar" as const, label: "Não enviar", color: "#94a3b8" };
+// A coluna recolhida: o que uma pessoa tirou do quadro, com o motivo. Antes da
+// postagem é "não enviar"; depois dela é "encerrado" (o pacote saiu e o caso se
+// resolveu de outro jeito: devolução pedida por nós, reembolso, acordo).
+export const COLUNA_NAO_ENVIAR = { key: "nao_enviar" as const, label: "Encerrados", color: "#94a3b8" };
+
+/** Dá para tirar do quadro: ainda não entregue e ainda não encerrado. */
+export function podeEncerrar(r: Reenvio): boolean {
+  return !r.nao_enviar_em && r.coluna !== "entregue" && r.coluna !== "nao_enviar";
+}
+/** O reenvio já foi postado: tirar do quadro é ENCERRAR, não "não enviar". */
+export const jaFoiPostado = (r: Reenvio) => !!r.postado_em;
 
 const ALERTA: Record<string, string> = {
   avaria: "Avaria", extravio: "Extravio", apreensao: "Apreensão", recusado: "Recusado",

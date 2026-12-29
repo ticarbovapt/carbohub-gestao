@@ -20,7 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useAcaoReenvio, useCandidatas, useReenvios } from "@/hooks/useReenvios";
 import {
   COLUNAS_REENVIO, COLUNA_NAO_ENVIAR, ROTULO_ORIGEM, ROTULO_VINCULO, diasDesde, porColunaDeReenvio, reenvioCasaBusca,
-  problemaDoReenvio, problemasDoQuadro, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoMotivo, semPostagem,
+  jaFoiPostado, podeEncerrar, problemaDoReenvio, problemasDoQuadro, resumoDosReenvios, rotuloDaEtiqueta, rotuloDoMotivo, semPostagem,
   type ColunaReenvio, type Reenvio,
 } from "@/lib/reenvios";
 
@@ -231,7 +231,7 @@ const TOM = {
 /** A situação do reenvio numa linha: é o que se lê primeiro ao abrir o card. */
 function situacaoDoReenvio(r: Reenvio): { tom: keyof typeof TOM; titulo: string; detalhe: string | null } {
   switch (r.coluna) {
-    case "nao_enviar": return { tom: "neutro", titulo: "Não enviar", detalhe: r.nao_enviar_motivo };
+    case "nao_enviar": return { tom: "neutro", titulo: jaFoiPostado(r) ? "Encerrado" : "Não enviar", detalhe: r.nao_enviar_motivo };
     case "problema": return {
       tom: "problema", titulo: problemaDoReenvio(r),
       detalhe: r.alerta === "atrasado" && r.previsao ? `Previsão ${diaMes(r.previsao)}`
@@ -258,8 +258,12 @@ function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
     try { await fn(); toast.success(ok); fechar(); } catch (e) { toast.error((e as Error).message); }
   };
   const naoEnviar = async () => {
-    const texto = await pedirTexto({ titulo: "Não enviar este reenvio", rotulo: "Motivo", confirmar: "Não enviar", obrigatorio: true, perigo: true });
-    if (texto) await rodar(() => acao.mutateAsync({ acao: "nao_enviar", id: r.id, motivo: texto }), "Reenvio marcado como não enviar");
+    const postado = jaFoiPostado(r);
+    const texto = await pedirTexto({
+      titulo: postado ? "Encerrar este reenvio" : "Não enviar este reenvio", rotulo: "Motivo",
+      confirmar: postado ? "Encerrar" : "Não enviar", obrigatorio: true, perigo: true,
+    });
+    if (texto) await rodar(() => acao.mutateAsync({ acao: "nao_enviar", id: r.id, motivo: texto }), postado ? "Reenvio encerrado" : "Reenvio marcado como não enviar");
   };
   const desfazer = async () => {
     if (await confirmar({ titulo: "Desfazer o vínculo com esta etiqueta?", mensagem: "O reenvio volta a esperar etiqueta, e esta etiqueta não é ligada a ele de novo sozinha.", confirmar: "Desfazer", perigo: true })) {
@@ -369,8 +373,10 @@ function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
         )}
         {fone.length >= 10 && <Button asChild variant="outline"><a href={`${ATENDIMENTO}/conversas?busca=${fone}`}>Conversa</a></Button>}
         <Button asChild variant="outline"><a href={`${ATENDIMENTO}/pos-venda?pedido=${r.bling_id}`}>Abrir no pós-venda</a></Button>
-        {!r.nao_enviar_em && r.coluna !== "entregue" && !r.postado_em && (
-          <Button variant="ghost" className="ml-auto text-destructive hover:text-destructive" onClick={() => void naoEnviar()} disabled={acao.isPending}>Não enviar</Button>
+        {podeEncerrar(r) && (
+          <Button variant="ghost" className="ml-auto text-destructive hover:text-destructive" onClick={() => void naoEnviar()} disabled={acao.isPending}>
+            {jaFoiPostado(r) ? "Encerrar reenvio" : "Não enviar"}
+          </Button>
         )}
       </div>
     </DialogContent>
@@ -450,7 +456,7 @@ export function QuadroReenvios() {
         ))}
         {(naoEnviar.length > 0 || verNaoEnviar) && (
           <Button size="sm" variant={verNaoEnviar ? "default" : "outline"} className="h-9 gap-1.5" onClick={() => setVerNaoEnviar((v) => !v)}>
-            Não enviar
+            Encerrados
             <span className="rounded bg-background/20 px-1 tabular-nums">{naoEnviar.length}</span>
           </Button>
         )}
