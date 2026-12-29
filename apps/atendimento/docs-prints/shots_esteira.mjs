@@ -168,6 +168,7 @@ export const SHOTS = [
     [3, (p) => dlg(p).getByRole("button", { name: "É esta" }).first()],
     [4, (p) => dlg(p).getByRole("link", { name: "Abrir no pós-venda" })],
     [5, (p) => dlg(p).getByRole("button", { name: "Não enviar" })],
+    [6, (p) => dlg(p).locator("#reenvio-anotacao")],
   ] },
   // ── Mensagens ao cliente ──
   { chave: "mensagens", papel: "colaborador", url: "/ecommerce/mensagens", viewport: { width: 1440, height: 1100 }, marcas: [

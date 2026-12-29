@@ -106,7 +106,7 @@ const semAcento = (s: string) => s.normalize("NFKC").toLowerCase().normalize("NF
 export function reenvioCasaBusca(r: Reenvio, termo: string): boolean {
   const t = semAcento(termo.trim());
   if (!t) return true;
-  const texto = semAcento([r.cliente, r.pedido, r.codigo, r.rastreio_digitado, r.cidade, r.transportadora].filter(Boolean).join(" "));
+  const texto = semAcento([r.cliente, r.pedido, r.codigo, r.rastreio_digitado, r.cidade, r.transportadora, r.observacao].filter(Boolean).join(" "));
   if (texto.includes(t)) return true;
   const d = t.replace(/\D/g, "");
   return d.length >= 4 && (r.cliente_fone ?? "").replace(/\D/g, "").includes(d);

@@ -51,6 +51,7 @@ type Acao =
   | { acao: "desvincular"; id: string }
   | { acao: "nao_enviar"; id: string; motivo: string }
   | { acao: "reativar"; id: string }
+  | { acao: "anotar"; id: string; texto: string }
   | { acao: "criar"; pedido: string; motivo?: string; codigo?: string };
 
 export function useAcaoReenvio() {
@@ -61,6 +62,7 @@ export function useAcaoReenvio() {
         : a.acao === "desvincular" ? db.rpc("carbo_reenvio_desvincular", { p_id: a.id })
         : a.acao === "nao_enviar" ? db.rpc("carbo_reenvio_nao_enviar", { p_id: a.id, p_motivo: a.motivo, p_desfazer: false })
         : a.acao === "reativar" ? db.rpc("carbo_reenvio_nao_enviar", { p_id: a.id, p_motivo: null, p_desfazer: true })
+        : a.acao === "anotar" ? db.rpc("carbo_reenvio_anotar", { p_id: a.id, p_texto: a.texto })
         : db.rpc("carbo_reenvio_criar", { p_pedido: a.pedido, p_motivo: a.motivo ?? null, p_codigo: a.codigo ?? null });
       const { data, error } = await chamada;
       if (error) throw error;

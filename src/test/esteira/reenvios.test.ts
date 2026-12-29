@@ -53,6 +53,7 @@ describe("quadro de reenvios", () => {
     const r = R({ codigo: "ME261234567BR" });
     expect(reenvioCasaBusca(r, "")).toBe(true);
     expect(reenvioCasaBusca(r, "joao")).toBe(true);
+    expect(reenvioCasaBusca(R({ observacao: "Cliente preferiu o reembolso" }), "reembolso")).toBe(true);
     expect(reenvioCasaBusca(r, "cz2026120001")).toBe(true);
     expect(reenvioCasaBusca(r, "me2612")).toBe(true);
     expect(reenvioCasaBusca(r, "(84) 99123")).toBe(true);

@@ -27,7 +27,7 @@ export const REENVIOS = [
   R(6, "em_transito", "Diego Antunes", { ...etiqueta(6), etiqueta_situacao: "postado", postado_em: dia(2), ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(1), ultimo_local: "Recife/PE", previsao: data(-3) }),
   R(7, "em_transito", "Renata Campos", { ...etiqueta(7, "Correios"), vinculo: "codigo", etiqueta_situacao: "postado", postado_em: dia(3), ultimo_titulo: "Saiu para entrega", ultimo_em: dia(0), previsao: data(0) }),
   R(8, "em_transito", "Igor Fonseca", { ...etiqueta(8), origem: "melhor_envio", motivo: null, caso: null, etiqueta_situacao: "postado", postado_em: dia(1), ultimo_titulo: "Objeto coletado", ultimo_em: dia(1), previsao: data(-5) }),
-  R(9, "problema", "Marina Lopes", { ...etiqueta(9, "J&T Express"), etiqueta_situacao: "postado", postado_em: dia(6), alerta: "avaria", alerta_titulo: "Objeto avariado", ultimo_titulo: "Objeto avariado", ultimo_em: dia(1) }),
+  R(9, "problema", "Marina Lopes", { ...etiqueta(9, "J&T Express"), etiqueta_situacao: "postado", postado_em: dia(6), alerta: "avaria", alerta_titulo: "Objeto avariado", ultimo_titulo: "Objeto avariado", ultimo_em: dia(1), observacao: "Cliente avisado. Novo envio sai amanhã." }),
   R(10, "problema", "Thiago Barros", { ...etiqueta(10), etiqueta_situacao: "postado", postado_em: dia(12), alerta: "atrasado", ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(5), previsao: data(4) }),
   R(14, "problema", "Helena Duarte", { ...etiqueta(14, "Correios"), etiqueta_situacao: "postado", postado_em: dia(20), alerta: "parado", ultimo_titulo: "Seu pacote está em movimentação", ultimo_em: dia(11), ultimo_local: "Aracaju/SE", previsao: null, motivo: "devolvido" }),
   R(15, "problema", "Otávio Reis", { ...etiqueta(15), etiqueta_situacao: "postado", postado_em: dia(9), alerta: "atrasado", ultimo_titulo: "Objeto em trânsito", ultimo_em: dia(2), previsao: data(1), motivo: "atraso" }),
@@ -47,5 +47,6 @@ export const RPC_FX: Record<string, unknown> = {
   carbo_reenvio_vincular: () => ({ ok: true, etiqueta: true }),
   carbo_reenvio_desvincular: () => ({ ok: true }),
   carbo_reenvio_nao_enviar: () => ({ ok: true }),
+  carbo_reenvio_anotar: () => ({ ok: true }),
   carbo_reenvio_criar: () => ({ ok: true, id: "novo" }),
 };
