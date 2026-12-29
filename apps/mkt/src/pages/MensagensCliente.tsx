@@ -37,6 +37,7 @@ import {
  *  de "Saiu para entrega" — e como sair para entrega é outro fato, dias depois,
  *  parecia faltar a mensagem do rastreio, que existia com o nome errado. */
 const NOME_ETAPA: Record<EtapaMsg, string> = {
+  pagamento:    "Pagamento confirmado",
   confirmado:   "Confirmado",
   nf_emitida:   "NF emitida",
   etiqueta:     "Etiqueta gerada",
@@ -54,6 +55,7 @@ const NOME_ETAPA: Record<EtapaMsg, string> = {
 /** Etapa que não é coluna da esteira. O aviso explica de onde ela vem, senão
  *  alguém procura essa coluna no quadro e não acha. */
 const FORA_DO_QUADRO: Partial<Record<EtapaMsg, string>> = {
+  pagamento: "Sai quando o cliente paga, na coluna Pago (PayT e Nuvemshop).",
   saiu_entrega: "Vem do rastreio da transportadora.",
   // ⚠️ O aviso importa mais aqui do que no `saiu_entrega`: estas três vão para
   // quem NÃO é cliente, sem pedido nenhum para justificar o contato. Quem liga

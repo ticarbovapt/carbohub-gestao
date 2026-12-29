@@ -269,6 +269,10 @@ const tpl = (etapa: string, titulo: string, ativo: boolean, numero_id: string, n
   canal_envio: "meta", meta_template_nome: nome, meta_status: "APPROVED", meta_variaveis: vars, meta_botao_url_de: botao, numero_id,
 });
 const TEMPLATES = [
+  // Sai quando o cliente paga (20261341): desligada no exemplo, como nasce.
+  tpl("pagamento", "Pagamento confirmado", false, NUM_SERVICO, "pagamento_confirmado",
+    "Olá, {{1}}! Aqui é do CarboZé. ✅\n\nRecebemos o seu pagamento e o seu pedido está confirmado: {{2}}.\n\nAgora ele segue para faturamento e separação. Assim que a nota fiscal for emitida, avisamos por aqui, e depois enviamos o código de rastreio.\n\nQualquer dúvida, é só responder esta mensagem.",
+    [v("1", "primeiro_nome", "tudo bem"), v("2", "produto", "CarboZé")]),
   tpl("confirmado", "Pedido confirmado", true, NUM_SERVICO, "pedido_confirmado",
     "Oi, {{primeiro_nome}}! Seu pedido {{pedido}} foi confirmado e já está sendo separado. Avisamos aqui a cada passo.",
     [v("primeiro_nome", "primeiro_nome", "tudo bem"), v("pedido", "pedido")]),

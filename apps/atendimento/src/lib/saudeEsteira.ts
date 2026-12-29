@@ -80,7 +80,7 @@ export function grupoDaEtapa(etapa: string): GrupoAviso {
 }
 
 /** A ordem do pedido na Esteira; etapa fora da lista vai para o fim, por nome. */
-const ORDEM_PEDIDO = ["confirmado", "nf_emitida", "etiqueta", "em_transito", "saiu_entrega", "entregue", "aviso_atraso"];
+const ORDEM_PEDIDO = ["pagamento", "confirmado", "nf_emitida", "etiqueta", "em_transito", "saiu_entrega", "entregue", "aviso_atraso"];
 export function ordenarEtapas(avisos: AvisoEtapa[]): AvisoEtapa[] {
   const peso = (e: string) => { const i = ORDEM_PEDIDO.indexOf(e); return i < 0 ? ORDEM_PEDIDO.length : i; };
   return [...avisos].sort((a, b) => peso(a.etapa) - peso(b.etapa) || a.etapa.localeCompare(b.etapa));
