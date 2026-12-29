@@ -34,6 +34,7 @@ export const REENVIOS = [
   R(11, "entregue", "Aline Costa", { ...etiqueta(11), etiqueta_situacao: "entregue", postado_em: dia(8), entregue_em: dia(2), ultimo_titulo: "Entregue", ultimo_em: dia(2), caso: { id: "c-11", tipo: "nao_recebeu", status: "encerrado", passo: "reenvio", desfecho: "reenvio" } }),
   R(12, "entregue", "Bruno Dias", { ...etiqueta(12, "Correios"), etiqueta_situacao: "entregue", postado_em: dia(9), entregue_em: dia(4), ultimo_titulo: "Entregue", ultimo_em: dia(4) }),
   R(13, "nao_enviar", "Sílvia Prado", { nao_enviar_em: dia(1), nao_enviar_motivo: "Cliente preferiu o reembolso" }),
+  R(16, "nao_enviar", "Fábio Moreira", { ...etiqueta(16, "Correios"), etiqueta_situacao: "postado", postado_em: dia(7), nao_enviar_em: dia(0), nao_enviar_motivo: "Devolução pedida por nós: cliente preferiu o reembolso", motivo: "atraso" }),
 ];
 
 const CANDIDATAS = [

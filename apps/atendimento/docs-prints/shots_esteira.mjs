@@ -152,7 +152,7 @@ export const SHOTS = [
     [5, col("Em trânsito")],
     [6, col("Com problema")],
     [7, col("Entregue")],
-    [8, (p) => p.getByRole("button", { name: /^Não enviar/ })],
+    [8, (p) => p.getByRole("button", { name: /^Encerrados/ })],
     [9, (p) => p.locator("main").getByText(/reenvio ainda vai sair/)],
     [10, (p) => p.locator("[data-problema]").first()],
   ] },
