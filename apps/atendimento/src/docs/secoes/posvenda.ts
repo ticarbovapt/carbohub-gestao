@@ -94,6 +94,15 @@ export const SECOES_POSVENDA: Secao[] = [
         ],
       },
       {
+        titulo: "Falar com o cliente",
+        texto: "No bloco Cliente do pedido aberto. Se o cliente já tem conversa, o botão “Conversa” abre a conversa dele, de preferência a do CarboZé SAC. Se ele nunca conversou com a gente, aparece “Chamar no WhatsApp”.",
+        print: { chave: "posvenda-chamar", legenda: "Um cliente que nunca conversou com a gente." },
+        itens: [
+          { n: 1, titulo: "Chamar no WhatsApp", texto: "Mostra a mensagem que vai sair e pede a confirmação. A mensagem é o modelo de retomada, enviado pelo CarboZé SAC. A conversa abre quando o cliente responder." },
+          { titulo: "Limites", texto: "O mesmo cliente recebe o modelo no máximo uma vez a cada 24 horas. Quem está em “Não contatar” não recebe: no lugar do botão aparece “Não contatar”." },
+        ],
+      },
+      {
         titulo: "O caso em andamento",
         print: { chave: "posvenda-pedido", legenda: "Um caso de “Entregue e não recebido” no terceiro passo." },
         itens: [

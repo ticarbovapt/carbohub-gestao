@@ -19,6 +19,7 @@ const daEsteira = (t: string) => {
   return typeof f === "function" ? (f as () => unknown)() : f ?? [];
 };
 const porRota = (t: string, meu: () => unknown) => () => (naConversas() ? meu() : daEsteira(t));
+const noPosVenda = () => { try { return location.pathname.startsWith("/pos-venda"); } catch { return false; } };
 
 export const NUM_SERVICO = "1255756280958635";
 export const NUM_VAPT = "1274076859132981";
@@ -222,7 +223,7 @@ const esteiraInteira = () => {
 };
 
 export const FX: Record<string, unknown> = {
-  carbo_wa_numeros: porRota("carbo_wa_numeros", () => NUMEROS),
+  carbo_wa_numeros: () => (naConversas() || noPosVenda() ? NUMEROS : daEsteira("carbo_wa_numeros")),
   carbo_wa_nao_contatar: porRota("carbo_wa_nao_contatar", () => [
     { chave: "8498761234", motivo: "marcado na conversa", marcado_em: min(60 * 5 - 9), removido_em: null },
   ]),
@@ -234,8 +235,10 @@ export const FX: Record<string, unknown> = {
   carbo_wa_notas: () => (demoAtendendo() ? [...NOTAS, NOTA_DESTAQUE] : NOTAS),
   carbo_wa_agendadas: AGENDADAS,
   carbo_wa_respostas: RESPOSTAS,
-  carbo_wa_modelos_atendimento: [{ codigo: "retomada", rotulo: "Retomar atendimento",
-    texto: "Oi, {{primeiro_nome}}! Aqui é do CarboZé 💚\n\nSeu atendimento ficou em aberto por aqui. Podemos continuar agora?" }],
+  carbo_wa_modelos_atendimento: [{ codigo: "retomada", rotulo: "Retomar atendimento", numeros: [NUM_SERVICO],
+    texto: "Oi, {{primeiro_nome}}! Aqui é do CarboZé 💚\n\nSeu atendimento ficou em aberto por aqui. Podemos continuar agora?" },
+    { codigo: "retomada_neutro", rotulo: "Retomar atendimento", numeros: [NUM_VAPT, NUM_SAC],
+      texto: "Oi, {{primeiro_nome}}! Tudo bem?\n\nSeu atendimento ficou em aberto por aqui. Podemos continuar agora?" }],
   carbo_wa_notificaveis: NOTIFICAVEIS,
   carbo_wa_atendentes: ATENDENTES,
   // Busca e galeria dentro de uma conversa leem a view direto (o mock ignora o
@@ -281,6 +284,15 @@ const resumoDoNumero = (n: unknown) => {
     };
   });
 };
+
+// A conversa do Rodrigo no SAC, dois dias antes (o mesmo cliente em outra caixa).
+const rodrigoNoSac = { ...rodrigo, numero_id: NUM_SAC };
+const NO_SAC: Msg[] = [
+  dele(rodrigoNoSac, 51 * 60, "Oi, comprei o kit de 5 e queria saber como usar no diesel"),
+  nossa(rodrigoNoSac, 50 * 60, "Ana Souza", "Oi, Rodrigo! No diesel é um frasco a cada tanque cheio, direto no tanque antes de abastecer."),
+  dele(rodrigoNoSac, 50 * 60 - 5, "Entendi, obrigado"),
+  nossa(rodrigoNoSac, 49 * 60, "Ana Souza", "Por nada! Qualquer dúvida é só chamar."),
+];
 
 export const RPC_FX: Record<string, unknown> = {
   carbo_wa_caixa_avisos: () => (demoAtendendo() ? {
@@ -332,8 +344,23 @@ export const RPC_FX: Record<string, unknown> = {
   carbo_wa_nao_lidas_por_numero: () => ({ [NUM_SERVICO]: 9, [NUM_SAC]: 3 }),
   carbo_wa_aviso_ciente: [],
   carbo_wa_conversa_mensagens: (a: { p_numero_id?: string; p_wa_id?: string }) =>
-    MSGS.filter((m) => m.numero_id === a.p_numero_id && m.wa_id === a.p_wa_id)
+    // O Rodrigo também falou no SAC (print `conversa-duas-caixas`).
+    a.p_numero_id === NUM_SAC && a.p_wa_id === rodrigo.wa_id ? NO_SAC
+    : MSGS.filter((m) => m.numero_id === a.p_numero_id && m.wa_id === a.p_wa_id)
       .sort((x, y) => String(x.ocorrido_em).localeCompare(String(y.ocorrido_em))),
+  // O mesmo telefone nos outros números (20261336). Só nos prints que pedem:
+  // `demo=duascaixas` (conversa) e `demo=chamar` (pedido sem conversa).
+  carbo_wa_conversas_do_fone: (a: { p_fone?: string }) => {
+    const q = location.search;
+    if (naConversas()) {
+      if (!q.includes("demo=duascaixas") || !String(a.p_fone ?? "").endsWith("88123456")) return { chave: null, nao_contatar: false, conversas: [] };
+      return { chave: "8488123456", nao_contatar: false, conversas: [
+        { numero_id: NUM_SERVICO, rotulo: "CarboZé", cor: "#3BC770", funcao: "servico", wa_id: rodrigo.wa_id, nome: "Rodrigo Alves", ultima_em: min(30), ultima_entrada_em: min(30), ultima_direcao: "entrada" },
+        { numero_id: NUM_SAC, rotulo: "CarboZé SAC", cor: "#F59E0B", funcao: "sac", wa_id: rodrigo.wa_id, nome: null, ultima_em: hrs(49), ultima_entrada_em: hrs(50), ultima_direcao: "saida" },
+      ] };
+    }
+    return q.includes("demo=chamar") ? { chave: "8400000000", nao_contatar: false, conversas: [] } : null;
+  },
   carbo_wa_nomes_por_fone: [],
   // Lida/não lida do time (20261256): a Luana já foi lida (continua na fila,
   // sem negrito); a Débora foi marcada não lida à mão (bolinha verde).

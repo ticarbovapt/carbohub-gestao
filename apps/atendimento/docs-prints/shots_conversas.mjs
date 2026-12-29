@@ -151,6 +151,19 @@ export const SHOTS = [
     [2, (p) => p.locator("[data-anexar-da-conversa]").getByRole("checkbox").nth(3)],
     [3, (p) => p.locator("[data-anexar-da-conversa]").getByRole("button", { name: /^Anexar/ })],
   ] },
+  // ── O mesmo cliente em outro número (20261336) ──
+  { chave: "conversa-duas-caixas", papel: "colaborador", url: `/conversas?de=${RODRIGO}&demo=duascaixas`, viewport: { width: 1440, height: 1000 }, pad: 6,
+    antes: async (p) => {
+      await p.locator("[data-outras-caixas] button").click();
+      await p.locator("[data-de-outra-caixa]").first().waitFor();
+      await p.locator("[data-de-outra-caixa]").first().scrollIntoViewIfNeeded();
+      await p.mouse.move(5, 5); await p.waitForTimeout(400);
+    },
+    clip: (p) => coluna(1)(p), marcas: [
+    [1, (p) => p.locator("[data-outras-caixas] a").first()],
+    [2, (p) => p.locator("[data-outras-caixas] button")],
+    [3, (p) => p.locator("[data-de-outra-caixa] p").first()],
+  ] },
   // ── Retomar contato (20261263) ──
   { chave: "conversa-retomar-rapido", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: ALTA, pad: 6,
     clip: (p) => painel(p).locator("[data-retomar]"),

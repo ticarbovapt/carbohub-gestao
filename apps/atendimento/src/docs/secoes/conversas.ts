@@ -338,6 +338,16 @@ export const SECOES_CONVERSAS: Secao[] = [
         ],
       },
       {
+        titulo: "O mesmo cliente em outro número",
+        texto: "A conversa é de um número nosso com um cliente. Quem escreveu no CarboZé e também no CarboZé SAC tem duas conversas. Quando isso acontece, uma faixa aparece no topo da conversa.",
+        print: { chave: "conversa-duas-caixas", legenda: "O Rodrigo também falou no CarboZé SAC, e as duas conversas aparecem juntas." },
+        itens: [
+          { n: 1, titulo: "O outro número", texto: "Em qual número o cliente também falou e o dia da última mensagem. O nome abre a conversa de lá." },
+          { n: 2, titulo: "Ver junto", texto: "Mostra as mensagens do outro número na mesma linha do tempo, na ordem em que aconteceram. “Ocultar” volta a mostrar só esta conversa." },
+          { n: 3, titulo: "No outro número", texto: "As mensagens de lá vêm mais claras, com o nome do número em cima. São só para leitura: para responder, abra a conversa de lá." },
+        ],
+      },
+      {
         titulo: "Anexar fotos ao caso",
         texto: "No cartão Pós-venda, o pedido com caso aberto tem o botão “Anexar fotos”. Ele mostra as fotos, os vídeos e os documentos desta conversa para você escolher o que vai para o caso. Os anexos aparecem no caso, no Pós-venda, para quem for tratar.",
         print: { chave: "conversa-anexar-ao-caso", legenda: "Escolhendo o que anexar ao caso do pedido." },

@@ -118,6 +118,11 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     3: { x: 7.11, y: 67.68, w: 85.78, h: 11.72 },
     4: { x: 72.99, y: 85.25, w: 19.9, h: 8.08 },
   },
+  "conversa-duas-caixas": {
+    1: { x: 30.37, y: 15.16, w: 27.97, h: 1.88 },
+    2: { x: 80.91, y: 14.92, w: 11.73, h: 2.35 },
+    3: { x: 5.42, y: 36.71, w: 88.74, h: 1.76 },
+  },
   "conversa-em-atendimento": {
     1: { x: 37.17, y: 83.5, w: 6.26, h: 1.3 },
     2: { x: 36.06, y: 83.55, w: 0.83, h: 1.2 },
@@ -729,6 +734,9 @@ export const MARCADORES: Record<string, Record<number, Caixa>> = {
     7: { x: 52.36, y: 83.55, w: 10.01, h: 2.61 },
     8: { x: 0.69, y: 88.11, w: 98.54, h: 10.59 },
     9: { x: 84.83, y: 59.45, w: 6.92, h: 2.44 },
+  },
+  "posvenda-chamar": {
+    1: { x: 41.69, y: 10, w: 54.5, h: 23.33 },
   },
   "posvenda-painel": {
     1: { x: 0, y: 9.21, w: 1.35, h: 4.39 },
