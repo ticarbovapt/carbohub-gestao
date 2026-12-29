@@ -7,7 +7,7 @@ import {
   PhoneOff, ClipboardCheck, PackageX, MessageCircleWarning,
 } from "lucide-react";
 import { toast } from "sonner";
-import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, type AtalhoPeriodo } from "@carbo/shell";
+import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, confirmar, pedirTexto, type AtalhoPeriodo } from "@carbo/shell";
 import { IndicadoresReenvios, QuadroReenvios } from "@/components/esteira/QuadroReenvios";
 import { SaudeDaEsteira } from "@/components/esteira/SaudeDaEsteira";
 import { useAtencaoEsteira } from "@/hooks/useAtencaoEsteira";
@@ -16,6 +16,11 @@ import {
   type JulgamentoDoPedido, type MotivoDaFila,
 } from "@/lib/atencaoEsteira";
 import { PAGO_PARADO_MIN } from "@/lib/saudeEsteira";
+import { usePagoNoBling, useResolverPago, useReabrirPago } from "@/hooks/usePagoNoBling";
+import {
+  chaveDoPago, linhaDoCandidato, linhaDoResolvido, melhorCandidato, provaLiga,
+  type CandidatoDoPago, type PagoResolvido,
+} from "@/lib/pagoNoBling";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { juntarPorPessoa } from "@/lib/carrinhoPessoa";
 import {
@@ -1269,7 +1274,46 @@ function Indicador({ icon: Icon, cor, rotulo, valor }: {
 // O que importa nesta coluna é uma coisa só: há quanto tempo está parado. Pago
 // há 20 minutos é o fluxo normal; pago há 6 horas é alguém para cutucar — e é
 // por isso que o tempo é o único elemento com cor.
-function CardPago({ row }: { row: AguardandoRow }) {
+//
+// 29/12/2026: pedido que já estava no Bling (com nota) ficava aqui por dias,
+// porque a coluna só o solta pelo código exato da transação. O banco passou a
+// procurar o pedido no Bling por mais provas (`carbo_pago_situacao`): o card diz
+// o que o Bling tem dele, e "Tirar do Pago" o tira na hora.
+function CardPago({ row, candidatos, resolvido, buscou }: {
+  row: AguardandoRow;
+  /** O que o Bling tem deste pedido (só vem para quem está parado há 2 h ou mais). */
+  candidatos?: CandidatoDoPago[];
+  /** Já saiu do Pago (o card só aparece com os tratados à vista). */
+  resolvido?: PagoResolvido;
+  /** A busca no Bling respondeu: sem candidato é "não achei", e não "não olhei". */
+  buscou: boolean;
+}) {
+  const resolver = useResolverPago();
+  const reabrir = useReabrirPago();
+  const melhor = melhorCandidato(candidatos);
+  const linha = melhor ? linhaDoCandidato(melhor) : null;
+  const parado = row.minutos_parado > PAGO_PARADO_MIN;
+
+  const tirar = async () => {
+    if (melhor && provaLiga(melhor)) {
+      const ok = await confirmar({
+        titulo: "Tirar do Pago?",
+        mensagem: `${row.cliente ?? `Pedido ${row.pedido_loja}`} é o pedido ${melhor.numero ?? "?"} do Bling${melhor.nf_numero ? `, NF ${melhor.nf_numero}` : ""}.`,
+        confirmar: "Tirar do Pago",
+      });
+      if (!ok) return;
+      resolver.mutate({ platform: row.platform, pedido: row.pedido_loja, conta: melhor.conta, blingId: melhor.bling_id },
+        { onError: (e) => toast.error(`Não gravou: ${(e as Error).message}`) });
+      return;
+    }
+    const motivo = await pedirTexto({
+      titulo: "Tirar do Pago", rotulo: "Motivo", obrigatorio: true, confirmar: "Tirar do Pago",
+    });
+    if (!motivo) return;
+    resolver.mutate({ platform: row.platform, pedido: row.pedido_loja, motivo },
+      { onError: (e) => toast.error(`Não gravou: ${(e as Error).message}`) });
+  };
+
   const horas = row.minutos_parado / 60;
   // A PayT leva até ~8 h para mandar ao Bling, e o tempo dela conta do
   // PAGAMENTO (`comRelogioDoPagamento`): vermelho só depois do prazo dela.
@@ -1280,7 +1324,8 @@ function CardPago({ row }: { row: AguardandoRow }) {
     : `${Math.floor(horas)}h`;
 
   return (
-    <div className="relative rounded-lg border bg-card px-3 py-2.5 pl-3.5">
+    <div className={`relative rounded-lg border bg-card px-3 py-2.5 pl-3.5 ${resolvido ? "opacity-70" : ""}`}
+         data-pago={row.pedido_loja} data-pago-resolvido={resolvido ? "1" : undefined}>
       <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-[#f59e0b]" />
 
       <div className="flex items-baseline gap-2">
@@ -1331,6 +1376,34 @@ function CardPago({ row }: { row: AguardandoRow }) {
               <BotaoCopiar texto={row.cliente_email} oque="E-mail" truncar className="min-w-0" />
             </span>
           )}
+        </div>
+      )}
+
+      {/* O que o Bling tem deste pedido, e a saída da coluna. */}
+      {resolvido ? (
+        <div className="mt-1.5 flex items-start justify-between gap-2 border-t pt-1.5 text-[11px] leading-4">
+          <span className="min-w-0 text-muted-foreground" data-pago-linha>{linhaDoResolvido(resolvido)}</span>
+          <button type="button" disabled={reabrir.isPending}
+                  className="shrink-0 font-medium text-primary hover:underline disabled:opacity-50"
+                  onClick={() => reabrir.mutate({ platform: row.platform, pedido: row.pedido_loja },
+                    { onError: (e) => toast.error(`Não gravou: ${(e as Error).message}`) })}>
+            Voltar ao Pago
+          </button>
+        </div>
+      ) : (linha || (buscou && parado)) && (
+        <div className="mt-1.5 flex items-start justify-between gap-2 border-t pt-1.5 text-[11px] leading-4">
+          <span data-pago-linha
+                className={`min-w-0 ${!linha ? "font-medium text-red-500"
+                  : linha.tom === "ok" ? "font-medium text-emerald-600 dark:text-emerald-400"
+                  : linha.tom === "atencao" ? "font-medium text-amber-600 dark:text-amber-400"
+                  : "text-muted-foreground"}`}>
+            {linha ? linha.texto : "Não achei no Bling"}
+          </span>
+          <button type="button" disabled={resolver.isPending} data-pago-tirar
+                  className="shrink-0 font-medium text-primary hover:underline disabled:opacity-50"
+                  onClick={tirar}>
+            Tirar do Pago
+          </button>
         </div>
       )}
     </div>
@@ -1771,7 +1844,16 @@ export default function EsteiraOnline() {
   const { data, isLoading, error, refetch } = buscaNoBanco
     ? { data: buscaQ.data ?? undefined, isLoading: buscaQ.isLoading, error: buscaQ.error, refetch: buscaQ.refetch }
     : janela;
-  const { data: aguardando, error: erroAguardando, refetch: refetchAguardando } = useEcommerceAguardando();
+  const { data: aguardandoTodos, error: erroAguardando, refetch: refetchAguardando } = useEcommerceAguardando();
+  // Quem já saiu do Pago (o Bling tem o pedido, ou alguém tirou) e o que o Bling
+  // tem de cada parado. `null`/erro = a coluna fica como era.
+  const { data: pagoNoBling, error: erroPagoNoBling, refetch: refetchPagoNoBling } = usePagoNoBling();
+  const pagoResolvido = (r: AguardandoRow) => pagoNoBling?.resolvidos.get(chaveDoPago(r.platform, r.pedido_loja));
+  /** O Pago SEM quem já saiu dele: é o que conta (atenção, saúde, cabeçalho). */
+  const aguardando = useMemo(
+    () => aguardandoTodos?.filter((r) => !pagoNoBling?.resolvidos.has(chaveDoPago(r.platform, r.pedido_loja))),
+    [aguardandoTodos, pagoNoBling],
+  );
   const { data: parados = new Map<number, ParadoRow>(), error: erroParados, refetch: refetchParados } = useEsteiraParados();
   // O que a transportadora registrou (avaria, extravio, devolução…), por pedido.
   const { data: problemasTransp = SEM_PROBLEMAS, error: erroProblemas, refetch: refetchProblemas } = useProblemasTransp();
@@ -1914,9 +1996,10 @@ export default function EsteiraOnline() {
   // Contado com os OUTROS filtros aplicados: o número do botão é o que ele
   // devolveria ao quadro.
   const tratadosOcultos = useMemo(
-    () => filtradas.filter(ehTratado).length,
+    // + quem saiu do Pago e a plataforma ainda mostra como pago
+    () => filtradas.filter(ehTratado).length + ((aguardandoTodos?.length ?? 0) - (aguardando?.length ?? 0)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtradas, tratados],
+    [filtradas, tratados, aguardandoTodos, aguardando],
   );
   const linhas = useMemo(
     () => (verTratados ? filtradas : filtradas.filter((r) => !ehTratado(r))),
@@ -1999,10 +2082,14 @@ export default function EsteiraOnline() {
   const pagos = useMemo(() => {
     // Quem pediu "problema na transportadora" não quer ver o que nem saiu.
     if (soTransp) return [];
-    let r = aguardando ?? [];
+    // Com os tratados à vista, quem saiu do Pago volta a aparecer (apagado).
+    let r = (verTratados ? aguardandoTodos : aguardando) ?? [];
     // "Só os que precisam de atenção": no Pago, quem passou de 8 horas (o
     // cliente pagou e o pedido ainda não chegou ao Bling).
-    if (soProblemas) r = motivoFila && motivoFila !== "pago" ? [] : r.filter((x) => x.minutos_parado > PAGO_PARADO_MIN);
+    if (soProblemas) {
+      r = motivoFila && motivoFila !== "pago" ? []
+        : r.filter((x) => x.minutos_parado > PAGO_PARADO_MIN && !pagoNoBling?.resolvidos.has(chaveDoPago(x.platform, x.pedido_loja)));
+    }
     if (canal !== "all") r = r.filter((x) => x.canal === canal);
     const t = busca.trim().toLowerCase();
     if (t) {
@@ -2013,7 +2100,7 @@ export default function EsteiraOnline() {
         (x.pedido_loja ?? "").toLowerCase().includes(t));
     }
     return r;
-  }, [aguardando, canal, busca, soTransp, soProblemas, motivoFila]);
+  }, [aguardando, aguardandoTodos, pagoNoBling, verTratados, canal, busca, soTransp, soProblemas, motivoFila]);
   /** No Pago há mais de 8 horas, com os filtros de canal e busca (entra em "precisam de atenção"). */
   const pagosAtrasados = useMemo(() => {
     let r = (aguardando ?? []).filter((x) => x.minutos_parado > PAGO_PARADO_MIN);
@@ -2407,6 +2494,10 @@ export default function EsteiraOnline() {
 
       {erroFontes && <ErroDeLeitura compacto erro={erroFontes} tentar={refetchFontes} o="a saúde das fontes" />}
       {pipeline === "entrega" && erroAguardando && <ErroDeLeitura compacto erro={erroAguardando} tentar={refetchAguardando} o="os pedidos pagos (coluna Pago)" />}
+      {pipeline === "entrega" && (erroPagoNoBling || pagoNoBling?.erro) && (
+        <ErroDeLeitura compacto erro={erroPagoNoBling ?? new Error(pagoNoBling?.erro ?? "")} tentar={refetchPagoNoBling}
+                       o="o que o Bling tem dos pedidos do Pago" />
+      )}
       {pipeline === "entrega" && erroParados && <ErroDeLeitura compacto erro={erroParados} tentar={refetchParados} o="os pedidos parados" />}
       {pipeline === "entrega" && erroProblemas && <ErroDeLeitura compacto erro={erroProblemas} tentar={refetchProblemas} o="os problemas registrados pela transportadora" />}
       {pipeline === "entrega" && erroJulgamentos && <ErroDeLeitura compacto erro={erroJulgamentos} tentar={refetchJulgamentos} o="o que o Pós-venda julga de cada pedido" />}
@@ -2621,7 +2712,10 @@ export default function EsteiraOnline() {
               </div>
               <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2">
                 {pagos.map((r) => (
-                  <CardPago key={`${r.platform}-${r.pedido_loja}`} row={r} />
+                  <CardPago key={`${r.platform}-${r.pedido_loja}`} row={r}
+                            candidatos={pagoNoBling?.candidatos.get(chaveDoPago(r.platform, r.pedido_loja))}
+                            resolvido={pagoResolvido(r)}
+                            buscou={!!pagoNoBling && !pagoNoBling.erro} />
                 ))}
               </div>
             </div>

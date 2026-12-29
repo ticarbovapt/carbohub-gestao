@@ -204,6 +204,35 @@ const AGUARDANDO = [
     produtos: "CarboZé 100ml", cliente: "Comprador ML", cliente_fone: null, cliente_email: null, minutos_parado: 9 },
 ];
 
+// Coluna "Pago" com pedidos parados (`?demo=pago`): o que o Bling já tem de cada um.
+// Só com a marca, para não mudar a contagem dos prints que já existiam.
+const comPagoParado = () => typeof location !== "undefined" && location.search.includes("demo=pago");
+const AGUARDANDO_PARADOS = [
+  { platform: "payt", pedido_loja: "6JM3QX1", canal: "PayT", data_pedido: dia(9), ordered_at: hrs(214), total: 107.8, itens: 1,
+    produtos: "Kit 10 Sachês CarboZé 10ml", cliente: "Renato Azevedo", cliente_fone: "(71) 99962-0720", cliente_email: "renato@exemplo.com.br", minutos_parado: 214 * 60 },
+  { platform: "payt", pedido_loja: "K8JDW22", canal: "PayT", data_pedido: dia(7), ordered_at: hrs(170), total: 56.9, itens: 1,
+    produtos: "Kit 10 Sachês CarboZé 10ml", cliente: "Bianca Rocha", cliente_fone: "(21) 97975-6556", cliente_email: null, minutos_parado: 170 * 60 },
+  { platform: "payt", pedido_loja: "E3O8W77", canal: "PayT", data_pedido: dia(5), ordered_at: hrs(120), total: 59.9, itens: 1,
+    produtos: "Kit 10 Sachês CarboZé 10ml", cliente: "Caio Mendes", cliente_fone: "(62) 99818-9756", cliente_email: null, minutos_parado: 120 * 60 },
+  { platform: "payt", pedido_loja: "Y5KA5ZZ", canal: "PayT", data_pedido: dia(4), ordered_at: hrs(96), total: 119.6, itens: 1,
+    produtos: "CarboZé Kit 5 Frascos 100ml", cliente: "Sueli Antunes", cliente_fone: "(64) 99991-0716", cliente_email: null, minutos_parado: 96 * 60 },
+];
+const cand = (pedido: string, x: Record<string, unknown>) => ({
+  platform: "payt", pedido_loja: pedido, conta: 2, situacao_id: 9, situacao: "Atendido", na_esteira: true,
+  de_outra_compra: false, valor_igual: true, ...x,
+});
+const PAGO_NO_BLING = () => comPagoParado()
+  ? {
+      gerado_em: min(1), erro: null,
+      resolvidos: [{ platform: "payt", pedido_loja: "Y5KA5ZZ", como: "transacao", conta: 2, bling_numero: "5141",
+                     nf_numero: "006770", motivo: "no Bling 2: pedido 5141 · NF 006770", em: min(4), por: null }],
+      candidatos: [
+        cand("6JM3QX1", { prova: "documento_valor", bling_id: 880001, numero: "5142", nf_numero: "006771", situacao_id: 6, situacao: "Em aberto", na_esteira: false }),
+        cand("K8JDW22", { prova: "documento", bling_id: 880002, numero: "5098", nf_numero: "006702", valor_igual: false }),
+      ],
+    }
+  : { gerado_em: min(1), erro: null, resolvidos: [], candidatos: [] };
+
 const PARADOS = [
   { bling_id: 9003, etapa: "nf_emitida", dias_parado: 9, limite_dias: 5, etiqueta_morta: false, diagnostico: "nota emitida há 9 dias e nenhuma etiqueta" },
 ];
@@ -324,7 +353,7 @@ const FONTES = () => url().includes("alarme")
 
 export const FX: Record<string, unknown> = {
   bling2_esteira: esteira,
-  ecommerce_aguardando_bling: AGUARDANDO,
+  ecommerce_aguardando_bling: () => (comPagoParado() ? [...AGUARDANDO_PARADOS, ...AGUARDANDO] : AGUARDANDO),
   carbo_esteira_parados: PARADOS,
   rastreio_card: RASTREIO,
   carbo_msg_envios: ENVIOS,
@@ -403,5 +432,6 @@ const ATENCAO = () => ({
 });
 export const RPC_FX: Record<string, unknown> = {
   carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP, carbo_esteira_saude: SAUDE,
+  carbo_pago_situacao: PAGO_NO_BLING,
   carbo_esteira_atencao: ATENCAO,
 };
