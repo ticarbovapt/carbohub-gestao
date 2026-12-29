@@ -5,7 +5,7 @@ import { lerSemTeto, lerPorIdsSemTeto } from "@carbo/shell";
 import { chaveDoFone } from "@/hooks/useEsteiraOnline";
 import { lerTudo } from "@/lib/lerTudo";
 import {
-  JANELA_MS, agruparConversas, conversaDoResumo, ordenarConversas, type ResumoConversa,
+  JANELA_MS, agruparConversas, conversaDoResumo, ordenarConversas, termoDeBusca, type ResumoConversa,
   type Conversa, type MensagemConversa, type Atendimento,
   type TagConversa, type StatusAtendimento, type RespostaRapida, type Leitura, type Retomada,
 } from "@/lib/conversas";
@@ -116,7 +116,7 @@ async function lerCaixaV2(numeroId: string, dias: number, quietas: number, busca
                           op: OpcoesCaixa): Promise<CaixaDados | null> {
   const { data, error } = await (supabase as any).rpc("carbo_wa_caixa_v2", {
     p_numero_id: numeroId, p_dias: dias, p_quietas_limite: quietas,
-    p_busca: busca.length >= 2 ? busca : null,
+    p_busca: busca.length >= 2 ? termoDeBusca(busca) : null,
     p_responsavel: op.responsavel ?? null, p_tag: op.tag ?? null, p_etapa: op.etapa ?? null,
   });
   if (error) {
@@ -318,7 +318,7 @@ export function useBuscaOutrosNumeros(busca: string, numeroId: string | null | u
     staleTime: 30_000,
     queryFn: async (): Promise<AchadoEmOutroNumero[]> => {
       const { data, error } = await (supabase as any).rpc("carbo_wa_busca_outros_numeros", {
-        p_busca: termo, p_numero_id: numeroId,
+        p_busca: termoDeBusca(termo), p_numero_id: numeroId,
       });
       if (error) {
         if (error.code === "PGRST202") return [];

@@ -223,6 +223,10 @@ export const RPC_FX: Record<string, unknown> = {
     return null;
   },
   carbo_posvenda_do_cliente: () => TODOS.slice(0, 3).map((p) => ({ ...p, caso: casoDe(p.bling_id).caso })),
+  carbo_posvenda_compras_do_cliente: () => [{
+    plataforma: "payt", compra: "A36566E", em: new Date(Date.now() - 2 * 3600 * 1000).toISOString(), situacao: "paga", valor: 269.1,
+    itens: [{ nome: "Kit 5 Frascos CarboZé 100ml", qtd: 1 }, { nome: "Kit 10 Sachês CarboZé", qtd: 1 }],
+  }],
   carbo_posvenda_painel: (a: { p_de: string; p_ate: string }) => ({
     gerado_em: new Date().toISOString(), de: a.p_de, ate: a.p_ate,
     agora: { abertos: 14, vencidos: 2, mais_antigo: ts(34), por_tipo: [{ tipo: "faltante", n: 5 }, { tipo: "nao_recebido", n: 4 }] },

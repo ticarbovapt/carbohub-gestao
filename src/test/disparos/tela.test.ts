@@ -1,20 +1,70 @@
 import { describe, it, expect } from "vitest";
 import {
+  CAMPOS_VAZIOS, REF_MODELO, REF_QUALQUER, diaMenos, faltaNoPublico,
   faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico, previaDoTexto, previsao, progresso,
   rotuloDoPublico, variaveisIniciais, ritmoValido, podeReenviarDepois, motivoDaRecusa, statusDoModelo, duracao,
 } from "../../../apps/admin/src/lib/disparos";
 
 describe("disparos (tela)", () => {
-  it("manda ao banco só o que foi preenchido", () => {
-    expect(paramsDoPublico("clientes", { dias: "", semComprar: "45", pular: "" })).toEqual({});
-    expect(paramsDoPublico("recompra", { dias: "90", semComprar: "", pular: "7" })).toEqual({ dias: 90, sem_comprar_dias: 30, pular_dias: 7 });
-    expect(paramsDoPublico("carrinho", { dias: "abc", pular: "-3" })).toEqual({});
+  it("manda ao banco só o que foi preenchido e só o que vale para o público", () => {
+    expect(paramsDoPublico("clientes", { ...CAMPOS_VAZIOS })).toEqual({});
+    expect(paramsDoPublico("carrinho", { ...CAMPOS_VAZIOS, carrinhoDias: "abc", pular: "-3" })).toEqual({});
+    // Última compra no período: só data inteira, e só nos públicos com cliente.
+    expect(paramsDoPublico("todos", { ...CAMPOS_VAZIOS, compra: "periodo", comprouDe: "2026-10-01", comprouAte: "2026-11-30" }))
+      .toEqual({ comprou_de: "2026-10-01", comprou_ate: "2026-11-30" });
+    expect(paramsDoPublico("clientes", { ...CAMPOS_VAZIOS, compra: "periodo", comprouAte: "30/11/2026" })).toEqual({});
+    expect(paramsDoPublico("carrinho", { ...CAMPOS_VAZIOS, compra: "periodo", comprouAte: "2026-11-30" })).toEqual({});
+    // Datas preenchidas mas o modo é "qualquer data": não vão.
+    expect(paramsDoPublico("clientes", { ...CAMPOS_VAZIOS, compra: "qualquer", comprouAte: "2026-11-30" })).toEqual({});
+    // "Há mais de N dias" vira a data de corte.
+    expect(paramsDoPublico("clientes", { ...CAMPOS_VAZIOS, compra: "sem_comprar", semComprar: "30" }, { hoje: "2026-12-29" }))
+      .toEqual({ comprou_ate: "2026-11-29" });
+    expect(diaMenos("2026-03-01", 1)).toBe("2026-02-28");
+    expect(diaMenos("2027-01-10", 30)).toBe("2026-12-11");
+    // Carrinhos dos últimos dias só onde há carrinho; "não repetir" em todos.
+    expect(paramsDoPublico("todos", { ...CAMPOS_VAZIOS, carrinhoDias: "30", pular: "7" })).toEqual({ carrinho_dias: 30, pular_dias: 7 });
+    expect(paramsDoPublico("clientes", { ...CAMPOS_VAZIOS, carrinhoDias: "30" })).toEqual({});
   });
-  it("rótulo do público", () => {
-    expect(rotuloDoPublico("carrinho", { dias: 30 })).toBe("Carrinho abandonado · últimos 30 dias");
-    expect(rotuloDoPublico("recompra", {})).toBe("Recompra · sem comprar há 30 dias");
+
+  it("monta o filtro por disparo anterior", () => {
+    const id = "0b9f6c1e-3d2a-4c55-9a10-6f1e2d3c4b5a";
+    expect(paramsDoPublico("clientes", { ...CAMPOS_VAZIOS, refQuem: "respondeu", refAlvo: REF_MODELO, refDias: "15" }, { modelo: "promo" }))
+      .toEqual({ ref_quem: "respondeu", ref_modelo: "promo", ref_dias: 15 });
+    expect(paramsDoPublico("todos", { ...CAMPOS_VAZIOS, refQuem: "fora_recebeu", refAlvo: id })).toEqual({ ref_quem: "fora_recebeu", ref_disparo: id });
+    expect(paramsDoPublico("todos", { ...CAMPOS_VAZIOS, refQuem: "recebeu", refAlvo: REF_QUALQUER })).toEqual({ ref_quem: "recebeu" });
+    // Sem filtro escolhido, o resto do bloco não vai.
+    expect(paramsDoPublico("todos", { ...CAMPOS_VAZIOS, refQuem: "", refAlvo: id, refDias: "9" })).toEqual({});
+    // Alvo que não é uuid não vira `ref_disparo` (o banco faria `::uuid` e recusaria).
+    expect(paramsDoPublico("todos", { ...CAMPOS_VAZIOS, refQuem: "recebeu", refAlvo: "x" })).toEqual({ ref_quem: "recebeu" });
+  });
+
+  it("diz o que falta no público", () => {
+    expect(faltaNoPublico("", CAMPOS_VAZIOS)).toBe("Escolha o público.");
+    expect(faltaNoPublico("clientes", CAMPOS_VAZIOS)).toBeNull();
+    expect(faltaNoPublico("clientes", { ...CAMPOS_VAZIOS, compra: "periodo" })).toMatch(/período/);
+    expect(faltaNoPublico("clientes", { ...CAMPOS_VAZIOS, compra: "periodo", comprouDe: "2026-12-01", comprouAte: "2026-11-30" })).toMatch(/depois da final/);
+    expect(faltaNoPublico("clientes", { ...CAMPOS_VAZIOS, compra: "periodo", comprouAte: "2026-11-30" })).toBeNull();
+    expect(faltaNoPublico("clientes", { ...CAMPOS_VAZIOS, compra: "sem_comprar", semComprar: "" })).toMatch(/quantos dias/);
+    // No público só de carrinho a última compra não é conferida.
+    expect(faltaNoPublico("carrinho", { ...CAMPOS_VAZIOS, compra: "periodo" })).toBeNull();
+    expect(faltaNoPublico("todos", { ...CAMPOS_VAZIOS, refQuem: "respondeu", refAlvo: REF_MODELO })).toBe("Escolha o modelo.");
+    expect(faltaNoPublico("todos", { ...CAMPOS_VAZIOS, refQuem: "respondeu", refAlvo: REF_MODELO }, { modelo: "promo" })).toBeNull();
+  });
+
+  it("descreve o público", () => {
+    expect(rotuloDoPublico("carrinho", { dias: 30 })).toBe("Carrinhos abandonados · últimos 30 dias");
+    expect(rotuloDoPublico("recompra", {})).toBe("Clientes · sem comprar há 30 dias");
+    expect(rotuloDoPublico("todos", { comprou_ate: "2026-11-30" })).toBe("Clientes + carrinhos · última compra até 30/11/2026");
+    expect(rotuloDoPublico("clientes", { comprou_de: "2026-10-01", comprou_ate: "2026-11-30" })).toBe("Clientes · última compra de 01/10/2026 a 30/11/2026");
+    expect(rotuloDoPublico("clientes", { comprou_de: "2026-12-01" })).toBe("Clientes · última compra a partir de 01/12/2026");
+    expect(rotuloDoPublico("carrinho", { comprou_ate: "2026-11-30" })).toBe("Carrinhos abandonados");
+    expect(rotuloDoPublico("todos", { carrinho_dias: 30 })).toBe("Clientes + carrinhos · carrinhos dos últimos 30 dias");
+    expect(rotuloDoPublico("clientes", { ref_quem: "respondeu", ref_modelo: "promo", ref_dias: 15 }))
+      .toBe("Clientes · só quem respondeu (modelo promo, últimos 15 dias)");
+    expect(rotuloDoPublico("clientes", { ref_quem: "fora_recebeu" })).toBe("Clientes · tirar quem recebeu (qualquer disparo)");
     expect(rotuloDoPublico("outro", null)).toBe("outro");
   });
+
   it("a primeira variável nasce como o nome; texto fixo vazio não passa", () => {
     const v = variaveisIniciais(["1", "2"]);
     expect(v.map((x) => x.de)).toEqual(["primeiro_nome", "fixo"]);
