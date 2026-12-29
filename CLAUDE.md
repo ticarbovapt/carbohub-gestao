@@ -3347,6 +3347,27 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      move card da Esteira ou manda mensagem. ⚠️ Os códigos de reenvio vão ao robô SEM
      `bling_id` (o problema do reenvio não pode virar problema do envio ORIGINAL no Pós-venda).
      ⚠️ `carbo_rastreio_transp_fila` mora INTEIRA na `20261327` daqui em diante.
+   - ⚠️ **"Etiqueta gerada" só com etiqueta de verdade** (`20261328`, 29/12/2026, 1º uso: 80
+     reenvios em "Etiqueta gerada" com tudo enviado). O casamento não liga RASCUNHO de carrinho
+     (nem paga, nem gerada, nem postada); a coluna exige etiqueta paga/gerada ou código; o card
+     diz o que o Melhor Envio diz ("Melhor Envio: gerada 22/12, sem postagem") e o reenvio
+     aberto mostra protocolo e quando a cópia foi conferida. E a reconferência do
+     `melhor-envio-envios` passou a PREENCHER código de rastreio, pagamento e geração (antes só
+     postagem/entrega) e a reler etiqueta paga ainda não gerada: sem código o robô da
+     transportadora não lê nada. Medir: `supabase/consultas/reenvios_etiqueta_gerada.sql`.
+     ⚠️ E relê também o item de CARRINHO criado nos últimos 120 dias: a etiqueta que entrou na
+     cópia antes de ser paga e só foi paga depois de sair da listagem recente ficava "no
+     carrinho" para sempre (as ~80 eram isso: blocos 1 e 2 da consulta voltaram vazios depois
+     de os vínculos com rascunho saírem).
+   - **O problema à vista** (29/12/2026, queixa do dono do processo: "identificar problemas
+     mais rápido… muita informação quando clica no card"). O card diz o PROBLEMA com os dias
+     (`problemaDoReenvio`: "Atrasado 6 dias" pela previsão, "Parado há 19 dias" pelo último
+     evento) e não leva mais o MOTIVO do reenvio (os dois juntos se confundiam: "Atrasado" +
+     "Devolvido ao remetente"); a coluna "Com problema" põe o mais grave em cima
+     (`ORDEM_DO_PROBLEMA`); um botão por tipo de problema filtra o quadro (`?problema=`). O
+     reenvio aberto abre com a SITUAÇÃO numa faixa (`situacaoDoReenvio`, `data-situacao`) e três
+     linhas (rastreio, último evento, motivo); datas, protocolo do Melhor Envio e "Desfazer
+     vínculo" ficam em "Detalhes da etiqueta", fechado.
    - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
      a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
 
