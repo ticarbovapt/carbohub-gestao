@@ -302,6 +302,18 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 12, titulo: "Links de checkout", texto: "Os links de compra dos kits, do preço cheio ao maior desconto. O ícone de copiar põe o link na área de transferência para colar na resposta; a seta abre o checkout numa nova aba. Nada é enviado sozinho." },
           { n: 13, titulo: "Pós-venda", texto: "Os pedidos deste telefone, do mais recente para o mais antigo: etapa, valor, nota fiscal, transportadora e rastreio (o ícone ao lado copia o código), o que a transportadora informou por último e o caso de pós-venda. Com o pedido ainda no centro de distribuição aparece “No prazo do CD” ou “Fora do prazo do CD”, contado em dias úteis desde a compra. Pedido de canal que o pós-venda não atende traz o aviso com o texto pronto para copiar. No topo ficam as compras pagas que ainda não viraram pedido. “Abrir caso” começa um caso daqui mesmo; a seta abre o pedido no Pós-venda." },
           { n: 14, titulo: "Retomar contato", texto: "O dia marcado para voltar a falar com o cliente, ou os botões para marcar um. Veja “Retomar contato num dia”, abaixo." },
+          { n: 15, titulo: "Cliente escolheu", texto: "Quando o cliente já disse se quer novo envio ou reembolso. Veja “O cliente escolheu”, abaixo." },
+        ],
+      },
+      {
+        titulo: "O cliente escolheu",
+        texto: "Quando o cliente responde à oferta (novo envio ou reembolso), registre a escolha no pedido dele, no cartão Pós-venda. O caso é aberto já no passo certo; se o pedido já tinha um caso aberto, ele avança até lá.",
+        print: { chave: "conversa-cliente-escolheu", legenda: "Registrando que o cliente escolheu o novo envio." },
+        itens: [
+          { n: 1, titulo: "Motivo", texto: "Por que a oferta foi feita. O sistema já sugere um, pelo rastreio do pedido ou pelo caso aberto. No atraso, se o pedido ainda está dentro do prazo do centro de distribuição ou o pacote está em movimento, aparece o aviso em vermelho e só o gestor registra." },
+          { n: 2, titulo: "Escolha", texto: "Novo envio (ou Reposição, em avaria, falta de item e defeito) coloca o pedido no quadro de Reenvios da Esteira. Reembolso deixa o caso no passo de pedir ao Financeiro: abra o pedido no Pós-venda para informar o valor e a forma." },
+          { n: 3, titulo: "Endereço novo", texto: "Só quando o cliente informou outro endereço. Em branco, o reenvio vai para o endereço do pedido. O endereço novo aparece no card do reenvio." },
+          { n: 4, titulo: "Registrar", texto: "Grava a escolha no caso, com o seu nome e a hora." },
         ],
       },
       {

@@ -3376,8 +3376,25 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      antes da postagem o botão diz "Não enviar", depois "Encerrar reenvio" (`podeEncerrar`,
      `jaFoiPostado`); a coluna recolhida passou a se chamar "Encerrados" (a chave continua
      `nao_enviar`). Encerrado sai da leitura do robô da transportadora; "Voltar ao quadro" desfaz.
-   - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
-     a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
+   - ⭐ **"Cliente escolheu" na conversa** (`20261332`, 29/12/2026, etapa 4): no cartão Pós-venda
+     da conversa, cada pedido tem "Cliente escolheu" → motivo + Novo envio (ou Reposição) ou
+     Reembolso (+ endereço novo, opcional). `carbo_posvenda_cliente_escolheu(bling_id, tipo,
+     passo, escolha, endereco)` abre o caso JÁ no passo de destino ou leva o caso aberto até ele
+     (pelas funções de sempre: valem as travas delas); novo envio entra no quadro pelo gatilho do
+     caso e o endereço novo vai para a anotação do reenvio; reembolso para no passo de pedir ao
+     Financeiro. O destino no roteiro e a regra da oferta são do código
+     (`apps/atendimento/src/lib/posvendaEscolha.ts`, teste `src/test/posvenda/escolha.test.ts`;
+     tela `components/posvenda/EscolhaDoCliente.tsx`). ⚠️ Oferta por ATRASO com o pedido dentro
+     do prazo do CD ou com o pacote em movimento (evento há menos de 7 dias e previsão + 48 h não
+     vencida) mostra o motivo e só o GESTOR registra (`bloqueioDaOferta`; a trava é de tela).
+     ⚠️ Motivo novo na lista: `MOTIVOS_DA_ESCOLHA`, e o roteiro dele precisa de um passo
+     `reenvio`/`troca` e do `reembolso_integral` (o teste confere).
+   - **"O original foi entregue"** (bug 13): no ⋯ do caso parado no passo de envio, encerra como
+     `resolvido` sem reenviar (`responder` com `opcao = original_entregue`); o reenvio sem
+     etiqueta sai do quadro pelo gatilho. Fora da árvore do roteiro: os fluxogramas não mudam.
+   - Faltam da etapa 4: texto de oferta por motivo com a data vigente dos reenvios, mensagem ao
+     cliente quando a etiqueta casa (nasce desligada, precisa de modelo aprovado) e importar a
+     planilha.
 
 ### Conversas — fase 1 da varredura (23/11/2026)
 Chamados do Atendimento ("mensagens não carregam", "histórico some", "mensagem

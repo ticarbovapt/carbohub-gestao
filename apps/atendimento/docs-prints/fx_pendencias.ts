@@ -172,6 +172,11 @@ export const RPC_FX: Record<string, unknown> = {
     Object.assign(c, { estado: a.p_estado, estado_em: new Date().toISOString() });
     return null;
   },
+  carbo_posvenda_cliente_escolheu: (a: { p_bling_id: number; p_tipo: string; p_passo: string }) => {
+    const aberto = CASOS.find((c) => c.bling_id === a.p_bling_id && c.status === "aberto");
+    if (aberto) { Object.assign(aberto, { tipo: a.p_tipo, passo: a.p_passo }); return { caso: aberto.id, como: "avancou" }; }
+    return { caso: novoCaso(a.p_bling_id, a.p_tipo, a.p_passo).id, como: "abriu" };
+  },
   carbo_posvenda_caso_abrir: (a: { p_bling_id: number; p_tipo: string; p_passo: string }) => {
     if (CASOS.some((c) => c.bling_id === a.p_bling_id && c.status === "aberto")) erro("Este pedido já tem um caso aberto");
     return novoCaso(a.p_bling_id, a.p_tipo, a.p_passo).id;
