@@ -220,6 +220,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 3, titulo: "É esta", texto: "As etiquetas do Melhor Envio do mesmo cliente que ainda não estão em nenhum reenvio. Quando só existe uma possível, o sistema liga sozinho; quando há mais de uma, a escolha é feita aqui." },
           { n: 4, titulo: "Abrir no pós-venda", texto: "Abre o pedido no Pós-venda do Carbo Atendimento." },
           { n: 5, titulo: "Não enviar", texto: "Tira o reenvio do quadro, com o motivo. Só aparece antes de o pacote ser postado." },
+          { n: 6, titulo: "Anotação", texto: "O que aconteceu com este reenvio e o que foi combinado (por exemplo, que a devolução foi pedida por nós porque o cliente preferiu o reembolso). Depois de salva, aparece no card, no quadro, e a busca também procura por ela." },
         ],
       },
     ],

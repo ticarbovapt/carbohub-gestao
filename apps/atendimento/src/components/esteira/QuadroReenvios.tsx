@@ -8,12 +8,13 @@
 // do Melhor Envio e pelo que a transportadora diz; aqui só se desenha e se
 // corrige o casamento (vincular, desfazer, não enviar).
 import { useMemo, useState } from "react";
-import { AlertTriangle, Ban, CheckCircle2, ChevronDown, Copy, ExternalLink, Link2, Loader2, PackagePlus, Plus, Search, Tag, Truck, Unlink } from "lucide-react";
+import { AlertTriangle, Ban, CheckCircle2, ChevronDown, Copy, ExternalLink, Link2, Loader2, PackagePlus, Plus, Search, StickyNote, Tag, Truck, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { ErroDeLeitura, QuadroRolavel, confirmar, pedirTexto, useParamUrl } from "@carbo/shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAcaoReenvio, useCandidatas, useReenvios } from "@/hooks/useReenvios";
@@ -117,6 +118,14 @@ function Card({ r, cor, abrir }: { r: Reenvio; cor: string; abrir: () => void })
       )}
       {r.previsao && (r.coluna === "em_transito" || r.alerta === "atrasado") && (
         <div className="mt-0.5 text-[11px] text-muted-foreground">Previsão {diaMes(r.previsao)}</div>
+      )}
+      {/* O porquê, escrito por quem olhou o caso: é o que separa "problema
+          que alguém já está tratando" de "problema que ninguém viu". */}
+      {r.observacao && (
+        <div className="mt-1.5 flex items-start gap-1 rounded-md bg-amber-500/10 px-1.5 py-1 text-[11px] leading-4 text-amber-800 dark:text-amber-300">
+          <StickyNote className="mt-0.5 h-3 w-3 shrink-0" />
+          <span className="line-clamp-3 min-w-0 whitespace-pre-wrap break-words">{r.observacao}</span>
+        </div>
       )}
       {r.coluna === "nao_enviar" && r.nao_enviar_motivo && (
         <div className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">{r.nao_enviar_motivo}</div>
@@ -242,6 +251,8 @@ function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
   const acao = useAcaoReenvio();
   const [vinculando, setVinculando] = useState(false);
   const [detalhes, setDetalhes] = useState(false);
+  const [nota, setNota] = useState(r.observacao ?? "");
+  const notaMudou = nota.trim() !== (r.observacao ?? "").trim();
   const motivo = rotuloDoMotivo(r.motivo ?? r.caso?.tipo);
   const rodar = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); toast.success(ok); fechar(); } catch (e) { toast.error((e as Error).message); }
@@ -295,8 +306,21 @@ function Detalhe({ r, fechar }: { r: Reenvio; fechar: () => void }) {
           <Dado rotulo="Último evento">{r.ultimo_titulo}{r.ultimo_local ? ` · ${r.ultimo_local}` : ""}{r.ultimo_em ? ` · ${diaMes(r.ultimo_em)}` : ""}</Dado>
         )}
         <Dado rotulo={motivo ? "Motivo do reenvio" : "Origem"}>{motivo || ROTULO_ORIGEM[r.origem]} · {diaMes(r.criado_em)}</Dado>
-        {r.observacao && <Dado rotulo="Anotação"><span className="whitespace-pre-wrap">{r.observacao}</span></Dado>}
       </dl>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="reenvio-anotacao">Anotação</Label>
+        <Textarea id="reenvio-anotacao" value={nota} onChange={(e) => setNota(e.target.value)} rows={2} maxLength={2000}
+          placeholder="O que aconteceu e o que foi combinado" className="min-h-[60px] resize-y" />
+        {notaMudou && (
+          <div className="flex justify-end">
+            <Button size="sm" disabled={acao.isPending}
+              onClick={() => void rodar(() => acao.mutateAsync({ acao: "anotar", id: r.id, texto: nota }), nota.trim() ? "Anotação salva" : "Anotação apagada")}>
+              Salvar anotação
+            </Button>
+          </div>
+        )}
+      </div>
 
       {(r.me_id || r.postado_em || r.entregue_em) && (
         <div>

@@ -3368,6 +3368,9 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      reenvio aberto abre com a SITUAÇÃO numa faixa (`situacaoDoReenvio`, `data-situacao`) e três
      linhas (rastreio, último evento, motivo); datas, protocolo do Melhor Envio e "Desfazer
      vínculo" ficam em "Detalhes da etiqueta", fechado.
+   - **Anotação do reenvio** (`20261329`, `carbo_reenvio_anotar(id, texto)`): o PORQUÊ do
+     problema, escrito no reenvio aberto e mostrado no card (faixa âmbar, até 3 linhas); a
+     busca também a lê. É a coluna `observacao` que já existia. Só texto: não muda coluna.
    - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
      a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
 
