@@ -479,7 +479,7 @@ export function agruparConversas(
     conversas.push({
       wa_id,
       numero_id: numeroDaConversa,
-      cliente: doPedido ?? doWhats,
+      cliente: nomeLegivel(doPedido ?? doWhats) || null,
       // Só vale mostrar o segundo quando ele diz alguma coisa a mais.
       nome_whatsapp:
         doWhats && doPedido &&
@@ -892,7 +892,7 @@ export function conversaDoResumo(r: ResumoConversa): Conversa {
   return {
     wa_id: r.wa_id,
     numero_id: r.numero_id,
-    cliente: doPedido ?? doWhats,
+    cliente: nomeLegivel(doPedido ?? doWhats) || null,
     nome_whatsapp:
       doWhats && doPedido && doWhats.trim().toLowerCase() !== doPedido.trim().toLowerCase()
         ? doWhats : null,
@@ -1074,13 +1074,42 @@ export function conversasParadas(
  * `carbo_wa_caixa_v2` usa); com menos, é número pela metade e vale o trecho.
  */
 export function buscaCasaNumero(termo: string, wa_id: string): boolean {
-  const alvo = termo.replace(/\D/g, "");
+  const alvo = semZeroDoDdd(termo.replace(/\D/g, ""));
   if (!alvo) return false;
   const d = wa_id.replace(/\D/g, "");
   if (d.includes(alvo)) return true;
+  // ⚠️ Nove dígitos começando por 9 = o celular SEM o DDD, do jeito que as
+  // pessoas falam o número (29/12/2026: "só acha pelos últimos 8"). O `wa_id`
+  // muitas vezes vem sem esse 9, então vale o final de 8 dígitos.
+  if (alvo.length === 9 && alvo[0] === "9") return d.endsWith(alvo.slice(1));
   if (alvo.length < 10) return false;
   const chave = chaveDaBusca(alvo);
   return !!chave && chave === chaveDaBusca(d);
+}
+
+/**
+ * O termo que vai ao BANCO. Quando a busca é só um número (com espaço, traço,
+ * parênteses ou +), vai em dígitos, sem o zero da frente; o celular de nove
+ * dígitos sem DDD vai pelos oito finais, que é o que o banco acha por trecho.
+ * Texto com letra vai como foi digitado, com a fonte "enfeitada" desfeita.
+ */
+export function termoDeBusca(bruto: string): string {
+  const t = bruto.normalize("NFKC").trim();
+  if (!t || !/^[\d\s()+.\-]+$/.test(t)) return t;
+  const d = semZeroDoDdd(t.replace(/\D/g, ""));
+  if (d.length === 9 && d[0] === "9") return d.slice(1);
+  return d || t;
+}
+
+/** "081 9…": o zero na frente do DDD não faz parte do número. Só com o
+ *  tamanho de DDD + número (11 ou 12 com o zero); trecho como "0838" fica. */
+function semZeroDoDdd(d: string): string {
+  return d[0] === "0" && (d.length === 11 || d.length === 12) ? d.slice(1) : d;
+}
+
+/** O nome como se lê: letras "enfeitadas" (𝖏𝖔𝖓𝖆𝖙𝖍𝖆𝖓, ｊｏｎ) viram letras comuns. */
+export function nomeLegivel(nome: string | null | undefined): string {
+  return (nome ?? "").normalize("NFKC").replace(/\s+/g, " ").trim();
 }
 
 /** DDD + 8 últimos — CÓPIA de `public.carbo_fone_chave`. */

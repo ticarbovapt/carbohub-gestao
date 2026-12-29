@@ -3291,6 +3291,17 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    **Caso aberto por gestor fica com "Ninguém"** (mesma migração): `carbo_atend_distribuir` só
    distribui caso sem responsável quando quem abriu é atendente da equipe (ou o sistema).
 
+12f. **Etapa 2, primeira parte** (29/12/2026, `20261323`): a pesquisa de satisfação NÃO sai com
+   problema em aberto (`carbo_atend_csat_problema_aberto`: etiqueta do grupo "em andamento" na
+   conversa, ou caso de pós-venda aberto num pedido do mesmo telefone; troca no texto vivo da
+   `carbo_atend_csat_reservar`). Busca das Conversas: celular de nove dígitos sem DDD casa pelos
+   oito finais e o zero na frente do DDD não conta (`termoDeBusca`/`buscaCasaNumero`); nome com
+   letra "enfeitada" é desfeito com NFKC na tela (`nomeLegivel`) e no banco
+   (`carbo_wa_texto_chave_busca`). Linha da lista leva `data-conversa` e `aria-current`. No
+   Pós-venda as setas dizem o que andam ("Próxima página" × "Próximo período"): as duas se
+   chamavam "Seguinte". ⚠️ Bugs 9, 10 e 11 (texto do modelo, "#" no rastreio, áudio) esperam
+   medição em produção; a regra de lida do gestor ("fantasma") não mudou.
+
 ### Conversas — fase 1 da varredura (23/11/2026)
 Chamados do Atendimento ("mensagens não carregam", "histórico some", "mensagem
 amarela", "não consigo mandar PNG/JPG") + varredura do front e do banco. Plano

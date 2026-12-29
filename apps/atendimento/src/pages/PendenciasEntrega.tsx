@@ -692,11 +692,15 @@ function Segmentos<T extends string>({ itens, ativo, onTrocar, grande }: {
   );
 }
 
-function BotaoSeta({ lado, disabled, onClick }: { lado: "antes" | "depois"; disabled: boolean; onClick: () => void }) {
+/* ⚠️ Cada seta diz O QUE anda (29/12/2026): a tela tem duas (período e página),
+   e as duas se chamavam "Seguinte" — quem procurava o botão pelo nome achava a
+   do período, que no mês corrente fica desligada. */
+function BotaoSeta({ lado, o, disabled, onClick }: { lado: "antes" | "depois"; o: "página" | "período"; disabled: boolean; onClick: () => void }) {
   const Icone = lado === "antes" ? ChevronLeft : ChevronRight;
   return (
     <Button variant="outline" size="icon" className="h-9 w-9 shrink-0" disabled={disabled} onClick={onClick}
-      aria-label={lado === "antes" ? "Anterior" : "Seguinte"}>
+      aria-label={o === "página" ? (lado === "antes" ? "Página anterior" : "Próxima página")
+        : (lado === "antes" ? "Período anterior" : "Próximo período")}>
       <Icone className="h-4 w-4" />
     </Button>
   );
@@ -738,7 +742,7 @@ function Paginador({ pagina, total, itens, onTrocar }: { pagina: number; total: 
     <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
       <span className="text-sm tabular-nums text-muted-foreground">{de}–{ate} de {itens}</span>
       <div className="flex items-center gap-1">
-        <BotaoSeta lado="antes" disabled={pagina <= 1} onClick={() => onTrocar(pagina - 1)} />
+        <BotaoSeta lado="antes" o="página" disabled={pagina <= 1} onClick={() => onTrocar(pagina - 1)} />
         {paginasVisiveis(pagina, total).map((n, i) => n === "…"
           ? <span key={`r${i}`} className="px-1 text-sm text-muted-foreground">…</span>
           : (
@@ -747,7 +751,7 @@ function Paginador({ pagina, total, itens, onTrocar }: { pagina: number; total: 
               {n}
             </Button>
           ))}
-        <BotaoSeta lado="depois" disabled={pagina >= total} onClick={() => onTrocar(pagina + 1)} />
+        <BotaoSeta lado="depois" o="página" disabled={pagina >= total} onClick={() => onTrocar(pagina + 1)} />
       </div>
     </div>
   );
@@ -1026,7 +1030,7 @@ export default function PendenciasEntrega() {
           {aba === "todos" && (
             <>
               <div className="flex items-center gap-1.5">
-                {modo !== "periodo" && <BotaoSeta lado="antes" disabled={janela.de <= limite.de} onClick={() => passo(-1)} />}
+                {modo !== "periodo" && <BotaoSeta lado="antes" o="período" disabled={janela.de <= limite.de} onClick={() => passo(-1)} />}
                 <Select value={modo} onValueChange={(v) => trocarModo(v as Modo)}>
                   <SelectTrigger className="h-9 w-auto min-w-44 gap-2 font-medium">
                     <span>{modo === "semana" ? `${diaMes(janela.de)} a ${diaMes(janela.ate)}`
@@ -1038,7 +1042,7 @@ export default function PendenciasEntrega() {
                     <SelectItem value="periodo">Escolher período</SelectItem>
                   </SelectContent>
                 </Select>
-                {modo !== "periodo" && <BotaoSeta lado="depois" disabled={janela.ate >= limite.ate} onClick={() => passo(1)} />}
+                {modo !== "periodo" && <BotaoSeta lado="depois" o="período" disabled={janela.ate >= limite.ate} onClick={() => passo(1)} />}
               </div>
               {modo === "periodo" && (
                 <div className="flex items-center gap-2">
