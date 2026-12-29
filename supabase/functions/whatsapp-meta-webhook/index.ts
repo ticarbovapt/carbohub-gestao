@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
   let status = 0, inbound = 0, templates = 0, repetidos = 0;
   // Mídia que o cliente mandou: guardada no NOSSO storage depois de responder.
   const midiasAGuardar: string[] = [];
-  // "Não fui eu", respondido à mensagem do Zé (20261329): encerra e não saúda.
+  // "Não fui eu", respondido à mensagem do Zé (20261330): encerra e não saúda.
   const enganos: { numeroId: string; waId: string; wamid: string }[] = [];
   // Mensagens que podem receber o aviso "fale com o SAC" (20261214).
   const paraRedirecionar: { numeroId: string; waId: string; wamid: string }[] = [];

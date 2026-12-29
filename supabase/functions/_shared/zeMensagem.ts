@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // zeMensagem — a primeira mensagem que o número do SAC manda no WhatsApp a quem
-// pediu contato ao Zé (20261329). Regras puras, sem Deno e sem rede.
+// pediu contato ao Zé (20261330). Regras puras, sem Deno e sem rede.
 //
 // Três modelos da Meta, na conta da CarboZé, todos com {{1}} nome · {{2}} assunto:
 //   ze_sac_atendimento      dúvida, pedido, FDS, outro assunto

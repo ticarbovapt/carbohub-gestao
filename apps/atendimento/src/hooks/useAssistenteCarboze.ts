@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Assistente CarboZé: os pedidos do SAC que chegam pelo Zé (20261329).
+// Assistente CarboZé: os pedidos do SAC que chegam pelo Zé (20261330).
 // ⚠️ Funções jsonb; erro SOBE (nunca vira quadro vazio).
 // ⚠️ A tabela não tem policy, então o Realtime não entrega: a novidade chega pela
 // releitura de 60 s.

@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Assistente CarboZé → o pedido aberto (`?pedido=<id>`): o que a pessoa contou ao
-// Zé, a mensagem que mandamos e "marcar como resolvido" (20261329).
+// Zé, a mensagem que mandamos e "marcar como resolvido" (20261330).
 // ─────────────────────────────────────────────────────────────────────────────
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";

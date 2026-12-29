@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Assistente CarboZé — o que a tela sabe sobre os pedidos de atendimento que
-// chegam pelo Zé (20261329). A SITUAÇÃO é calculada no banco, da conversa do
+// chegam pelo Zé (20261330). A SITUAÇÃO é calculada no banco, da conversa do
 // WhatsApp (`carbo_assistente_sac_situacoes`); as COLUNAS são daqui.
 // ⚠️ Situação nova no banco entra numa coluna aqui, senão o cartão some da tela.
 // ⚠️ Os assuntos são os de `ASSUNTOS` em `supabase/functions/_shared/zeChat.ts`.

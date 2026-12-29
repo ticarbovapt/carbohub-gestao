@@ -31,13 +31,12 @@ const dep = (r: { ok: boolean; motivo?: string } | Error = { ok: true }, m: Mens
 
 describe("Zé: de onde pode chamar", () => {
   it("aceita o domínio e os endereços da Vercel do projeto", () => {
-    for (const o of [SITE, "https://asistente.grupocarbo.com.br", "https://landing-grupocarbo.vercel.app",
-      "https://landing-grupocarbo-git-claude-x-time.vercel.app"]) expect(origemDoZe(o)).toBe(o);
+    for (const o of [SITE, "https://asistente.grupocarbo.com.br", "https://lp-grupocarbo.vercel.app"]) expect(origemDoZe(o)).toBe(o);
   });
   it("recusa o resto", () => {
     for (const o of [null, "", "http://assistente.grupocarbo.com.br", `${SITE}.evil.example`,
-      "https://outro.vercel.app", "https://landing-grupocarboX.vercel.app",
-      "https://landing-grupocarbo.vercel.app.evil.example"]) expect(origemDoZe(o)).toBeNull();
+      "https://outro.vercel.app", "https://lp-grupocarbo-x.vercel.app",
+      "https://lp-grupocarbo.vercel.app.evil.example"]) expect(origemDoZe(o)).toBeNull();
   });
 });
 

@@ -8747,8 +8747,8 @@ landing-grupocarbo   index.html           gravarLead() · irProSac() · ENVIO_LI
 supabase/functions   ze-chat-lead         recebe (navegador, sem login, sem segredo) e manda a mensagem
                      _shared/zeChat.ts    TODA a regra: origem, limpeza, assuntos (vitest: src/test/ze-chat)
                      _shared/zeMensagem.ts  o que vai no WhatsApp e o "Não fui eu"
-migrações            20261328             f16 · carbo_assistente_envios · _lead · _lead_pegar
-                     20261329             SAC: _sac · _mensagem_reservar/_concluir · _engano · _sac_quadro
+migrações            20261329             f16 · carbo_assistente_envios · _lead · _lead_pegar
+                     20261330             SAC: _sac · _mensagem_reservar/_concluir · _engano · _sac_quadro
 apps/crm             /assistente/contatos   Pipelines com `funilFixo` (menu Assistente › Contatos)
 apps/atendimento     /assistente-carboze    quadro dos pedidos do SAC
 ```
@@ -8792,7 +8792,7 @@ pedido, produto, troca, outro e os três de "Já sou parceiro").
 
 **Para mexer**
 10. **Endereço novo do Zé** ⇒ `ORIGENS_DO_ZE` em `zeChat.ts`. Hoje passam
-    `assistente.` e `asistente.grupocarbo.com.br` e os `landing-grupocarbo*.vercel.app`.
+    `assistente.` e `asistente.grupocarbo.com.br` e `lp-grupocarbo.vercel.app`.
 11. **Origem nova de lead** precisa entrar no CHECK `crm_sales_leads_source_ck`
     além de `SOURCES`; funil novo, no `crm_sales_leads_funnel_type_check`.
 12. **Caminho novo do chat** ⇒ `limparEnvio` (`zeChat.ts`), o CHECK de

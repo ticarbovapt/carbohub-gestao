@@ -590,10 +590,10 @@ begin
   on conflict do nothing;
   perform public.carbo_seg_calcular();
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261329', 'mapa de uso do assistente no Atendimento', true, 'registrado');
+  values ('20261330', 'mapa de uso do assistente no Atendimento', true, 'registrado');
 exception when others then
   insert into public.carbo_migracao_log(migracao, alvo, ok, detalhe)
-  values ('20261329', 'mapa de uso do assistente no Atendimento', false, sqlerrm);
+  values ('20261330', 'mapa de uso do assistente no Atendimento', false, sqlerrm);
 end $$;
 
 notify pgrst, 'reload schema';

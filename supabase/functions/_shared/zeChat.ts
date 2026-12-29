@@ -3,9 +3,9 @@
 //
 // O Zé roda no navegador de quem visita a página (repo `landing-grupocarbo`). Os
 // caminhos que chegam aqui:
-//   parceiro   "Quero ser parceiro"       → card no Carbo Sales (20261328)
-//   litragem   compra de 500 mL ou 1 L    → card no Carbo Sales (20261328)
-//   sac        dúvida, FDS, pedido, troca, suporte a parceiro → Atendimento (20261329)
+//   parceiro   "Quero ser parceiro"       → card no Carbo Sales (20261329)
+//   litragem   compra de 500 mL ou 1 L    → card no Carbo Sales (20261329)
+//   sac        dúvida, FDS, pedido, troca, suporte a parceiro → Atendimento (20261330)
 // Depois de gravar, o número do SAC manda a primeira mensagem no WhatsApp
 // (`zeMensagem.ts`). Caminho novo entra em `limparEnvio`, no CHECK de
 // `carbo_assistente_envios` e com a função de destino dele.
@@ -22,18 +22,13 @@ import { ipDaChamada } from "./vaptChat.ts";
 export const ORIGENS_DO_ZE = [
   "https://assistente.grupocarbo.com.br",
   "https://asistente.grupocarbo.com.br",
+  "https://lp-grupocarbo.vercel.app",
 ] as const;
-
-/**
- * Os endereços que a Vercel dá ao projeto (`landing-grupocarbo.vercel.app`, o da
- * branch e o de cada deploy). Servem para testar antes do domínio.
- */
-const VERCEL_DO_ZE = /^https:\/\/landing-grupocarbo(-[a-z0-9-]{1,80})?\.vercel\.app$/;
 
 /** Devolve a origem se ela é do Zé; senão `null`. Filtro de navegador, não autenticação. */
 export function origemDoZe(origin: string | null | undefined): string | null {
   if (!origin) return null;
-  return (ORIGENS_DO_ZE as readonly string[]).includes(origin) || VERCEL_DO_ZE.test(origin) ? origin : null;
+  return (ORIGENS_DO_ZE as readonly string[]).includes(origin) ? origin : null;
 }
 
 /** Corpo maior que isto é recusado. */
@@ -82,7 +77,7 @@ export function telefoneDoBrasil(v: unknown): string | null {
 /** O que se quer comprar por fora do site. */
 export const VERSOES: Record<string, string> = { "500": "500 mL", "1l": "1 L" };
 
-/** Os assuntos do SAC: o texto que vai na mensagem e no recado. Lista fechada (CHECK da 20261329). */
+/** Os assuntos do SAC: o texto que vai na mensagem e no recado. Lista fechada (CHECK da 20261330). */
 export const ASSUNTOS: Record<string, string> = {
   duvida: "Dúvida sobre o CarboZé",
   fds: "Ficha com Dados de Segurança (FDS)",

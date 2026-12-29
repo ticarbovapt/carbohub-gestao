@@ -314,7 +314,7 @@ export const FUNNEL_CONFIG: Record<FunnelType, FunnelConfig> = {
   f15:{ id: "f15", name: "Closer",                           shortName: "Closer",        description: "Closer — fecha o que o SDR qualificou", icon: "💼", color: "#16A34A", cycleLabel: "1-15 dias", stages: STAGES_INBOUND },
   f14:{ id: "f14", name: "Pré-Vendas",                       shortName: "Pré-Vendas",    description: "SDR — qualifica o lead e repassa ao closer", icon: "🎯", color: "#65A30D", cycleLabel: "1-30 dias", stages: STAGES_PREVENDAS },
   // Assistente do CarboZé (o Zé): parceiros e compra de 500 mL ou 1 L. Mora em /assistente/contatos
-  // (20261328), fora de Funis e do "Todos".
+  // (20261329), fora de Funis e do "Todos".
   f16:{ id: "f16", name: "Assistente · Contatos",            shortName: "Assistente",    description: "Quem pediu contato comercial ao assistente do CarboZé", icon: "🤝", color: "#3BC770", cycleLabel: "1-15 dias", stages: STAGES_INBOUND },
 };
 
