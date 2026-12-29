@@ -31,6 +31,7 @@ import { ESTADOS, ROTULO_ESTADO, estadoDoCaso, type EstadoCaso } from "@/lib/pos
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Pendencia } from "@/hooks/usePendenciasEntrega";
 import { AnexosDoCaso } from "@/components/posvenda/AnexosDoCaso";
+import { prazoPayt } from "@/lib/posvendaReembolso";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // O caso de pós-venda de um pedido: escolher o tipo, seguir o roteiro passo a
@@ -347,6 +348,25 @@ function PassoAtual({ caso, passo, p }: { caso: Caso; passo: Passo; p: Pendencia
       )}
 
       {mensagem && <MensagemPronta texto={mensagem} />}
+
+      {passo.reembolso && (() => {
+        // Prazo de estorno da PayT: Pix 89 dias, cartão 180 dias depois da compra.
+        const prazo = prazoPayt(p.canal, p.data_pedido);
+        if (!prazo) return null;
+        const d = (iso: string) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+        return (
+          <p data-prazo-payt className={cn("rounded-md border px-3 py-2 text-sm",
+            prazo.cartaoVencido ? "border-red-500/40 bg-red-500/[0.05] text-red-700 dark:text-red-400"
+              : prazo.pixVencido || prazo.pixFaltam <= 7 ? "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
+              : "bg-muted/40 text-muted-foreground")}>
+            {prazo.cartaoVencido
+              ? `Fora do prazo de estorno da PayT (Pix até ${d(prazo.pixAte)}, cartão até ${d(prazo.cartaoAte)}): o reembolso é feito por fora.`
+              : prazo.pixVencido
+                ? `Estorno na PayT: o prazo do Pix venceu em ${d(prazo.pixAte)}; cartão até ${d(prazo.cartaoAte)}.`
+                : `Estorno na PayT: Pix até ${d(prazo.pixAte)}${prazo.pixFaltam <= 7 ? ` (${prazo.pixFaltam === 0 ? "vence hoje" : `faltam ${prazo.pixFaltam} dias`})` : ""} · cartão até ${d(prazo.cartaoAte)}.`}
+          </p>
+        );
+      })()}
 
       {(passo.campos ?? []).length > 0 && (
         <div className="grid gap-3 sm:grid-cols-2">

@@ -3119,6 +3119,13 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    nunca vira 'pago' (o CHECK `pago_coerente` exige comprovante do Financeiro). ⚠️ Erro
    ao criar a linha DERRUBA o registro do caso; só o aviso é melhor-esforço.
 
+8c. **Estorno na PayT continua MANUAL** (decisão do dono do processo, 29/12/2026): a PayT
+   não aceita pedido de estorno pelo sistema e o caso NÃO fecha sozinho quando ela avisa o
+   estorno. Quem fecha o caso parado em "enviar comprovante" é a pessoa ("Já enviei por
+   outro meio"). O passo de pedir o reembolso mostra o PRAZO da PayT quando o pedido é dela
+   (`lib/posvendaReembolso.ts`, teste `reembolsoPayt.test.ts`): Pix 89 dias e cartão 180
+   dias depois da compra; passado o do cartão, "o reembolso é feito por fora". Só aviso.
+
 9. **Fluxogramas** (`docs/posvenda/fluxos/*.png`, 17/11/2026, pedido do dono do processo): um por
    tipo de caso + visão geral + reembolso, GERADOS do `posvendaCasos.ts` por
    `node docs/posvenda/gerar-fluxos.mjs` (graphviz). ⚠️ Roteiro mudou ⇒ rode de novo na MESMA tarefa;
