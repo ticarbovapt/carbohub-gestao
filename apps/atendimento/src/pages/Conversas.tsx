@@ -215,7 +215,7 @@ function inicialDe(cliente: string | null, wa_id: string): string {
 
 /** Busca sem acento e sem caixa: quem digita "jose" tem de achar "José". */
 const normalizar = (s: string) =>
-  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  s.normalize("NFKC").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 /** Número de WhatsApp se digita como se quer — com DDI, traço, parênteses.
  *  Comparar só os dígitos evita que "(84) 99999" não ache "5584999999999". */
@@ -3063,6 +3063,7 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
 
   return (
     <button type="button" onClick={() => onAbrir(c.wa_id)}
+            data-conversa={c.wa_id} aria-current={selecionada ? "true" : undefined}
             className={`relative w-full border-b border-border/60 px-3 py-2.5 text-left
                         transition-colors last:border-b-0 ${
               selecionada
