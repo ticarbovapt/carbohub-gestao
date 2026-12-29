@@ -3823,6 +3823,32 @@ webhook com log cru e reprocessamento.
    (`abaLista`): o banco já buscava no histórico inteiro do número e a aba
    escondia o que voltava. As abas ficam apagadas; clicar numa apaga a busca.
 
+17. ⭐ **"Em atendimento por X", a pergunta antes de enviar e o recado em destaque**
+   (`20261334`, 29/12/2026, etapa 7 do documento do pós-venda).
+   ```
+   carbo_wa_em_atendimento (+ _config.minutos = 10)   quem escreve ou respondeu há pouco, por conversa
+   carbo_wa_em_atendimento_bater / _soltar            a tela (no máximo 1 batida por minuto ao digitar)
+   carbo_wa_antes_de_enviar(numero, wa_id)            chamada ANTES de cada envio
+   carbo_wa_notas.destaque + carbo_wa_nota_destacar   o recado no topo ("não conduzir")
+   carbo_wa_caixa_avisos(numero)                      a lista: quem atende o quê e quem tem destaque
+   lib/emAtendimento.ts · hooks/useEmAtendimento.ts   regras puras (teste `emAtendimento.test.ts`) e IO
+   ```
+   - Quem ESCREVE ou envia fica com a conversa por `minutos`; sair sem enviar solta na hora.
+     Abrir a conversa não pega nada.
+   - `podeEnviar()` (em `Conversa`) vale para texto, arquivo, áudio e modelo de retomada: se
+     outra pessoa está na conversa, ou a ÚLTIMA resposta de gente depois da última mensagem do
+     cliente é de outra pessoa, a tela pergunta ("Enviar mesmo assim") mostrando o que foi dito.
+     O mesmo aviso não é perguntado de novo na visita (`chaveDoAviso`). Envio novo nas
+     Conversas: chame `podeEnviar()` antes.
+   - ⚠️ É AVISO entre colegas, não permissão: leitura que falha ou função ausente deixa enviar.
+     As edge functions de envio NÃO foram tocadas.
+   - ⚠️ Não muda dono, status, fila nem métrica. Aviso automático (sem autor) não conta como
+     resposta; reação do cliente não conta como mensagem dele.
+   - ⚠️ `useAvisosDaCaixa(numero, aoVivo)`: o canal do Realtime é aberto SÓ pela página; a
+     conversa aberta passa `false` (dois canais com o mesmo nome brigam).
+   - O recado nasce com o id gerado na tela (`useAnotar` devolve o id) para poder ser
+     destacado logo depois de gravar.
+
 ### O número dos DISPAROS manda o cliente para o SAC (30/11/2026, `20261214`)
 Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé
 (1255756280958635) é dos avisos, recompra e carrinho. Quem escreve nele recebe

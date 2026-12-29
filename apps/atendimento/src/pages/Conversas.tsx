@@ -13,7 +13,7 @@ import {
   BellRing, BellOff, Check, CheckCheck, Inbox, Undo2, Sparkles, UserCheck, Tag as TagIcon, Plus,
   CalendarClock, Trash2, Square, Play, Pause, Download, StickyNote, EyeOff, Copy,
   Maximize2, SlidersHorizontal, ChevronDown, MessageSquarePlus, Link2, Reply, SmilePlus, CornerUpLeft,
-  Mail, MailOpen, Pin,
+  Mail, MailOpen, Pin, PinOff, PenLine,
 } from "lucide-react";
 import { toast } from "sonner";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
@@ -35,6 +35,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  useAvisosDaCaixa, useDestacarNota, antesDeEnviar, baterEmAtendimento, soltarEmAtendimento,
+} from "@/hooks/useEmAtendimento";
+import {
+  outroAtendendo, atendendoPorConversa, perguntaAntesDeEnviar, primeiroNomeDe, BATIDA_MS,
+} from "@/lib/emAtendimento";
 import {
   useConversas, useConversasAntigas, useConversasAoVivo, useMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
   useNumeros, type NumeroWa, useBuscaOutrosNumeros,
@@ -381,18 +387,27 @@ const ehNomeDeGravacao = (t: string) => /^audio-\d+\.(ogg|m4a|webm|mp4)$/i.test(
  * ⚠️ `soHora`, não `hora`: o dia já está no separador logo acima, e repeti-lo em
  * cada recado é o mesmo carimbo que o horário dos balões evita.
  */
-function Recado({ n, apagar }: { n: Nota; apagar: () => void }) {
+function Recado({ n, apagar, destacar }: { n: Nota; apagar: () => void; destacar: () => void }) {
   const anexos = n.anexos ?? [];
   return (
     <div className="my-3 flex justify-center">
-      <div className="group w-[92%] rounded-lg border border-dashed border-amber-500/40
-                      bg-amber-500/5 px-3 py-2 sm:w-[80%]">
+      <div data-recado-destaque={n.destaque ? "sim" : undefined}
+           className={`group w-[92%] rounded-lg border px-3 py-2 sm:w-[80%] ${
+             n.destaque
+               ? "border-red-500/50 bg-red-500/10"
+               : "border-dashed border-amber-500/40 bg-amber-500/5"}`}>
         <p className="flex items-center gap-1.5 text-[10px] leading-none text-amber-500/90">
           <StickyNote className="h-3 w-3 shrink-0" />
           <span className="shrink-0 font-medium">recado interno · só o time vê</span>
           <span className="ml-auto min-w-0 truncate text-muted-foreground/70">
             {n.autor_nome ?? "alguém do time"} · {soHora(n.criado_em)}
           </span>
+          <button type="button" onClick={destacar}
+                  className={`shrink-0 transition-opacity hover:text-red-500 ${
+                    n.destaque ? "text-red-500" : "opacity-0 group-hover:opacity-100"}`}
+                  aria-label={n.destaque ? "Tirar destaque" : "Destacar no topo"}>
+            {n.destaque ? <PinOff className="h-3 w-3" /> : <Pin className="h-3 w-3" />}
+          </button>
           <button type="button" onClick={apagar}
                   className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100
                              hover:text-red-500"
@@ -1671,6 +1686,47 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
   const notas = useNotas(c.wa_id, c.numero_id);
   const anotar = useAnotar();
   const apagarNota = useApagarNota();
+  const destacarNota = useDestacarNota();
+  const [destacarRecado, setDestacarRecado] = useState(false);
+
+  /* ── Em atendimento por X (20261334) ───────────────────────────────────
+     Quem ESCREVE ou envia fica com a conversa por alguns minutos; a outra
+     pessoa vê o aviso e, ao enviar, confirma. ⚠️ É aviso entre colegas: se a
+     leitura falhar, o envio segue. */
+  const { user: eu } = useAuth();
+  const avisos = useAvisosDaCaixa(c.numero_id, false);
+  const outro = outroAtendendo(avisos.data, c.wa_id, eu?.id);
+  const ultimaBatida = useRef(0);
+  const enviouNestaVisita = useRef(false);
+  const avisoConfirmado = useRef<string | null>(null);
+  const conferindo = useRef(false);
+  useEffect(() => {
+    const numero = c.numero_id, wa = c.wa_id;
+    return () => {
+      // Escreveu e saiu sem enviar: a conversa volta a ficar livre na hora.
+      if (numero && ultimaBatida.current && !enviouNestaVisita.current) void soltarEmAtendimento(numero, wa);
+    };
+  }, [c.numero_id, c.wa_id]);
+  /** Pergunta ao banco se há alguém na frente; devolve se pode enviar. */
+  const podeEnviar = async (): Promise<boolean> => {
+    if (!c.numero_id) return true;
+    if (conferindo.current) return false;
+    conferindo.current = true;
+    try {
+      const r = await antesDeEnviar(c.numero_id, c.wa_id);
+      const pergunta = perguntaAntesDeEnviar(r, avisoConfirmado.current);
+      if (pergunta) {
+        if (!(await confirmar({ titulo: pergunta.titulo, mensagem: pergunta.mensagem, confirmar: "Enviar mesmo assim" }))) return false;
+        avisoConfirmado.current = pergunta.chave;
+        void baterEmAtendimento(c.numero_id, c.wa_id, true);
+      }
+      ultimaBatida.current = Date.now();
+      enviouNestaVisita.current = true;
+      return true;
+    } finally {
+      conferindo.current = false;
+    }
+  };
   const [recado, setRecado] = useState("");
   const [anexosRecado, setAnexosRecado] = useState<{ arquivo: File; url: string }[]>([]);
   const recadoArquivoRef = useRef<HTMLInputElement | null>(null);
@@ -1684,9 +1740,10 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
 
   const descartarPrevia = () => { setPrevia(null); setLegendaPrevia(""); };
 
-  const enviarPrevia = () => {
+  const enviarPrevia = async () => {
     if (!previa) return;
-    mandarArquivo(previa.arquivo, previa.som ? undefined : legendaPrevia);
+    // Quem desiste no aviso de "outra pessoa atendendo" não perde a prévia.
+    if (!(await mandarArquivo(previa.arquivo, previa.som ? undefined : legendaPrevia))) return;
     setPrevia(null);
     setLegendaPrevia("");
   };
@@ -1729,10 +1786,15 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
       wa_id: c.wa_id, numero_id: c.numero_id, texto: recado,
       arquivos: anexosRecado.map((a) => a.arquivo),
     }, {
-      onSuccess: () => {
+      onSuccess: (id) => {
         anexosRecado.forEach((a) => URL.revokeObjectURL(a.url));
         setAnexosRecado([]);
         setRecado(""); setAba("responder"); toast.success("Anotado");
+        if (destacarRecado && id) {
+          destacarNota.mutate({ id, wa_id: c.wa_id, destaque: true },
+            { onError: (e) => toast.error((e as Error).message) });
+        }
+        setDestacarRecado(false);
       },
       onError: (e) => toast.error((e as Error).message),
     });
@@ -1973,12 +2035,14 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
     if (pertoDoFim.current) setNovasAbaixo(0);
   };
 
-  const mandarArquivo = (arquivo: File, legenda?: string) => {
+  const mandarArquivo = async (arquivo: File, legenda?: string): Promise<boolean> => {
+    if (!(await podeEnviar())) return false;
     enviarMidia.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, arquivo, legenda: legenda?.trim() || undefined,
                          responde_a: citando?.wamid ?? null }, {
       onSuccess: () => { setCitando(null); toast.success("Enviado"); },
       onError: (e) => toast.error((e as Error).message),
     });
+    return true;
   };
 
   const gravar = async () => {
@@ -2020,11 +2084,12 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
     }
   };
 
-  const enviar = () => {
+  const enviar = async () => {
     const t = texto.trim();
     // ⚠️ `isPending`: com o Enter enviando, dois toques rápidos mandariam a
     // mesma mensagem duas vezes ao cliente — o botão já travava, o Enter não.
     if (!t || responder.isPending) return;
+    if (!(await podeEnviar())) return;
     responder.mutate({ wa_id: c.wa_id, numero_id: c.numero_id, texto: t, responde_a: citando?.wamid ?? null }, {
       onSuccess: () => { setTexto(""); setCitando(null); toast.success("Enviada"); },
       onError: (e) => toast.error((e as Error).message),
@@ -2350,6 +2415,9 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
               const item = (l: Exclude<typeof linhas[number], { kind: "dia" }>) =>
                 l.kind === "nota"
                   ? <Recado key={l.n.id} n={l.n}
+                            destacar={() => destacarNota.mutate(
+                              { id: l.n.id, wa_id: c.wa_id, destaque: !l.n.destaque },
+                              { onError: (e) => toast.error((e as Error).message) })}
                             apagar={() => apagarNota.mutate({ id: l.n.id, wa_id: c.wa_id })} />
                   : <div key={l.m.wamid} id={`msg-${l.m.wamid}`}
                          className={realce === l.m.wamid
@@ -2488,6 +2556,31 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
             conversa e o campo de resposta sem pertencer a nenhum dos dois.
             Em aba, a pergunta "isso vai para o cliente?" é respondida ANTES de
             escrever, que é quando importa. */}
+        {(notas.data ?? []).filter((n) => n.destaque).map((n) => (
+          <div key={n.id} data-destaque-da-conversa
+               className="mb-1.5 flex items-start gap-2 rounded-md border border-red-500/50 bg-red-500/10 px-2.5 py-1.5">
+            <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-500" />
+            <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-xs font-medium leading-snug">
+              {n.texto.trim() || "Recado em destaque"}
+              <span className="ml-1.5 font-normal text-muted-foreground">
+                {primeiroNomeDe(n.autor_nome)} · {soHora(n.criado_em)}
+              </span>
+            </p>
+            <button type="button" aria-label="Tirar destaque"
+                    className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground"
+                    onClick={() => destacarNota.mutate({ id: n.id, wa_id: c.wa_id, destaque: false },
+                      { onError: (e) => toast.error((e as Error).message) })}>
+              <PinOff className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+        {outro && (
+          <p data-em-atendimento
+             className="mb-1.5 flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+            <PenLine className="h-3.5 w-3.5 shrink-0" />
+            {primeiroNomeDe(outro.nome)} está atendendo esta conversa
+          </p>
+        )}
         <div className="mb-1.5 flex items-center gap-1">
           {([
             { id: "responder", rotulo: "Responder" },
@@ -2573,6 +2666,13 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                         onClick={() => recadoArquivoRef.current?.click()}>
                   <Paperclip className="h-3.5 w-3.5" />
                 </Button>
+                <Button size="sm" variant="outline" aria-pressed={destacarRecado}
+                        data-destacar-recado
+                        className={`h-8 gap-1.5 ${destacarRecado ? "border-red-500/60 bg-red-500/10 text-red-600 dark:text-red-400" : ""}`}
+                        onClick={() => setDestacarRecado((v) => !v)}>
+                  <Pin className="h-3.5 w-3.5" />
+                  Destacar
+                </Button>
                 <Button size="sm" className="h-8 gap-1.5"
                         disabled={(!recado.trim() && anexosRecado.length === 0) || anotar.isPending}
                         onClick={anotarAgora}>
@@ -2612,7 +2712,16 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
             })()}
             <Textarea
               ref={campoResposta}
-              value={texto} onChange={(e) => setTexto(e.target.value)}
+              value={texto}
+              onChange={(e) => {
+                setTexto(e.target.value);
+                // Escrevendo: fico com a conversa (renova no máximo 1x por minuto).
+                if (c.numero_id && !outro && e.target.value.trim()
+                    && Date.now() - ultimaBatida.current > BATIDA_MS) {
+                  ultimaBatida.current = Date.now();
+                  void baterEmAtendimento(c.numero_id, c.wa_id);
+                }
+              }}
               placeholder={citando ? "Responder citando…" : "Responder…"} rows={3} maxLength={4096}
               className="resize-y border-0 bg-transparent px-1 py-0.5 text-base shadow-none sm:text-xs
                          focus-visible:ring-0 focus-visible:ring-offset-0"
@@ -2825,6 +2934,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                               mensagem: textoDoModelo(m, primeiroNome(c.cliente ?? c.nome_whatsapp)),
                               confirmar: "Enviar",
                             }))) return;
+                            if (!(await podeEnviar())) return;
                             enviarModelo.mutate(
                               { wa_id: c.wa_id, numero_id: c.numero_id, modelo: m.codigo,
                                 nome: c.cliente ?? c.nome_whatsapp },
@@ -3039,8 +3149,12 @@ function CardDoPedido({ blingId, onClose }: { blingId: number; onClose: () => vo
 /** Etiquetas visíveis na linha da lista; o resto vira "+N". */
 const MAX_TAGS_LINHA = 3;
 
-const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca, onAbrir }: {
+const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca, onAbrir, atendendo, destaque }: {
   c: Conversa; selecionada: boolean; comBusca: boolean; onAbrir: (wa_id: string) => void;
+  /** Primeiro nome de quem está escrevendo/respondendo AGORA (outra pessoa). */
+  atendendo?: string | null;
+  /** A conversa tem recado em destaque ("não conduzir"). */
+  destaque?: boolean;
 }) {
   const nivelC = nivelDaJanela(c.janela_ate);
   const tomC = TOM_JANELA[nivelC];
@@ -3219,7 +3333,19 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
               )}
             </div>
 
-            {c.responsavel_nome ? (
+            {destaque && (
+              <span data-linha-destaque title="Recado em destaque" className="shrink-0 text-red-500">
+                <Pin className="h-3 w-3" />
+              </span>
+            )}
+            {atendendo ? (
+              <span data-linha-atendendo
+                    className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 text-[9px]
+                               font-semibold leading-[13px] text-amber-700 dark:text-amber-300">
+                <PenLine className="h-2.5 w-2.5" />
+                {atendendo} atendendo
+              </span>
+            ) : c.responsavel_nome ? (
               <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground/70">
                 <UserCheck className="h-3 w-3" />
                 {c.responsavel_nome.split(" ")[0]}
@@ -3239,6 +3365,8 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
   );
 }, (a, b) =>
   a.selecionada === b.selecionada
+  && a.atendendo === b.atendendo
+  && a.destaque === b.destaque
   && a.comBusca === b.comBusca
   && a.onAbrir === b.onAbrir
   && a.c.wa_id === b.c.wa_id
@@ -4057,6 +4185,11 @@ export default function Conversas() {
   // deste número, e a conversa aberta só recarrega com evento DELA.
   useConversasAoVivo(numeroId, alvo);
 
+  // Quem atende o quê AGORA e quais conversas têm recado em destaque (20261334).
+  const avisosDaCaixa = useAvisosDaCaixa(numeroId);
+  const quemAtende = atendendoPorConversa(avisosDaCaixa.data, meuId);
+  const comDestaque = new Set((avisosDaCaixa.data?.destaques ?? []).map((d) => d.wa_id));
+
   /* ⚠️ Busca e filtro são LOCAIS e só escondem linhas. A ordenação vem pronta
      do hook (quem espera resposta primeiro) e não é tocada aqui: reordenar na
      tela criaria uma segunda regra de prioridade competindo com a do
@@ -4758,6 +4891,8 @@ export default function Conversas() {
                     {visiveis.slice(0, mostrarAte.lista ?? PASSO_LISTA).map((c) => (
                       <LinhaDaConversa key={c.wa_id} c={c}
                                        selecionada={atual?.wa_id === c.wa_id}
+                                       atendendo={quemAtende.get(c.wa_id) ?? null}
+                                       destaque={comDestaque.has(c.wa_id)}
                                        comBusca={!!busca.trim()} onAbrir={abrir} />
                     ))}
                     {visiveis.length > (mostrarAte.lista ?? PASSO_LISTA) && (

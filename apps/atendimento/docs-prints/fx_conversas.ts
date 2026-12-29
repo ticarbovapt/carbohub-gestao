@@ -191,6 +191,12 @@ const NOTAS = [
     anexos: [{ path: "/docs/conversa-aberta.jpg", nome: "print-rastreio.jpg", mime: "image/jpeg", tamanho: 180000 },
              { path: "/docs/conversa-aberta.jpg", nome: "comprovante-jadlog.pdf", mime: "application/pdf", tamanho: 90000 }] },
 ];
+// "Em atendimento por X" e recado em destaque (20261334): só no print pedido
+// com `&demo=atendendo`, para os outros prints da conversa não mudarem.
+const demoAtendendo = () => location.search.includes("demo=atendendo");
+const NOTA_DESTAQUE = { id: "nota-destaque", wa_id: rodrigo.wa_id, destaque: true,
+  texto: "Não conduzir: a troca deste pedido está com o Financeiro. Falar com a Marina antes de responder.",
+  autor: U.gestor.id, autor_nome: "Marina Alves", criado_em: min(40), apagada_em: null };
 const AGENDADAS = [
   { id: "ag1", wa_id: rodrigo.wa_id, texto: "Rodrigo, a troca foi aprovada! O kit de sachês sai amanhã.", enviar_em: new Date(agora + 150 * 60000).toISOString(), status: "pendente", motivo: null, erro_codigo: null, criado_em: min(30) },
 ];
@@ -225,7 +231,7 @@ export const FX: Record<string, unknown> = {
   carbo_wa_atendimento: ATENDIMENTO,
   carbo_wa_conversa_tag: CONVERSA_TAG,
   carbo_wa_tags: TAGS,
-  carbo_wa_notas: NOTAS,
+  carbo_wa_notas: () => (demoAtendendo() ? [...NOTAS, NOTA_DESTAQUE] : NOTAS),
   carbo_wa_agendadas: AGENDADAS,
   carbo_wa_respostas: RESPOSTAS,
   carbo_wa_modelos_atendimento: [{ codigo: "retomada", rotulo: "Retomar atendimento",
@@ -271,6 +277,18 @@ const resumoDoNumero = (n: unknown) => {
 };
 
 export const RPC_FX: Record<string, unknown> = {
+  carbo_wa_caixa_avisos: () => (demoAtendendo() ? {
+    minutos: 10,
+    atendendo: [{ wa_id: rodrigo.wa_id, user_id: U.vend2.id, nome: "Ana Souza",
+                  desde: min(4), ate: new Date(agora + 6 * 60000).toISOString() }],
+    destaques: [{ id: NOTA_DESTAQUE.id, wa_id: rodrigo.wa_id, texto: NOTA_DESTAQUE.texto,
+                  autor_nome: "Marina Alves", criado_em: NOTA_DESTAQUE.criado_em }],
+  } : { minutos: 10, atendendo: [], destaques: [] }),
+  carbo_wa_antes_de_enviar: () => (demoAtendendo() ? {
+    outra_pessoa: { user_id: U.vend2.id, nome: "Ana Souza", desde: min(4), ate: new Date(agora + 6 * 60000).toISOString() },
+    respondeu: { wamid: "wamid-ana", nome: "Ana Souza", em: min(3), tipo: "text",
+                 texto: "Oi, Rodrigo! Já estou vendo a troca com o Financeiro e te retorno ainda hoje." },
+  } : { outra_pessoa: null, respondeu: null }),
   // Motivo e desfecho ao resolver (20261244), ligado para os prints.
   carbo_atend_tab_opcoes: {
     ativo: true, obrigatoria: false,

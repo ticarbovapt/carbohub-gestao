@@ -1030,6 +1030,8 @@ export interface Nota {
   criado_em: string;
   /** Ausente antes da 20261189 — a tela trata como lista vazia. */
   anexos?: AnexoRecado[] | null;
+  /** Recado em destaque no topo da conversa (20261334). */
+  destaque?: boolean | null;
 }
 
 export const BUCKET_RECADOS = "wa-recados";
@@ -1114,8 +1116,13 @@ export function useAnotar() {
       // Só manda a coluna quando há anexo: front no ar antes da 20261189
       // continua gravando recado de texto.
       if (anexos.length) linha.anexos = anexos;
+      // O id nasce AQUI: quem destaca o recado logo depois precisa dele, e ler a
+      // linha de volta dependeria da regra de leitura.
+      const id = crypto.randomUUID();
+      linha.id = id;
       const { error } = await (supabase as any).from("carbo_wa_notas").insert(linha);
       if (error) throw error;
+      return id;
     },
     onSuccess: (_d, v) => { qc.invalidateQueries({ queryKey: ["wa-notas", v.wa_id] }); },
   });

@@ -236,7 +236,28 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 3, titulo: "Não vai para o WhatsApp", texto: "Lembrete de que o cliente nunca vê este texto nem as imagens do recado." },
           { n: 4, titulo: "Anotar", texto: "Grava o recado na conversa e volta para a aba Responder. Funciona mesmo com a janela fechada." },
           { n: 5, titulo: "Anexar", texto: "Junta imagens ou PDF ao recado (até 10, de até 10 MB cada). Com a aba Recado interno aberta, Ctrl + V cola um print direto no recado. O recado pode ser só a imagem, sem texto; o × tira o arquivo antes de anotar." },
+          { n: 6, titulo: "Destacar", texto: "Marque antes de anotar quando o recado é um aviso que ninguém pode deixar de ler (por exemplo, “não conduzir”). O recado fica em vermelho no topo do campo de resposta e a conversa ganha um alfinete na lista. No recado já gravado, o alfinete ao lado do autor põe ou tira o destaque." },
           { titulo: "Ver a imagem", texto: "No recado gravado, a imagem aparece em miniatura: clique para abrir em tela cheia. O PDF abre numa aba nova." },
+        ],
+      },
+      {
+        titulo: "Quando outra pessoa está na conversa",
+        texto: "Quem escreve ou envia uma resposta fica com a conversa por 10 minutos, e o prazo renova enquanto a pessoa continua escrevendo. Quem sai sem enviar libera a conversa na hora.",
+        print: { chave: "conversa-em-atendimento", legenda: "A Ana está respondendo o Rodrigo, e a conversa tem um recado em destaque." },
+        itens: [
+          { n: 1, titulo: "Na lista", texto: "O nome de quem está atendendo agora aparece no lugar do responsável." },
+          { n: 2, titulo: "Alfinete", texto: "A conversa tem um recado em destaque. Leia antes de responder." },
+          { n: 3, titulo: "Recado em destaque", texto: "Fica acima do campo de resposta até alguém tirar o destaque, no ícone à direita." },
+          { n: 4, titulo: "Quem está atendendo", texto: "Aparece enquanto a outra pessoa escreve ou até 10 minutos depois da última resposta dela." },
+        ],
+      },
+      {
+        titulo: "A pergunta antes de enviar",
+        texto: "Ao enviar texto, arquivo, áudio ou o modelo de retomada, o sistema confere se outra pessoa está na conversa ou se outra pessoa já respondeu depois da última mensagem do cliente. Se sim, mostra quem foi e o que ela disse.",
+        print: { chave: "conversa-enviar-aviso", legenda: "A Ana já respondeu o cliente; o sistema pergunta antes de enviar outra resposta." },
+        itens: [
+          { n: 1, titulo: "O que já foi dito", texto: "Quem respondeu, a que horas e o texto. Confira se a sua resposta ainda faz sentido." },
+          { n: 2, titulo: "Enviar mesmo assim", texto: "Envia a sua mensagem e a conversa passa a ficar com você. O mesmo aviso não é perguntado de novo nesta conversa; uma resposta nova de outra pessoa pergunta de novo. “Cancelar” mantém o texto no campo." },
         ],
       },
       {
