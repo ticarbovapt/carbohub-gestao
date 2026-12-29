@@ -19,10 +19,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { ModelosDaMeta } from "@/components/disparos/ModelosDaMeta";
 import { ResultadoDoDisparo } from "@/components/disparos/ResultadoDoDisparo";
 import {
-  ORIGENS, PUBLICOS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
+  ORIGENS, PUBLICOS, RITMO_MAXIMO, RITMO_PADRAO, SITUACOES, STATUS, aceitaComprouAte, faltaNasVariaveis, limiteDoNumero, motivoLegivel, paramsDoPublico,
   csvDasPessoas, duracao, podeReenviarDepois, previaDoTexto, previsao, progresso, ritmoValido, rotuloDaSituacao, rotuloDoPublico, variaveisIniciais,
   type OrigemVar, type Publico, type StatusDisparo, type VarDisparo,
 } from "@/lib/disparos";
@@ -190,6 +191,7 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
   const [dias, setDias] = useState("");
   const [semComprar, setSemComprar] = useState("30");
   const [pular, setPular] = useState("");
+  const [comprouAte, setComprouAte] = useState("");
   const [porMinuto, setPorMinuto] = useState(String(RITMO_PADRAO));
 
   useEffect(() => {
@@ -210,7 +212,8 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
   const mudarVar = (nomeVar: string, troca: Partial<VarDisparo>) =>
     setVars((atual) => atual.map((v) => (v.nome === nomeVar ? { ...v, ...troca } : v)));
 
-  const params = useMemo(() => (publico ? paramsDoPublico(publico, { dias, semComprar, pular }) : {}), [publico, dias, semComprar, pular]);
+  const params = useMemo(() => (publico ? paramsDoPublico(publico, { dias, semComprar, pular, comprouAte }) : {}),
+    [publico, dias, semComprar, pular, comprouAte]);
   const previa = usePrevia(publico, params);
   const numeroSel = (numeros.data ?? []).find((n) => n.phone_number_id === numeroId) ?? null;
   const limite = limiteDoNumero(numeroSel?.qualidade_limite);
@@ -320,6 +323,12 @@ function NovoDisparo({ cancelar, criado }: { cancelar: () => void; criado: (id: 
                 <div className="space-y-1.5">
                   <Label htmlFor="pub-sem">Sem comprar há (dias)</Label>
                   <Input id="pub-sem" inputMode="numeric" value={semComprar} onChange={(e) => setSemComprar(e.target.value.replace(/\D/g, ""))} />
+                </div>
+              )}
+              {aceitaComprouAte(publico) && (
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label className="block">Clientes com a última compra até</Label>
+                  <div><DatePickerInput value={comprouAte} onChange={setComprouAte} placeholder="Qualquer data" disableFuture /></div>
                 </div>
               )}
               <div className="space-y-1.5">

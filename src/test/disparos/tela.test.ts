@@ -9,10 +9,17 @@ describe("disparos (tela)", () => {
     expect(paramsDoPublico("clientes", { dias: "", semComprar: "45", pular: "" })).toEqual({});
     expect(paramsDoPublico("recompra", { dias: "90", semComprar: "", pular: "7" })).toEqual({ dias: 90, sem_comprar_dias: 30, pular_dias: 7 });
     expect(paramsDoPublico("carrinho", { dias: "abc", pular: "-3" })).toEqual({});
+    // "Última compra até": só nos públicos com cliente, e só data inteira.
+    expect(paramsDoPublico("todos", { comprouAte: "2026-11-30" })).toEqual({ comprou_ate: "2026-11-30" });
+    expect(paramsDoPublico("clientes", { comprouAte: "30/11/2026" })).toEqual({});
+    expect(paramsDoPublico("carrinho", { comprouAte: "2026-11-30" })).toEqual({});
+    expect(paramsDoPublico("recompra", { comprouAte: "2026-11-30", semComprar: "45" })).toEqual({ sem_comprar_dias: 45 });
   });
   it("rótulo do público", () => {
-    expect(rotuloDoPublico("carrinho", { dias: 30 })).toBe("Carrinho abandonado · últimos 30 dias");
-    expect(rotuloDoPublico("recompra", {})).toBe("Recompra · sem comprar há 30 dias");
+    expect(rotuloDoPublico("carrinho", { dias: 30 })).toBe("Carrinhos abandonados · últimos 30 dias");
+    expect(rotuloDoPublico("recompra", {})).toBe("Clientes · sem comprar há 30 dias");
+    expect(rotuloDoPublico("todos", { comprou_ate: "2026-11-30" })).toBe("Clientes + carrinhos abandonados · última compra até 30/11/2026");
+    expect(rotuloDoPublico("carrinho", { comprou_ate: "2026-11-30" })).toBe("Carrinhos abandonados");
     expect(rotuloDoPublico("outro", null)).toBe("outro");
   });
   it("a primeira variável nasce como o nome; texto fixo vazio não passa", () => {

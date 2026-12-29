@@ -8189,6 +8189,13 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
    telefone: pedido sem telefone não entra. Mudou a régua de pedido da Vendas
    Online (`chavePedido`, `ecommerce_status_e_venda`), confira aqui.
    ⚠️ Front antes do SQL: sem a função (PGRST202) o bloco não aparece.
+8f. **"Última compra até" e nomes dos públicos** (`20261322`, 29/12/2026, dono do processo:
+   "confuso ter Clientes e Recompra… preciso de carrinhos + quem comprou até 30/11").
+   `carbo_campanha_publico_base` aceita `comprou_ate` (dia de Brasília, inclusive) no lado
+   CLIENTE: a ÚLTIMA compra tem de ser até o dia. Campo na tela só em "Clientes (quem já
+   comprou)" e "Clientes + carrinhos abandonados" (`aceitaComprouAte`). "Recompra" virou
+   "Clientes sem comprar há um tempo" (mesmo id). ⚠️ Quem comprou depois do dia e abandonou
+   um carrinho DEPOIS da compra entra pelo carrinho. ⚠️ Sem o parâmetro nada muda.
 9. PENDENTE: 131050 (a pessoa desligou marketing na Meta) vindo de disparo não
    vira "não contatar" sozinho (o `carbo_wa_optout_automatico` lê
    `carbo_msg_envios`); o "parar/sair" digitado vira. Documentação do Admin

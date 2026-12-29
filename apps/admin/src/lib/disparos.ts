@@ -6,11 +6,14 @@ export type Publico = "carrinho" | "clientes" | "recompra" | "todos";
 
 /** ⚠️ Os ids são os que `carbo_campanha_publico_base` aceita: id novo aqui sem o banco é recusado lá. */
 export const PUBLICOS: { id: Publico; rotulo: string }[] = [
-  { id: "carrinho", rotulo: "Carrinho abandonado" },
-  { id: "clientes", rotulo: "Clientes" },
-  { id: "recompra", rotulo: "Recompra" },
-  { id: "todos", rotulo: "Clientes e carrinhos" },
+  { id: "carrinho", rotulo: "Carrinhos abandonados" },
+  { id: "clientes", rotulo: "Clientes (quem já comprou)" },
+  { id: "recompra", rotulo: "Clientes sem comprar há um tempo" },
+  { id: "todos", rotulo: "Clientes + carrinhos abandonados" },
 ];
+
+/** Os públicos que têm o lado CLIENTE e aceitam "Última compra até" (20261322). */
+export const aceitaComprouAte = (publico: string | null | undefined) => publico === "clientes" || publico === "todos";
 
 export type OrigemVar = "primeiro_nome" | "nome" | "fixo";
 export const ORIGENS: { id: OrigemVar; rotulo: string }[] = [
@@ -22,7 +25,7 @@ export const ORIGENS: { id: OrigemVar; rotulo: string }[] = [
 /** O formato do `montarPayload` do servidor: `fixo` é a reserva de uma origem que não existe. */
 export interface VarDisparo { nome: string; de: OrigemVar; fallback?: string }
 
-export interface ParamsPublico { dias?: number; sem_comprar_dias?: number; pular_dias?: number }
+export interface ParamsPublico { dias?: number; sem_comprar_dias?: number; pular_dias?: number; comprou_ate?: string }
 
 const inteiro = (v: string | number | null | undefined): number | null => {
   const n = Math.floor(Number(String(v ?? "").trim()));
@@ -30,20 +33,27 @@ const inteiro = (v: string | number | null | undefined): number | null => {
 };
 
 /** O que vai ao banco: só o que foi preenchido, e `sem_comprar_dias` só na recompra. */
-export function paramsDoPublico(publico: Publico, campos: { dias?: string; semComprar?: string; pular?: string }): ParamsPublico {
+export function paramsDoPublico(publico: Publico, campos: { dias?: string; semComprar?: string; pular?: string; comprouAte?: string }): ParamsPublico {
   const p: ParamsPublico = {};
   const dias = inteiro(campos.dias);
   if (dias) p.dias = dias;
   if (publico === "recompra") p.sem_comprar_dias = inteiro(campos.semComprar) ?? 30;
+  // Só o dia inteiro (AAAA-MM-DD): o banco converte com `::date` e recusaria outra coisa.
+  const ate = (campos.comprouAte ?? "").trim();
+  if (aceitaComprouAte(publico) && /^\d{4}-\d{2}-\d{2}$/.test(ate)) p.comprou_ate = ate;
   const pular = inteiro(campos.pular);
   if (pular) p.pular_dias = pular;
   return p;
 }
 
 export function rotuloDoPublico(publico: string, params: ParamsPublico | null | undefined): string {
-  const base = PUBLICOS.find((x) => x.id === publico)?.rotulo ?? publico;
+  const base = publico === "recompra" ? "Clientes" : PUBLICOS.find((x) => x.id === publico)?.rotulo ?? publico;
   const partes = [base];
   if (publico === "recompra") partes.push(`sem comprar há ${params?.sem_comprar_dias ?? 30} dias`);
+  if (params?.comprou_ate && aceitaComprouAte(publico)) {
+    const [a, m, d] = params.comprou_ate.split("-");
+    partes.push(`última compra até ${d}/${m}/${a}`);
+  }
   if (params?.dias) partes.push(`últimos ${params.dias} dias`);
   return partes.join(" · ");
 }
