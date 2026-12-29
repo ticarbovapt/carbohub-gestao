@@ -3368,7 +3368,7 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      reenvio aberto abre com a SITUAÇÃO numa faixa (`situacaoDoReenvio`, `data-situacao`) e três
      linhas (rastreio, último evento, motivo); datas, protocolo do Melhor Envio e "Desfazer
      vínculo" ficam em "Detalhes da etiqueta", fechado.
-   - **Anotação do reenvio** (`20261329`, `carbo_reenvio_anotar(id, texto)`): o PORQUÊ do
+   - **Anotação do reenvio** (`20261331`, `carbo_reenvio_anotar(id, texto)`): o PORQUÊ do
      problema, escrito no reenvio aberto e mostrado no card (faixa âmbar, até 3 linhas); a
      busca também a lê. É a coluna `observacao` que já existia. Só texto: não muda coluna.
    - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
@@ -6222,6 +6222,12 @@ de gastos e o banco de teste de cada PR rodaria as 715 migrações do zero e fal
    cola no SQL Editor. Migração que muda dado tem de ABORTAR sozinha quando a conferência
    diverge (o padrão da `20261157`: compara, e só troca se fechar). `RAISE NOTICE` não é
    leitura: ninguém vê.
+3b. ⚠️ **Mais de uma sessão cria migração ao mesmo tempo** (29/12/2026): duas sessões
+   escolheram `20261329` com minutos de diferença; a segunda a mergear levou
+   `duplicate key … schema_migrations_pkey`, a migração NÃO entrou, e dois arquivos com a
+   mesma versão travam os deploys seguintes. Antes de mergear migração:
+   `git fetch origin main && ls supabase/migrations | tail` de novo (não só ao criar o
+   arquivo), e o número é o maior de `origin/main` + 1.
 4. ⚠️ **PROIBIDO aplicar pelo painel, pelo assistente de IA do painel ou por MCP.** Cada
    um cria uma versão no histórico SEM arquivo, e o Supabase recusa o próximo deploy
    (a limpeza de 16/11 achou 85 dessas, de 04/05 a 04/11, sem arquivo em nenhum dos 4
