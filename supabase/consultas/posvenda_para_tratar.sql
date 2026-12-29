@@ -338,3 +338,18 @@ select me_status,
   from p
  group by 1, 2, 3
  order by 1, 2, 4 desc;
+
+-- BLOCO 16 — o que a transportadora diz dos códigos lidos como "aguardando coleta" (29/12/2026).
+-- Antes da correção de 29/12 (leitura pelo título quando o evento vem sem número), o evento
+-- "Seu pacote foi coletado pela transportadora" aparecia aqui. Depois dela, os códigos são
+-- relidos em até 3 horas e essas linhas somem: sobra "Aguardando postagem" e parecidos.
+select coalesce(t.eventos -> 0 ->> 'titulo', '(sem evento)') as ultimo_evento,
+       coalesce(t.eventos -> 0 ->> 'id', '(sem número)') as numero,
+       t.eventos -> 0 ->> 'flag' as flag,
+       count(*) as codigos,
+       min(t.consultado_em) as lido_mais_antigo,
+       max(t.consultado_em) as lido_mais_recente
+  from public.carbo_rastreio_transp t
+ where t.situacao = 'aguardando_coleta'
+ group by 1, 2, 3
+ order by 4 desc;

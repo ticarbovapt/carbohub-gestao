@@ -1,0 +1,697 @@
+[
+{
+"referenceId": 1,
+"title": "Rastreio adicionado ao Melhor Rastreio",
+"flag": "ADDED"
+},
+{
+"referenceId": 2,
+"title": "Seu pacote foi recebido pela transportadora",
+"flag": "POSTED"
+},
+{
+"referenceId": 3,
+"title": "Seu pacote foi postado",
+"flag": "POSTED"
+},
+{
+"referenceId": 4,
+"title": "Seu pacote foi postado após o horário limite",
+"flag": "POSTED"
+},
+{
+"referenceId": 5,
+"title": "Seu pacote está em movimentação",
+"flag": "POSTED"
+},
+{
+"referenceId": 6,
+"title": "Seu pacote foi transferido para outra unidade",
+"flag": "POSTED"
+},
+{
+"referenceId": 7,
+"title": "Seu pacote ainda não entrou na unidade de destino",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 8,
+"title": "Seu pacote chegou na transportadora",
+"flag": "POSTED"
+},
+{
+"referenceId": 9,
+"title": "Pacote disponível para retirada na transportadora",
+"flag": "DELIVERED"
+},
+{
+"referenceId": 10,
+"title": "O trajeto do pacote está sendo corrigido",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 11,
+"title": "Seu pacote seguirá o trajeto no próximo dia útil",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 12,
+"title": "Seu pacote está em processo de fiscalização",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 13,
+"title": "Seu pacote foi liberado pela fiscalização",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 14,
+"title": "Seu pacote embarcou no veículo",
+"flag": "POSTED"
+},
+{
+"referenceId": 15,
+"title": "Seu pacote saiu para entrega",
+"flag": "ONROUTE"
+},
+{
+"referenceId": 16,
+"title": "O prazo da entrega pode sofrer alterações",
+"flag": "ONROUTE"
+},
+{
+"referenceId": 17,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 18,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 19,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 20,
+"title": "Pacote devolvido ao remetente",
+"flag": "DELIVERED"
+},
+{
+"referenceId": 21,
+"title": "Seu pacote está disponível para retirada em caixa postal",
+"flag": "ONROUTE"
+},
+{
+"referenceId": 22,
+"title": "Seu pacote será direcionado para entrega interna",
+"flag": "ONROUTE"
+},
+{
+"referenceId": 23,
+"title": "Seu pacote foi entregue",
+"flag": "DELIVERED"
+},
+{
+"referenceId": 24,
+"title": "Solicitação de suspensão de entrega recebida",
+"flag": "REVERSE"
+},
+{
+"referenceId": 25,
+"title": "O prazo de retirada do pacote foi encerrado",
+"flag": "REVERSE"
+},
+{
+"referenceId": 26,
+"title": "Seu pacote foi devolvido aos Correios",
+"flag": "REVERSE"
+},
+{
+"referenceId": 27,
+"title": "Seu pacote será devolvido",
+"flag": "POSTED"
+},
+{
+"referenceId": 28,
+"title": "Seu pacote saiu para devolução ao remetente",
+"flag": "REVERSE"
+},
+{
+"referenceId": 29,
+"title": "Seu pacote foi extraviado",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 30,
+"title": "A informação anterior pode ser desconsiderada",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 31,
+"title": "Aguardando postagem",
+"flag": "POSTING"
+},
+{
+"referenceId": 32,
+"title": "Seu pacote foi recebido no Ponto",
+"flag": "POSTING"
+},
+{
+"referenceId": 33,
+"title": "Seu pacote foi coletado pela transportadora",
+"flag": "POSTING"
+},
+{
+"referenceId": 34,
+"title": "Pacote aguardando prazo de refugo",
+"flag": "WARNING"
+},
+{
+"referenceId": 35,
+"title": "Seu pacote está em processo de fiscalização na SEFAZ",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 36,
+"title": "Seu pacote está em processo de fiscalização no IBAMA",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 37,
+"title": "Seu pacote está em processo de fiscalização no Exército",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 38,
+"title": "Seu pacote está em processo de fiscalização no VIGIAGRO",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 39,
+"title": "Seu pacote está em processo de fiscalização na Polícia Federal",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 40,
+"title": "Seu pacote está em processo de fiscalização no INMETRO",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 41,
+"title": "Seu pacote está em processo de fiscalização na ANATEL",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 42,
+"title": "Seu pacote está em processo de fiscalização na ANVISA",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 43,
+"title": "Seu pacote foi apreendido pelo IBAMA",
+"flag": "WARNING"
+},
+{
+"referenceId": 44,
+"title": "Seu pacote foi apreendido pelo Exército",
+"flag": "WARNING"
+},
+{
+"referenceId": 45,
+"title": "Seu pacote foi apreendido pelo VIGIAGRO",
+"flag": "WARNING"
+},
+{
+"referenceId": 46,
+"title": "Seu pacote foi apreendido pela Polícia Federal",
+"flag": "WARNING"
+},
+{
+"referenceId": 47,
+"title": "Seu pacote foi apreendido pelo INMETRO",
+"flag": "WARNING"
+},
+{
+"referenceId": 48,
+"title": "Seu pacote foi apreendido pela ANATEL",
+"flag": "WARNING"
+},
+{
+"referenceId": 49,
+"title": "Seu pacote foi apreendido pela ANVISA ou pela vigilância sanitária",
+"flag": "WARNING"
+},
+{
+"referenceId": 50,
+"title": "Seu pacote foi apreendido pela polícia civil ou militar",
+"flag": "WARNING"
+},
+{
+"referenceId": 51,
+"title": "Seu pacote foi apreendido pelos Bombeiros",
+"flag": "WARNING"
+},
+{
+"referenceId": 52,
+"title": "Seu pacote foi apreendido pelos órgãos de fiscalização",
+"flag": "WARNING"
+},
+{
+"referenceId": 53,
+"title": "Seu pacote foi encaminhado para apreensão",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 54,
+"title": "Seu pacote está em processo de fiscalização na Receita Federal",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 55,
+"title": "Pacote recusado",
+"flag": "REVERSE"
+},
+{
+"referenceId": 56,
+"title": "Pacote recusado por avaria",
+"flag": "REVERSE"
+},
+{
+"referenceId": 57,
+"title": "Seu pacote foi recusado por divergência de pedido",
+"flag": "REVERSE"
+},
+{
+"referenceId": 58,
+"title": "Seu pacote foi avariado",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 59,
+"title": "Seu pacote chegou na unidade de destino",
+"flag": "POSTED"
+},
+{
+"referenceId": 60,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 61,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 62,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 63,
+"title": "A entrega não pode ser efetuada",
+"flag": "ONROUTE"
+},
+{
+"referenceId": 64,
+"title": "O pedido está pronto para ser postado",
+"flag": "INFO"
+},
+{
+"referenceId": 65,
+"title": "O endereço de coleta não foi localizado",
+"flag": "POSTING"
+},
+{
+"referenceId": 66,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 67,
+"title": "Mudança no destino da entrega",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 68,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 69,
+"title": "Seu pacote foi sinistrado",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 70,
+"title": "Não foi possível coletar seu pacote",
+"flag": "POSTING"
+},
+{
+"referenceId": 71,
+"title": "A coleta foi cancelada",
+"flag": "INFO"
+},
+{
+"referenceId": 72,
+"title": "Seu pacote está sendo coletado",
+"flag": "POSTING"
+},
+{
+"referenceId": 73,
+"title": "Seu pacote está disponível para retirada",
+"flag": "ONROUTE"
+},
+{
+"referenceId": 74,
+"title": "Seu pacote está em processo de fiscalização na SUFRAMA",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 75,
+"title": "Aguardando próximo voo",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 76,
+"title": "Seu pacote sofreu avaria parcial",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 77,
+"title": "Seu pacote foi liberado pela fiscalização com revisão de tributos",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 78,
+"title": "Seu pacote foi entregue parcialmente",
+"flag": "DELIVERED"
+},
+{
+"referenceId": 79,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 80,
+"title": "Seu pacote está separado para embarque",
+"flag": "POSTED"
+},
+{
+"referenceId": 81,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 82,
+"title": "Seu pacote está em movimentação",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 83,
+"title": "Um de seus pacotes foi apreendido pelos órgãos de fiscalização",
+"flag": "WARNING"
+},
+{
+"referenceId": 84,
+"title": "CTe do pacote emitido",
+"flag": "POSTED"
+},
+{
+"referenceId": 85,
+"title": "Seu pacote está aguardando desembarque",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 86,
+"title": "Postagem cancelada no Ponto",
+"flag": "POSTING"
+},
+{
+"referenceId": 87,
+"title": "Problemas na documentação do pacote",
+"flag": "WARNING"
+},
+{
+"referenceId": 88,
+"title": "Objeto encaminhado para emissão de DSI",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 89,
+"title": "Pacote destinado a outro país",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 90,
+"title": "Verificando situação do objeto",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 91,
+"title": "Ação para liberação do pacote não realizada pelo remetente",
+"flag": "WARNING"
+},
+{
+"referenceId": 92,
+"title": "Objeto não localizado no fluxo postal",
+"flag": "WARNING"
+},
+{
+"referenceId": 93,
+"title": "A entrega não pôde ser efetuada",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 94,
+"title": "A coleta foi recusada",
+"flag": "POSTING"
+},
+{
+"referenceId": 95,
+"title": "A coleta está fora dos padrões aceitos",
+"flag": "POSTING"
+},
+{
+"referenceId": 96,
+"title": "Pacotes unitizados",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 97,
+"title": "Entrega agendada",
+"flag": "ONROUTE"
+},
+{
+"referenceId": 98,
+"title": "Atraso operacional",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 99,
+"title": "Seu pacote foi apreendido pelo SEGOPE",
+"flag": "WARNING"
+},
+{
+"referenceId": 100,
+"title": "Seu pacote com conteúdo perigoso foi liberado pela fiscalização",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 101,
+"title": "Seu pacote será devolvido por determinação da Receita Federal",
+"flag": "REVERSE"
+},
+{
+"referenceId": 102,
+"title": "Seu pacote chegou no Brasil",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 103,
+"title": "Seu pacote chegou no Brasil com código de rastreio diferente",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 104,
+"title": "Endereço em zona rural",
+"flag": "ROUTEWARNING"
+},
+{
+"referenceId": 105,
+"title": "Adicionado no sistema",
+"flag": "ADDED"
+},
+{
+"referenceId": 106,
+"title": "Seu pacote foi conferido pela transportadora",
+"flag": "POSTED"
+},
+{
+"referenceId": 107,
+"title": "Seu pacote entrou no Centro de Distribuição",
+"flag": "POSTING"
+},
+{
+"referenceId": 108,
+"title": "Seu pacote será devolvido",
+"flag": "REVERSE"
+},
+{
+"referenceId": 109,
+"title": "Pacote devolvido ao Ponto",
+"flag": "RETURNED"
+},
+{
+"referenceId": 110,
+"title": "A etiqueta de postagem expirou",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 111,
+"title": "Seu pacote está indo para o Centro de distribuição",
+"flag": "POSTING"
+},
+{
+"referenceId": 112,
+"title": "Seu pacote saiu do Centro Internacional",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 113,
+"title": "Seu pacote será devolvido por determinação da autoridade competente",
+"flag": "REVERSE"
+},
+{
+"referenceId": 114,
+"title": "Seu pacote foi entregue numa caixa de Correios inteligente",
+"flag": "DELIVERED"
+},
+{
+"referenceId": 115,
+"title": "Seu pacote entrou no Brasil",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 116,
+"title": "Seu pacote foi entregue",
+"flag": "DELIVERED"
+},
+{
+"referenceId": 117,
+"title": "Pacote devolvido ao CD",
+"flag": "REVERSE"
+},
+{
+"referenceId": 118,
+"title": "Seu pacote foi coletado",
+"flag": "POSTING"
+},
+{
+"referenceId": 119,
+"title": "Seus pacotes foram liberados parcialmente pela fiscalização",
+"flag": "WARNING"
+},
+{
+"referenceId": 120,
+"title": "Seu pacote está em processo de fiscalização",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 121,
+"title": "Seu pacote foi transferido para outra unidade",
+"flag": "POSTED"
+},
+{
+"referenceId": 122,
+"title": "Pacote aguardando retirada pela transportadora",
+"flag": "POSTING"
+},
+{
+"referenceId": 123,
+"title": "Seu pacote foi extraviado",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 124,
+"title": "Mercadoria Furtada",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 125,
+"title": "ana-teste",
+"flag": "POSTED"
+},
+{
+"referenceId": 126,
+"title": "Extravio Parcial",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 127,
+"title": "ana-teste",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 128,
+"title": "teste",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 129,
+"title": "Mercadoria Furtada",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 130,
+"title": "CT-e Cancelado",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 131,
+"title": "Pacote recusado",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 132,
+"title": "Pacote disponível para retirada nos correios",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 133,
+"title": "Pacote disponível para retirada nos correios",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 134,
+"title": "Pacote disponível para retirada nos correios",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 135,
+"title": "Fluxo Postal Encerrado por inatividade",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 136,
+"title": "Envio em andamento",
+"flag": "MOVEMENT"
+},
+{
+"referenceId": 137,
+"title": "Pacote Violado",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 138,
+"title": "Pacote em processo de analise pela transportadora",
+"flag": "BADMOVEMENT"
+},
+{
+"referenceId": 999,
+"title": "Este evento ainda não está traduzido",
+"flag": "INFO"
+}
+]
