@@ -186,6 +186,7 @@ export const SECOES_CONVERSAS: Secao[] = [
           { n: 17, titulo: "Gravar áudio", texto: "Grava um áudio pelo microfone. Ao parar, você ouve antes de enviar e pode descartar." },
           { n: 18, titulo: "Agendar", texto: "Marca a mensagem escrita para sair mais tarde, sempre dentro da janela de 24 h. Só acende com texto escrito." },
           { n: 19, titulo: "Enviar", texto: "Manda a mensagem agora." },
+          { n: 20, titulo: "Transcrição do áudio", texto: "O que foi falado no áudio, por escrito, embaixo do player. O áudio que o cliente manda é transcrito sozinho em um ou dois minutos. Em áudio antigo, ou em áudio enviado pelo time, aparece o botão “Transcrever”. É feita por um serviço automático e pode errar nomes e números: na dúvida, ouça." },
         ],
       },
       {
@@ -241,14 +242,14 @@ export const SECOES_CONVERSAS: Secao[] = [
         ],
       },
       {
-        titulo: "Quando outra pessoa está na conversa",
-        texto: "Quem escreve ou envia uma resposta fica com a conversa por 10 minutos, e o prazo renova enquanto a pessoa continua escrevendo. Quem sai sem enviar libera a conversa na hora.",
+        titulo: "Quando outra pessoa está respondendo",
+        texto: "A conversa tem um responsável, dado pela distribuição da equipe, e ele não muda por causa disto. Este aviso só mostra quem está escrevendo ou acabou de responder, para duas pessoas não responderem o mesmo cliente ao mesmo tempo. Ele some 10 minutos depois da última resposta da pessoa, ou na hora se ela sair sem enviar.",
         print: { chave: "conversa-em-atendimento", legenda: "A Ana está respondendo o Rodrigo, e a conversa tem um recado em destaque." },
         itens: [
-          { n: 1, titulo: "Na lista", texto: "O nome de quem está atendendo agora aparece no lugar do responsável." },
+          { n: 1, titulo: "Na lista", texto: "O nome de quem está respondendo agora aparece em amarelo, ao lado do responsável." },
           { n: 2, titulo: "Alfinete", texto: "A conversa tem um recado em destaque. Leia antes de responder." },
           { n: 3, titulo: "Recado em destaque", texto: "Fica acima do campo de resposta até alguém tirar o destaque, no ícone à direita." },
-          { n: 4, titulo: "Quem está atendendo", texto: "Aparece enquanto a outra pessoa escreve ou até 10 minutos depois da última resposta dela." },
+          { n: 4, titulo: "Quem está respondendo", texto: "Aparece enquanto a outra pessoa escreve ou até 10 minutos depois da última resposta dela. O responsável da conversa continua o mesmo." },
         ],
       },
       {
@@ -257,7 +258,7 @@ export const SECOES_CONVERSAS: Secao[] = [
         print: { chave: "conversa-enviar-aviso", legenda: "A Ana já respondeu o cliente; o sistema pergunta antes de enviar outra resposta." },
         itens: [
           { n: 1, titulo: "O que já foi dito", texto: "Quem respondeu, a que horas e o texto. Confira se a sua resposta ainda faz sentido." },
-          { n: 2, titulo: "Enviar mesmo assim", texto: "Envia a sua mensagem e a conversa passa a ficar com você. O mesmo aviso não é perguntado de novo nesta conversa; uma resposta nova de outra pessoa pergunta de novo. “Cancelar” mantém o texto no campo." },
+          { n: 2, titulo: "Enviar mesmo assim", texto: "Envia a sua mensagem. O responsável da conversa não muda. O mesmo aviso não é perguntado de novo nesta conversa; uma resposta nova de outra pessoa pergunta de novo. “Cancelar” mantém o texto no campo." },
         ],
       },
       {

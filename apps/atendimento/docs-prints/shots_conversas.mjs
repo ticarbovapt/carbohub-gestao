@@ -101,6 +101,7 @@ export const SHOTS = [
     [17, sel('button[title="Gravar áudio"]')],
     [18, btn(/Agendar/)],
     [19, sel('button[title^="Enviar —"]')],
+    [20, sel("[data-transcricao]")],
   ] },
   // ── O painel do contato ──
   { chave: "conversa-painel", papel: "colaborador", url: `/conversas?de=${RODRIGO}`, viewport: { width: 1440, height: 2600 }, pad: 4,

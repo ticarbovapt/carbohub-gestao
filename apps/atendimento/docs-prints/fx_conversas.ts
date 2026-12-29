@@ -232,6 +232,12 @@ export const FX: Record<string, unknown> = {
   carbo_wa_atendimento: ATENDIMENTO,
   carbo_wa_conversa_tag: CONVERSA_TAG,
   carbo_wa_tags: TAGS,
+  // O texto do que foi falado no áudio (20261337): ligada, com o áudio da Luana já transcrito.
+  carbo_wa_transcricao_config: [{ ativo: true }],
+  carbo_wa_transcricoes: () => (location.search.includes("demo=semtexto") ? [] : MSGS.filter((m) => m.tipo === "audio").map((m) => ({
+    wamid: m.wamid, status: "feito", tentativas: 1, erro: null,
+    texto: "Oi, tudo bem? Só para avisar que amanhã cedo não vai ter ninguém em casa. Pode deixar com o porteiro, o nome dele é Seu Antônio.",
+  }))),
   carbo_wa_notas: () => (demoAtendendo() ? [...NOTAS, NOTA_DESTAQUE] : NOTAS),
   carbo_wa_agendadas: AGENDADAS,
   carbo_wa_respostas: RESPOSTAS,

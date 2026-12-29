@@ -27,8 +27,9 @@ continua como antes · **DESCARTADO** o dono do processo decidiu não fazer.
    pedido. Só preencha "Endereço novo" se o cliente informou outro.
 5. **Fotos e vídeos de avaria** vão da conversa para o caso pelo botão "Anexar
    fotos". Não precisa salvar nem reenviar arquivo.
-6. **Se aparecer "Fulano está atendendo esta conversa", não responda por
-   cima.** Se o sistema perguntar antes de enviar, leia o que a outra pessoa
+6. **Se aparecer "Fulano está respondendo agora", não responda por
+   cima.** O responsável da conversa continua o mesmo: o aviso só mostra quem
+   está escrevendo naquele momento. Se o sistema perguntar antes de enviar, leia o que a outra pessoa
    disse. Só use "Enviar mesmo assim" se a sua resposta ainda fizer sentido.
 7. **Recado em vermelho no topo da conversa é ordem** (por exemplo "não
    conduzir, falar com o Lucas"). Leia antes de escrever.
@@ -45,8 +46,12 @@ continua como antes · **DESCARTADO** o dono do processo decidiu não fazer.
 - **Ordem "Janela fechando primeiro"**: no seletor de ordem da lista. Sobe quem
   espera resposta e vai perder a janela de 24 h antes, inclusive quem está em
   "Aguardando".
-- **Quem está atendendo**: a linha da lista mostra "Fulano atendendo" e a
-  conversa mostra uma faixa amarela. A marca nasce quando a pessoa começa a
+- **Transcrição do áudio**: embaixo do player aparece o texto do que foi
+  falado (em itálico). Em áudio antigo, clique em "Transcrever". O texto é
+  automático e pode errar nomes e números.
+- **Quem está respondendo agora**: a linha da lista mostra o nome em amarelo
+  ao lado do responsável, e a conversa mostra uma faixa amarela. O responsável
+  não muda. A marca nasce quando a pessoa começa a
   escrever ou envia, e dura 10 minutos. Só abrir a conversa não marca nada.
 - **Pergunta antes de enviar**: aparece quando outra pessoa está na conversa ou
   já respondeu depois da última mensagem do cliente. Mostra o que ela disse.
@@ -227,7 +232,7 @@ reenvio é informado ao cliente por você, na conversa.
 | 8 | Nome com fonte especial; regra de lida | PARCIAL | Nome e busca resolvidos; gestor fora da equipe continua sem marcar lida ao abrir |
 | 9 | Mensagem aparece só como "[promo Noronha]" | NÃO FEITO | Falta uma conversa de exemplo para medir |
 | 10 | Rastreio aparece como "#" no aviso | NÃO FEITO | Falta uma conversa de exemplo para medir |
-| 11 | Áudio do cliente | PARCIAL | O áudio toca e tem 1x, 1,5x e 2x; transcrição não existe |
+| 11 | Áudio do cliente | FEITO (esperando ligar) | O áudio toca em 1x, 1,5x e 2x. A transcrição está pronta: o texto do que foi falado aparece embaixo do player, e áudio antigo tem o botão "Transcrever". Só passa a funcionar depois que a chave do serviço de transcrição for cadastrada e a transcrição for ligada |
 | 12 | Caso preso em "enviar comprovante" | DECIDIDO: manual | Fechar com "Já enviei por outro meio" |
 | 13 | Encerrar: original entregue | FEITO | Menu ⋯ do caso |
 | 14 | Botão "Seguinte" | FEITO | Agora "Próxima página" e "Próximo período" |

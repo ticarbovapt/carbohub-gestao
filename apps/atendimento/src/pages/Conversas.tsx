@@ -29,6 +29,7 @@ import PosVendaDoCliente from "@/components/posvenda/PosVendaDoCliente";
 import { useResolverConversa, DialogoMotivo } from "@/components/conversas/ResolverComMotivo";
 import { EtiquetasDaConversa, COR_TAG } from "@/components/conversas/Etiquetas";
 import { RetomarContato } from "@/components/conversas/RetomarContato";
+import { TranscricaoDoAudio, TranscricoesDaConversa } from "@/components/conversas/TranscricaoDoAudio";
 import { useOpcoesTabulacao, useTabulacaoDaConversa } from "@/hooks/useMotivoAoResolver";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -1305,6 +1306,7 @@ function Balao({ m, primeira, ultima, mostrarComoReenviar, ctx }: {
           <Anexo mediaId={m.midia_id!} tipo={m.tipo}
                  nome={m.texto ?? null} Icone={IconeAnexo} />
         )}
+        {anexo && <TranscricaoDoAudio m={m} />}
 
         {m.texto && !ehNomeDeGravacao(m.texto) ? (
           <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed">
@@ -2454,6 +2456,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
         <div ref={rolagem} onScroll={aoRolar}
              className="h-full overflow-y-auto px-0.5 pb-1 pr-1">
           <div ref={conteudo}>
+            <TranscricoesDaConversa mensagens={mensagensDaTela}>
             {(() => {
               const linhas = montarLinhaDoTempo(mensagensDaTela, notas.data ?? []);
               // ⚠️ "Peça para reenviar" UMA vez, na mensagem não entregue mais
@@ -2521,6 +2524,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
                 </section>
               ));
             })()}
+            </TranscricoesDaConversa>
             <div ref={fim} />
           </div>
         </div>
@@ -2655,7 +2659,7 @@ function Conversa({ c, onVerPedido, aoVoltar, ocultarNoCelular = false, historic
           <p data-em-atendimento
              className="mb-1.5 flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
             <PenLine className="h-3.5 w-3.5 shrink-0" />
-            {primeiroNomeDe(outro.nome)} está atendendo esta conversa
+            {primeiroNomeDe(outro.nome)} está respondendo agora
           </p>
         )}
         <div className="mb-1.5 flex items-center gap-1">
@@ -3415,14 +3419,17 @@ const LinhaDaConversa = memo(function LinhaDaConversa({ c, selecionada, comBusca
                 <Pin className="h-3 w-3" />
               </span>
             )}
-            {atendendo ? (
-              <span data-linha-atendendo
+            {/* ⚠️ Quem está RESPONDENDO agora é um aviso passageiro e aparece AO LADO
+                do responsável, nunca no lugar dele: o dono da conversa não muda. */}
+            {atendendo && (
+              <span data-linha-atendendo data-dica={`${atendendo} está respondendo agora`}
                     className="flex shrink-0 items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 text-[9px]
                                font-semibold leading-[13px] text-amber-700 dark:text-amber-300">
                 <PenLine className="h-2.5 w-2.5" />
-                {atendendo} atendendo
+                {atendendo}
               </span>
-            ) : c.responsavel_nome ? (
+            )}
+            {c.responsavel_nome ? (
               <span className="flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground/70">
                 <UserCheck className="h-3 w-3" />
                 {c.responsavel_nome.split(" ")[0]}
