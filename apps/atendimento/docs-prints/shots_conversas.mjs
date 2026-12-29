@@ -249,6 +249,26 @@ export const SHOTS = [
     [3, (p) => conversa(p).getByText("não vai para o WhatsApp")],
     [4, btn(/^Anotar$/)],
     [5, sel('button[title="Anexar imagem ou PDF"]')],
+    [6, sel("[data-destacar-recado]")],
+  ] },
+  // ── Em atendimento por X + recado em destaque (20261334) ──
+  { chave: "conversa-em-atendimento", papel: "colaborador", url: `/conversas?de=${RODRIGO}&demo=atendendo`, viewport: TELA, pad: 4,
+    marcas: [
+    [1, sel("[data-linha-atendendo]")],
+    [2, sel("[data-linha-destaque]")],
+    [3, sel("[data-destaque-da-conversa]")],
+    [4, sel("[data-em-atendimento]")],
+  ] },
+  { chave: "conversa-enviar-aviso", papel: "colaborador", url: `/conversas?de=${RODRIGO}&demo=atendendo`, viewport: TELA, pad: 10,
+    antes: async (p) => {
+      await sel('textarea[placeholder="Responder…"]')(p).fill("Rodrigo, a troca foi aprovada!");
+      await btn(/^Enviar$/)(p).click();
+      await p.locator('[role="alertdialog"]').waitFor();
+      await p.waitForTimeout(300);
+    },
+    clip: (p) => p.locator('[role="alertdialog"]'), marcas: [
+    [1, (p) => p.locator('[role="alertdialog"]').getByText(/respondeu às/)],
+    [2, btn("Enviar mesmo assim")],
   ] },
   // ── Barra de respostas rápidas (/) ──
   { chave: "conversa-barra", papel: "colaborador", url: `/conversas?de=${LUANA}`, viewport: TELA, pad: 6,
