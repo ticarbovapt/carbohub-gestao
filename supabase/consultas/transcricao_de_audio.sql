@@ -61,3 +61,21 @@ select t.feito_em, t.status, left(t.texto, 160) as texto, t.erro, t.tentativas
 
 -- BLOCO 7 — mudar o teto de áudios por dia (padrão 400).
 -- update public.carbo_wa_transcricao_config set limite_dia = 400 where id;
+
+-- BLOCO 8 — tudo numa linha: está ligada, quantos áudios chegaram desde então,
+-- quantos têm texto, e o que o robô respondeu por último.
+-- `ultima_resposta_do_robo` com "desligado" = a chave não está nos Secrets;
+-- com "parou" = a chave foi recusada ou a conta está sem saldo.
+select c.ativo,
+       (select count(*) from public.carbo_wa_mensagens m
+         where m.direcao = 'entrada' and m.tipo in ('audio', 'voice', 'ptt')
+           and m.midia_id is not null and m.ocorrido_em >= c.inicio_em) as audios_que_chegaram,
+       (select count(*) from public.carbo_wa_transcricoes t where t.status = 'feito') as transcritos,
+       (select count(*) from public.carbo_wa_transcricoes t where t.status = 'pendente') as esperando,
+       (select count(*) from public.carbo_wa_transcricoes t where t.status = 'falhou') as falharam,
+       (select left(t.erro, 200) from public.carbo_wa_transcricoes t
+         where t.erro is not null order by t.tentado_em desc limit 1) as ultimo_erro,
+       (select left(r.content, 300) from net._http_response r
+         where r.content like '%whatsapp-transcrever%' order by r.created desc limit 1) as ultima_resposta_do_robo
+  from public.carbo_wa_transcricao_config c
+ where c.id;
