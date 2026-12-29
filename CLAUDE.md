@@ -3355,6 +3355,10 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      `melhor-envio-envios` passou a PREENCHER código de rastreio, pagamento e geração (antes só
      postagem/entrega) e a reler etiqueta paga ainda não gerada: sem código o robô da
      transportadora não lê nada. Medir: `supabase/consultas/reenvios_etiqueta_gerada.sql`.
+     ⚠️ E relê também o item de CARRINHO criado nos últimos 120 dias: a etiqueta que entrou na
+     cópia antes de ser paga e só foi paga depois de sair da listagem recente ficava "no
+     carrinho" para sempre (as ~80 eram isso: blocos 1 e 2 da consulta voltaram vazios depois
+     de os vínculos com rascunho saírem).
    - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
      a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
 
