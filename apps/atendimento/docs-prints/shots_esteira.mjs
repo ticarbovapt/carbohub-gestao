@@ -154,6 +154,7 @@ export const SHOTS = [
     [7, col("Entregue")],
     [8, (p) => p.getByRole("button", { name: /^Não enviar/ })],
     [9, (p) => p.locator("main").getByText(/reenvio ainda vai sair/)],
+    [10, (p) => p.locator("[data-problema]").first()],
   ] },
   { chave: "esteira-reenvio-aberto", papel: "colaborador", url: "/ecommerce/esteira?quadro=reenvios", viewport: LARGO, pad: 8,
     antes: async (p) => {
@@ -162,7 +163,7 @@ export const SHOTS = [
       await p.waitForTimeout(500);
     },
     clip: (p) => dlg(p), marcas: [
-    [1, (p) => dlg(p).getByText("Reenvio", { exact: true })],
+    [1, (p) => dlg(p).locator("[data-situacao]")],
     [2, (p) => dlg(p).locator("#reenvio-codigo")],
     [3, (p) => dlg(p).getByRole("button", { name: "É esta" }).first()],
     [4, (p) => dlg(p).getByRole("link", { name: "Abrir no pós-venda" })],

@@ -3359,6 +3359,15 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
      cópia antes de ser paga e só foi paga depois de sair da listagem recente ficava "no
      carrinho" para sempre (as ~80 eram isso: blocos 1 e 2 da consulta voltaram vazios depois
      de os vínculos com rascunho saírem).
+   - **O problema à vista** (29/12/2026, queixa do dono do processo: "identificar problemas
+     mais rápido… muita informação quando clica no card"). O card diz o PROBLEMA com os dias
+     (`problemaDoReenvio`: "Atrasado 6 dias" pela previsão, "Parado há 19 dias" pelo último
+     evento) e não leva mais o MOTIVO do reenvio (os dois juntos se confundiam: "Atrasado" +
+     "Devolvido ao remetente"); a coluna "Com problema" põe o mais grave em cima
+     (`ORDEM_DO_PROBLEMA`); um botão por tipo de problema filtra o quadro (`?problema=`). O
+     reenvio aberto abre com a SITUAÇÃO numa faixa (`situacaoDoReenvio`, `data-situacao`) e três
+     linhas (rastreio, último evento, motivo); datas, protocolo do Melhor Envio e "Desfazer
+     vínculo" ficam em "Detalhes da etiqueta", fechado.
    - Faltam da etapa 4: botões "cliente escolheu 1/2" na conversa, mensagem ao cliente quando
      a etiqueta casa (decisão: mensagem automática nasce desligada), importar a planilha.
 
