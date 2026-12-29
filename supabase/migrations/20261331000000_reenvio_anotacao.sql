@@ -1,4 +1,4 @@
--- 20261329 · Reenvios: a anotação do reenvio se escreve pelo quadro
+-- 20261331 · Reenvios: a anotação do reenvio se escreve pelo quadro
 --
 -- Pedido do dono do processo (29/12/2026): o quadro mostra o problema ("será
 -- devolvido ao remetente") mas não o PORQUÊ ("fomos nós que pedimos, o cliente
@@ -7,6 +7,11 @@
 -- "Reenviado"); aqui ela ganha a função que a tela chama.
 --
 -- Só grava texto: não move card, não muda coluna, não avisa cliente.
+--
+-- ⚠️ Nasceu como 20261329 e colidiu com outra migração de mesmo número, mergeada
+-- minutos antes por outra sessão: o banco registrou a dela e recusou esta
+-- ("schema_migrations_pkey"). Renumerada; a função foi criada à mão no mesmo dia
+-- com este mesmo texto, e `create or replace` a deixa igual.
 
 create or replace function public.carbo_reenvio_anotar(p_id uuid, p_texto text default null)
 returns jsonb
