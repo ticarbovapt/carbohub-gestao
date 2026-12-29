@@ -2582,6 +2582,32 @@ useProblemasTransp()               em `useEsteiraOnline.ts` (PGRST202 = mapa vaz
 5. ⚠️ PENDENTE (decisão do dono do processo): aviso no sininho quando surge um problema
    novo (quem recebe) e mensagem ao cliente. Nada disso existe.
 
+### Esteira: a SAÚDE aparece na tela (29/12/2026, `20261339`)
+Dono do processo: "não quero nada em sininho, quero que fique claro na tela para ver se
+está com problema". Faixa de cinco sinais no quadro Da venda à entrega (Robôs · Avisos ·
+Pago · Transportadora · Etiquetas; verde, laranja, vermelho) e o detalhe no clique
+(`?saude=<seção>`).
+```
+carbo_esteira_saude()                 jsonb, só leitura, guarda `carbo_e_time_interno()`
+lib/saudeEsteira.ts                   níveis e limites, PUROS (teste `src/test/esteira/saudeEsteira.test.ts`)
+hooks/useSaudeEsteira.ts              2 min + foco; PGRST202 = faixa não aparece
+components/esteira/SaudeDaEsteira.tsx a faixa e o diálogo
+```
+1. ⚠️ **Nada de sininho para isto** (decisão dele). Problema novo da transportadora se vê
+   na faixa ("N sem tratamento · M hoje") e na lista "Registrados nos últimos 14 dias".
+2. ⚠️ A função lê cada parte num bloco próprio: a que falha vai em `erros` e a tela mostra
+   o erro NAQUELA parte. Os alarmes são os que os vigias já mantêm
+   (`carbo_esteira_alarme_fonte`, `carbo_esteira_alarme`): vigia novo aparece sozinho, só
+   falta o nome em `NOME_DO_ALARME`.
+3. ⚠️ A coluna "Pago" NÃO é lida pela função: a tela conta do que já leu (`resumirPago`,
+   parado = mais de 3 dias).
+4. Limites de falha (medidos em 29/12): avisos do pedido 2% laranja, 5% vermelho; recompra
+   e carrinho 25% e 40% (o normal da Meta é 10 a 15%). "Esperando" fica laranja com 10 ou
+   mais há mais de um dia pelo mesmo motivo.
+5. A régua de `estado` do problema é CÓPIA da `carbo_esteira_problemas_transp` (20261338).
+6. Arquivos IDÊNTICOS em admin · mkt · atendimento. ⚠️ `DialogContent` só alarga com
+   `sm:max-w-[…]`: `max-w-none` não vence o `sm:max-w-lg` do componente.
+
 ### ⚠️ 667 cards parados em "Etiqueta" já entregues: o espelho só via 500 (13/11/2026)
 Não era a view: era de onde ela lê o "postado"/"entregue". O
 `melhor-envio-envios` lia as 500 etiquetas MAIS RECENTES do ME (~5 dias), e

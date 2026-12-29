@@ -51,6 +51,22 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 15, titulo: "Entregue", texto: "Entrega confirmada. Aqui o mais recente fica no topo; nas outras colunas o topo é quem está esperando há mais tempo. Pedido entregue com avaria registrada pela transportadora sobe para o topo, em vermelho." },
           { n: 16, titulo: "Travados de antes do período", texto: "Pedidos mais antigos que o período escolhido e que ainda não chegaram a Entregue. Ficariam escondidos pelo filtro de data, e são justamente os que esperam há mais tempo. Clique para abrir." },
           { n: 17, titulo: "Cancelados", texto: "Pedidos cancelados no período (no Bling, na nota ou na própria loja). Ficam fora das colunas, mas não somem." },
+          { n: 18, titulo: "Saúde", texto: "Cinco sinais que dizem se a Esteira está funcionando: Robôs, Avisos, Pago, Transportadora e Etiquetas. Verde é em dia, laranja pede atenção, vermelho é problema. Clique em qualquer um para ver o detalhe (veja “Saúde da Esteira”)." },
+        ],
+      },
+      {
+        titulo: "Saúde da Esteira",
+        texto:
+          "Abre ao clicar em qualquer sinal da faixa Saúde. É atualizada a cada 2 minutos e ao voltar para a aba. Se uma parte não puder ser lida, o erro aparece naquela parte.",
+        print: { chave: "esteira-saude", legenda: "A saúde da Esteira, aberta." },
+        itens: [
+          { n: 1, titulo: "Problemas registrados pela transportadora", texto: "Quantos pedidos têm avaria, extravio ou devolução sem tratamento, quantos apareceram nas últimas 24 horas, quantos estão em tratamento e quantos foram resolvidos. “Ver no quadro” e os botões por tipo fecham esta janela e deixam no quadro só esses pedidos. Vermelho enquanto houver algum sem tratamento." },
+          { n: 2, titulo: "Registrados nos últimos 14 dias", texto: "Cada problema com o dia e a hora em que a transportadora registrou, o cliente, o número do pedido, a coluna em que o card está e a situação. Clique na linha para abrir o pedido." },
+          { n: 3, titulo: "Avisos do WhatsApp", texto: "Por etapa, nos últimos 7 dias: quantos saíram, quantos foram lidos, quantos falharam e a taxa de falha, quantos estão esperando e quantos não foram enviados de propósito (carimbo antigo, cliente que pediu para não receber). Nos avisos do pedido, falha de 2% é laranja e de 5% é vermelha. Em recompra e carrinho o normal é de 10% a 15%, porque a Meta limita ofertas por pessoa: laranja a partir de 25% e vermelho a partir de 40%." },
+          { n: 4, titulo: "Esperando agora", texto: "Avisos que ainda não saíram, com o motivo e há quanto tempo o mais antigo espera. Fica laranja quando dez ou mais esperam há mais de um dia pelo mesmo motivo." },
+          { n: 5, titulo: "Pago, esperando o Bling", texto: "Quantos pedidos estão na coluna Pago, quantos estão lá há mais de 3 dias, quanto somam e a lista deles. Até 3 dias é fila normal." },
+          { n: 6, titulo: "Robôs", texto: "Os alarmes abertos, com o motivo e desde quando, e a última vez em que a Esteira foi recalculada, a transportadora foi lida e um aviso foi enviado. Vermelho quando há alarme aberto ou a Esteira está há mais de 10 minutos sem recalcular." },
+          { n: 7, titulo: "Pedidos em andamento", texto: "Quantos pedidos ainda não foram entregues, quantos têm etiqueta vencida ou cancelada e quantos estão em trânsito há mais de 30 dias." },
         ],
       },
       {

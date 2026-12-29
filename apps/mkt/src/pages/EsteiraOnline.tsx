@@ -9,6 +9,7 @@ import {
 import { toast } from "sonner";
 import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, type AtalhoPeriodo } from "@carbo/shell";
 import { IndicadoresReenvios, QuadroReenvios } from "@/components/esteira/QuadroReenvios";
+import { SaudeDaEsteira } from "@/components/esteira/SaudeDaEsteira";
 import { CarboPageHeader } from "@/components/ui/carbo-page-header";
 import { juntarPorPessoa } from "@/lib/carrinhoPessoa";
 import {
@@ -1762,6 +1763,11 @@ export default function EsteiraOnline() {
   const idsPedidos = useMemo(() => (data ?? []).map((r) => r.bling_id), [data]);
   const { data: avisos } = useAvisosDoPedido(idsPedidos);
   const { data: templates } = useTemplatesMsg();
+  // Nome de cada etapa de mensagem, para a saúde da Esteira.
+  const titulosDasEtapas = useMemo(
+    () => Object.fromEntries((templates ?? []).map((t) => [t.etapa, t.titulo])) as Record<string, string>,
+    [templates],
+  );
 
   // Etapa da esteira → etapa da mensagem. São quase o mesmo conjunto, menos
   // `cancelado` (não existe aviso de cancelamento) e `saiu_entrega`, que não é
@@ -2231,6 +2237,16 @@ export default function EsteiraOnline() {
           perfeita, só estava contando uma história velha. Um quadro que não
           avisa que os dados pararam é pior que um quadro em branco, porque
           o segundo pelo menos levanta a dúvida. */}
+      {/* A saúde num relance: robôs, avisos, Pago, transportadora e etiquetas.
+          Verde, laranja ou vermelho; o clique abre o detalhe (`?saude=`). */}
+      {pipeline === "entrega" && (
+        <SaudeDaEsteira
+          pagos={aguardando} fontesParadas={paradas.length} titulos={titulosDasEtapas}
+          aoVerTransp={(tipo) => gravar((n) => { n.delete("saude"); n.set("atencao", tipo ? `transp:${tipo}` : "transp"); }, true)}
+          aoAbrirPedido={(id) => gravar((n) => { n.delete("saude"); n.delete("card"); n.set("pedido", String(id)); }, true)}
+        />
+      )}
+
       {paradas.length > 0 && (
         <div className="shrink-0 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2">
           <div className="flex items-start gap-1.5 text-xs font-semibold text-red-500">

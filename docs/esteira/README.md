@@ -78,6 +78,10 @@ Cards           etiqueta vencida ou cancelada: ~55; em trânsito há mais de 30 
 Transportadora  215 pedidos com problema registrado; 49 avarias com o card em "Entregue"
 ```
 
+Feito (20261339, só tela e leitura): a faixa **Saúde** no quadro (Robôs, Avisos, Pago,
+Transportadora, Etiquetas) com o detalhe no clique. O dono do processo não quer sininho:
+tudo se vê na tela.
+
 Feito (20261338, só tela e leitura): o problema registrado pela transportadora aparece no
 card, sobe ao topo da coluna e tem filtro próprio. Próximos, esperando o dono do processo:
 aviso no sininho de quem atende, "resolvido por fora" no Pago, coluna recolhida para os

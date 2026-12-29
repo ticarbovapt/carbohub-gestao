@@ -39,3 +39,22 @@ select coalesce(canal, 'TOTAL') as canal, count(*) as notas, round(sum(valor), 2
   from soma
  group by rollup (canal)
  order by (canal is null), canal;
+
+
+-- BLOCO 5 · On-line da Projeção × Meta Ecommerce (29/12/2026). Só LEITURA.
+-- As duas telas não mostram o mesmo número, e não é para mostrarem:
+--   Projeção · On-line   NOTAS emitidas no Bling no mês (valor da nota), pelo dia da emissão
+--   Meta Ecommerce       VENDAS pagas na plataforma no mês (produto), pelo dia da compra
+-- Aqui: as notas on-line do mês por CANAL. Esperado: PayT e Shopee com valor próximo ao
+-- da Meta Ecommerce; ML Full sem linha (a nota dele é emitida pelo Mercado Livre, não
+-- pelo Bling), que é a maior parte da diferença.
+select coalesce(x ->> 'canal', '(sem canal)') as canal,
+       count(*) as notas,
+       round(sum((x ->> 'valor')::numeric), 2) as valor
+  from jsonb_array_elements(
+         public.carbo_nfs_do_mes_base(
+           date_trunc('month', (now() at time zone 'America/Sao_Paulo'))::date,
+           (now() at time zone 'America/Sao_Paulo')::date) -> 'notas') x
+ where (x ->> 'papel') = 'venda' and (x ->> 'motivo') is null and (x ->> 'segmento') = 'online'
+ group by 1
+ order by 3 desc;
