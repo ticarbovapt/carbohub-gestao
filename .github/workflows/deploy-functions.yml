@@ -179,6 +179,9 @@ jobs:
           # pelo mesmo motivo: o arquivo sai da Meta com o NOSSO token, e por o
           # token no navegador seria entregar a conta inteira do WhatsApp.
           dep whatsapp-midia-baixar
+          # Transcrição dos áudios: cron (CRON_SECRET) e a tela de Conversas (JWT
+          # conferido por dentro). --no-verify-jwt porque o cron não tem JWT.
+          dep whatsapp-transcrever --no-verify-jwt
           # Evolution (QR / desconectar). SEM --no-verify-jwt de propósito:
           # é chamada pelo NAVEGADOR, por gente logada, e derrubar o WhatsApp
           # da empresa não pode depender de um segredo que anda na URL.

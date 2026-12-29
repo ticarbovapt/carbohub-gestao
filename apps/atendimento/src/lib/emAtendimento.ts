@@ -100,7 +100,7 @@ export function perguntaAntesDeEnviar(
 
   const linhas: string[] = [];
   if (r.outra_pessoa) {
-    linhas.push(`${primeiroNomeDe(r.outra_pessoa.nome)} está nesta conversa desde ${horaCurta(r.outra_pessoa.desde)}.`);
+    linhas.push(`${primeiroNomeDe(r.outra_pessoa.nome)} está escrevendo nesta conversa desde ${horaCurta(r.outra_pessoa.desde)}.`);
   }
   if (r.respondeu) {
     const dito = r.respondeu.texto.trim()
@@ -110,7 +110,7 @@ export function perguntaAntesDeEnviar(
   }
   const quem = primeiroNomeDe(r.outra_pessoa?.nome ?? r.respondeu?.nome);
   return {
-    titulo: r.outra_pessoa ? `${quem} está atendendo` : `${quem} já respondeu`,
+    titulo: r.outra_pessoa ? `${quem} está respondendo agora` : `${quem} já respondeu`,
     mensagem: linhas.join("\n\n"),
     chave,
   };

@@ -42,7 +42,7 @@ describe("em atendimento por X", () => {
       respondeu: { wamid: "w3", nome: "Ana Souza", em: "2026-12-29T14:56:00Z", tipo: "text", texto: "já vejo" },
     };
     const p = perguntaAntesDeEnviar(r, null)!;
-    expect(p.titulo).toBe("Ana está atendendo");
+    expect(p.titulo).toBe("Ana está respondendo agora");
     expect(p.mensagem).toContain("11:55");
     expect(p.mensagem).toContain('"já vejo"');
     expect(perguntaAntesDeEnviar({ ...r, outra_pessoa: null }, null)!.titulo).toBe("Ana já respondeu");

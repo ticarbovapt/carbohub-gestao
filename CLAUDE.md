@@ -3852,6 +3852,9 @@ webhook com log cru e reprocessamento.
    lib/emAtendimento.ts · hooks/useEmAtendimento.ts   regras puras (teste `emAtendimento.test.ts`) e IO
    ```
    - Quem ESCREVE ou envia fica com a conversa por `minutos`; sair sem enviar solta na hora.
+     ⚠️ Isto NÃO é o dono: o responsável (distribuição) não muda. Na tela o aviso diz
+     "<nome> está respondendo agora" e, na lista, aparece AO LADO do responsável, nunca no
+     lugar dele (o dono do processo leu "fica com a conversa" como troca de dono).
      Abrir a conversa não pega nada.
    - `podeEnviar()` (em `Conversa`) vale para texto, arquivo, áudio e modelo de retomada: se
      outra pessoa está na conversa, ou a ÚLTIMA resposta de gente depois da última mensagem do
@@ -3896,6 +3899,31 @@ webhook com log cru e reprocessamento.
    - ⚠️ O texto do modelo de retomada fala em "atendimento em aberto". Modelo próprio para
      o primeiro contato = INSERT em `carbo_wa_modelos_atendimento` (o botão usa o primeiro
      modelo do número), depois de aprovado na Meta.
+
+19. ⭐ **Transcrição dos áudios** (`20261337`, 29/12/2026, bug 11 do documento do pós-venda; o
+   assistente que ajuda no atendimento lê a tela e não ouve áudio).
+   ```
+   carbo_wa_transcricao_config   ativo (NASCE DESLIGADO) · inicio_em (marco zero) · limite_dia (400)
+   carbo_wa_transcricoes         uma linha por áudio (wamid): pendente · feito · sem_fala · falhou
+   carbo_wa_transcricao_pendente/_pegar/_reservar/_gravar   só service role
+   supabase/functions/whatsapp-transcrever   cron `whatsapp-transcrever-1min` + a tela ({ wamid })
+   _shared/transcricao.ts        regras puras (teste `src/test/whatsapp-meta/transcricao.test.ts`)
+   apps/atendimento  lib/transcricao.ts · hooks/useTranscricoes.ts · components/conversas/TranscricaoDoAudio.tsx
+   supabase/consultas/transcricao_de_audio.sql   conferir, LIGAR, acompanhar
+   ```
+   - O áudio que CHEGA depois de `inicio_em` é transcrito sozinho (o cron só chama o robô
+     quando há áudio esperando); áudio antigo ou enviado pelo time tem o botão "Transcrever".
+     O texto aparece embaixo do player (`data-transcricao`).
+   - ⚠️ O áudio do cliente vai para um serviço de FORA (OpenAI, `POST /v1/audio/transcriptions`,
+     modelo `gpt-transcribe`; secret `OPENAI_API_KEY`, modelo em `TRANSCRICAO_MODELO`). Sem a
+     chave ou com `ativo = false`, nada sai. Os modelos antigos (`whisper-1`…) saem do ar em
+     26/02/2027: o nome do modelo é configuração.
+   - ⚠️ Chave recusada, conta sem saldo ou modelo inexistente PARAM a rodada e DEVOLVEM o áudio
+     à fila sem gastar tentativa; erro passageiro tenta até 3 vezes; áudio recusado vira `falhou`.
+   - ⚠️ Não é mensagem: não muda dono, status, fila, resumo nem métrica. A leitura da conversa
+     (`carbo_wa_conversa_mensagens`) NÃO foi tocada; a tela lê a tabela à parte, pelos wamids.
+   - ⚠️ Nunca foi testada contra o serviço de verdade (não havia chave): o primeiro áudio depois
+     de ligar é o teste. BLOCO 4 da consulta mostra a resposta do robô.
 
 ### O número dos DISPAROS manda o cliente para o SAC (30/11/2026, `20261214`)
 Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé
