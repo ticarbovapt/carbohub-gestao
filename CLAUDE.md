@@ -3392,9 +3392,16 @@ Livre); navegar SEMANA A SEMANA (domingo a sábado) pelas setas ‹ semana › (
    - **"O original foi entregue"** (bug 13): no ⋯ do caso parado no passo de envio, encerra como
      `resolvido` sem reenviar (`responder` com `opcao = original_entregue`); o reenvio sem
      etiqueta sai do quadro pelo gatilho. Fora da árvore do roteiro: os fluxogramas não mudam.
-   - Faltam da etapa 4: texto de oferta por motivo com a data vigente dos reenvios, mensagem ao
-     cliente quando a etiqueta casa (nasce desligada, precisa de modelo aprovado) e importar a
-     planilha.
+   - **Importar a planilha** (`20261333`, `carbo_reenvios_importar(linhas jsonb, ensaio)`, só SQL
+     Editor): recebe as linhas da aba "Pendentes de envio" (lidas do Drive e montadas num
+     arquivo .sql FORA do repositório: têm endereço e telefone), acha o pedido (CZ → código da
+     PayT → rastreio original → protocolo do Melhor Envio → número da loja; só achado único),
+     cria o reenvio que falta, grava o rastreio do que foi postado, encerra o "não enviar" e
+     DEVOLVE o que não bate, sem escolher um lado (`etiqueta_ligada_com_outro_codigo`,
+     `planilha_aguardando_sistema_postado`, `pedido_nao_encontrado`…), mais os reenvios em aberto
+     que a planilha não tem. `p_ensaio` nasce TRUE (grava num sub-bloco e desfaz). Idempotente.
+   - Faltam da etapa 4: texto de oferta por motivo com a data vigente dos reenvios e mensagem ao
+     cliente quando a etiqueta casa (nasce desligada, precisa de modelo aprovado).
 
 ### Conversas — fase 1 da varredura (23/11/2026)
 Chamados do Atendimento ("mensagens não carregam", "histórico some", "mensagem
