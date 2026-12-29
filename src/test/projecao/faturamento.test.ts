@@ -1,9 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
-  CANAIS_FAT, hojeEmBrasilia, normalizarLinhas, periodosDoMes, resumirFaturamento, type LinhaFat,
+  CANAIS_FAT, hojeEmBrasilia, lerVendido, normalizarLinhas, periodosDoMes, resumirFaturamento, type LinhaFat,
 } from "../../../apps/admin/src/lib/projecaoFaturamento";
 
-const l = (dia: string, canal: LinhaFat["canal"], valor: number, notas = 1): LinhaFat => ({ dia, canal, valor, notas });
+const l = (dia: string, canal: LinhaFat["canal"], valor: number, notas = 1, plataforma = 0, pedidosPlataforma = 0): LinhaFat =>
+  ({ dia, canal, valor, notas, plataforma, pedidosPlataforma });
 
 describe("projeção · faturamento: os períodos", () => {
   it("o mês vai do dia 1 até hoje; o anterior vem inteiro", () => {
@@ -123,5 +124,34 @@ describe("projeção · faturamento: a curva acumulada", () => {
     expect(s.curva[30].anterior).toBe(7);
     // o dia 31 de outubro não entra no "até o mesmo dia" (dia 30)
     expect(s.anterior.ateODia).toBe(0);
+  });
+});
+
+// 29/12/2026: sem o ML Full a Projeção dizia R$ 242 mil de on-line e a Meta
+// Ecommerce, R$ 290 mil. A nota do Full é emitida pelo Mercado Livre.
+describe("projeção · faturamento: o ML Full e o vendido", () => {
+  it("lê do banco quanto do canal veio de plataforma", () => {
+    const linhas = normalizarLinhas([
+      { dia: "2026-12-02", canal: "online", valor: 225, notas: 2, valor_plataforma: 75, pedidos_plataforma: 2 },
+      { dia: "2026-12-02", canal: "b2b", valor: 1000, notas: 1 },
+    ]);
+    expect(linhas[0]).toMatchObject({ valor: 225, notas: 2, plataforma: 75, pedidosPlataforma: 2 });
+    expect(linhas[1]).toMatchObject({ plataforma: 0, pedidosPlataforma: 0 });
+  });
+  it("o on-line soma nota e plataforma; as notas continuam só as do Bling", () => {
+    const r = resumirFaturamento([
+      l("2026-12-02", "online", 225, 2, 75, 2), l("2026-12-10", "online", 105, 1, 5, 1),
+      l("2026-12-02", "b2b", 1000, 1),
+    ], [], "2026-12-29");
+    expect(r.canais.online).toMatchObject({ valor: 330, notas: 3, plataforma: 80, pedidosPlataforma: 3 });
+    expect(r.canais.b2b).toMatchObject({ plataforma: 0, pedidosPlataforma: 0 });
+    expect(r.total).toBe(1330);
+    expect(r.notas).toBe(4);
+  });
+  it("o vendido: nulo quando o banco não devolve, nunca zero inventado", () => {
+    expect(lerVendido({ valor: "290197.4", pedidos: 2100 })).toEqual({ valor: 290197.4, pedidos: 2100 });
+    expect(lerVendido(null)).toBeNull();
+    expect(lerVendido({})).toBeNull();
+    expect(lerVendido({ valor: 0, pedidos: 0 })).toEqual({ valor: 0, pedidos: 0 });
   });
 });

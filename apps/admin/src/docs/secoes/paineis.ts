@@ -159,14 +159,15 @@ export const SECOES_PAINEIS: Secao[] = [
       {
         titulo: "Faturamento do mês",
         texto:
-          "Quanto já foi faturado no mês, pelas notas emitidas do dia 1 até hoje. É a mesma conta do Finanças → NFs do mês: só nota de venda válida, pelo dia da emissão e pelo valor da nota.",
+          "Quanto já foi faturado no mês, pelas notas emitidas do dia 1 até hoje. É a mesma conta do Finanças → NFs do mês: só nota de venda válida, pelo dia da emissão e pelo valor da nota. No On-line entra também a venda paga do Mercado Livre Full, que emite a nota dentro do Mercado Livre.",
         print: { chave: "projecao-faturamento", legenda: "O faturamento do mês por canal e o acumulado dia a dia." },
         itens: [
           { n: 1, titulo: "Total faturado", texto: "A soma dos três canais. Embaixo, a comparação com o mês anterior até o mesmo dia do mês (dia 22 contra dia 22), para a conta ser justa com o mês que ainda não acabou." },
           { n: 2, titulo: "Hoje, notas e o mês anterior", texto: "Quanto foi faturado hoje, quantas notas entraram no mês e em quanto o mês anterior fechou." },
-          { n: 3, titulo: "On-line, B2B e CarboVAPT", texto: "On-line são as notas dos pedidos das lojas on-line; B2B, as notas das vendas do time (matriz e filial); CarboVAPT, as notas de serviço do Portal Nacional. Cada um traz o valor, a parte dele no total, quantas notas, o que entrou hoje e a comparação com o mês anterior até o mesmo dia." },
+          { n: 3, titulo: "On-line, B2B e CarboVAPT", texto: "On-line são as notas dos pedidos das lojas on-line mais os pedidos pagos do Mercado Livre Full; B2B, as notas das vendas do time (matriz e filial); CarboVAPT, as notas de serviço do Portal Nacional. Cada um traz o valor, a parte dele no total, quantas notas, o que entrou hoje e a comparação com o mês anterior até o mesmo dia." },
+          { titulo: "Vendido no mês", texto: "Na linha do On-line. É o que foi vendido e pago no mês em todas as lojas on-line, o mesmo número do Acompanhamento de Metas. Ele não é igual ao faturado: venda paga que ainda não tem nota entra no vendido e só entra no faturado quando a nota sai, e nota emitida no começo do mês pode ser de compra do mês anterior." },
           { n: 4, titulo: "Acumulado no mês", texto: "O faturamento somado dia a dia, com as cores dos três canais. A linha tracejada é o mês anterior: enquanto a área colorida está acima dela, o mês está na frente. A linha “hoje” marca até onde o mês chegou." },
-          { titulo: "O que não entra", texto: "Nota de bonificação e de remessa, nota de pedido cancelado e nota cancelada. Venda que ainda não tem nota não aparece aqui: ela está em Metas, na linha Vendido. O Mercado Livre Full emite a nota dentro do Mercado Livre, então não entra no On-line desta tela." },
+          { titulo: "O que não entra", texto: "Nota de bonificação e de remessa, nota de pedido cancelado e nota cancelada. Venda do time que ainda não tem nota não aparece aqui: ela está em Metas, na linha Vendido." },
           { titulo: "Quando atualiza", texto: "A cada minuto enquanto a tela está em cena, e na hora em que ela volta." },
         ],
       },

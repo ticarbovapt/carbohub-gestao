@@ -139,17 +139,21 @@ export const RPC_FX: Record<string, unknown> = {
     const [ano, mes] = de.split("-").map(Number);
     const ultimo = Number(ate.slice(8, 10)) || 0;
     const peso = mes % 2 === 0 ? 1 : 0.86; // um mês um pouco abaixo do outro
-    const linhas: { dia: string; canal: string; valor: number; notas: number }[] = [];
+    const linhas: { dia: string; canal: string; valor: number; notas: number; valor_plataforma?: number; pedidos_plataforma?: number }[] = [];
+    let vendido = 0, pedidos = 0;
     for (let d = 1; d <= ultimo; d++) {
       const dia = `${ano}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
       const semana = new Date(Date.UTC(ano, mes - 1, d)).getUTCDay();
       const util = semana !== 0 && semana !== 6;
       const onda = 1 + ((d * 7) % 5) / 10;
-      linhas.push({ dia, canal: "online", valor: Math.round(9800 * onda * peso * (util ? 1 : 0.7)), notas: 60 + ((d * 13) % 25) });
+      // on-line = notas do Bling + a venda paga do ML Full (20261342)
+      const notasOn = Math.round(9800 * onda * peso * (util ? 1 : 0.7)), full = Math.round(1500 * onda * peso), pedFull = 9 + (d % 6);
+      linhas.push({ dia, canal: "online", valor: notasOn + full, notas: 60 + ((d * 13) % 25), valor_plataforma: full, pedidos_plataforma: pedFull });
+      vendido += Math.round(notasOn * 1.02) + full; pedidos += 60 + ((d * 13) % 25) + pedFull + 2;
       if (util) linhas.push({ dia, canal: "b2b", valor: Math.round(21500 * onda * peso), notas: 3 + (d % 4) });
       if (util && d % 2 === 0) linhas.push({ dia, canal: "carbovapt", valor: Math.round(5600 * onda * peso), notas: 1 + (d % 3) });
     }
-    return { de, ate, hoje: ate, linhas };
+    return { de, ate, hoje: ate, linhas, vendido_online: { valor: vendido, pedidos }, erros: {} };
   },
   crm_metas_sem_meta: () => (aqui()
     ? { faturado: 6600, vendido: 6600, pct_faturado: 4.3, pct_vendido: 4.3, pedidos: [] }
