@@ -77,6 +77,19 @@ export const SHOTS = [
     [12, bloco("Entrega")],
     [13, bloco("Itens")],
   ] },
+  // Problema que a transportadora registrou (avaria, extravio, devolução)
+  { chave: "esteira-transp", papel: "colaborador", url: "/ecommerce/esteira?demo=transp", viewport: LARGO, pad: 10,
+    clip: (p) => [sel("[data-filtro-transp]")(p), col("Em trânsito")(p), col("Entregue")(p)], marcas: [
+    [1, btn(/Problema na transportadora/)],
+    [2, (p) => card("Helena Duarte")(p).getByText(/^avaria ·/)],
+    [3, (p) => card("Daniela Farias")(p).getByText(/^devolução ao remetente ·/)],
+    [4, (p) => card("Otávio Brito")(p).getByText(/caso aberto/)],
+  ] },
+  { chave: "esteira-transp-detalhe", papel: "colaborador", url: "/ecommerce/esteira?demo=transp&pedido=9015", viewport: { width: 1440, height: 1100 },
+    clip: (p) => [dlg(p).locator("div.sticky").first(), sel("[data-problema-detalhe]")(p)], pad: 12, marcas: [
+    [1, sel("[data-problema-detalhe]")],
+    [2, (p) => dlg(p).getByRole("link", { name: /Abrir no Pós-venda/ })],
+  ] },
   { chave: "esteira-telefone", papel: "colaborador", url: "/ecommerce/esteira?pedido=9004", viewport: { width: 1440, height: 1300 },
     clip: (p) => [dlg(p).locator("div.border-red-500\\/40").first(), bloco("Avisos ao cliente")(p)], pad: 12, marcas: [
     [1, (p) => dlg(p).locator("div.border-red-500\\/40").first()],

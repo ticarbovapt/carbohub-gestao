@@ -94,3 +94,25 @@ with pago as materialized (
 select bloco, recorte, quantidade, detalhe
   from linhas
  order by split_part(bloco, ' ', 1)::int, recorte;
+
+-- ───────────────────────────────────────────────────────────────────────────
+-- CONFERÊNCIA da 20261338 (o problema da transportadora no card da Esteira).
+-- A função recusa no SQL Editor (sem usuário), então aqui a conta é pela tabela.
+-- Esperado: funcao_existe = true; os três números somam os pedidos com problema.
+select ((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and p.proname = 'carbo_esteira_problemas_transp') = 1) as funcao_existe,
+       count(*) filter (where estado = 'pendente') as pendentes,
+       count(*) filter (where estado = 'em_tratamento') as em_tratamento,
+       count(*) filter (where estado = 'resolvido') as resolvidos
+  from (
+    select case
+             when coalesce(tr.situacao in ('reembolsado', 'resolvido', 'sem_solucao'), false) then 'resolvido'
+             when exists (select 1 from public.carbo_posvenda_casos c where c.bling_id = u.bling_id and c.status = 'aberto')
+               or exists (select 1 from public.carbo_reenvios r where r.bling_id = u.bling_id and r.nao_enviar_em is null)
+               or coalesce(tr.situacao in ('em_contato', 'reenviado', 'aguardando_transportadora'), false)
+               then 'em_tratamento'
+             else 'pendente' end as estado
+      from (select distinct t.bling_id from public.carbo_rastreio_transp t
+             where t.problema is not null and t.bling_id is not null) u
+      left join public.carbo_entrega_trato tr on tr.bling_id = u.bling_id
+  ) x;
