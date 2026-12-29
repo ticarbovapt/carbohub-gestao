@@ -606,7 +606,7 @@ export function fracaoDaJanela(janela_ate: string | null): number {
  * tela — a mesma doença do relatório que só sabe concordar consigo mesmo, na
  * versão mais barata de cometer.
  */
-export type OrdemDaCaixa = "recentes" | "antigas" | "espera";
+export type OrdemDaCaixa = "recentes" | "antigas" | "espera" | "janela";
 
 export interface FiltrosDaCaixa {
   /** Id do responsável. `null` = qualquer. As abas cobrem "minhas" e "sem dono". */
@@ -641,7 +641,7 @@ export function quantosFiltrosAtivos(f: FiltrosDaCaixa): number {
  * ninguém escolheu.
  */
 export function aplicarFiltrosDaCaixa(
-  lista: Conversa[], f: FiltrosDaCaixa,
+  lista: Conversa[], f: FiltrosDaCaixa, agora: number = Date.now(),
 ): Conversa[] {
   const filtrada = lista.filter((c) => {
     if (f.responsavel && c.responsavel !== f.responsavel) return false;
@@ -665,6 +665,29 @@ export function aplicarFiltrosDaCaixa(
       if (ea !== null) return -1;
       if (eb !== null) return 1;
       if (a.parece_encerrada !== b.parece_encerrada) return a.parece_encerrada ? -1 : 1;
+      return quando(b) - quando(a);
+    });
+  }
+  // ⚠️ "Janela fechando primeiro" (29/12/2026, etapa 7): quem espera resposta
+  // ou está não lida (também em Aguardando) e ainda pode receber texto livre
+  // vem no topo, pela janela de 24 h que fecha antes. Depois quem espera com a
+  // janela já fechada (há mais tempo primeiro) e, por fim, o resto.
+  if (f.ordem === "janela") {
+    const pede = (c: Conversa) => (!!c.aguardando_desde && !c.parece_encerrada) || !!c.nao_lida;
+    const fecha = (c: Conversa) => {
+      const t = c.janela_ate ? new Date(c.janela_ate).getTime() : 0;
+      return t > agora ? t : null;
+    };
+    const grupo = (c: Conversa) => (!pede(c) ? 2 : fecha(c) !== null ? 0 : 1);
+    return [...filtrada].sort((a, b) => {
+      const ga = grupo(a), gb = grupo(b);
+      if (ga !== gb) return ga - gb;
+      if (ga === 0) return fecha(a)! - fecha(b)!;
+      if (ga === 1) {
+        const ea = a.aguardando_desde ? new Date(a.aguardando_desde).getTime() : quando(a);
+        const eb = b.aguardando_desde ? new Date(b.aguardando_desde).getTime() : quando(b);
+        return ea - eb;
+      }
       return quando(b) - quando(a);
     });
   }

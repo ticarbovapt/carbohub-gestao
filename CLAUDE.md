@@ -3856,6 +3856,9 @@ webhook com log cru e reprocessamento.
      conversa aberta passa `false` (dois canais com o mesmo nome brigam).
    - O recado nasce com o id gerado na tela (`useAnotar` devolve o id) para poder ser
      destacado logo depois de gravar.
+   - **Ordem "Janela fechando primeiro"** (`?ordem=janela`, `aplicarFiltrosDaCaixa`): quem
+     espera resposta ou está não lida (também em Aguardando) com a janela aberta, pela
+     janela que fecha antes; depois quem espera com a janela fechada; o resto no fim.
 
 ### O número dos DISPAROS manda o cliente para o SAC (30/11/2026, `20261214`)
 Decisão do gestor do pós-venda: a célula atende SÓ o **CarboZé SAC**; o CarboZé
