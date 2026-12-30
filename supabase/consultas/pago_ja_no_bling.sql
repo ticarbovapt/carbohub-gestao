@@ -41,3 +41,34 @@ select j.jobname, j.schedule, j.active,
        (select d.status from cron.job_run_details d where d.jobid = j.jobid order by d.start_time desc limit 1) as status
   from cron.job j
  where j.jobname = 'carbo-pago-destravar-5min';
+
+-- BLOCO 6 — os parados há mais de 8 horas, procurados no Bling pelo NOME do cliente.
+--   Serve para separar "o pedido não existe no Bling" de "existe com um código que não
+--   reconhecemos". Nome não é chave: é só para olhar. As duas últimas colunas dizem se a
+--   nossa cópia do Bling está em dia (último pedido que ela tem e quando foi lida).
+with pago as (
+  select a.pedido_loja, a.cliente, a.total, a.ordered_at, a.minutos_parado
+    from public.ecommerce_aguardando_bling a
+   where a.minutos_parado >= 480
+), b as (
+  select bo.numero, bo.numero_loja, bo.situacao_id, bo.total, bo.data,
+         (coalesce(bo.nf_bling_id, 0) <> 0) as tem_nf,
+         public.carbo_nome_chave(bo.contato_nome) as nome
+    from public.bling2_orders bo
+   where bo.data >= to_char(now() - interval '12 days', 'YYYY-MM-DD')
+), espelho as (
+  select max(bo.synced_at) as lido_em,
+         max(bo.numero::bigint) filter (where bo.numero ~ '^[0-9]+$') as ultimo
+    from public.bling2_orders bo
+)
+select p.pedido_loja as carrinho, p.cliente, p.total, (p.minutos_parado / 60) as horas,
+       b.numero as pedido_bling, b.numero_loja, b.situacao_id, b.total as total_bling,
+       b.data as data_bling, b.tem_nf,
+       e.ultimo as ultimo_pedido_na_copia,
+       to_char(e.lido_em at time zone 'America/Sao_Paulo', 'DD/MM HH24:MI') as copia_lida_em
+  from pago p
+  cross join espelho e
+  left join b
+    on b.nome = public.carbo_nome_chave(p.cliente)
+   and b.data >= to_char((p.ordered_at at time zone 'America/Sao_Paulo')::date - 1, 'YYYY-MM-DD')
+ order by (b.numero is null), p.minutos_parado desc;

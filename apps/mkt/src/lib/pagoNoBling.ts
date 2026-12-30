@@ -87,6 +87,19 @@ function ordem(a: CandidatoDoPago, b: CandidatoDoPago) {
     || b.bling_id - a.bling_id;
 }
 
+// O Bling manda a situação como NÚMERO (`situacao.valor`: 0, 1…), não como nome:
+// o nome sai do id. Os ids são os padrão do Bling; id desconhecido aparece como veio.
+const SITUACAO_DO_BLING: Record<number, string> = {
+  6: "Em aberto", 9: "Atendido", 12: "Cancelado", 15: "Em andamento",
+  18: "Venda agenciada", 21: "Em digitação", 24: "Verificado",
+};
+export function nomeDaSituacao(id: number | null, texto: string | null): string {
+  const t = (texto ?? "").trim();
+  if (t && !/^\d+$/.test(t)) return t;
+  if (id != null && SITUACAO_DO_BLING[id]) return SITUACAO_DO_BLING[id];
+  return id != null ? `situação ${id}` : "não atendido";
+}
+
 const atendido = (c: CandidatoDoPago) => c.situacao_id === 9;
 const cancelado = (c: CandidatoDoPago) => c.situacao_id === 12;
 
@@ -107,7 +120,10 @@ export function linhaDoCandidato(c: CandidatoDoPago): { texto: string; tom: TomD
     return { texto: `Mesmo CPF no Bling: ${pedido}${nf}${c.de_outra_compra ? " · de outra compra" : ""}`, tom: "neutro" };
   }
   if (cancelado(c)) return { texto: `No Bling: ${pedido} · cancelado`, tom: "atencao" };
-  if (!atendido(c)) return { texto: `No Bling: ${pedido}${nf} · ${c.situacao || "não atendido"}`, tom: "atencao" };
+  if (!atendido(c)) {
+    const falta = c.nf_numero ? "" : " · sem nota";
+    return { texto: `No Bling: ${pedido}${nf} · ${nomeDaSituacao(c.situacao_id, c.situacao)}${falta}`, tom: "atencao" };
+  }
   if (!c.na_esteira) return { texto: `No Bling: ${pedido}${nf} · fora da Esteira`, tom: "atencao" };
   return { texto: `No Bling: ${pedido}${nf}`, tom: "ok" };
 }

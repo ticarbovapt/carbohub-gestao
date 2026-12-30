@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  chaveDoPago, lerPagoNoBling, linhaDoCandidato, linhaDoResolvido, melhorCandidato, provaLiga,
+  chaveDoPago, lerPagoNoBling, linhaDoCandidato, linhaDoResolvido, melhorCandidato, nomeDaSituacao, provaLiga,
   type CandidatoDoPago,
 } from "../../../apps/admin/src/lib/pagoNoBling";
 
@@ -48,6 +48,14 @@ describe("esteira · pago no Bling: o que o card diz", () => {
   it("no Bling mas não atendido: diz a situação, em laranja", () => {
     expect(linhaDoCandidato(c({ situacao_id: 6, situacao: "Em aberto" })))
       .toEqual({ texto: "No Bling: pedido 5001 · NF 006001 · Em aberto", tom: "atencao" });
+  });
+  it("o Bling manda a situação como número: o nome sai do id (medido em 30/12: '6 0')", () => {
+    expect(linhaDoCandidato(c({ situacao_id: 6, situacao: "0", nf_numero: null })))
+      .toEqual({ texto: "No Bling: pedido 5001 · Em aberto · sem nota", tom: "atencao" });
+    expect(nomeDaSituacao(15, "2")).toBe("Em andamento");
+    expect(nomeDaSituacao(77, "3")).toBe("situação 77");
+    expect(nomeDaSituacao(null, null)).toBe("não atendido");
+    expect(nomeDaSituacao(6, "Em aberto")).toBe("Em aberto");
   });
   it("atendido e fora da Esteira: laranja", () => {
     expect(linhaDoCandidato(c({ na_esteira: false })).texto).toBe("No Bling: pedido 5001 · NF 006001 · fora da Esteira");
