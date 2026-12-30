@@ -19,6 +19,9 @@ export type EtapaMsg =
   // transportadora lê avaria, extravio ou devolução. Fora de `ORDEM_ETAPAS`,
   // pelo mesmo motivo: só aparece no card quando existe.
   | "problema_transporte"
+  // A segunda mensagem do mesmo problema, pelo número do SAC (20261346): é ela
+  // que abre o atendimento. O aviso acima sai pelo CarboZé.
+  | "problema_transporte_sac"
   | "confirmado" | "nf_emitida" | "etiqueta" | "em_transito" | "saiu_entrega" | "entregue"
   | "recompra"
   // A régua de 7 dias (20261177): Sachês e Frascos, Dia 1 a Dia 7.
@@ -156,6 +159,7 @@ export type GrupoMsg = "entrega" | "recompra" | "carrinho";
 export const GRUPO_DA_ETAPA: Record<EtapaMsg, GrupoMsg> = {
   pagamento: "entrega",
   problema_transporte: "entrega",
+  problema_transporte_sac: "entrega",
   confirmado: "entrega", nf_emitida: "entrega", etiqueta: "entrega",
   em_transito: "entrega", saiu_entrega: "entrega", entregue: "entrega",
   recompra: "recompra",

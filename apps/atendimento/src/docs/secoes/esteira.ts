@@ -144,7 +144,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 4, titulo: "Em tratamento", texto: "Em laranja quando alguém já pegou: caso aberto no Pós-venda, reenvio no quadro ou tratativa em andamento. Esses ficam na coluna da etapa e não contam no botão. Pedido encerrado no Pós-venda (resolvido, reembolsado ou sem solução) não mostra alerta." },
           { n: 5, titulo: "Com problema", texto: "A primeira coluna do quadro. Reúne os pedidos com problema registrado pela transportadora que ninguém pegou e os que estão com a etiqueta vencida ou cancelada sem outra no lugar. Mostra os de qualquer data, mesmo fora do período escolhido; o cabeçalho diz quantos são de cada tipo. Primeiro vêm os da transportadora, do mais grave para o menos; depois as etiquetas, a mais antiga em cima. Vazia, a coluna fica estreita e diz “nenhum problema registrado”." },
           { n: 6, titulo: "Etapa do pedido", texto: "A etapa em que o pedido está (Em trânsito, Entregue…), já que ele saiu da coluna dela." },
-          { n: 7, titulo: "Cliente avisado do problema", texto: "Aparece quando o aviso “Problema no transporte” chegou ao cliente pelo WhatsApp. Em vermelho, “aviso do problema não chegou”." },
+          { n: 7, titulo: "Cliente avisado do problema", texto: "Aparece quando uma das duas mensagens do problema (o aviso pelo CarboZé ou a do SAC) chegou ao cliente. Em vermelho, “aviso do problema não chegou”." },
         ],
       },
       {
@@ -155,7 +155,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 2, titulo: "Abrir no Pós-venda", texto: "Abre o pedido no Pós-venda do Carbo Atendimento, onde se abre o caso e se registra o reenvio ou o reembolso." },
           { n: 3, titulo: "Aviso segurado", texto: "Quando a transportadora registra avaria, extravio, devolução, entrega parcial, recusa ou apreensão, o cliente não recebe os avisos automáticos de “saiu para entrega” e “entregue”. O motivo aparece aqui, e o card mostra “aviso segurado”. O aviso de entrega também espera alguns minutos até o rastreio da transportadora ser conferido (“conferindo o rastreio”)." },
           { n: 4, titulo: "Enviar mesmo assim", texto: "Libera o aviso depois de você conferir o pedido: ele volta à fila e sai em até um minuto." },
-          { n: 5, titulo: "Cliente avisado", texto: "Quando o aviso “Problema no transporte” está ligado, o cliente recebe uma mensagem pelo número do SAC assim que a transportadora registra avaria, extravio, devolução ou entrega parcial, pedindo que responda para o atendimento continuar. Aqui aparece quando ele foi avisado e se leu; no card, a marca é “cliente avisado do problema”. Só recebe quem ainda não tem caso, reenvio nem tratativa." },
+          { n: 5, titulo: "Cliente avisado", texto: "Quando a transportadora registra avaria, extravio, devolução ou entrega parcial, o cliente recebe duas mensagens: o aviso pelo número do CarboZé, dizendo que o SAC vai chamar, e a mensagem do SAC, que oferece o reenvio ou o reembolso e pede a resposta. É no SAC que o atendimento acontece. Aqui aparece quando cada uma foi enviada e se o cliente leu; no card, a marca é “cliente avisado do problema”. Só recebe quem ainda não tem caso, reenvio nem tratativa." },
         ],
       },
       {

@@ -2663,7 +2663,7 @@ transportadora tinha 44 naquele instante) e 194 de 1.200 "Pedido confirmado" pre
 ```
 carbo_avisos_transportadora_candidatos(saiu, problema, desde)   quem entra (interna)
 carbo_avisos_transportadora_enfileirar(ensaio)   cron `carbo-avisos-transportadora-1min` → `carbo_msg_disparo`
-etapa `problema_transporte`                      modelo `pedido_problema_transporte` ({{1}} nome · {{2}} pedido), pelo número do SAC
+etapas `problema_transporte` (CarboZé) e `problema_transporte_sac` (SAC)   {{1}} nome · {{2}} pedido
 carbo_posvenda_config   saiu_entrega_pela_transportadora (NASCE DESLIGADO) · saiu_entrega_max_horas (6)
                         aviso_problema_com (lista) · aviso_problema_desde (marco zero)
 supabase/consultas/avisos_da_transportadora.sql   ensaiar, ligar, acompanhar
@@ -2675,12 +2675,17 @@ supabase/consultas/avisos_da_transportadora.sql   ensaiar, ligar, acompanhar
    código ATUAL do card, pedido com CZ, sem problema que segura e sem aviso de entregue.
    ⚠️ O robô relê cada código a cada ~3 h: o aviso pode sair horas depois do evento, e quem
    sai e é entregue entre duas leituras não recebe.
-3. **Problema no transporte**: avisa o cliente pelo SAC (a resposta cai na caixa da célula; pelo
-   CarboZé ele receberia o "fale com o SAC"). ⚠️ Ligar o modelo põe o marco zero em AGORA
-   (`trg_problema_aviso_marco`): só problema registrado depois. Só pedido sem caso, sem reenvio
-   e sem tratativa. Uma vez por pedido.
-4. Tela (admin · mkt · atendimento, idênticos): o card mostra "avisado do problema" e o pedido
-   aberto "Cliente: avisado/leu em …". `problema_transporte` fica FORA de `ORDEM_ETAPAS`.
+3. **Problema no transporte são DUAS mensagens** (`20261346`, dono do processo: o CarboZé é só
+   de avisos, atendimento é no SAC): `problema_transporte` (modelo
+   `pedido_problema_transporte_aviso`, pelo CarboZé: avisa e diz que o SAC vai chamar) e
+   `problema_transporte_sac` (modelo `pedido_problema_transporte_sac`, pelo SAC: oferece reenvio
+   ou reembolso e pede a resposta). Entram juntas na lista, a do SAC dois segundos depois.
+   ⚠️ Cada uma tem modelo, interruptor e marco zero próprios (`aviso_problema_desde`,
+   `aviso_problema_sac_desde`, `trg_problema_aviso_marco`): ligar não manda para trás. Só
+   pedido sem caso, sem reenvio e sem tratativa. Uma vez por pedido cada.
+4. Tela (admin · mkt · atendimento, idênticos): o card mostra "cliente avisado do problema" e o
+   pedido aberto "Aviso pelo CarboZé: …" e "Mensagem do SAC: …". As duas etapas ficam FORA de
+   `ORDEM_ETAPAS`.
 5. ⚠️ **O CZ é lido de `carbo_pedido_codigo` na MESMA rodada** (`whatsapp-meta`): desde a Esteira
    em tabela (20261157) o código gerado só chegava ao cartão um minuto depois, e nesse minuto o
    card mudava de etapa. Só nas seis etapas do pedido (no carrinho e no pagamento o id é outro).
