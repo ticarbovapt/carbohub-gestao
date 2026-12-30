@@ -2631,6 +2631,26 @@ supabase/consultas/aviso_segurado_por_avaria.sql
    registrada ("houve um problema no transporte, vamos falar com você") precisa de modelo
    aprovado na Meta.
 
+### Mercado Livre: o status do ENVIO é reconferido (30/12/2026, `20261348`)
+Medido (`supabase/consultas/esteira_confirmado_parado.sql`): 52 pedidos do ML Full de até 35 dias
+parados em "Confirmado", todos com `ecommerce_orders.status = paid`. O `ecommerce-sync` só relê
+pedido cujo `date_last_updated` mudou, e despachar/entregar NÃO mexe nessa data.
+```
+ecommerce_envios_a_conferir(platform, limite, horas, dias)   a fila (e já marca conferido)
+ecommerce_envio_aplicar(platform, itens)                     grava o status; freia os avisos antes
+ecommerce_envio_conferencia                                  quando cada pedido foi conferido
+```
+1. A cada rodada, por conta do ML, o `pullMercadoLivre` pergunta ao ML o envio de até 25 pedidos em
+   `paid`/`shipped` (de 12 horas a 90 dias), os conferidos há mais tempo primeiro; cada um volta à
+   fila depois de 6 horas. Usa o `raw.shipping.id` já guardado (uma chamada por pedido).
+2. ⚠️ O status só AVANÇA (paid → shipped → delivered) ou vira cancelado, e grava `synced_at`
+   (é por ele que o robô da Esteira vê a mudança).
+3. ⚠️ Pedido de mais de 3 dias que anda agora NÃO avisa o cliente: `ignorado` em
+   `carbo_msg_envios` (em_transito, saiu_entrega, entregue) antes de o status mudar.
+4. ⚠️ Nunca derruba a rodada do sincronismo; sem as funções (PGRST202) a rodada segue como era.
+5. Os outros casos de "Confirmado" antigo (3 em 30/12): etiqueta vencida e pedido sem nota na
+   filial. Esses são da coluna "Com problema", não de sincronismo.
+
 ### Esteira: a coluna "Com problema" (30/12/2026, só tela)
 Queixa do dono do processo: avaria e etiqueta parada só apareciam como etiqueta no card ou atrás
 de um filtro ("tem que estar visual"; "tem que ser visual para resolvermos ativamente").
