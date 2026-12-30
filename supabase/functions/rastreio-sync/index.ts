@@ -35,6 +35,7 @@ import {
   getMelhorEnvioToken, MELHOR_ENVIO_BASE, MELHOR_ENVIO_UA,
 } from "../_shared/melhorEnvio.ts";
 import { lerSemTeto } from "../_shared/lerTudo.ts";
+import { somarDiasUteis } from "../_shared/diasUteis.ts";
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -602,9 +603,12 @@ Deno.serve(async (req: Request) => {
       // Com `null` a gente apagaria a previsão toda vez que a listagem não
       // fosse consultada, que é justamente o caso comum.
       const base = dataME(dd?.posted_at) ?? dataME(dd?.generated_at);
+      // ⚠️ O prazo é em dias ÚTEIS (30/12/2026): somado em dias corridos, a
+      // previsão saía dias antes da que a transportadora mostra, e o pedido
+      // virava "atrasado" sem estar. Quando a transportadora informa a data
+      // dela, é ela que vale (gatilho em `rastreio_envios`, 20261349).
       const previsao = (base && extra?.prazoMax)
-        ? new Date(new Date(base).getTime() + extra.prazoMax * 86400_000)
-            .toISOString().slice(0, 10)
+        ? (somarDiasUteis(base, extra.prazoMax) ?? undefined)
         : undefined;
       const r = await gravarRastreio(supabase, {
         codigo: item.codigo,

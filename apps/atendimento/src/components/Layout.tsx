@@ -13,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEcommerceNotifications } from "@/hooks/useEcommerceNotifications";
 import { usePresenca } from "@/hooks/usePresenca";
-import { useNumeros } from "@/hooks/useConversas";
+import { useNumerosDaCaixa } from "@/hooks/useConversas";
 import { useNaoLidasPorNumero } from "@/hooks/usePendentesPorNumero";
 import { useCanaisPendentes } from "@/hooks/useCanaisPendentes";
 
@@ -63,7 +63,8 @@ export function Layout() {
      muda é o lugar do seletor — e a contagem fica à vista de qualquer página.
      ⚠️ A lista sai do CADASTRO: número novo aparece com um INSERT. Sem número
      (ainda carregando ou sem acesso) o item "Conversas" continua sozinho. */
-  const { data: numeros } = useNumeros();
+  // Só as caixas de quem está logado: o número dos avisos é só de gestor.
+  const { data: numeros } = useNumerosDaCaixa();
   // ⚠️ A bolinha de cada número conta as NÃO LIDAS (21/12/2026), não as abertas.
   const { data: naoLidas } = useNaoLidasPorNumero();
   const { data: canais } = useCanaisPendentes();

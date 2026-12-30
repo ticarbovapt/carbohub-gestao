@@ -2631,6 +2631,27 @@ supabase/consultas/aviso_segurado_por_avaria.sql
    registrada ("houve um problema no transporte, vamos falar com você") precisa de modelo
    aprovado na Meta.
 
+### Previsão de entrega: dias ÚTEIS, e a da transportadora vale (30/12/2026, `20261349`)
+Queixa do dono do processo: o rastreio dizia "previsão 31/12" e o sistema "29/12", marcava
+atrasado e avisava o cliente com a data errada. O prazo do Melhor Envio (`delivery_max`) é em
+dias ÚTEIS e o `rastreio-sync` somava em dias corridos (21/12 + 8 = 29/12; em dias úteis, 31/12).
+1. `_shared/diasUteis.ts` (`somarDiasUteis`, teste `src/test/rastreio/diasUteis.test.ts`) e o
+   espelho `carbo_somar_dias_uteis(date, int)`: pulam só sábado e domingo (é a conta que
+   reproduz a data da transportadora). Mudou um, mude o outro.
+2. ⚠️ **A previsão da TRANSPORTADORA vence a conta**: gatilho `trg_previsao_da_transportadora`
+   em `rastreio_envios` (quem grava não importa) e `…_propagar` em `carbo_rastreio_transp`.
+   Os dois nunca derrubam a gravação. A `rastreio_card` e a fila NÃO foram tocadas: leem a coluna.
+3. O que estava em aberto foi acertado na migração (só anda para a frente); o resultado fica em
+   `carbo_migracao_log` (`20261349`). O quadro de reenvios teve a mesma soma trocada no texto vivo.
+
+### O número dos avisos sai da tela do atendente (30/12/2026, `20261350`)
+Decisão do dono do processo: o CarboZé é só de avisos automáticos; atendimento é no SAC.
+`carbo_wa_numeros.so_gestor` (CADASTRO; true no `1255756280958635`): o número aparece na barra
+lateral e na caixa de Conversas só para gestor (`useNumerosDaCaixa`; `useNumeros` continua
+devolvendo todos os ativos para quem precisa do número do SAC). Link antigo para ele abre a
+primeira caixa da pessoa. ⚠️ Recorte de TELA, não permissão. ⚠️ Conversa em número `so_gestor`
+não conta como "já tem atendimento" no card da Esteira (`carbo_esteira_atendimentos`).
+
 ### Mercado Livre: o status do ENVIO é reconferido (30/12/2026, `20261348`)
 Medido (`supabase/consultas/esteira_confirmado_parado.sql`): 52 pedidos do ML Full de até 35 dias
 parados em "Confirmado", todos com `ecommerce_orders.status = paid`. O `ecommerce-sync` só relê

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase, FUNCTIONS_URL } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { lerSemTeto, lerPorIdsSemTeto } from "@carbo/shell";
 import { chaveDoFone } from "@/hooks/useEsteiraOnline";
 import { lerTudo } from "@/lib/lerTudo";
@@ -59,6 +60,8 @@ export interface NumeroWa {
   funcao: string;
   cor: string | null;
   ordem: number;
+  /** Número só de avisos automáticos: aparece em Conversas só para gestor (20261350). */
+  so_gestor?: boolean | null;
 }
 
 export function useNumeros() {
@@ -67,7 +70,9 @@ export function useNumeros() {
     queryFn: async (): Promise<NumeroWa[]> => {
       const { data, error } = await (supabase as any)
         .from("carbo_wa_numeros")
-        .select("phone_number_id, rotulo, numero_exibicao, funcao, cor, ordem")
+        // `*`: a coluna `so_gestor` (20261350) pode ainda não existir, e pedi-la
+        // pelo nome derrubaria a caixa inteira antes da migração.
+        .select("*")
         .eq("ativo", true)
         .order("ordem");
       if (error) throw error;
@@ -76,6 +81,26 @@ export function useNumeros() {
     // Cadastro muda uma vez por semestre; relê-lo a cada 30 s seria ruído.
     staleTime: 5 * 60_000,
   });
+}
+
+/**
+ * Os números que viram CAIXA para quem está logado (barra lateral e Conversas).
+ *
+ * O número dos avisos automáticos (`so_gestor`) só aparece para gestor: o
+ * atendimento é no SAC, e atendente não olha dois números (30/12/2026).
+ * ⚠️ Recorte de tela. Quem precisa de TODOS os números ativos (o número do SAC
+ * para chamar o cliente, por exemplo) usa `useNumeros`.
+ * ⚠️ Enquanto não se sabe se a pessoa é gestor, o número não aparece: mostrar e
+ * tirar depois seria a caixa piscando.
+ */
+export function useNumerosDaCaixa() {
+  const q = useNumeros();
+  const { isGestor } = useAuth();
+  const data = useMemo(
+    () => (q.data ? q.data.filter((n) => isGestor || !n.so_gestor) : q.data),
+    [q.data, isGestor],
+  );
+  return { ...q, data };
 }
 
 /**

@@ -46,7 +46,7 @@ import { useConversasDoFone } from "@/hooks/useConversasDoFone";
 import { juntarMensagens, outrasCaixas } from "@/lib/contatoDoCliente";
 import {
   useConversas, useConversasAntigas, useConversasAoVivo, useMensagensDaConversa, lerMensagensDaConversa, useResponder, useReagir, janelaAberta, faltaDaJanela,
-  useNumeros, type NumeroWa, useBuscaOutrosNumeros,
+  useNumeros, useNumerosDaCaixa, type NumeroWa, useBuscaOutrosNumeros,
   // ⚠️ Puras e na `lib`, não aqui: dá para conferir o recorte sem montar tela.
   aplicarFiltrosDaCaixa, quantosFiltrosAtivos, FILTROS_VAZIOS,
   type FiltrosDaCaixa as TipoFiltros,
@@ -4159,8 +4159,16 @@ export default function Conversas() {
      ⚠️ Mora na URL, como o resto do estado desta família de telas: sem isso o
      F5 devolve a caixa do serviço com a conversa do Clube aberta, e não dá
      para mandar "olha essa conversa" para alguém. */
-  const { data: numeros, error: erroNumeros, isLoading: carregandoNumeros } = useNumeros();
-  const numeroDaUrl = params.get("numero");
+  const { data: numeros, error: erroNumeros, isLoading: carregandoNumeros } = useNumerosDaCaixa();
+  /* O número dos avisos (`so_gestor`) não é caixa de atendente (30/12/2026): o
+     link antigo que aponta para ele abre a primeira caixa da pessoa. Só vale
+     depois de se saber quem é gestor, senão a caixa do gestor piscaria. */
+  const { data: todosOsNumeros } = useNumeros();
+  const { isGestor: souGestor, acessoPronto } = useAuth();
+  const numeroPedido = params.get("numero");
+  const foraDaMinhaTela = !!numeroPedido && acessoPronto && !souGestor
+    && (todosOsNumeros ?? []).some((n: NumeroWa) => n.phone_number_id === numeroPedido && n.so_gestor);
+  const numeroDaUrl = foraDaMinhaTela ? null : numeroPedido;
   /* ⚠️ A reserva é o PRIMEIRO da ordem do cadastro (serviço), nunca uma
      constante aqui: número novo passa a existir com um INSERT, e um literal
      nesta linha seria mais uma cópia do cadastro. E `null` enquanto o cadastro
