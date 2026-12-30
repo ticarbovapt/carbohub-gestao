@@ -2702,9 +2702,20 @@ supabase/consultas/etiquetas_vencidas_sao_problema.sql   a etiqueta morta tem ou
    nos três apps; sem a função (PGRST202) a linha não aparece. O pedido aberto tem "Abrir conversa".
 8. O pedido de FORA do período abre pelo id (`useEsteiraPedido`): antes o clique num card da
    coluna ou dos "travados de antes" só mostrava "fora do período selecionado".
-6. ⚠️ PENDENTE: a etiqueta comprada de novo e NÃO ligada ao pedido ainda aparece como etiqueta
-   vencida. A consulta mede quantas são; o casamento (`carbo_melhorenvio_conciliar`) muda depois
-   de ler o resultado.
+6. ✅ **A etiqueta comprada de novo liga ao pedido** (`20261351`, 30/12/2026; medido: de 56
+   pedidos com etiqueta morta, 26 tinham outra etiqueta do mesmo destinatário, 12 já postadas
+   ou entregues). `carbo_melhorenvio_casar_refeitas(p_ensaio)` (cron `melhorenvio-refeitas-5min`,
+   SQL puro; a `carbo_melhorenvio_conciliar` NÃO foi tocada) liga etiqueta SEM pedido, paga ou
+   gerada (rascunho de carrinho não), criada no dia do pedido ou depois, ao pedido cuja
+   etiqueta eleita morreu sem ser postada. Mesmo destinatário = dois de três iguais
+   (documento, nome, CEP). ⚠️ Só par ÚNICO dos dois lados: contam como dono possível também
+   os pedidos do mesmo destinatário sem etiqueta nenhuma e os reenvios esperando etiqueta;
+   disputa não liga e aparece no ensaio. ⚠️ NASCE DESLIGADO
+   (`carbo_posvenda_config.etiqueta_refeita_casar`). Carimbo de mais de 48 h não avisa o
+   cliente (`ignorado` antes de ligar). `vinculo_via = 'etiqueta_refeita'` (entrou no CHECK
+   vivo); registro em `carbo_melhorenvio_refeitas`; desfazer =
+   `carbo_melhorenvio_refeita_desfazer(me_id)` (o robô não liga de novo). Ensaiar, ligar,
+   desfazer e ligar à mão: `supabase/consultas/etiqueta_comprada_de_novo.sql`.
 
 ### "Saiu para entrega" pela transportadora, aviso de problema e o CZ na mesma rodada (30/12/2026, `20261345`)
 Medido (`supabase/consultas/avisos_confirmado_e_saiu_para_entrega.sql`): "Saiu para entrega" com
