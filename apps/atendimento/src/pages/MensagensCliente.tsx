@@ -38,7 +38,8 @@ import {
  *  parecia faltar a mensagem do rastreio, que existia com o nome errado. */
 const NOME_ETAPA: Record<EtapaMsg, string> = {
   pagamento:    "Pagamento confirmado",
-  problema_transporte: "Problema no transporte",
+  problema_transporte: "Problema no transporte · aviso",
+  problema_transporte_sac: "Problema no transporte · SAC",
   confirmado:   "Confirmado",
   nf_emitida:   "NF emitida",
   etiqueta:     "Etiqueta gerada",
@@ -57,7 +58,8 @@ const NOME_ETAPA: Record<EtapaMsg, string> = {
  *  alguém procura essa coluna no quadro e não acha. */
 const FORA_DO_QUADRO: Partial<Record<EtapaMsg, string>> = {
   pagamento: "Sai quando o cliente paga, na coluna Pago (PayT e Nuvemshop).",
-  problema_transporte: "Sai quando a transportadora registra avaria, extravio ou devolução.",
+  problema_transporte: "Sai pelo CarboZé quando a transportadora registra avaria, extravio ou devolução.",
+  problema_transporte_sac: "Sai pelo SAC junto com o aviso do CarboZé: é a mensagem que abre o atendimento.",
   saiu_entrega: "Vem do rastreio da transportadora.",
   // ⚠️ O aviso importa mais aqui do que no `saiu_entrega`: estas três vão para
   // quem NÃO é cliente, sem pedido nenhum para justificar o contato. Quem liga

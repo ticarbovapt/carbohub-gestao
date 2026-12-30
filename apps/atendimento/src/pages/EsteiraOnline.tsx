@@ -535,11 +535,13 @@ function sinalDoAviso(e: EnvioMsg | undefined, esperado: boolean, temFone: boole
 }
 
 /** O cliente foi avisado do problema que a transportadora registrou? (20261345) */
-function sinalDoAvisoDoProblema(e: EnvioMsg | undefined): Sinal {
-  if (!e) return null;
-  if (CHEGOU_AO_CLIENTE.has(e.status))
+function sinalDoAvisoDoProblema(aviso: EnvioMsg | undefined, sac: EnvioMsg | undefined): Sinal {
+  // Duas mensagens (20261346): o aviso pelo CarboZé e a do SAC, que abre o atendimento.
+  const chegou = (e?: EnvioMsg) => !!e && CHEGOU_AO_CLIENTE.has(e.status);
+  const falhou = (e?: EnvioMsg) => !!e && NAO_CHEGOU_POR_FALHA.has(e.status);
+  if (chegou(aviso) || chegou(sac))
     return { tom: "text-emerald-500", rotulo: "cliente avisado do problema", Icon: BellRing };
-  if (NAO_CHEGOU_POR_FALHA.has(e.status))
+  if (falhou(aviso) || falhou(sac))
     return { tom: "text-red-500", rotulo: "aviso do problema não chegou", Icon: BellOff };
   return null;
 }
@@ -1033,17 +1035,21 @@ function Bloco({ titulo, icon: Icon, children }: {
  * Vermelho enquanto ninguém pegou; âmbar em tratamento; cinza resolvido.
  * O tratamento mora no Pós-venda do Atendimento: daqui só se chega lá.
  */
-function ProblemaDaTransportadora({ row, problema, aviso }: {
+function ProblemaDaTransportadora({ row, problema, aviso, avisoSac }: {
   row: EsteiraRow; problema?: ProblemaTransp;
-  // O aviso "problema no transporte" enviado ao cliente (20261345), se houver.
+  // As duas mensagens do problema (20261346): o aviso pelo CarboZé e a do SAC.
   aviso?: EnvioMsg;
+  avisoSac?: EnvioMsg;
 }) {
   if (!problema) return null;
-  const avisado = aviso && CHEGOU_AO_CLIENTE.has(aviso.status)
-    ? `${aviso.status === "lido" ? "leu" : "avisado"} em ${dataHora(aviso.lido_em ?? aviso.entregue_em ?? aviso.enviado_em)}`
-    : aviso && NAO_CHEGOU_POR_FALHA.has(aviso.status)
-      ? `aviso não chegou${aviso.erro_codigo ? ` (meta ${aviso.erro_codigo})` : ""}`
-      : aviso?.status === "pendente" ? "aviso na fila" : null;
+  const comoFoi = (e?: EnvioMsg) =>
+    e && CHEGOU_AO_CLIENTE.has(e.status)
+      ? `${e.status === "lido" ? "leu" : "enviado"} em ${dataHora(e.lido_em ?? e.entregue_em ?? e.enviado_em)}`
+      : e && NAO_CHEGOU_POR_FALHA.has(e.status)
+        ? `não chegou${e.erro_codigo ? ` (meta ${e.erro_codigo})` : ""}`
+        : e?.status === "pendente" ? "na fila" : null;
+  const avisado = comoFoi(aviso);
+  const chamado = comoFoi(avisoSac);
   const cor = problema.estado === "pendente" ? "border-red-500/40 bg-red-500/5"
             : problema.estado === "em_tratamento" ? "border-amber-500/40 bg-amber-500/5"
             : "border-border bg-muted/30";
@@ -1069,10 +1075,14 @@ function ProblemaDaTransportadora({ row, problema, aviso }: {
           <span className="text-muted-foreground">Situação: </span>
           <span className="font-medium first-letter:uppercase">{estado}</span>
         </div>
-        {avisado && (
-          <div className="mt-0.5 text-xs" data-problema-aviso>
-            <span className="text-muted-foreground">Cliente: </span>
-            <span className="font-medium">{avisado}</span>
+        {(avisado || chamado) && (
+          <div className="mt-0.5 flex flex-wrap gap-x-3 text-xs" data-problema-aviso>
+            {avisado && (
+              <span><span className="text-muted-foreground">Aviso pelo CarboZé: </span><span className="font-medium">{avisado}</span></span>
+            )}
+            {chamado && (
+              <span><span className="text-muted-foreground">Mensagem do SAC: </span><span className="font-medium">{chamado}</span></span>
+            )}
           </div>
         )}
       </div>
@@ -1186,7 +1196,8 @@ export function Detalhe({ row, rastreio, parada, problema, julgado, avisos, temp
           <AvisoDoTelefone row={row} avisos={avisos} />
 
           <ProblemaDaTransportadora row={row} problema={problema}
-                                    aviso={avisos?.get(`${row.bling_id}:problema_transporte`)} />
+                                    aviso={avisos?.get(`${row.bling_id}:problema_transporte`)}
+                                    avisoSac={avisos?.get(`${row.bling_id}:problema_transporte_sac`)} />
 
           {/* Trajeto primeiro: é a pergunta mais frequente. Antes ele ficava
               no fim, depois de seis blocos de cadastro. */}
@@ -2000,7 +2011,8 @@ export default function EsteiraOnline() {
   // coluna da esteira — ela vem do rastreio.
   /** O aviso "a transportadora registrou um problema" (20261345) deste pedido. */
   const avisoDoProblemaDe = (r: EsteiraRow): Sinal =>
-    sinalDoAvisoDoProblema(avisos?.get(`${r.bling_id}:problema_transporte`));
+    sinalDoAvisoDoProblema(avisos?.get(`${r.bling_id}:problema_transporte`),
+                           avisos?.get(`${r.bling_id}:problema_transporte_sac`));
   const sinalDe = (r: EsteiraRow): Sinal => {
     if (r.etapa === "cancelado") return null;
     const etapa = r.etapa as unknown as EtapaMsg;
