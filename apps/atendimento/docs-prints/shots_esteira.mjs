@@ -32,6 +32,7 @@ export const SHOTS = [
     [15, col("Entregue")],
     [16, (p) => p.locator("summary").filter({ hasText: /travad/ })],
     [17, (p) => p.locator("summary").filter({ hasText: /cancelad/ })],
+    [20, sel("[data-com-a-plataforma] summary")],
     [18, sel("[data-saude-faixa]")],
   ] },
   // Os cards, de perto

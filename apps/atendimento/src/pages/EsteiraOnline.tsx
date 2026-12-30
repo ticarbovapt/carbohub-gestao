@@ -4,13 +4,15 @@ import {
   Truck, Package, FileText, CheckCircle2, ShoppingCart, Copy, XCircle, Loader2, MapPin, Phone,
   CalendarClock, ExternalLink, MessageSquare, AlertTriangle, Clock, Box, User, Hash, Search,
   Settings2, Link2, BellRing, BellOff, ShoppingBag, Mail, Timer, ChevronsLeftRight, ChevronsRightLeft,
-  PhoneOff, ClipboardCheck, PackageX, MessageCircleWarning, MessageCircle,
+  PhoneOff, ClipboardCheck, PackageX, MessageCircleWarning, MessageCircle, Store,
 } from "lucide-react";
 import { toast } from "sonner";
 import { QuadroRolavel, useParamUrl, intervaloDoAtalho, ErroDeLeitura, confirmar, pedirTexto, type AtalhoPeriodo } from "@carbo/shell";
 import { IndicadoresReenvios, QuadroReenvios } from "@/components/esteira/QuadroReenvios";
 import { SaudeDaEsteira } from "@/components/esteira/SaudeDaEsteira";
 import { useAtencaoEsteira } from "@/hooks/useAtencaoEsteira";
+import { useCanaisDaPlataforma } from "@/hooks/useCanaisDaPlataforma";
+import { DIAS_SEM_DESFECHO, canaisDaLista, semDesfecho } from "@/lib/canalDaPlataforma";
 import {
   alertasDoJulgamento, contarPorMotivo, motivoDaFila, naFila, pesoDoMotivo,
   type JulgamentoDoPedido, type MotivoDaFila,
@@ -278,17 +280,27 @@ const SEM_PROBLEMAS = new Map<number, ProblemaTransp>();
 const SEM_LINHAS: EsteiraRow[] = [];
 
 /**
- * O julgamento do Pós-venda para um card. `undefined` = ainda não há (função
- * ausente ou leitura em curso): valem as regras antigas da tela. Objeto = o
- * Pós-venda julgou; `item` ausente quer dizer "não pede nada".
+ * O julgamento do Pós-venda para um card. `undefined` = a função não existe no
+ * banco: valem as regras antigas da tela. Objeto = o Pós-venda julgou; `item`
+ * ausente quer dizer "não pede nada".
+ * ⚠️ `aguardando` = a leitura ainda não chegou (ou falhou): o card NÃO recebe as
+ * regras antigas ("parado há Nd", "não anda sozinho", "atrasado"). Elas
+ * acusavam o que o Pós-venda não acusa, e apareciam toda vez que a tela abria
+ * (30/12/2026). Só o que a transportadora registrou aparece enquanto isso.
  */
-type Julgado = { item?: JulgamentoDoPedido } | undefined;
+type Julgado = { item?: JulgamentoDoPedido; aguardando?: boolean } | undefined;
 
 function alertasDoCard(row: EsteiraRow, r?: RastreioCard, p?: ParadoRow, t?: ProblemaTransp, jg?: Julgado): Alerta[] {
   // ⚠️ Com o julgamento do Pós-venda carregado, o alerta do card é o DELE: a
   // mesma régua das duas telas (29/12/2026: a Esteira dizia 727 e o Pós-venda,
   // 470). As regras daqui ("atrasado" pela previsão do Melhor Envio, "parado há
   // Nd" na etapa, "não anda sozinho") ficam só para quando ele não veio.
+  if (jg?.aguardando) {
+    const a: Alerta[] = [];
+    const at = row.etapa === "cancelado" ? null : alertaDoProblema(t);
+    if (at) a.push({ nivel: at.nivel, texto: at.texto, Icon: PackageX, dica: at.dica });
+    return a;
+  }
   if (jg) {
     const a: Alerta[] = [];
     if (row.etapa !== "cancelado") {
@@ -1980,9 +1992,16 @@ export default function EsteiraOnline() {
   const { data: parados = new Map<number, ParadoRow>(), error: erroParados, refetch: refetchParados } = useEsteiraParados();
   // O que a transportadora registrou (avaria, extravio, devolução…), por pedido.
   const { data: problemasTransp = SEM_PROBLEMAS, error: erroProblemas, refetch: refetchProblemas } = useProblemasTransp();
-  // O julgamento do Pós-venda: `null`/`undefined` = não veio (valem as regras da tela).
+  // O julgamento do Pós-venda. `null` = a função não existe (valem as regras da
+  // tela); `undefined` = ainda não chegou ou falhou (o card espera, sem acusar).
   const { data: julgamentos, error: erroJulgamentos, refetch: refetchJulgamentos } = useAtencaoEsteira();
-  const julgadoDe = (id: number): Julgado => (julgamentos ? { item: julgamentos.get(id) } : undefined);
+  const julgadoDe = (id: number): Julgado =>
+    (julgamentos ? { item: julgamentos.get(id) } : julgamentos === undefined ? { aguardando: true } : undefined);
+  // Canais em que a plataforma cuida da entrega e do atendimento (Mercado Livre,
+  // Amazon, ML Full). O pedido deles sem desfecho há mais de 30 dias sai das
+  // colunas e fica recolhido no rodapé. Quem BUSCA acha o pedido no lugar dele.
+  const { data: canaisPlataforma, error: erroCanais, refetch: refetchCanais } = useCanaisDaPlataforma();
+  const ficaComAPlataforma = (r: EsteiraRow) => !buscaGeral && semDesfecho(r, canaisPlataforma);
   // Pedido travado ANTES do período escolhido. Ver useEsteiraTravadosAntigos.
   const { data: travadosTodos = [], error: erroTravados, refetch: refetchTravados } = useEsteiraTravadosAntigos(de);
   // Tratado na Pendências sai do quadro (ver useTratadosNaPendencia); `?tratados=1`
@@ -1996,7 +2015,8 @@ export default function EsteiraOnline() {
   const travadosAntigos = useMemo(
     () => {
       if (buscaNoBanco) return [];
-      const base = verTratados ? travadosTodos : travadosTodos.filter((r) => !ehTratado(r));
+      const base = (verTratados ? travadosTodos : travadosTodos.filter((r) => !ehTratado(r)))
+        .filter((r) => !ficaComAPlataforma(r));
       // Com o filtro de problema da transportadora, só os que têm um pendente.
       if (soTransp) {
         return base.filter((r) => {
@@ -2015,7 +2035,7 @@ export default function EsteiraOnline() {
       return base;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [travadosTodos, tratados, verTratados, buscaNoBanco, soTransp, tipoTransp, problemasTransp, julgamentos, soProblemas, motivoFila],
+    [travadosTodos, tratados, verTratados, buscaNoBanco, soTransp, tipoTransp, problemasTransp, julgamentos, soProblemas, motivoFila, canaisPlataforma, buscaGeral],
   );
   const { data: recompra = [], error: erroRecompra, refetch: refetchRecompra } = useRecompraPipeline();
   const { data: enviosRecompra } = useEnviosRecompra();
@@ -2134,10 +2154,22 @@ export default function EsteiraOnline() {
     [filtradas, tratados, aguardandoTodos, aguardando],
   );
   const linhas = useMemo(
-    () => (verTratados ? filtradas : filtradas.filter((r) => !ehTratado(r))),
+    () => (verTratados ? filtradas : filtradas.filter((r) => !ehTratado(r))).filter((r) => !ficaComAPlataforma(r)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filtradas, tratados, verTratados],
+    [filtradas, tratados, verTratados, canaisPlataforma, buscaGeral],
   );
+  // Os que ficaram com a plataforma: do período e os de antes dele, sem repetir.
+  const comAPlataforma = useMemo(() => {
+    if (buscaGeral) return [];
+    const m = new Map<number, EsteiraRow>();
+    for (const r of filtradas) if (ficaComAPlataforma(r)) m.set(r.bling_id, r);
+    for (const r of travadosTodos) {
+      if (canal !== "all" && r.canal !== canal) continue;
+      if (ficaComAPlataforma(r)) m.set(r.bling_id, r);
+    }
+    return [...m.values()].sort((a, b) => (a.data_pedido ?? "").localeCompare(b.data_pedido ?? ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtradas, travadosTodos, canaisPlataforma, buscaGeral, canal]);
 
   // Os mesmos filtros da tela valem para a coluna "Pago" — uma busca que
   // esconde o pedido em cinco colunas e o deixa visível na sexta seria só
@@ -2263,6 +2295,9 @@ export default function EsteiraOnline() {
     // a régua antiga, que só vale enquanto ele não veio.
     if (julgamentos) return r.etapa !== "cancelado" && naFila(julgamentos.get(r.bling_id));
     if (pendenteNaTransp(r)) return true;
+    // O julgamento ainda não chegou (ou falhou): só o que a transportadora
+    // registrou conta. As regras antigas abaixo são para o banco SEM a função.
+    if (julgamentos === undefined) return false;
     if (r.etapa === "cancelado" || r.etapa === "entregue") return false;
     const t = rastreioDe(r.rastreio);
     // ⚠️ Etiqueta vencida é problema mesmo com o pedido "andando": o frete foi
@@ -2725,6 +2760,7 @@ export default function EsteiraOnline() {
       {pipeline === "entrega" && erroProblemas && <ErroDeLeitura compacto erro={erroProblemas} tentar={refetchProblemas} o="os problemas registrados pela transportadora" />}
       {pipeline === "entrega" && erroJulgamentos && <ErroDeLeitura compacto erro={erroJulgamentos} tentar={refetchJulgamentos} o="o que o Pós-venda julga de cada pedido" />}
       {pipeline === "entrega" && erroTravados && <ErroDeLeitura compacto erro={erroTravados} tentar={refetchTravados} o="os travados de antes do período" />}
+      {pipeline === "entrega" && erroCanais && <ErroDeLeitura compacto erro={erroCanais} tentar={refetchCanais} o="os canais que ficam com a plataforma" />}
 
       {/* Link recebido apontando para fora da janela de tempo. Sem este aviso o
           link "não faz nada" — o pior resultado possível para quem colou um
@@ -3088,6 +3124,26 @@ export default function EsteiraOnline() {
                     cor="#ef4444" sinal={null} onClick={() => abrirCard(r)} />
             ))}
           </div>
+        </details>
+      )}
+
+      {comAPlataforma.length > 0 && (
+        <details data-com-a-plataforma className="[&[open]]:w-full rounded-xl border px-3 py-1.5">
+          <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-medium"
+                   title={`Compra há mais de ${DIAS_SEM_DESFECHO} dias, sem entrega nem cancelamento`}>
+            <Store className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+            {comAPlataforma.length} sem desfecho
+            <span className="font-normal text-muted-foreground">· {canaisDaLista(comAPlataforma)}</span>
+          </summary>
+          <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-5">
+            {comAPlataforma.slice(0, 60).map((r) => (
+              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} julgado={{}}
+                    cor="#94a3b8" sinal={null} onClick={() => abrirCard(r)} />
+            ))}
+          </div>
+          {comAPlataforma.length > 60 && (
+            <p className="mt-2 text-xs text-muted-foreground">+ {comAPlataforma.length - 60}</p>
+          )}
         </details>
       )}
 
