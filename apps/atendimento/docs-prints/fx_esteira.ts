@@ -125,8 +125,14 @@ const PROBLEMAS_TRANSP = () => (comProblemaTransp() ? [
   { bling_id: 9016, problema: "extravio", titulo: "Seu pacote foi extraviado", em: dias(5), situacao: "problema",
     ultimo_titulo: "Seu pacote foi extraviado", ultimo_em: dias(5), lido_em: hrs(2), estado: "em_tratamento", porque: "caso_aberto" },
 ] : []);
+// Marketplace sem desfecho há mais de 30 dias: saem das colunas e ficam recolhidos no rodapé.
+const SEM_DESFECHO = [
+  ped(9801, "Bruna Carolina", "Mercado Livre", "Recife", "PE", 149.5, 115, "nf_emitida", { ...comNF("001008", 114), cliente_fone: null }),
+  ped(9802, "João Vitor Dias", "Mercado Livre", "Salvador", "BA", 149.5, 107, "nf_emitida", { ...comNF("001104", 106), cliente_fone: null }),
+  ped(9803, "Mariana Teles", "Amazon", "Anápolis", "GO", 140.94, 190, "etiqueta", { ...comNF("000029", 189) }),
+];
 const esteira = () => (leituras++ % 2 === 0
-  ? [...ESTEIRA, ...(comProblemaTransp() ? COM_PROBLEMA : []), ...TRATADOS, ...ANTIGOS] : ANTIGOS);
+  ? [...ESTEIRA, ...(comProblemaTransp() ? COM_PROBLEMA : []), ...TRATADOS, ...ANTIGOS, ...SEM_DESFECHO] : [...ANTIGOS, ...SEM_DESFECHO]);
 
 // ── Rastreio dos códigos ────────────────────────────────────────────────────
 const ev = (m: number, descricao: string, cidade: string, uf: string) => ({ ocorrido_em: min(m), descricao, status: null, cidade, uf });
@@ -438,6 +444,7 @@ export const RPC_FX: Record<string, unknown> = {
   carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP, carbo_esteira_saude: SAUDE,
   carbo_pago_situacao: PAGO_NO_BLING,
   carbo_esteira_atencao: ATENCAO,
+  carbo_esteira_canais_da_plataforma: ["Mercado Livre", "Amazon"],
   // Já tem atendimento? Helena conversa com a atendente; Daniela escreveu e espera resposta.
   carbo_esteira_atendimentos: [
     { bling_id: 9015, caso: null, conversa: { numero_id: "100000000000002", numero: "CarboZé SAC", wa_id: "5584991231015",

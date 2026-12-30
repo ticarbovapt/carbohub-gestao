@@ -2725,6 +2725,34 @@ supabase/consultas/etiquetas_vencidas_sao_problema.sql   a etiqueta morta tem ou
    mesmo destinatário" não é "etiqueta comprada de novo": separe reenvio, outro pedido e
    rascunho antes de contar.
 
+### Esteira: pedido de marketplace sem desfecho sai das colunas, e o card não acusa antes do julgamento (30/12/2026, `20261352`)
+Queixa do dono do processo: pedidos do Mercado Livre apareciam "parados há 94d" e cards "não
+anda sozinho"; "o ML quem trata essas coisas… polui e parece problema coisa que não é".
+```
+carbo_esteira_canais_da_plataforma()   jsonb com os NOMES de canal: `carbo_posvenda_canais_fora` + lojas com `plataforma_fatura`
+lib/canalDaPlataforma.ts               semDesfecho · ehDaPlataforma · DIAS_SEM_DESFECHO = 30 (teste `src/test/esteira/canalDaPlataforma.test.ts`)
+hooks/useCanaisDaPlataforma.ts         PGRST202 = conjunto vazio (nada sai do quadro)
+supabase/consultas/esteira_marketplace_sem_desfecho.sql
+```
+1. ⚠️ **As regras antigas da tela só valem com a função AUSENTE** (`julgamentos === null`).
+   Enquanto o julgamento do Pós-venda carrega, ou se ele falha (`undefined`), o card recebe
+   `{ aguardando: true }` e mostra só o que a transportadora registrou. Antes, toda abertura
+   da tela mostrava por alguns segundos "parado há Nd", "não anda sozinho" e "atrasado" pelas
+   regras antigas, inclusive em canal que o Pós-venda não julga.
+2. **Sem desfecho** = canal da plataforma (Mercado Livre, Amazon, ML Full), compra há mais de
+   30 dias, etapa diferente de entregue e cancelado. Sai das colunas, de "travados de antes do
+   período" e das contagens, e fica no rodapé ("N sem desfecho · canais", recolhido, ao lado
+   dos cancelados). Quem BUSCA acha o pedido no lugar dele. Só tela: etapa, fila e avisos não mudam.
+3. Os nomes vêm do CADASTRO das lojas (dezenas de linhas), nunca de varredura dos cartões.
+   Canal novo que fica com a plataforma: INSERT em `carbo_posvenda_canais_fora` ou
+   `plataforma_fatura` na loja. O padrão do Mercado Livre passou a aceitar a loja chamada só "ML".
+4. **A reconferência do envio no Mercado Livre olha até 400 dias** (era 90):
+   `ecommerce_envios_a_conferir` mora inteira na 20261352. Até 90 dias a cada 6 h (vêm
+   primeiro); de 90 a 400 dias a cada 72 h. O que o ML responder leva o card à coluna certa.
+   ⚠️ Pedido sem linha em `ecommerce_orders` ou sem `raw.shipping.id` não é alcançado: fica no rodapé.
+5. Arquivos IDÊNTICOS em admin · mkt · atendimento. O harness tem a lista `SEM_DESFECHO`
+   (`fx_esteira.ts`) e o marcador 20 do print `esteira`.
+
 ### "Saiu para entrega" pela transportadora, aviso de problema e o CZ na mesma rodada (30/12/2026, `20261345`)
 Medido (`supabase/consultas/avisos_confirmado_e_saiu_para_entrega.sql`): "Saiu para entrega" com
 ZERO envios em 7 dias (a fila lê `rastreio_card`, que não tem esse status; o robô da
