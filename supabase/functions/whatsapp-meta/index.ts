@@ -876,6 +876,31 @@ Deno.serve(async (req: Request) => {
     return procurados.get(k)!;
   };
 
+  // ── A transportadora registrou avaria? Então NÃO diz "foi entregue" (20261344) ──
+  //
+  // A transportadora marca avaria e, no mesmo rastreio, "entregue": o cliente
+  // recebia o aviso de entrega, abria o rastreio e lia "produto avariado".
+  // Antes de "saiu para entrega" e "entregue" o banco diz quem fica:
+  //   segurar → `ignorado` com o motivo (uma pessoa trata; pode liberar na tela)
+  //   esperar → `pendente`: a transportadora ainda não foi lida depois da entrega
+  // ⚠️ Pergunta que falha deixa o aviso sair, como sempre saiu.
+  const naoSaem = new Map<string, { acao: string; motivo: string }>();
+  {
+    const itens = (fila as LinhaFila[])
+      .filter((l) => l.etapa === "saiu_entrega" || l.etapa === "entregue")
+      .map((l) => ({ bling_id: l.bling_id, etapa: l.etapa }));
+    if (itens.length) {
+      const { data: ret, error: errConf } = await supabase.rpc("carbo_aviso_entrega_conferir", { p_itens: itens });
+      if (errConf) console.error("[whatsapp-meta] conferência da transportadora falhou — avisos seguem:", errConf.message);
+      for (const x of (Array.isArray(ret) ? ret : []) as Array<Record<string, unknown>>) {
+        if (x?.acao === "segurar" || x?.acao === "esperar") {
+          naoSaem.set(`${x.bling_id}:${x.etapa}`, { acao: String(x.acao), motivo: String(x.motivo ?? "") });
+        }
+      }
+    }
+  }
+  let seguradosPelaTransp = 0;
+
   for (const l of fila as LinhaFila[]) {
     if (tentativas >= TETO) break;
     const normalizado = normalizarBR(l.telefone);
@@ -923,6 +948,23 @@ Deno.serve(async (req: Request) => {
         resultados.push({ bling_id: l.bling_id, etapa: l.etapa,
                           decisao: "ignoraria — telefone inválido", telefone: l.telefone });
       }
+      continue;
+    }
+
+    const fica = naoSaem.get(`${l.bling_id}:${l.etapa}`);
+    if (fica) {
+      const definitivo = fica.acao === "segurar";
+      if (definitivo) seguradosPelaTransp++; else segurados++;
+      if (!ensaio && (definitivo || jaSeguradas.get(`${l.bling_id}:${l.etapa}`) !== fica.motivo)) {
+        await supabase.from("carbo_msg_envios").upsert({
+          bling_id: l.bling_id, etapa: l.etapa, status: definitivo ? "ignorado" : "pendente", canal: "meta",
+          numero_id: (l as any).numero_id ?? null,
+          motivo: fica.motivo,
+          telefone: normalizado,
+        });
+      }
+      resultados.push({ bling_id: l.bling_id, etapa: l.etapa,
+                        decisao: definitivo ? "seguraria" : "esperaria", motivo: fica.motivo });
       continue;
     }
 
@@ -1087,7 +1129,7 @@ Deno.serve(async (req: Request) => {
 
   const resumo = {
     ok: true, ensaio, fila: fila.length,
-    enviados, falhas, adiados, segurados, sem_telefone: semFone, nao_contatar: naoContatados,
+    enviados, falhas, adiados, segurados, segurados_transportadora: seguradosPelaTransp, sem_telefone: semFone, nao_contatar: naoContatados,
     pausado_por_qualidade: pausadosQualidade,
     ...(ensaio ? { faria: resultados } : { resultados }),
   };

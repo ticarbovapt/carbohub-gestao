@@ -17,6 +17,8 @@ import {
 } from "@/lib/atencaoEsteira";
 import { PAGO_PARADO_MIN } from "@/lib/saudeEsteira";
 import { usePagoNoBling, useResolverPago, useReabrirPago } from "@/hooks/usePagoNoBling";
+import { useLiberarAviso } from "@/hooks/useAvisoSegurado";
+import { esperandoATransp, motivoDoSegurado, seguradoPelaTransp } from "@/lib/avisoSegurado";
 import {
   chaveDoPago, linhaDoCandidato, linhaDoResolvido, melhorCandidato, provaLiga,
   type CandidatoDoPago, type PagoResolvido,
@@ -518,6 +520,9 @@ function sinalDoAviso(e: EnvioMsg | undefined, esperado: boolean, temFone: boole
     if (NAO_CHEGOU_POR_FALHA.has(e.status))
       return { tom: "text-red-500", rotulo: "falhou", Icon: BellOff };
     if (e.status === "pendente") return { tom: "text-muted-foreground", rotulo: "na fila",  Icon: Clock    };
+    // A transportadora registrou avaria (ou extravio, devolução…): o aviso de
+    // entrega foi SEGURADO de propósito, e uma pessoa precisa olhar.
+    if (seguradoPelaTransp(e)) return { tom: "text-amber-500", rotulo: "aviso segurado", Icon: BellOff };
     // `ignorado` é duas coisas. Sem telefone é problema e aparece; marco zero
     // (pedido que já existia quando o aviso foi ligado) é decisão nossa e some.
     if ((e.motivo ?? "").startsWith("telefone"))
@@ -862,12 +867,25 @@ function AvisosDoCliente({ row, avisos, templates }: {
   avisos?: Map<string, EnvioMsg>;
   templates?: Array<{ etapa: EtapaMsg; ativo: boolean; titulo: string }>;
 }) {
+  const liberar = useLiberarAviso();
+  const liberarAviso = async (etapa: EtapaMsg, titulo: string) => {
+    const ok = await confirmar({
+      titulo: `Enviar "${titulo}" ao cliente?`,
+      mensagem: "A transportadora registrou um problema neste envio.",
+      confirmar: "Enviar aviso",
+    });
+    if (!ok) return;
+    liberar.mutate({ blingId: row.bling_id, etapa },
+      { onSuccess: () => toast.success("Aviso liberado"),
+        onError: (e) => toast.error(`Não liberou: ${(e as Error).message}`) });
+  };
   return (
     <ul className="space-y-1.5">
       {ORDEM_ETAPAS.map((etapa) => {
         const e = avisos?.get(`${row.bling_id}:${etapa}`);
         const t = templates?.find((x) => x.etapa === etapa);
-        const marcoZero = e?.status === "ignorado" && !(e.motivo ?? "").startsWith("telefone")
+        const segurado = seguradoPelaTransp(e);
+        const marcoZero = e?.status === "ignorado" && !segurado && !(e.motivo ?? "").startsWith("telefone")
           // ⚠️ A recompra ignora o 2º pedido da MESMA pessoa (o envio dedupe por
           // telefone). Isso não é marco zero, e o motivo escrito é a explicação.
           && !(e.motivo ?? "").startsWith("mesma pessoa");
@@ -902,6 +920,8 @@ function AvisosDoCliente({ row, avisos, templates }: {
           // texto quando não há motivo escrito.
         : e && NAO_CHEGOU_POR_FALHA.has(e.status)
                                    ? { tom: "text-red-500",     texto: e.motivo ?? (e.erro_codigo ? `meta ${e.erro_codigo}` : "falhou") }
+        : segurado                 ? { tom: "text-amber-500",   texto: `segurado: ${motivoDoSegurado(e)}` }
+        : esperandoATransp(e)      ? { tom: "text-muted-foreground", texto: "conferindo o rastreio" }
         : e?.status === "pendente" ? { tom: "text-amber-500",   texto: e.motivo ?? "na fila" }
         : marcoZero                ? { tom: "text-muted-foreground/60", texto: "antes do aviso existir" }
         : e                        ? { tom: "text-amber-500",   texto: e.motivo ?? "não enviado" }
@@ -914,7 +934,14 @@ function AvisosDoCliente({ row, avisos, templates }: {
             <span className="min-w-0 flex-1 truncate text-muted-foreground">
               {t?.titulo ?? etapa}
             </span>
-            <span className={`shrink-0 ${tom}`}>{texto}</span>
+            <span className={`shrink-0 ${tom}`} data-aviso-estado={segurado ? "segurado" : undefined}>{texto}</span>
+            {segurado && (
+              <button type="button" data-aviso-liberar disabled={liberar.isPending}
+                      onClick={() => liberarAviso(etapa, t?.titulo ?? etapa)}
+                      className="shrink-0 rounded border border-border px-1.5 py-0.5 text-[10px] font-medium text-foreground hover:bg-muted disabled:opacity-50">
+                Enviar mesmo assim
+              </button>
+            )}
           </li>
         );
       })}
@@ -2499,7 +2526,13 @@ export default function EsteiraOnline() {
       {pipeline === "entrega" && (
         <SaudeDaEsteira
           pagos={aguardando} fontesParadas={paradas.length} titulos={titulosDasEtapas}
-          aoVerTransp={(tipo) => gravar((n) => { n.delete("saude"); n.set("atencao", tipo ? `transp:${tipo}` : "transp"); }, true)}
+          aoVerTransp={(tipo) => gravar((n) => {
+            n.delete("saude"); n.set("atencao", tipo ? `transp:${tipo}` : "transp");
+            // O número da saúde é de TODAS as datas: abrir a lista com o período
+            // de 30 dias mostrava menos pedidos do que o sinal dizia.
+            const ano = intervaloDoAtalho("365d");
+            n.delete("periodo"); n.set("de", ano.from); n.set("ate", ano.to);
+          }, true)}
           aoAbrirPedido={(id) => gravar((n) => { n.delete("saude"); n.delete("card"); n.set("pedido", String(id)); }, true)}
         />
       )}

@@ -2600,6 +2600,37 @@ lateral aberta, 768 de janela são 528 de conteúdo), no quadro Da venda à entr
 5. Medido em 360×640, 390×760 e 768×1024 (barra aberta): o quadro passou de ~60 px para
    300 a 720 px. Os outros três quadros (recompra, carrinho, reenvios) só ganharam a margem menor.
 
+### Avaria registrada segura o aviso de "entregue" (30/12/2026, `20261344`)
+Queixa do dono do processo: a transportadora registra avaria e, no mesmo rastreio, marca
+como entregue; o cliente recebia "seu pedido foi entregue", abria o rastreio e lia avaria.
+```
+carbo_aviso_entrega_conferir(itens)   o `whatsapp-meta` pergunta antes de `saiu_entrega`/`entregue`
+carbo_aviso_segurado_liberar(id, etapa) + carbo_aviso_liberado   a pessoa libera na tela
+carbo_posvenda_config   aviso_segura_ativo · aviso_segura_com (lista) · aviso_espera_min (20)
+lib/avisoSegurado.ts · hooks/useAvisoSegurado.ts   IDÊNTICOS em admin · mkt · atendimento
+supabase/consultas/aviso_segurado_por_avaria.sql
+```
+1. **Segurar**: o código ATUAL do card tem `problema` da lista (avaria, extravio, devolução,
+   entrega parcial, recusa, apreensão) em `carbo_rastreio_transp` ⇒ `ignorado` com motivo
+   "transportadora: …" (prefixo é CONTRATO com a tela e com o liberar). Tentativa de entrega
+   que falhou NÃO segura.
+2. **Esperar**: avaria e entrega costumam vir no MESMO dia e o robô relê de 3 em 3 h. O
+   "entregue" fica `pendente` ("esperando: transportadora") até o robô ler o código DEPOIS
+   de o aviso entrar na fila, no máximo `aviso_espera_min`; a `carbo_rastreio_transp_fila`
+   (que mora INTEIRA na 20261344 daqui em diante) põe esses códigos na frente. Robô que já
+   leu a entrega (`situacao = 'entregue'`) não faz esperar; código que o robô não lê (ML,
+   Shopee…) sai como antes.
+3. ⚠️ `carbo_msg_fila` NÃO foi tocada. Pergunta que falha deixa o aviso sair. Só segura ou
+   atrasa aviso que já existia; nada novo é enviado ao cliente.
+4. Tela: chip "aviso segurado" no card; no pedido aberto, "segurado: avaria registrada em
+   DD/MM" + "Enviar mesmo assim" (apaga o `ignorado`, grava em `carbo_aviso_liberado` e a
+   fila manda). O pedido já está em Pós-venda › Para tratar pelo problema.
+5. Clicar no sinal "Transportadora" da Saúde abre o filtro com o período de 12 meses: o
+   número da Saúde é de todas as datas e o do botão é do período.
+6. ⚠️ PENDENTE (decisão do dono do processo): mensagem PRÓPRIA ao cliente quando a avaria é
+   registrada ("houve um problema no transporte, vamos falar com você") precisa de modelo
+   aprovado na Meta.
+
 ### Esteira: o pedido que o Bling JÁ tem sai da coluna "Pago" (29/12/2026, `20261343`)
 Queixa do dono do processo: pedidos da PayT há 170 a 246 horas no Pago, já com nota no Bling.
 A coluna (`ecommerce_aguardando_bling`) só solta o pedido pelo código exato da transação que
