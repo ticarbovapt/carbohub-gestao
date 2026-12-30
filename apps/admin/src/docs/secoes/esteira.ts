@@ -52,6 +52,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 16, titulo: "Travados de antes do período", texto: "Pedidos mais antigos que o período escolhido e que ainda não chegaram a Entregue. Ficariam escondidos pelo filtro de data, e são justamente os que esperam há mais tempo. Clique para abrir." },
           { n: 17, titulo: "Cancelados", texto: "Pedidos cancelados no período (no Bling, na nota ou na própria loja). Ficam fora das colunas, mas não somem." },
           { n: 18, titulo: "Saúde", texto: "Cinco sinais que dizem se a Esteira está funcionando: Robôs, Avisos, Pago, Transportadora e Etiquetas. Verde é em dia, laranja pede atenção, vermelho é problema. Clique em qualquer um para ver o detalhe (veja “Saúde da Esteira”)." },
+          { n: 19, titulo: "Com problema", texto: "Pedidos com problema registrado pela transportadora que ninguém pegou, e os que estão com a etiqueta vencida ou cancelada. O card sai da coluna da etapa e fica aqui até alguém tratar. Mostra os de qualquer data." },
         ],
       },
       {
@@ -134,13 +135,16 @@ export const SECOES_ESTEIRA: Secao[] = [
       {
         titulo: "Problema registrado pela transportadora",
         texto:
-          "Avaria, extravio e devolução ao remetente aparecem no card assim que a transportadora registra, antes de o cliente reclamar. A leitura é feita a cada 3 horas para cada pedido em andamento. O card não muda de coluna: um pacote avariado pode estar em Entregue.",
+          "Avaria, extravio e devolução ao remetente aparecem assim que a transportadora registra, antes de o cliente reclamar. A leitura é feita a cada 3 horas para cada pedido em andamento. Enquanto ninguém pega o problema, o card sai da coluna da etapa e fica em Com problema, a primeira coluna do quadro; quando alguém abre o caso, registra o reenvio ou a tratativa, ele volta para a coluna da etapa.",
         print: { chave: "esteira-transp", legenda: "Pedidos com problema registrado pela transportadora." },
         itens: [
           { n: 1, titulo: "Problema na transportadora", texto: "Deixa no quadro só os pedidos com problema registrado que ninguém pegou ainda. O número é quantos são no período. Com o filtro ligado aparecem os botões por tipo (Avaria, Extravio, Devolução ao remetente…). O botão só aparece quando há algum." },
-          { n: 2, titulo: "Avaria em pedido entregue", texto: "O nome do problema e o dia em que a transportadora registrou, em vermelho. Passe o mouse para ler o texto do evento. Fica no topo da coluna." },
-          { n: 3, titulo: "Devolução ao remetente", texto: "O pacote está voltando ou vai voltar. Também em vermelho e no topo, acima dos atrasados." },
-          { n: 4, titulo: "Em tratamento", texto: "Em laranja quando alguém já pegou: caso aberto no Pós-venda, reenvio no quadro ou tratativa em andamento. Esses não contam no botão. Pedido encerrado no Pós-venda (resolvido, reembolsado ou sem solução) não mostra alerta." },
+          { n: 2, titulo: "Avaria em pedido entregue", texto: "O nome do problema e o dia em que a transportadora registrou, em vermelho. Passe o mouse para ler o texto do evento." },
+          { n: 3, titulo: "Devolução ao remetente", texto: "O pacote está voltando ou vai voltar. Também em vermelho." },
+          { n: 4, titulo: "Em tratamento", texto: "Em laranja quando alguém já pegou: caso aberto no Pós-venda, reenvio no quadro ou tratativa em andamento. Esses ficam na coluna da etapa e não contam no botão. Pedido encerrado no Pós-venda (resolvido, reembolsado ou sem solução) não mostra alerta." },
+          { n: 5, titulo: "Com problema", texto: "A primeira coluna do quadro. Reúne os pedidos com problema registrado pela transportadora que ninguém pegou e os que estão com a etiqueta vencida ou cancelada sem outra no lugar. Mostra os de qualquer data, mesmo fora do período escolhido; o cabeçalho diz quantos são de cada tipo. Primeiro vêm os da transportadora, do mais grave para o menos; depois as etiquetas, a mais antiga em cima. Vazia, a coluna fica estreita e diz “nenhum problema registrado”." },
+          { n: 6, titulo: "Etapa do pedido", texto: "A etapa em que o pedido está (Em trânsito, Entregue…), já que ele saiu da coluna dela." },
+          { n: 7, titulo: "Cliente avisado do problema", texto: "Aparece quando o aviso “Problema no transporte” chegou ao cliente pelo WhatsApp. Em vermelho, “aviso do problema não chegou”." },
         ],
       },
       {
@@ -151,7 +155,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 2, titulo: "Abrir no Pós-venda", texto: "Abre o pedido no Pós-venda do Carbo Atendimento, onde se abre o caso e se registra o reenvio ou o reembolso." },
           { n: 3, titulo: "Aviso segurado", texto: "Quando a transportadora registra avaria, extravio, devolução, entrega parcial, recusa ou apreensão, o cliente não recebe os avisos automáticos de “saiu para entrega” e “entregue”. O motivo aparece aqui, e o card mostra “aviso segurado”. O aviso de entrega também espera alguns minutos até o rastreio da transportadora ser conferido (“conferindo o rastreio”)." },
           { n: 4, titulo: "Enviar mesmo assim", texto: "Libera o aviso depois de você conferir o pedido: ele volta à fila e sai em até um minuto." },
-          { n: 5, titulo: "Cliente avisado", texto: "Quando o aviso “Problema no transporte” está ligado, o cliente recebe uma mensagem pelo número do SAC assim que a transportadora registra avaria, extravio, devolução ou entrega parcial, pedindo que responda para o atendimento continuar. Aqui aparece quando ele foi avisado e se leu; no card, a marca é “avisado do problema”. Só recebe quem ainda não tem caso, reenvio nem tratativa." },
+          { n: 5, titulo: "Cliente avisado", texto: "Quando o aviso “Problema no transporte” está ligado, o cliente recebe uma mensagem pelo número do SAC assim que a transportadora registra avaria, extravio, devolução ou entrega parcial, pedindo que responda para o atendimento continuar. Aqui aparece quando ele foi avisado e se leu; no card, a marca é “cliente avisado do problema”. Só recebe quem ainda não tem caso, reenvio nem tratativa." },
         ],
       },
       {

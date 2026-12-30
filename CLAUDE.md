@@ -2631,6 +2631,30 @@ supabase/consultas/aviso_segurado_por_avaria.sql
    registrada ("houve um problema no transporte, vamos falar com você") precisa de modelo
    aprovado na Meta.
 
+### Esteira: a coluna "Com problema" (30/12/2026, só tela)
+Queixa do dono do processo: avaria e etiqueta parada só apareciam como etiqueta no card ou atrás
+de um filtro ("tem que estar visual"; "tem que ser visual para resolvermos ativamente").
+```
+lib/colunaProblema.ts          motivoNaColuna · idsComProblema · ordenarColuna (teste `src/test/esteira/colunaProblema.test.ts`)
+useEsteiraPorIds(ids)          os pedidos com problema de ANTES do período da tela (até 400)
+supabase/consultas/etiquetas_vencidas_sao_problema.sql   a etiqueta morta tem outra no lugar?
+```
+1. Primeira coluna do quadro Da venda à entrega. Entra o pedido com problema da transportadora
+   `estado = pendente` (`carbo_esteira_problemas_transp`) ou com etiqueta vencida/cancelada que
+   o Pós-venda julga sem tratamento (`problema` vencida/cancelada + `problemaPedeAlguem`).
+   ⚠️ O card SAI da coluna da etapa (mostra a etapa numa linha) e volta sozinho quando alguém
+   abre caso, registra reenvio ou tratativa. Só tela: etapa, fila e avisos não mudam.
+2. ⚠️ Vale para QUALQUER data: o que está fora do período é lido por id. Com busca, filtro de
+   aviso ou os filtros de atenção ligados, a coluna mostra só o que a lista filtrada tem.
+3. Vazia, fica estreita ("nenhum problema registrado") e some no celular. "Travados de antes do
+   período" não repete quem está na coluna. O número "entregues" do topo conta pela etapa.
+4. ⚠️ Com 7 colunas o quadro deixou de caber em 1920 com a barra aberta: as colunas deste quadro
+   têm mínimo de 220 px (eram 240) e o chip do canal encolhe. Medir em 1920 ao pôr coluna nova.
+5. Arquivos IDÊNTICOS em admin · mkt · atendimento.
+6. ⚠️ PENDENTE: a etiqueta comprada de novo e NÃO ligada ao pedido ainda aparece como etiqueta
+   vencida. A consulta mede quantas são; o casamento (`carbo_melhorenvio_conciliar`) muda depois
+   de ler o resultado.
+
 ### "Saiu para entrega" pela transportadora, aviso de problema e o CZ na mesma rodada (30/12/2026, `20261345`)
 Medido (`supabase/consultas/avisos_confirmado_e_saiu_para_entrega.sql`): "Saiu para entrega" com
 ZERO envios em 7 dias (a fila lê `rastreio_card`, que não tem esse status; o robô da

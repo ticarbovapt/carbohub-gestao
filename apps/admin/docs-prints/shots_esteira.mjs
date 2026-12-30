@@ -23,13 +23,14 @@ export const SHOTS = [
     [7, combo(3)],
     [8, btn(/Só os que precisam de atenção/)],
     [9, btn(/^Tratados/)],
+    [19, sel("[data-coluna-problema]")],
     [10, col("Pago")],
     [11, col("Confirmado")],
     [12, col("Sem etiqueta")],
     [13, col("Etiqueta")],
     [14, col("Em trânsito")],
     [15, col("Entregue")],
-    [16, (p) => p.locator("summary").filter({ hasText: /travados/ })],
+    [16, (p) => p.locator("summary").filter({ hasText: /travad/ })],
     [17, (p) => p.locator("summary").filter({ hasText: /cancelad/ })],
     [18, sel("[data-saude-faixa]")],
   ] },
@@ -80,11 +81,14 @@ export const SHOTS = [
   ] },
   // Problema que a transportadora registrou (avaria, extravio, devolução)
   { chave: "esteira-transp", papel: "colaborador", url: "/ecommerce/esteira?demo=transp", viewport: { width: 1920, height: 1400 }, pad: 10,
-    clip: (p) => [sel("[data-filtro-transp]")(p), col("Em trânsito")(p), col("Entregue")(p)], marcas: [
+    clip: (p) => [sel("[data-filtro-transp]")(p), sel("[data-coluna-problema]")(p), col("Em trânsito")(p)], marcas: [
     [1, btn(/Problema na transportadora/)],
     [2, (p) => card("Helena Duarte")(p).getByText(/^avaria ·/)],
     [3, (p) => card("Daniela Farias")(p).getByText(/^devolução ao remetente ·/)],
     [4, (p) => card("Otávio Brito")(p).getByText(/caso aberto/)],
+    [5, (p) => p.locator("[data-coluna-problema]").getByText("Com problema", { exact: true })],
+    [6, (p) => card("Helena Duarte")(p).locator("[data-etapa-de-origem]")],
+    [7, (p) => card("Helena Duarte")(p).locator("[data-aviso-do-problema]")],
   ] },
   { chave: "esteira-transp-detalhe", papel: "colaborador", url: "/ecommerce/esteira?demo=transp&pedido=9015", viewport: { width: 1440, height: 1100 },
     clip: (p) => [dlg(p).locator("div.sticky").first(), sel("[data-problema-detalhe]")(p), sel("[data-aviso-liberar]")(p)], pad: 12, marcas: [

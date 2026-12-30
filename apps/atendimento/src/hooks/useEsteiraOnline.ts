@@ -291,6 +291,26 @@ export function useEsteiraPedido(blingId: number | null) {
   });
 }
 
+/**
+ * Pedidos pelo id, para a coluna "Com problema": o problema registrado há mais
+ * tempo que o período da tela continua sendo trabalho, e precisa aparecer.
+ * Só os que a tela ainda não carregou; no máximo `TETO_FORA_DO_PERIODO`.
+ */
+export const TETO_FORA_DO_PERIODO = 400;
+export function useEsteiraPorIds(ids: number[]) {
+  const chave = [...new Set(ids)].sort((a, b) => a - b).slice(0, TETO_FORA_DO_PERIODO).join(",");
+  return useQuery({
+    queryKey: ["esteira-por-ids", chave],
+    enabled: chave.length > 0,
+    queryFn: async (): Promise<EsteiraRow[]> => {
+      const lista = chave.split(",").map(Number).filter(Boolean);
+      const linhas = await lerPorIds<EsteiraRow>("bling2_esteira", "bling_id", lista, ["bling_id"]);
+      return linhas.filter((r) => r.e_online !== false);
+    },
+    refetchInterval: 120_000,
+  });
+}
+
 export function useEsteiraTravadosAntigos(de: string) {
   return useQuery({
     queryKey: ["esteira-travados-antigos", de],
