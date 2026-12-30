@@ -92,6 +92,7 @@ export const SHOTS = [
     [2, (p) => dlg(p).getByRole("link", { name: /Abrir no Pós-venda/ })],
     [3, sel("[data-aviso-estado=segurado]")],
     [4, sel("[data-aviso-liberar]")],
+    [5, sel("[data-problema-aviso]")],
   ] },
   // Coluna Pago: o que o Bling já tem de cada pedido parado, e o botão de tirar
   { chave: "esteira-pago", papel: "colaborador", url: "/ecommerce/esteira?demo=pago&tratados=1", viewport: { width: 1920, height: 1500 }, pad: 10,
