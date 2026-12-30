@@ -131,6 +131,8 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 3, titulo: "Mesmo CPF no Bling", texto: "Há um pedido do mesmo CPF no Bling, mas o valor é outro ou ele é de outra compra do cliente. Não sai sozinho: confira antes de tirar." },
           { n: 4, titulo: "Não achei no Bling", texto: "Passou de 8 horas e não há pedido desta compra no Bling. É o caso de criar o pedido lá." },
           { n: 5, titulo: "Fora do Pago", texto: "Com Tratados ligado, quem já saiu da coluna aparece apagado, com o motivo. Voltar ao Pago desfaz." },
+          { n: 6, titulo: "Pagamento avisado", texto: "O cliente recebeu no WhatsApp o aviso de que o pagamento chegou. O card diz também se a mensagem foi entregue ou lida, e \"na fila\" enquanto ela não sai. Só nas compras da PayT e da Nuvemshop." },
+          { n: 7, titulo: "Aviso de pagamento falhou", texto: "A mensagem não chegou ao cliente; passe o mouse para ver o motivo. Em cinza, \"sem aviso de pagamento\": a compra não tem telefone ou é de antes de o aviso ser ligado." },
         ],
       },
       {

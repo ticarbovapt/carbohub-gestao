@@ -53,3 +53,13 @@ select coalesce(v.status, 'na lista, ainda não enviado') as situacao, count(*) 
 -- BLOCO 6 — DESLIGAR (o que já saiu fica; nada novo entra na lista).
 -- update public.carbo_msg_templates set ativo = false where etapa = 'pagamento';
 select ativo from public.carbo_msg_templates where etapa = 'pagamento';
+
+-- BLOCO 7 — o que o card do Pago mostra: o aviso das compras dos últimos 3 dias,
+-- por situação. "na fila" = entrou na lista e ainda não saiu.
+-- Esperado: quase tudo em enviado, entregue ou lido; `falhou` perto de 10%.
+select coalesce(v.status, 'na fila') as situacao, count(*) as compras,
+       max(coalesce(v.lido_em, v.entregue_em, v.enviado_em, d.incluido_em)) as mais_recente
+  from public.carbo_msg_disparo d
+  left join public.carbo_msg_envios v on v.etapa = 'pagamento' and v.bling_id = d.bling_id
+ where d.etapa = 'pagamento' and d.incluido_em >= now() - interval '3 days'
+ group by 1 order by 2 desc;

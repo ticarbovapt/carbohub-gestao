@@ -2844,10 +2844,20 @@ supabase/consultas/aviso_de_pagamento.sql   conferir, ensaiar, ligar, acompanhar
    como "sem registro".
 5. ⚠️ Mercado Livre, Amazon e Shopee ficam de fora (a plataforma fala com o comprador).
    É aviso de serviço: não respeita "não contatar" nem janela de horário.
-6. ⚠️ PENDENTE: o card do "Pago" ainda não mostra se o aviso saiu; e o `confirmado`
-   continua saindo depois (com o CZ). O texto do modelo foi proposto por mim e precisa
-   ser CRIADO e aprovado na Meta (Admin › Disparos › Modelos) com o nome
-   `pagamento_confirmado` e categoria Utilidade.
+6. O `confirmado` continua saindo depois (com o CZ). O modelo `pagamento_confirmado`
+   está aprovado na Meta e o aviso está ligado desde 30/12/2026.
+7. **O card do "Pago" diz se o aviso saiu** (30/12/2026, `20261353`):
+   `carbo_pagamento_aviso_situacao(p_pedidos jsonb)` (jsonb, só leitura, guarda
+   `carbo_e_time_interno()`) recebe os pedidos que a coluna mostra e devolve a
+   situação de cada um: lido · entregue · enviado · falhou · na_fila · e os "sem
+   aviso" (sem_telefone, antes_de_ligar, desligado, nao_enviado, ignorado).
+   `lib/avisoDePagamento.ts` + `hooks/useAvisoDePagamento.ts`, IDÊNTICOS em admin ·
+   mkt · atendimento (teste `src/test/esteira/avisoDePagamento.test.ts`).
+   ⚠️ A coluna mostra o NÚMERO do pedido e o aviso é gravado pela COMPRA (PayT: o
+   carrinho; Nuvemshop: a raiz do `order_id`): a função refaz a conta do id da
+   20261341. Mudou a conta lá, mude aqui. ⚠️ Situação nova na função entra em
+   `SITUACOES` da lib (o teste compara). Sem a função (PGRST202) o card fica como era.
+   Conferir: `supabase/consultas/aviso_de_pagamento.sql` (BLOCO 7).
 
 ### ⭐ Esteira: "precisa de atenção" é o julgamento do PÓS-VENDA (29/12/2026, `20261340`)
 Queixa do dono do processo: a Esteira dizia 727 pedidos com problema e o Pós-venda, 470.
