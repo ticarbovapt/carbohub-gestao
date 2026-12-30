@@ -2716,6 +2716,14 @@ supabase/consultas/etiquetas_vencidas_sao_problema.sql   a etiqueta morta tem ou
    vivo); registro em `carbo_melhorenvio_refeitas`; desfazer =
    `carbo_melhorenvio_refeita_desfazer(me_id)` (o robô não liga de novo). Ensaiar, ligar,
    desfazer e ligar à mão: `supabase/consultas/etiqueta_comprada_de_novo.sql`.
+   ⚠️ **Em produção ligou 4, não 26** (30/12/2026, ligado no mesmo dia). A medição por nome e
+   CEP misturava o que o robô não liga de propósito. Os 52 restantes com etiqueta morta
+   (BLOCO 4 da consulta): 31 têm REENVIO registrado (é assim que o time trata a etiqueta
+   comprada de novo; 23 deles ainda esperam etiqueta, 12 com rascunho não pago no carrinho
+   do Melhor Envio), 5 tiveram a própria etiqueta postada antes de vencer (o Pós-venda não
+   os acusa: `not f_postado`) e 16 estão parados sem etiqueta nenhuma. "Outra etiqueta do
+   mesmo destinatário" não é "etiqueta comprada de novo": separe reenvio, outro pedido e
+   rascunho antes de contar.
 
 ### "Saiu para entrega" pela transportadora, aviso de problema e o CZ na mesma rodada (30/12/2026, `20261345`)
 Medido (`supabase/consultas/avisos_confirmado_e_saiu_para_entrega.sql`): "Saiu para entrega" com
