@@ -149,6 +149,8 @@ export const SECOES_ESTEIRA: Secao[] = [
         itens: [
           { n: 1, titulo: "O que a transportadora registrou", texto: "O problema, o dia, o texto do evento e a situação: Sem tratamento, com quem está (caso aberto, reenvio, aguardando a transportadora) ou como foi resolvido." },
           { n: 2, titulo: "Abrir no Pós-venda", texto: "Abre o pedido no Pós-venda do Carbo Atendimento, onde se abre o caso e se registra o reenvio ou o reembolso." },
+          { n: 3, titulo: "Aviso segurado", texto: "Quando a transportadora registra avaria, extravio, devolução, entrega parcial, recusa ou apreensão, o cliente não recebe os avisos automáticos de “saiu para entrega” e “entregue”. O motivo aparece aqui, e o card mostra “aviso segurado”. O aviso de entrega também espera alguns minutos até o rastreio da transportadora ser conferido (“conferindo o rastreio”)." },
+          { n: 4, titulo: "Enviar mesmo assim", texto: "Libera o aviso depois de você conferir o pedido: ele volta à fila e sai em até um minuto." },
         ],
       },
       {
