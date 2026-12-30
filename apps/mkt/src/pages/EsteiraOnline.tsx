@@ -1844,6 +1844,8 @@ export default function EsteiraOnline() {
   const { data, isLoading, error, refetch } = buscaNoBanco
     ? { data: buscaQ.data ?? undefined, isLoading: buscaQ.isLoading, error: buscaQ.error, refetch: buscaQ.refetch }
     : janela;
+  /** Celular: busca e filtros abertos (nasce aberto quando o link já traz uma busca). */
+  const [filtrosAbertos, setFiltrosAbertos] = useState(() => !!busca.trim());
   const { data: aguardandoTodos, error: erroAguardando, refetch: refetchAguardando } = useEcommerceAguardando();
   // Quem já saiu do Pago (o Bling tem o pedido, ou alguém tirou) e o que o Bling
   // tem de cada parado. `null`/erro = a coluna fica como era.
@@ -2253,6 +2255,68 @@ export default function EsteiraOnline() {
   // "Precisam de atenção": a fila do Pós-venda no período + o Pago acima de 8 horas.
   const problemas = linhas.filter(ehProblema).length + pagosAtrasados;
 
+  /** Há filtro ligado no quadro de entrega (no celular, some a coluna vazia). */
+  const comFiltro = soProblemas || soTransp || !!busca.trim() || canal !== "all" || filtroAviso !== "all";
+  /** No celular o quadro de entrega recolhe busca, filtros e números atrás de "Filtros". */
+  const noCelularRecolhe = pipeline === "entrega";
+  const filtrosAtivos = (busca.trim() ? 1 : 0) + (canal !== "all" ? 1 : 0) + (filtroAviso !== "all" ? 1 : 0);
+  /** O atalho das mensagens e os números do topo (no celular aparecem dentro de "Filtros"). */
+  const resumo = (
+    <>
+      {/* A configuração das mensagens automáticas mora aqui dentro, não
+          num item de menu próprio: quem cuida da esteira é quem escreve
+          o que o cliente lê a cada etapa dela. A rota continua valendo
+          para quem tiver o link. */}
+      <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
+        <Link to={`/ecommerce/mensagens?voltar=${encodeURIComponent(pathname)}`}>
+          <Settings2 className="h-3.5 w-3.5" /> Mensagens ao cliente
+        </Link>
+      </Button>
+      {pipeline === "reenvios" ? <IndicadoresReenvios /> : pipeline === "carrinho" ? (
+        <>
+          <Indicador icon={ShoppingBag} cor="text-amber-500"
+                     rotulo="em perseguição" valor={erroCarrinhos ? "—" : String(carrinhoResumo.ativos)} />
+          <Indicador icon={Package} cor="text-carbo-green"
+                     rotulo="parados no carrinho" valor={erroCarrinhos ? "—" : brl(carrinhoResumo.valor)} />
+          <Indicador icon={CheckCircle2} cor="text-emerald-500"
+                     rotulo="recuperados" valor={erroCarrinhos ? "—"
+                       : `${carrinhoResumo.recuperados}${carrinhoResumo.pessoas ? ` · ${Math.round((carrinhoResumo.recuperados / carrinhoResumo.pessoas) * 100)}%` : ""}`} />
+          {/* Aqui a ausência de telefone não é detalhe: é a taxa de perda
+              da pipeline inteira. Cada um destes é um carrinho que nunca
+              vai avançar, e o número mede o custo de a loja não pedir o
+              telefone antes do fim do checkout. */}
+          <Indicador icon={Phone} cor="text-rose-500"
+                     rotulo="sem telefone" valor={erroCarrinhos ? "—" : String(carrinhoResumo.semFone)} />
+        </>
+      ) : (
+        <>
+          {/* ⚠️ "Em andamento" é o que AINDA NÃO foi entregue. Antes a
+              contagem incluía os entregues (2.396 "em andamento" ao lado
+              de 1.469 "entregues", somando-os duas vezes) e o valor se
+              chamava "em trânsito" sem ser só o trânsito. */}
+          <Indicador icon={ShoppingCart} cor="text-blue-500"
+                     rotulo="em andamento" valor={error ? "—" : String(aEntregar.length)} />
+          <Indicador icon={Package} cor="text-carbo-green"
+                     rotulo="a entregar"
+                     valor={error ? "—" : brl(aEntregar.reduce((s, r) => s + (r.total || 0), 0))} />
+          <Indicador icon={CheckCircle2} cor="text-emerald-500"
+                     rotulo="entregues" valor={error ? "—" : String(porEtapa.get("entregue")?.length ?? 0)} />
+          <Indicador icon={AlertTriangle} cor="text-amber-500"
+                     rotulo="precisam de atenção" valor={error ? "—" : String(problemas)} />
+          {/* ⚠️ Contador informativo, não alarme — por isso fica em cinza.
+              Pedido sem telefone não entra na fila de avisos e não deixa
+              registro: some, em vez de falhar. No Mercado Livre a ausência é
+              permanente (a plataforma não expõe o número do comprador), então
+              este número nunca vai a zero — e é justamente por isso que ele
+              precisa estar escrito em algum lugar. Sem ele, "o cliente do ML
+              nunca recebe mensagem" é uma pergunta sem resposta. */}
+          <Indicador icon={Phone} cor="text-muted-foreground"
+                     rotulo="sem telefone" valor={error ? "—" : String(semTelefone)} />
+        </>
+      )}
+    </>
+  );
+
   return (
     /* `h-full min-h-0 flex-col`: a altura vem do <main>, que já é
        `flex-1 overflow-y-auto` dentro de um `h-screen overflow-hidden`.
@@ -2260,7 +2324,7 @@ export default function EsteiraOnline() {
        dos indicadores e dos filtros — e quebrava assim que os filtros
        passavam para duas linhas. ⚠️ TODO ancestral do scroller precisa de
        `min-h-0`, senão o `flex-1` para de encolher e o quadro estoura. */
-    <div className="flex h-full min-h-0 flex-col gap-4 p-4 md:p-6">
+    <div className="flex h-full min-h-0 flex-col gap-2.5 p-3 lg:gap-4 lg:p-6">
       {/* Os números vão no slot `actions` do cabeçalho: aquela faixa à direita
           do título já existia e estava vazia. Ficavam antes na linha dos
           filtros, que já tinha quatro controles — e o último item saía cortado
@@ -2268,59 +2332,12 @@ export default function EsteiraOnline() {
       <CarboPageHeader
         icon={Truck}
         title="Esteira do On-line"
+        // No celular, no quadro de entrega, os números moram dentro de "Filtros":
+        // o topo fica com título, saúde e os atalhos, e o quadro ganha a tela.
+        className={noCelularRecolhe ? "max-lg:gap-0" : undefined}
         actions={
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            {/* A configuração das mensagens automáticas mora aqui dentro, não
-                num item de menu próprio: quem cuida da esteira é quem escreve
-                o que o cliente lê a cada etapa dela. A rota continua valendo
-                para quem tiver o link. */}
-            <Button asChild size="sm" variant="outline" className="h-8 gap-1.5">
-              <Link to={`/ecommerce/mensagens?voltar=${encodeURIComponent(pathname)}`}>
-                <Settings2 className="h-3.5 w-3.5" /> Mensagens ao cliente
-              </Link>
-            </Button>
-            {pipeline === "reenvios" ? <IndicadoresReenvios /> : pipeline === "carrinho" ? (
-              <>
-                <Indicador icon={ShoppingBag} cor="text-amber-500"
-                           rotulo="em perseguição" valor={erroCarrinhos ? "—" : String(carrinhoResumo.ativos)} />
-                <Indicador icon={Package} cor="text-carbo-green"
-                           rotulo="parados no carrinho" valor={erroCarrinhos ? "—" : brl(carrinhoResumo.valor)} />
-                <Indicador icon={CheckCircle2} cor="text-emerald-500"
-                           rotulo="recuperados" valor={erroCarrinhos ? "—"
-                             : `${carrinhoResumo.recuperados}${carrinhoResumo.pessoas ? ` · ${Math.round((carrinhoResumo.recuperados / carrinhoResumo.pessoas) * 100)}%` : ""}`} />
-                {/* Aqui a ausência de telefone não é detalhe: é a taxa de perda
-                    da pipeline inteira. Cada um destes é um carrinho que nunca
-                    vai avançar, e o número mede o custo de a loja não pedir o
-                    telefone antes do fim do checkout. */}
-                <Indicador icon={Phone} cor="text-rose-500"
-                           rotulo="sem telefone" valor={erroCarrinhos ? "—" : String(carrinhoResumo.semFone)} />
-              </>
-            ) : (
-              <>
-                {/* ⚠️ "Em andamento" é o que AINDA NÃO foi entregue. Antes a
-                    contagem incluía os entregues (2.396 "em andamento" ao lado
-                    de 1.469 "entregues", somando-os duas vezes) e o valor se
-                    chamava "em trânsito" sem ser só o trânsito. */}
-                <Indicador icon={ShoppingCart} cor="text-blue-500"
-                           rotulo="em andamento" valor={error ? "—" : String(aEntregar.length)} />
-                <Indicador icon={Package} cor="text-carbo-green"
-                           rotulo="a entregar"
-                           valor={error ? "—" : brl(aEntregar.reduce((s, r) => s + (r.total || 0), 0))} />
-                <Indicador icon={CheckCircle2} cor="text-emerald-500"
-                           rotulo="entregues" valor={error ? "—" : String(porEtapa.get("entregue")?.length ?? 0)} />
-                <Indicador icon={AlertTriangle} cor="text-amber-500"
-                           rotulo="precisam de atenção" valor={error ? "—" : String(problemas)} />
-                {/* ⚠️ Contador informativo, não alarme — por isso fica em cinza.
-                    Pedido sem telefone não entra na fila de avisos e não deixa
-                    registro: some, em vez de falhar. No Mercado Livre a ausência é
-                    permanente (a plataforma não expõe o número do comprador), então
-                    este número nunca vai a zero — e é justamente por isso que ele
-                    precisa estar escrito em algum lugar. Sem ele, "o cliente do ML
-                    nunca recebe mensagem" é uma pergunta sem resposta. */}
-                <Indicador icon={Phone} cor="text-muted-foreground"
-                           rotulo="sem telefone" valor={error ? "—" : String(semTelefone)} />
-              </>
-            )}
+          <div className={`flex-wrap items-center gap-x-5 gap-y-2 ${noCelularRecolhe ? "hidden lg:flex" : "flex"}`}>
+            {resumo}
           </div>
         }
       />
@@ -2330,7 +2347,7 @@ export default function EsteiraOnline() {
           filtros pareceria mais um filtro. */}
       <div className="flex shrink-0 flex-wrap items-center gap-2">
         <Select value={pipeline} onValueChange={(v) => setPipeline(v as Pipeline)}>
-          <SelectTrigger className="h-9 w-56"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-56 max-lg:w-auto max-lg:min-w-0 max-lg:flex-1"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="entrega">Da venda à entrega</SelectItem>
             <SelectItem value="recompra">Régua de recompra</SelectItem>
@@ -2338,6 +2355,16 @@ export default function EsteiraOnline() {
             <SelectItem value="reenvios">Reenvios</SelectItem>
           </SelectContent>
         </Select>
+        {noCelularRecolhe && (
+          <Button size="sm" variant={filtrosAbertos ? "default" : "outline"} className="h-9 shrink-0 gap-1.5 lg:hidden"
+                  aria-expanded={filtrosAbertos} onClick={() => setFiltrosAbertos((v) => !v)} data-filtros-celular>
+            <Search className="h-3.5 w-3.5" />
+            <span>Buscar e filtrar</span>
+            {filtrosAtivos > 0 && (
+              <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{filtrosAtivos}</span>
+            )}
+          </Button>
+        )}
         {pipeline === "recompra" && fluxosRecompra.length > 0 && (
           <span className="text-[11px] text-muted-foreground">
             {fluxosRecompra.map((f) => `${f.rotulo} ${f.dias_apos_entrega} dias`).join(" · ")} após a entrega · 7 dias
@@ -2367,14 +2394,19 @@ export default function EsteiraOnline() {
         )}
       </div>
 
-      <div className={`flex flex-wrap items-center gap-2 ${pipeline !== "entrega" ? "hidden" : ""}`}>
-        <div className="relative max-w-xs flex-1">
+      {/* No celular: busca, canal, período e aviso ficam atrás de "Buscar e
+          filtrar" (fechado), e os atalhos (atenção, transportadora, tratados)
+          numa faixa de uma linha que rola de lado. De `lg` para cima os dois
+          grupos são `contents`: a linha é a de sempre. */}
+      <div className={`flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center ${pipeline !== "entrega" ? "hidden" : "flex"}`}>
+        <div className={`${filtrosAbertos ? "grid" : "hidden"} grid-cols-2 gap-2 lg:contents`} data-filtros-painel>
+        <div className="relative max-w-xs flex-1 max-lg:col-span-2 max-lg:max-w-none">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <BuscaAdiada valor={busca} onChange={setBusca}
                        placeholder="Cliente, e-mail, telefone, pedido, CZ, rastreio, NF…" />
         </div>
         <Select value={canal} onValueChange={setCanal}>
-          <SelectTrigger className="h-9 w-44"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-44 max-lg:w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Todos os canais</SelectItem>
             {canais.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
@@ -2390,7 +2422,7 @@ export default function EsteiraOnline() {
             pergunta — "o que está fora do trilho?" — só que do lado do cliente
             em vez do lado da entrega. */}
         <Select value={filtroAviso} onValueChange={setFiltroAviso}>
-          <SelectTrigger className="h-9 w-48"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-48 max-lg:w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Aviso: todos</SelectItem>
             <SelectItem value="sem">Sem aviso enviado</SelectItem>
@@ -2398,34 +2430,26 @@ export default function EsteiraOnline() {
             <SelectItem value="enviado">Aviso enviado</SelectItem>
           </SelectContent>
         </Select>
+        <div className="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2 pt-0.5 lg:hidden">{resumo}</div>
+        </div>
+        <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] lg:contents" data-atalhos-celular>
         <Button size="sm" variant={soProblemas ? "default" : "outline"}
-                className="h-9 gap-1.5" onClick={() => setSoProblemas((v) => !v)}>
+                className="h-9 shrink-0 gap-1.5" onClick={() => setSoProblemas((v) => !v)}>
           <AlertTriangle className="h-3.5 w-3.5" />
-          Só os que precisam de atenção
+          <span className="lg:hidden">Precisam de atenção</span>
+          <span className="max-lg:hidden">Só os que precisam de atenção</span>
           {problemas > 0 && (
             <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{problemas}</span>
           )}
         </Button>
-        {pipeline === "entrega" && soProblemas && (filaPorMotivo.length > 0 || pagosAtrasados > 0) && (
-          <div className="order-last flex w-full flex-wrap items-center gap-1.5" data-filtro-motivos>
-            {[...filaPorMotivo.map((m) => ({ id: m.motivo as MotivoDaFila | "pago", rotulo: m.rotulo, n: m.n })),
-              ...(pagosAtrasados > 0 ? [{ id: "pago" as const, rotulo: "Pago há mais de 8 h", n: pagosAtrasados }] : []),
-            ].map((m) => (
-              <Button key={m.id} size="sm" variant={motivoFila === m.id ? "default" : "outline"} className="h-9 gap-1.5"
-                      onClick={() => setMotivoUrl(motivoFila === m.id ? null : m.id)}>
-                {m.rotulo}
-                <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{m.n}</span>
-              </Button>
-            ))}
-          </div>
-        )}
         {pipeline === "entrega" && (pendentesTransp.total > 0 || soTransp) && (
-          <div className="flex flex-wrap items-center gap-1.5" data-filtro-transp>
+          <div className="flex shrink-0 items-center gap-1.5 lg:flex-wrap" data-filtro-transp>
             <Button size="sm" variant={soTransp && !tipoTransp ? "default" : "outline"}
                     className={`h-9 gap-1.5 ${soTransp && !tipoTransp ? "" : "border-red-500/40 text-red-500 hover:text-red-500"}`}
                     onClick={() => setAtencaoUrl(soTransp && !tipoTransp ? null : "transp")}>
               <PackageX className="h-3.5 w-3.5" />
-              Problema na transportadora
+              <span className="lg:hidden">Transportadora</span>
+              <span className="max-lg:hidden">Problema na transportadora</span>
               <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{pendentesTransp.total}</span>
             </Button>
             {soTransp && pendentesTransp.porTipo.length > 1 && pendentesTransp.porTipo.map((t) => (
@@ -2440,13 +2464,27 @@ export default function EsteiraOnline() {
         )}
         {!buscaGeral && (tratadosOcultos > 0 || mostrarTratados) && (
           <Button size="sm" variant={mostrarTratados ? "default" : "outline"}
-                  className="h-9 gap-1.5" onClick={() => setTratadosUrl(mostrarTratados ? null : "1")}>
+                  className="h-9 shrink-0 gap-1.5" onClick={() => setTratadosUrl(mostrarTratados ? null : "1")}>
             <ClipboardCheck className="h-3.5 w-3.5" />
             Tratados
             {tratadosOcultos > 0 && (
               <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{tratadosOcultos}</span>
             )}
           </Button>
+        )}
+        </div>
+        {pipeline === "entrega" && soProblemas && (filaPorMotivo.length > 0 || pagosAtrasados > 0) && (
+          <div className="order-last flex w-full items-center gap-1.5 max-lg:-mx-3 max-lg:w-auto max-lg:overflow-x-auto max-lg:px-3 max-lg:[scrollbar-width:none] lg:flex-wrap" data-filtro-motivos>
+            {[...filaPorMotivo.map((m) => ({ id: m.motivo as MotivoDaFila | "pago", rotulo: m.rotulo, n: m.n })),
+              ...(pagosAtrasados > 0 ? [{ id: "pago" as const, rotulo: "Pago há mais de 8 h", n: pagosAtrasados }] : []),
+            ].map((m) => (
+              <Button key={m.id} size="sm" variant={motivoFila === m.id ? "default" : "outline"} className="h-9 shrink-0 gap-1.5"
+                      onClick={() => setMotivoUrl(motivoFila === m.id ? null : m.id)}>
+                {m.rotulo}
+                <span className="ml-0.5 rounded bg-background/20 px-1 tabular-nums">{m.n}</span>
+              </Button>
+            ))}
+          </div>
         )}
       </div>
 
@@ -2726,7 +2764,9 @@ export default function EsteiraOnline() {
             const valor = cards.reduce((s, r) => s + (r.total || 0), 0);
             return (
               <div key={etapa.key}
-                   className="flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 grow basis-0 sm:min-w-[240px] sm:max-w-[400px] flex-col overflow-hidden rounded-xl border bg-muted/20">
+                   // No celular cada coluna é uma tela: com filtro ligado, a vazia não ocupa um arraste.
+                   className={`flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 grow basis-0 sm:min-w-[240px] sm:max-w-[400px] flex-col overflow-hidden rounded-xl border bg-muted/20 ${
+                     cards.length === 0 && comFiltro ? "max-sm:hidden" : ""}`}>
                 <div className="shrink-0 border-b bg-muted/40 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5">

@@ -2582,6 +2582,24 @@ useProblemasTransp()               em `useEsteiraOnline.ts` (PGRST202 = mapa vaz
 5. ⚠️ PENDENTE (decisão do dono do processo): aviso no sininho quando surge um problema
    novo (quem recebe) e mensagem ao cliente. Nada disso existe.
 
+### Esteira no celular: o topo recolhe e o quadro fica com a tela (30/12/2026, só tela)
+Queixa do dono do processo: no celular os números, os filtros e a saúde ocupavam a tela
+inteira e o quadro ficava com uma faixa embaixo. Abaixo de `lg` (1024 px; com a barra
+lateral aberta, 768 de janela são 528 de conteúdo), no quadro Da venda à entrega:
+1. Busca, canal, período, aviso, "Mensagens ao cliente" e os números do topo ficam atrás de
+   **"Buscar e filtrar"** (`filtrosAbertos`, fechado; nasce aberto quando o link traz busca;
+   o botão conta os filtros ligados). O `resumo` é UMA peça, desenhada no cabeçalho (`lg`)
+   e dentro do painel (celular).
+2. Os atalhos (Precisam de atenção · Transportadora · Tratados), os motivos e a **Saúde**
+   são faixas de UMA linha que rolam de lado; na Saúde o que está com problema vem primeiro
+   (`NO_CELULAR`, só `order` do CSS).
+3. ⚠️ Os dois grupos de filtros são `lg:contents`: de `lg` para cima a linha é a de sempre
+   (os prints da Documentação não mudaram). Controle novo na linha de filtros entra num dos
+   dois grupos, nunca solto.
+4. Com filtro ligado, a coluna vazia some abaixo de `sm` (cada coluna é uma tela).
+5. Medido em 360×640, 390×760 e 768×1024 (barra aberta): o quadro passou de ~60 px para
+   300 a 720 px. Os outros três quadros (recompra, carrinho, reenvios) só ganharam a margem menor.
+
 ### Esteira: o pedido que o Bling JÁ tem sai da coluna "Pago" (29/12/2026, `20261343`)
 Queixa do dono do processo: pedidos da PayT há 170 a 246 horas no Pago, já com nota no Bling.
 A coluna (`ecommerce_aguardando_bling`) só solta o pedido pelo código exato da transação que
