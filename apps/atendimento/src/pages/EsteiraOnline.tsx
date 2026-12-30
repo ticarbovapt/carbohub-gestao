@@ -37,7 +37,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import {
   useEsteiraOnline, useEsteiraBusca, BUSCA_MINIMA,
   useEsteiraParados, useRastreios, useEcommerceAguardando, useFontesSaude, useProblemasTransp,
-  useAvisosDoPedido, useRecompraPipeline, useRecompraConfig, useRecompraFluxos, FLUXO_RECOMPRA, useEnviosRecompra, colunaRecompraNaTela, useEnviosCarrinho, colunaCarrinhoNaTela, useCarrinhoRespostas, type RespostaCarrinho, useNaoContatarLista, useEsteiraTravadosAntigos, useTratadosNaPendencia,
+  useAvisosDoPedido, useRecompraPipeline, useRecompraConfig, useRecompraFluxos, FLUXO_RECOMPRA, useEnviosRecompra, colunaRecompraNaTela, useEnviosCarrinho, colunaCarrinhoNaTela, useCarrinhoRespostas, type RespostaCarrinho, useNaoContatarLista, useEsteiraTravadosAntigos, useEsteiraPorIds, useTratadosNaPendencia,
   useCarrinhoPipeline, useCarrinhoConfig,
   ETAPAS, COLUNAS_RECOMPRA, COLUNAS_RECOMPRA_RECOLHIDAS, COLUNAS_CARRINHO, COLUNAS_CARRINHO_RECOLHIDAS,
   type EsteiraRow, type EtapaEsteira, type RastreioCard, type AguardandoRow,
@@ -46,6 +46,7 @@ import {
   type CarrinhoRow, type ColunaCarrinho, chaveDoFone,
 } from "@/hooks/useEsteiraOnline";
 import { useTemplatesMsg, ORDEM_ETAPAS, type EnvioMsg, type EtapaMsg } from "@/hooks/useMensagensCliente";
+import { contarNaColuna, idsComProblema, motivoNaColuna, ordenarColuna } from "@/lib/colunaProblema";
 import { PeriodoFiltro, type Periodo } from "@/components/ui/PeriodoFiltro";
 
 /**
@@ -242,7 +243,7 @@ function ChipCanal({ canal }: { canal: string | null }) {
   const [rotulo, cor] = achado ? [achado[1], achado[2]] : [canal, "#64748b"];
   return (
     <span title={canal}
-          className="inline-flex max-w-[9rem] shrink-0 items-center gap-1 rounded bg-muted px-1.5 text-[10px] font-medium leading-4 text-foreground/80">
+          className="inline-flex max-w-[9rem] min-w-0 shrink items-center gap-1 rounded bg-muted px-1.5 text-[10px] font-medium leading-4 text-foreground/80">
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: cor }} />
       <span className="truncate">{rotulo}</span>
     </span>
@@ -272,6 +273,7 @@ type Alerta = { nivel: "erro" | "aviso"; texto: string; Icon: typeof AlertTriang
 
 /** Referência ESTÁVEL do "sem problemas": mapa novo a cada render refaria os memos. */
 const SEM_PROBLEMAS = new Map<number, ProblemaTransp>();
+const SEM_LINHAS: EsteiraRow[] = [];
 
 /**
  * O julgamento do Pós-venda para um card. `undefined` = ainda não há (função
@@ -536,9 +538,9 @@ function sinalDoAviso(e: EnvioMsg | undefined, esperado: boolean, temFone: boole
 function sinalDoAvisoDoProblema(e: EnvioMsg | undefined): Sinal {
   if (!e) return null;
   if (CHEGOU_AO_CLIENTE.has(e.status))
-    return { tom: "text-emerald-500", rotulo: "avisado do problema", Icon: BellRing };
+    return { tom: "text-emerald-500", rotulo: "cliente avisado do problema", Icon: BellRing };
   if (NAO_CHEGOU_POR_FALHA.has(e.status))
-    return { tom: "text-red-500", rotulo: "aviso do problema falhou", Icon: BellOff };
+    return { tom: "text-red-500", rotulo: "aviso do problema não chegou", Icon: BellOff };
   return null;
 }
 
@@ -567,8 +569,12 @@ function ChipAviso({ sinal }: { sinal: Sinal }) {
 // processo: "parece confuso"): quem e quanto · canal, cidade e idade · UM
 // alerta e onde está · conferência (transportadora, NF, rastreio) em cinza. O
 // canal voltou a ser chip — curto e na linha que já existia, sem custar altura.
-function Card({ row, rastreio, cor, sinal, parada, problema, julgado, onClick, tratado }: {
+function Card({ row, rastreio, cor, sinal, parada, problema, julgado, onClick, tratado, etapaDeOrigem, avisoDoProblema }: {
   row: EsteiraRow; rastreio?: RastreioCard; cor: string; sinal: Sinal;
+  // Na coluna "Com problema": a etapa em que o pedido estava.
+  etapaDeOrigem?: string;
+  // O cliente foi avisado do problema da transportadora? (20261345)
+  avisoDoProblema?: Sinal;
   // O que a transportadora registrou (avaria, extravio, devolução…).
   problema?: ProblemaTransp;
   // O que o Pós-venda julga deste pedido (ver `Julgado`).
@@ -638,6 +644,13 @@ function Card({ row, rastreio, cor, sinal, parada, problema, julgado, onClick, t
         )}
       </div>
 
+      {etapaDeOrigem && (
+        <div className="mt-1 flex items-center gap-1 text-[10px] font-medium leading-4 text-muted-foreground" data-etapa-de-origem>
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: cor }} />
+          <span className="truncate">{etapaDeOrigem}</span>
+        </div>
+      )}
+
       {/* Linha própria: na linha do canal ele empurrava a idade para fora do card. */}
       {tratado && (
         <div className="mt-1.5 text-[10px] leading-4">
@@ -646,7 +659,7 @@ function Card({ row, rastreio, cor, sinal, parada, problema, julgado, onClick, t
       )}
 
       {/* 3. UM alerta (o mais grave) e onde a encomenda está. */}
-      {(principal || evento || emPreparacao || (rastreio && !atrasado)) && (
+      {(principal || avisoDoProblema || evento || emPreparacao || (rastreio && !atrasado)) && (
         <div className="mt-2 space-y-1 border-t border-border/50 pt-2">
           {principal && (
             <div className="flex items-center gap-1.5">
@@ -657,6 +670,12 @@ function Card({ row, rastreio, cor, sinal, parada, problema, julgado, onClick, t
                   +{alertas.length - 1}
                 </span>
               )}
+            </div>
+          )}
+          {avisoDoProblema && (
+            <div className={`flex min-w-0 items-center gap-1 text-[11px] font-medium leading-4 ${avisoDoProblema.tom}`} data-aviso-do-problema>
+              <avisoDoProblema.Icon className="h-3 w-3 shrink-0" />
+              <span className="truncate">{avisoDoProblema.rotulo}</span>
             </div>
           )}
           {(emPreparacao || (!atrasado && (rastreio?.entregue_em || rastreio?.previsao_entrega)) || evento) && (
@@ -1979,14 +1998,14 @@ export default function EsteiraOnline() {
   // Etapa da esteira → etapa da mensagem. São quase o mesmo conjunto, menos
   // `cancelado` (não existe aviso de cancelamento) e `saiu_entrega`, que não é
   // coluna da esteira — ela vem do rastreio.
+  /** O aviso "a transportadora registrou um problema" (20261345) deste pedido. */
+  const avisoDoProblemaDe = (r: EsteiraRow): Sinal =>
+    sinalDoAvisoDoProblema(avisos?.get(`${r.bling_id}:problema_transporte`));
   const sinalDe = (r: EsteiraRow): Sinal => {
     if (r.etapa === "cancelado") return null;
     const etapa = r.etapa as unknown as EtapaMsg;
     const ativo = (templates ?? []).find((t) => t.etapa === etapa)?.ativo ?? false;
     const temFone = Boolean((r.cliente_fone ?? "").trim());
-    // O aviso "a transportadora registrou um problema" (20261345) vale mais que o da etapa.
-    const doProblema = sinalDoAvisoDoProblema(avisos?.get(`${r.bling_id}:problema_transporte`));
-    if (doProblema) return doProblema;
     return sinalDoAviso(avisos?.get(`${r.bling_id}:${etapa}`), ativo, temFone);
   };
 
@@ -2277,11 +2296,49 @@ export default function EsteiraOnline() {
     return 2;
   };
 
+  /* ── A coluna "Com problema" ─────────────────────────────────────────────
+     O que a transportadora registrou e ninguém pegou, e a etiqueta vencida ou
+     cancelada sem outra no lugar. O card SAI da coluna da etapa e fica aqui até
+     alguém tratar. ⚠️ Vale para qualquer data: o problema de antes do período
+     é lido à parte (`useEsteiraPorIds`), menos com busca ou filtro ligado. */
+  const idsDoProblema = useMemo(() => idsComProblema(problemasTransp, julgamentos), [problemasTransp, julgamentos]);
+  const idsCarregados = useMemo(() => new Set((data ?? []).map((r) => r.bling_id)), [data]);
+  const semFiltroDeLista = !soProblemas && !soTransp && !buscaGeral && filtroAviso === "all";
+  const idsDeFora = useMemo(
+    () => (semFiltroDeLista ? idsDoProblema.filter((id) => !idsCarregados.has(id)) : []),
+    [semFiltroDeLista, idsDoProblema, idsCarregados],
+  );
+  const { data: problemasDeFora = SEM_LINHAS, error: erroDeFora } = useEsteiraPorIds(idsDeFora);
+  const comProblema = useMemo(() => {
+    const m = new Map<number, EsteiraRow>();
+    const serve = (r: EsteiraRow) =>
+      motivoNaColuna(r.etapa, problemasTransp.get(r.bling_id), julgamentos?.get(r.bling_id)) !== null;
+    for (const r of visiveis) if (serve(r)) m.set(r.bling_id, r);
+    if (semFiltroDeLista) {
+      for (const r of problemasDeFora) {
+        if (canal !== "all" && r.canal !== canal) continue;
+        if (!m.has(r.bling_id) && serve(r)) m.set(r.bling_id, r);
+      }
+    }
+    return ordenarColuna([...m.values()], problemasTransp, julgamentos);
+  }, [visiveis, problemasDeFora, semFiltroDeLista, canal, problemasTransp, julgamentos]);
+  const naColunaProblema = useMemo(() => new Set(comProblema.map((r) => r.bling_id)), [comProblema]);
+  const tiposNaColuna = useMemo(
+    () => contarNaColuna(comProblema, problemasTransp, julgamentos),
+    [comProblema, problemasTransp, julgamentos],
+  );
+  const travadosForaDaColuna = useMemo(
+    () => travadosAntigos.filter((r) => !naColunaProblema.has(r.bling_id)),
+    [travadosAntigos, naColunaProblema],
+  );
+
   const porEtapa = useMemo(() => {
     const m = new Map<EtapaEsteira, EsteiraRow[]>();
     for (const e of ETAPAS) m.set(e.key, []);
     for (const r of visiveis) {
       if (r.etapa === "cancelado") continue;
+      // Quem está em "Com problema" não aparece duas vezes.
+      if (naColunaProblema.has(r.bling_id)) continue;
       m.get(r.etapa)?.push(r);
     }
     for (const [etapa, lista] of m.entries()) {
@@ -2304,7 +2361,7 @@ export default function EsteiraOnline() {
     }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [visiveis, mapaRastreio, problemasTransp, julgamentos]);
+  }, [visiveis, mapaRastreio, problemasTransp, julgamentos, naColunaProblema]);
 
   const cancelados = visiveis.filter((r) => r.etapa === "cancelado");
   const aEntregar = visiveis.filter((r) => r.etapa !== "cancelado" && r.etapa !== "entregue");
@@ -2356,7 +2413,7 @@ export default function EsteiraOnline() {
                      rotulo="a entregar"
                      valor={error ? "—" : brl(aEntregar.reduce((s, r) => s + (r.total || 0), 0))} />
           <Indicador icon={CheckCircle2} cor="text-emerald-500"
-                     rotulo="entregues" valor={error ? "—" : String(porEtapa.get("entregue")?.length ?? 0)} />
+                     rotulo="entregues" valor={error ? "—" : String(visiveis.filter((r) => r.etapa === "entregue").length)} />
           <Indicador icon={AlertTriangle} cor="text-amber-500"
                      rotulo="precisam de atenção" valor={error ? "—" : String(problemas)} />
           {/* ⚠️ Contador informativo, não alarme — por isso fica em cinza.
@@ -2794,8 +2851,50 @@ export default function EsteiraOnline() {
               aqui minutos, não dias), na maior parte do tempo o quadro volta
               exatamente ao que já estava medido; quando uma venda cai, a coluna
               aparece e ela é justamente a novidade que se quer ver. */}
+          {/* "Com problema" vem PRIMEIRO e existe sempre: vazia, ela é a resposta
+              ("nenhum problema registrado"). O card mostra a etapa em que estava. */}
+          <div data-coluna-problema
+               className={`flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 flex-col overflow-hidden rounded-xl border ${
+                 comProblema.length > 0
+                   ? "grow basis-0 sm:min-w-[220px] sm:max-w-[400px] border-red-500/40 bg-red-500/[0.04]"
+                   : "sm:w-[170px] sm:min-w-[170px] bg-muted/20"} ${
+                 comProblema.length === 0 ? "max-sm:hidden" : ""}`}>
+            <div className="shrink-0 border-b bg-muted/40 px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <PackageX className={`h-3.5 w-3.5 shrink-0 ${comProblema.length > 0 ? "text-red-500" : "text-muted-foreground"}`} />
+                  <span className="truncate text-xs font-semibold">Com problema</span>
+                </span>
+                <span className={`shrink-0 rounded px-1.5 text-[11px] font-medium tabular-nums ${
+                  comProblema.length > 0 ? "bg-red-500 text-white" : "bg-background"}`}>
+                  {comProblema.length}
+                </span>
+              </div>
+              {comProblema.length > 0 && (
+                <div className="mt-0.5 truncate text-[10px] font-medium text-muted-foreground" data-coluna-problema-tipos>
+                  {[tiposNaColuna.transportadora > 0 ? `${tiposNaColuna.transportadora} na transportadora` : null,
+                    tiposNaColuna.etiqueta > 0 ? `${tiposNaColuna.etiqueta} com etiqueta vencida ou cancelada` : null]
+                    .filter(Boolean).join(" · ")}
+                </div>
+              )}
+            </div>
+            <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2">
+              {erroDeFora && (
+                <ErroDeLeitura compacto erro={erroDeFora} o="os problemas de antes do período" />
+              )}
+              <Cortada itens={comProblema} render={(r) => (
+                <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} avisoDoProblema={avisoDoProblemaDe(r)}
+                      etapaDeOrigem={ETAPAS.find((e) => e.key === r.etapa)?.label}
+                      cor={ETAPAS.find((e) => e.key === r.etapa)?.color ?? "#64748b"} sinal={sinalDe(r)} onClick={() => abrirCard(r)} />
+              )} />
+              {comProblema.length === 0 && (
+                <p className="px-2 py-4 text-center text-[11px] text-muted-foreground/60">nenhum problema registrado</p>
+              )}
+            </div>
+          </div>
+
           {pagos.length > 0 && (
-            <div className="flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 grow basis-0 sm:min-w-[240px] sm:max-w-[400px] flex-col overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/[0.04]">
+            <div className="flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 grow basis-0 sm:min-w-[220px] sm:max-w-[400px] flex-col overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/[0.04]">
               <div className="shrink-0 border-b bg-muted/40 px-3 py-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5">
@@ -2827,7 +2926,7 @@ export default function EsteiraOnline() {
             return (
               <div key={etapa.key}
                    // No celular cada coluna é uma tela: com filtro ligado, a vazia não ocupa um arraste.
-                   className={`flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 grow basis-0 sm:min-w-[240px] sm:max-w-[400px] flex-col overflow-hidden rounded-xl border bg-muted/20 ${
+                   className={`flex max-h-full min-w-[86vw] max-w-[92vw] snap-start shrink-0 grow basis-0 sm:min-w-[220px] sm:max-w-[400px] flex-col overflow-hidden rounded-xl border bg-muted/20 ${
                      cards.length === 0 && comFiltro ? "max-sm:hidden" : ""}`}>
                 <div className="shrink-0 border-b bg-muted/40 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
@@ -2848,7 +2947,7 @@ export default function EsteiraOnline() {
 
                 <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-2">
                   <Cortada itens={cards} render={(r) => (
-                    <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} tratado={verTratados && ehTratado(r)}
+                    <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} avisoDoProblema={avisoDoProblemaDe(r)} tratado={verTratados && ehTratado(r)}
                           cor={etapa.color} sinal={sinalDe(r)} onClick={() => abrirCard(r)} />
                   )} />
                   {cards.length === 0 && (
@@ -2882,26 +2981,26 @@ export default function EsteiraOnline() {
           de dentro precisam de espaço — fechado é atalho, aberto é conteúdo. */}
       {pipeline === "entrega" && (
         <div className="flex shrink-0 flex-wrap items-start gap-2">
-      {travadosAntigos.length > 0 && (
+      {travadosForaDaColuna.length > 0 && (
         <details className="[&[open]]:w-full rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-1.5">
           <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-medium">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            {travadosAntigos.length} {travadosAntigos.length === 1 ? "travado" : "travados"} de antes do período
+            {travadosForaDaColuna.length} {travadosForaDaColuna.length === 1 ? "travado" : "travados"} de antes do período
             {/* O valor some no celular: a contagem é o que faz alguém abrir. */}
             <span className="hidden sm:inline">
-              {" "}· {brl(travadosAntigos.reduce((s, r) => s + (r.total || 0), 0))}
+              {" "}· {brl(travadosForaDaColuna.reduce((s, r) => s + (r.total || 0), 0))}
             </span>
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-4">
-            {travadosAntigos.slice(0, 40).map((r) => (
-              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} tratado={verTratados && ehTratado(r)}
+            {travadosForaDaColuna.slice(0, 40).map((r) => (
+              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} avisoDoProblema={avisoDoProblemaDe(r)} tratado={verTratados && ehTratado(r)}
                     cor={ETAPAS.find((e) => e.key === r.etapa)?.color ?? "#64748b"}
                     sinal={null} onClick={() => abrirCard(r)} />
             ))}
           </div>
-          {travadosAntigos.length > 40 && (
+          {travadosForaDaColuna.length > 40 && (
             <p className="mt-2 text-[11px] text-muted-foreground">
-              mostrando 40 de {travadosAntigos.length}
+              mostrando 40 de {travadosForaDaColuna.length}
             </p>
           )}
         </details>
@@ -2918,7 +3017,7 @@ export default function EsteiraOnline() {
           </summary>
           <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-3 xl:grid-cols-5">
             {cancelados.map((r) => (
-              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} tratado={verTratados && ehTratado(r)}
+              <Card key={r.bling_id} row={r} rastreio={rastreioDe(r.rastreio)} parada={parados.get(r.bling_id)} problema={problemasTransp.get(r.bling_id)} julgado={julgadoDe(r.bling_id)} avisoDoProblema={avisoDoProblemaDe(r)} tratado={verTratados && ehTratado(r)}
                     cor="#ef4444" sinal={null} onClick={() => abrirCard(r)} />
             ))}
           </div>
