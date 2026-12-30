@@ -2631,6 +2631,37 @@ supabase/consultas/aviso_segurado_por_avaria.sql
    registrada ("houve um problema no transporte, vamos falar com você") precisa de modelo
    aprovado na Meta.
 
+### "Saiu para entrega" pela transportadora, aviso de problema e o CZ na mesma rodada (30/12/2026, `20261345`)
+Medido (`supabase/consultas/avisos_confirmado_e_saiu_para_entrega.sql`): "Saiu para entrega" com
+ZERO envios em 7 dias (a fila lê `rastreio_card`, que não tem esse status; o robô da
+transportadora tinha 44 naquele instante) e 194 de 1.200 "Pedido confirmado" presos em
+"esperando: pedido".
+```
+carbo_avisos_transportadora_candidatos(saiu, problema, desde)   quem entra (interna)
+carbo_avisos_transportadora_enfileirar(ensaio)   cron `carbo-avisos-transportadora-1min` → `carbo_msg_disparo`
+etapa `problema_transporte`                      modelo `pedido_problema_transporte` ({{1}} nome · {{2}} pedido), pelo número do SAC
+carbo_posvenda_config   saiu_entrega_pela_transportadora (NASCE DESLIGADO) · saiu_entrega_max_horas (6)
+                        aviso_problema_com (lista) · aviso_problema_desde (marco zero)
+supabase/consultas/avisos_da_transportadora.sql   ensaiar, ligar, acompanhar
+```
+1. ⚠️ **`carbo_msg_fila` NÃO foi tocada.** Os dois avisos entram pela lista de disparos que o
+   `whatsapp-meta` já lê (a do aviso de pagamento), com as travas dela. O ramo antigo de
+   `saiu_entrega` da fila continua lá; a PK de `carbo_msg_envios` impede dois avisos do mesmo pedido.
+2. **Saiu para entrega**: só evento de HOJE (Brasília) e das últimas `saiu_entrega_max_horas`,
+   código ATUAL do card, pedido com CZ, sem problema que segura e sem aviso de entregue.
+   ⚠️ O robô relê cada código a cada ~3 h: o aviso pode sair horas depois do evento, e quem
+   sai e é entregue entre duas leituras não recebe.
+3. **Problema no transporte**: avisa o cliente pelo SAC (a resposta cai na caixa da célula; pelo
+   CarboZé ele receberia o "fale com o SAC"). ⚠️ Ligar o modelo põe o marco zero em AGORA
+   (`trg_problema_aviso_marco`): só problema registrado depois. Só pedido sem caso, sem reenvio
+   e sem tratativa. Uma vez por pedido.
+4. Tela (admin · mkt · atendimento, idênticos): o card mostra "avisado do problema" e o pedido
+   aberto "Cliente: avisado/leu em …". `problema_transporte` fica FORA de `ORDEM_ETAPAS`.
+5. ⚠️ **O CZ é lido de `carbo_pedido_codigo` na MESMA rodada** (`whatsapp-meta`): desde a Esteira
+   em tabela (20261157) o código gerado só chegava ao cartão um minuto depois, e nesse minuto o
+   card mudava de etapa. Só nas seis etapas do pedido (no carrinho e no pagamento o id é outro).
+   Conferir: BLOCO 7 da consulta.
+
 ### Esteira: o pedido que o Bling JÁ tem sai da coluna "Pago" (29/12/2026, `20261343`)
 Queixa do dono do processo: pedidos da PayT há 170 a 246 horas no Pago, já com nota no Bling.
 A coluna (`ecommerce_aguardando_bling`) só solta o pedido pelo código exato da transação que

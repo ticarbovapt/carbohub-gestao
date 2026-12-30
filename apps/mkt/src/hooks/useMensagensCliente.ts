@@ -15,6 +15,10 @@ export type EtapaMsg =
   // é etapa do card (a chave do envio é a compra, não o pedido), e na lista de
   // avisos do card apareceria para sempre como "sem registro".
   | "pagamento"
+  // "A transportadora registrou um problema" (20261345): sai quando o robô da
+  // transportadora lê avaria, extravio ou devolução. Fora de `ORDEM_ETAPAS`,
+  // pelo mesmo motivo: só aparece no card quando existe.
+  | "problema_transporte"
   | "confirmado" | "nf_emitida" | "etiqueta" | "em_transito" | "saiu_entrega" | "entregue"
   | "recompra"
   // A régua de 7 dias (20261177): Sachês e Frascos, Dia 1 a Dia 7.
@@ -151,6 +155,7 @@ export type GrupoMsg = "entrega" | "recompra" | "carrinho";
 
 export const GRUPO_DA_ETAPA: Record<EtapaMsg, GrupoMsg> = {
   pagamento: "entrega",
+  problema_transporte: "entrega",
   confirmado: "entrega", nf_emitida: "entrega", etiqueta: "entrega",
   em_transito: "entrega", saiu_entrega: "entrega", entregue: "entrega",
   recompra: "recompra",

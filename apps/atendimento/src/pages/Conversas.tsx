@@ -193,6 +193,8 @@ const NOME_ETAPA: Record<string, string> = {
   aviso_atraso: "Pedido atrasado · já enviado",
   // "Recebemos o seu pagamento", na hora em que o cliente paga (20261341).
   pagamento: "Pagamento confirmado",
+  // "A transportadora registrou um problema" (20261345).
+  problema_transporte: "Problema no transporte",
 };
 
 /**

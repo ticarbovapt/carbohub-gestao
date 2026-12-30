@@ -703,6 +703,34 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!fila.length) return json({ ok: true, fila: 0, nota: "nada a avisar pela Meta" });
+  // ── O código CZ que acabou de nascer ainda não está no cartão (30/12/2026) ──
+  //
+  // Medido: 194 de 1.200 "Pedido confirmado" em 7 dias ficaram em "esperando:
+  // pedido". Desde que a Esteira virou tabela (20261157), o código gerado acima
+  // só chega ao cartão quando o robô o recalcula, um minuto depois; se nesse
+  // minuto a nota sai, o card muda de etapa e a confirmação nunca mais é
+  // oferecida. Aqui o código é lido direto de onde nasce, na mesma rodada.
+  // ⚠️ Só as etapas do pedido: no carrinho e no aviso de pagamento o `bling_id`
+  // é outro id. Falhar aqui não impede nada: o aviso espera, como esperava.
+  {
+    const DO_PEDIDO = new Set(["confirmado", "nf_emitida", "etiqueta", "em_transito", "saiu_entrega", "entregue"]);
+    const semCodigo = fila.filter((l) => DO_PEDIDO.has(l.etapa) && !String(l.pedido_codigo ?? "").trim());
+    if (semCodigo.length) {
+      const ids = [...new Set(semCodigo.map((l) => l.bling_id))];
+      const { data: cods, error: errCods } = await supabase
+        .from("carbo_pedido_codigo").select("bling_id, codigo").in("bling_id", ids);
+      if (errCods) console.error("[whatsapp-meta] código do pedido ilegível:", errCods.message);
+      const porId = new Map<number, string>();
+      for (const c of (cods ?? []) as Array<{ bling_id: number; codigo: string | null }>) {
+        if (c.codigo) porId.set(Number(c.bling_id), c.codigo);
+      }
+      for (const l of semCodigo) {
+        const codigo = porId.get(Number(l.bling_id));
+        if (codigo) { l.pedido_codigo = codigo; l.pedido = codigo; }
+      }
+    }
+  }
+
 
   if (!TOKEN) {
     return json({

@@ -151,6 +151,7 @@ export const SECOES_ESTEIRA: Secao[] = [
           { n: 2, titulo: "Abrir no Pós-venda", texto: "Abre o pedido no Pós-venda do Carbo Atendimento, onde se abre o caso e se registra o reenvio ou o reembolso." },
           { n: 3, titulo: "Aviso segurado", texto: "Quando a transportadora registra avaria, extravio, devolução, entrega parcial, recusa ou apreensão, o cliente não recebe os avisos automáticos de “saiu para entrega” e “entregue”. O motivo aparece aqui, e o card mostra “aviso segurado”. O aviso de entrega também espera alguns minutos até o rastreio da transportadora ser conferido (“conferindo o rastreio”)." },
           { n: 4, titulo: "Enviar mesmo assim", texto: "Libera o aviso depois de você conferir o pedido: ele volta à fila e sai em até um minuto." },
+          { n: 5, titulo: "Cliente avisado", texto: "Quando o aviso “Problema no transporte” está ligado, o cliente recebe uma mensagem pelo número do SAC assim que a transportadora registra avaria, extravio, devolução ou entrega parcial, pedindo que responda para o atendimento continuar. Aqui aparece quando ele foi avisado e se leu; no card, a marca é “avisado do problema”. Só recebe quem ainda não tem caso, reenvio nem tratativa." },
         ],
       },
       {

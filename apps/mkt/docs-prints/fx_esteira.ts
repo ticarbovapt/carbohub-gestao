@@ -163,6 +163,7 @@ const envio = (bling_id: number, etapa: string, status: string, extra: Record<st
 const ENVIOS = [
   // Avaria registrada pela transportadora: o aviso de entrega fica segurado.
   envio(9015, "entregue", "ignorado", { motivo: "transportadora: avaria registrada em 28/12" }),
+  envio(9015, "problema_transporte", "lido", { enviado_em: dias(2), lido_em: dias(2) }),
   envio(9001, "confirmado", "lido", { lido_em: hrs(2) }),
   envio(9003, "confirmado", "lido"),
   envio(9003, "nf_emitida", "enviado"),
