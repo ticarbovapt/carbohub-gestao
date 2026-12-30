@@ -215,6 +215,45 @@ async function pullMercadoLivre(conta: ContaML = "mercadolivre"): Promise<Record
     }));
   });
 
+  // ── O envio anda sem o pedido "mudar" (30/12/2026, 20261348) ─────────────
+  //
+  // Medido: 52 pedidos do Full de até 35 dias com o nosso status em `paid`.
+  // Despachar e entregar NÃO mexem no `date_last_updated` do pedido, então a
+  // busca acima nunca os traz de volta. Aqui o banco entrega os pedidos em
+  // `paid`/`shipped` conferidos há mais tempo, o envio de cada um é
+  // perguntado ao ML e o status volta para o banco (só avança ou cancela).
+  // ⚠️ Nunca derruba a rodada: é conferência, não a leitura dos pedidos.
+  try {
+    const jaLidos = new Set(resultados.map((o) => String(o.id)));
+    const { data: aConferir, error: errFila } = await supabase.rpc("ecommerce_envios_a_conferir", {
+      p_platform: conta, p_limite: 25,
+    });
+    if (errFila) {
+      if (errFila.code !== "PGRST202") console.error(`[${conta}] conferência de envios:`, errFila.message);
+    } else {
+      const pendentes = ((aConferir ?? []) as Array<{ pedido_id: string; shipping_id: string | null }>)
+        .filter((x) => x.shipping_id && !jaLidos.has(String(x.pedido_id)));
+      const achados: Array<{ pedido_id: string; status: string }> = [];
+      const trabalhador = async () => {
+        for (let x = pendentes.shift(); x; x = pendentes.shift()) {
+          const envio = await fetchMLShipmentStatus(accessToken, x.shipping_id);
+          if (envio.status) achados.push({ pedido_id: String(x.pedido_id), status: envio.status });
+          await new Promise((r) => setTimeout(r, 150));
+        }
+      };
+      await Promise.all([trabalhador(), trabalhador(), trabalhador()]);
+      if (achados.length) {
+        const { data: ret, error: errAplica } = await supabase.rpc("ecommerce_envio_aplicar", {
+          p_platform: conta, p_itens: achados,
+        });
+        if (errAplica) console.error(`[${conta}] conferência de envios não gravou:`, errAplica.message);
+        else console.log(`[${conta}] envios reconferidos: ${achados.length}`, JSON.stringify(ret));
+      }
+    }
+  } catch (e) {
+    console.error(`[${conta}] conferência de envios falhou:`, (e as Error).message);
+  }
+
   // Update checkpoint so next run starts from now (no gaps, no double-fetching unnecessarily)
   // ⚠️ Checkpoint POR CONTA. Um checkpoint compartilhado faria a conta que
   // sincroniza primeiro avancar o relogio da outra, e a segunda perderia a
