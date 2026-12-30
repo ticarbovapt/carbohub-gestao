@@ -36,17 +36,30 @@ select d.ligado_em, coalesce(c.pedido_codigo, c.pedido_loja) as pedido, s.protoc
 
 
 -- ── BLOCO 4: por que os outros não ligam ────────────────────────────────────
--- Para cada pedido com etiqueta morta, o que existe do mesmo destinatário
--- (nome e CEP) no Melhor Envio além da etiqueta dele.
+-- Cada pedido com etiqueta morta, pelo estado dele e pelo que existe do mesmo
+-- destinatário (nome e CEP) no Melhor Envio além da etiqueta dele.
+--   pedido          parado · a etiqueta dele foi postada · tem reenvio registrado
+--   outra_etiqueta  nenhuma · livre (liga sozinha) · de reenvio · de outro pedido ·
+--                   rascunho no carrinho · marcada à mão ou ignorada
 with mortas as (
-  select c.bling_id, c.cliente, c.entrega_cep, c.data_pedido
+  select c.bling_id, c.cliente, c.entrega_cep, c.data_pedido,
+         exists (select 1 from public.melhorenvio_envios v
+                  where v.bling_id = c.bling_id
+                    and (v.postado_em is not null or v.entregue_em is not null)) as propria_postada,
+         exists (select 1 from public.carbo_reenvios r
+                  where r.bling_id = c.bling_id and r.nao_enviar_em is null) as tem_reenvio
     from public.carbo_esteira_cards c
    where c.me_tem_ativo is false and c.etapa not in ('cancelado', 'entregue')
 ), outras as (
   select m.bling_id,
-         count(*) filter (where e.bling_id is null and (e.pago_em is not null or e.gerado_em is not null or e.postado_em is not null)) as livres,
-         count(*) filter (where e.bling_id is null and e.pago_em is null and e.gerado_em is null and e.postado_em is null) as rascunhos,
-         count(*) filter (where e.bling_id is not null) as de_outro_pedido
+         min(case when e.bling_id is null
+                   and e.vinculo_status in ('sem_match', 'ambiguo')
+                   and (e.pago_em is not null or e.gerado_em is not null or e.postado_em is not null or e.entregue_em is not null)
+                   and not exists (select 1 from public.carbo_reenvios r where r.me_id = e.me_id) then 1
+                  when exists (select 1 from public.carbo_reenvios r where r.me_id = e.me_id) then 2
+                  when e.bling_id is not null then 3
+                  when e.pago_em is null and e.gerado_em is null and e.postado_em is null and e.entregue_em is null then 4
+                  else 5 end) as tipo
     from mortas m
     join public.melhorenvio_envios e
       on public.carbo_nome_chave(e.destinatario_nome) = public.carbo_nome_chave(m.cliente)
@@ -57,16 +70,21 @@ with mortas as (
      and e.bling_id is distinct from m.bling_id
    group by m.bling_id
 )
-select case when o.bling_id is null then '1 sem outra etiqueta: precisa despachar'
-            when o.livres = 1 then '2 uma etiqueta livre: liga sozinha'
-            when o.livres > 1 then '3 mais de uma etiqueta livre: escolher à mão (BLOCO 6)'
-            when o.de_outro_pedido > 0 then '4 a outra etiqueta é de OUTRO pedido do mesmo cliente'
-            else '5 só rascunho no carrinho do Melhor Envio' end as situacao,
+select case when m.propria_postada then 'a etiqueta dele foi postada'
+            when m.tem_reenvio then 'tem reenvio registrado'
+            else 'parado' end as pedido,
+       case coalesce(o.tipo, 0)
+         when 0 then 'nenhuma'
+         when 1 then 'livre (liga sozinha)'
+         when 2 then 'de reenvio'
+         when 3 then 'de outro pedido do mesmo cliente'
+         when 4 then 'rascunho no carrinho'
+         else 'marcada à mão ou ignorada' end as outra_etiqueta,
        count(*) as pedidos
   from mortas m
   left join outras o on o.bling_id = m.bling_id
- group by 1
- order by 1;
+ group by 1, 2
+ order by 1, 2;
 
 
 -- ── BLOCO 5: desfazer um vínculo ────────────────────────────────────────────
