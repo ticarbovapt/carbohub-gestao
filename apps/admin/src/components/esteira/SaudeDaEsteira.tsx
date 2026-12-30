@@ -27,6 +27,11 @@ const BORDA: Record<Nivel, string> = {
   ok: "", atencao: "border-amber-500/40", problema: "border-red-500/50", sem_dado: "",
 };
 
+// No celular a faixa é uma linha que rola de lado: o que está com problema vem primeiro.
+const NO_CELULAR: Record<Nivel, string> = {
+  problema: "max-lg:order-1", atencao: "max-lg:order-2", ok: "max-lg:order-3", sem_dado: "max-lg:order-4",
+};
+
 interface Pago { minutos_parado: number; total: number; cliente: string | null; canal: string | null; pedido_loja: string }
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -49,7 +54,7 @@ function Sinal({ id, nivel, Icon, rotulo, valor, onClick }: {
 }) {
   return (
     <button type="button" onClick={onClick} data-saude={id} data-nivel={nivel}
-            className={`flex min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-left transition-colors hover:border-carbo-green/50 ${BORDA[nivel]}`}>
+            className={`flex min-w-0 items-center gap-2 rounded-lg border bg-card px-3 py-1.5 text-left transition-colors hover:border-carbo-green/50 max-lg:shrink-0 ${BORDA[nivel]} ${NO_CELULAR[nivel]}`}>
       <span className={`h-2 w-2 shrink-0 rounded-full ${COR[nivel]}`} />
       <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <span className="text-xs text-muted-foreground">{rotulo}</span>
@@ -125,9 +130,9 @@ export function SaudeDaEsteira({ pagos, fontesParadas, titulos, aoVerTransp, aoA
 
   return (
     <>
-      <div className="flex shrink-0 flex-wrap items-center gap-2" data-saude-faixa>
-        <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
-          <Activity className="h-3.5 w-3.5" /> Saúde
+      <div className="flex shrink-0 items-center gap-2 max-lg:-mx-3 max-lg:overflow-x-auto max-lg:px-3 max-lg:[scrollbar-width:none] lg:flex-wrap" data-saude-faixa>
+        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground">
+          <Activity className="h-3.5 w-3.5" /> <span className="max-lg:sr-only">Saúde</span>
         </span>
         <Sinal id="robos" nivel={nRobos} Icon={Bot} rotulo="Robôs" valor={vRobos} onClick={() => setAberta("robos")} />
         <Sinal id="avisos" nivel={nAvisos} Icon={MessageSquare} rotulo="Avisos" valor={vAvisos} onClick={() => setAberta("avisos")} />
