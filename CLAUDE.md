@@ -2651,6 +2651,16 @@ supabase/consultas/etiquetas_vencidas_sao_problema.sql   a etiqueta morta tem ou
 4. ⚠️ Com 7 colunas o quadro deixou de caber em 1920 com a barra aberta: as colunas deste quadro
    têm mínimo de 220 px (eram 240) e o chip do canal encolhe. Medir em 1920 ao pôr coluna nova.
 5. Arquivos IDÊNTICOS em admin · mkt · atendimento.
+7. **Já tem atendimento?** (`20261347`, `carbo_esteira_atendimentos(ids)`, jsonb, só leitura):
+   cada card da coluna diz "cliente esperando há…" (vermelho), "em atendimento · nome",
+   "aguardando o cliente", "caso aberto" (azul), "já atendido"/"caso encerrado" (cinza) ou
+   "sem atendimento". Vale a conversa do TELEFONE do pedido (`carbo_fone_chave`) em qualquer
+   número ativo, com a situação de `carbo_wa_status_agora`, e o último caso de pós-venda.
+   ⚠️ Aviso automático sozinho não é atendimento (só conversa com fala do cliente ou resposta
+   de gente). `lib/atendimentoDoPedido.ts` + `hooks/useAtendimentosDosPedidos.ts`, idênticos
+   nos três apps; sem a função (PGRST202) a linha não aparece. O pedido aberto tem "Abrir conversa".
+8. O pedido de FORA do período abre pelo id (`useEsteiraPedido`): antes o clique num card da
+   coluna ou dos "travados de antes" só mostrava "fora do período selecionado".
 6. ⚠️ PENDENTE: a etiqueta comprada de novo e NÃO ligada ao pedido ainda aparece como etiqueta
    vencida. A consulta mede quantas são; o casamento (`carbo_melhorenvio_conciliar`) muda depois
    de ler o resultado.
@@ -4168,6 +4178,11 @@ webhook com log cru e reprocessamento.
      modelo `gpt-transcribe`; secret `OPENAI_API_KEY`, modelo em `TRANSCRICAO_MODELO`). Sem a
      chave ou com `ativo = false`, nada sai. Os modelos antigos (`whisper-1`…) saem do ar em
      26/02/2027: o nome do modelo é configuração.
+   - **Dois serviços, lista FECHADA** (30/12/2026, o dono do processo quer sem custo): `SERVICOS`
+     em `_shared/transcricao.ts` = `openai` (pago por uso) e `groq` (Whisper, plano gratuito com
+     teto de áudio por hora e por dia). Escolhe o secret `TRANSCRICAO_SERVICO`; sem ele vale quem
+     tem chave (`OPENAI_API_KEY`, depois `GROQ_API_KEY`). ⚠️ Nada de endereço livre em secret: o
+     áudio é do cliente. Serviço novo entra na lista e no teste `transcricaoServico.test.ts`.
    - ⚠️ Chave recusada, conta sem saldo ou modelo inexistente PARAM a rodada e DEVOLVEM o áudio
      à fila sem gastar tentativa; erro passageiro tenta até 3 vezes; áudio recusado vira `falhou`.
    - ⚠️ Não é mensagem: não muda dono, status, fila, resumo nem métrica. A leitura da conversa

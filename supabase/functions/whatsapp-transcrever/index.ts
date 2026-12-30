@@ -25,7 +25,7 @@ import { cors } from "../_shared/cors.ts";
 import { baixarDaMeta, guardarNoCofre, lerDoCofre } from "../_shared/waMidiaCofre.ts";
 import {
   arquivoDoAudio, desfechoSemResposta, lerResposta, LIMITE_BYTES, mimeLimpo,
-  MODELO_PADRAO, MOTIVOS, URL_TRANSCRICAO, type Desfecho,
+  MOTIVOS, servicoEscolhido, type Desfecho,
 } from "../_shared/transcricao.ts";
 // deno-lint-ignore-file no-explicit-any
 
@@ -34,8 +34,10 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
 );
 
-const CHAVE  = Deno.env.get("OPENAI_API_KEY") ?? "";
-const MODELO = Deno.env.get("TRANSCRICAO_MODELO") || MODELO_PADRAO;
+// O serviço e a chave (OpenAI ou Groq): ver `SERVICOS` em `_shared/transcricao.ts`.
+const ESCOLHA = servicoEscolhido((n) => Deno.env.get(n));
+const CHAVE  = ESCOLHA?.chave ?? "";
+const MODELO = Deno.env.get("TRANSCRICAO_MODELO") || ESCOLHA?.servico.modelo || "";
 const TOKEN  = Deno.env.get("WHATSAPP_ACCESS_TOKEN") ?? "";
 const VERSAO = Deno.env.get("WHATSAPP_API_VERSION") ?? "v25.0";
 
@@ -63,8 +65,9 @@ async function transcrever(mediaId: string, mimeDaMensagem: string | null): Prom
   const corpo = new FormData();
   corpo.append("file", new Blob([arq.bytes], { type: mimeLimpo(mime) }), nome);
   corpo.append("model", MODELO);
+  for (const [k, v] of Object.entries(ESCOLHA?.servico.extras ?? {})) corpo.append(k, v);
   try {
-    const r = await fetch(URL_TRANSCRICAO, {
+    const r = await fetch(ESCOLHA!.servico.url, {
       method: "POST",
       headers: { "Authorization": `Bearer ${CHAVE}` },
       body: corpo,

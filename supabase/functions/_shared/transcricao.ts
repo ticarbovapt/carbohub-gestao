@@ -14,6 +14,53 @@
 
 export const URL_TRANSCRICAO = "https://api.openai.com/v1/audio/transcriptions";
 export const MODELO_PADRAO = "gpt-transcribe";
+
+/**
+ * Os serviços que a função sabe usar (30/12/2026). Os dois têm o MESMO formato
+ * de pedido e de resposta (`multipart` com `file` e `model`; resposta `{ text }`).
+ *   openai  pago por uso
+ *   groq    Whisper com plano gratuito limitado (teto de áudio por hora e por dia)
+ * ⚠️ Lista FECHADA de propósito: o áudio é do cliente, e um endereço livre num
+ *    secret mandaria esse áudio para qualquer servidor por um erro de digitação.
+ * Quem escolhe é o secret `TRANSCRICAO_SERVICO`; a chave é `TRANSCRICAO_API_KEY`
+ * (ou a do próprio serviço: `OPENAI_API_KEY` / `GROQ_API_KEY`).
+ */
+export interface ServicoDeTranscricao {
+  id: "openai" | "groq";
+  url: string;
+  modelo: string;
+  /** Nome do secret com a chave própria do serviço. */
+  chave: string;
+  /** Campos a mais do pedido (o Whisper acerta mais quando sabe o idioma). */
+  extras: Record<string, string>;
+}
+
+export const SERVICOS: Record<ServicoDeTranscricao["id"], ServicoDeTranscricao> = {
+  openai: { id: "openai", url: URL_TRANSCRICAO, modelo: MODELO_PADRAO, chave: "OPENAI_API_KEY", extras: {} },
+  groq: {
+    id: "groq", url: "https://api.groq.com/openai/v1/audio/transcriptions", modelo: "whisper-large-v3-turbo",
+    chave: "GROQ_API_KEY", extras: { language: "pt", response_format: "json" },
+  },
+};
+
+/**
+ * Qual serviço usar. Sem `TRANSCRICAO_SERVICO`, vale o que tiver chave: a da
+ * OpenAI primeiro (era o único antes), depois a do Groq. Nome desconhecido não
+ * escolhe nada: devolve `null` e a função diz que falta configurar.
+ */
+export function servicoEscolhido(env: (nome: string) => string | undefined): { servico: ServicoDeTranscricao; chave: string } | null {
+  const pedido = (env("TRANSCRICAO_SERVICO") ?? "").trim().toLowerCase();
+  const tenta = (s: ServicoDeTranscricao) => {
+    const chave = (env("TRANSCRICAO_API_KEY") || env(s.chave) || "").trim();
+    return chave ? { servico: s, chave } : null;
+  };
+  if (pedido) return pedido in SERVICOS ? tenta(SERVICOS[pedido as ServicoDeTranscricao["id"]]) : null;
+  for (const s of [SERVICOS.openai, SERVICOS.groq]) {
+    const chave = (env(s.chave) ?? "").trim();
+    if (chave) return { servico: s, chave };
+  }
+  return null;
+}
 export const LIMITE_BYTES = 25 * 1024 * 1024;
 export const MAX_TEXTO = 8000;
 
