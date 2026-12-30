@@ -443,6 +443,15 @@ const ATENCAO = () => ({
 export const RPC_FX: Record<string, unknown> = {
   carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP, carbo_esteira_saude: SAUDE,
   carbo_pago_situacao: PAGO_NO_BLING,
+  // O aviso "recebemos o seu pagamento" de cada pedido do Pago (só lojas próprias).
+  carbo_pagamento_aviso_situacao: { ligado: true, marco_zero: hrs(150), itens: [
+    { platform: "payt", pedido: "7KQ2XEMP", situacao: "lido", em: hrs(3), motivo: null, codigo: null },
+    { platform: "nuvemshop", pedido: "3321", situacao: "entregue", em: min(20), motivo: null, codigo: null },
+    { platform: "payt", pedido: "6JM3QX1", situacao: "antes_de_ligar", em: null, motivo: null, codigo: null },
+    { platform: "payt", pedido: "K8JDW22", situacao: "antes_de_ligar", em: null, motivo: null, codigo: null },
+    { platform: "payt", pedido: "E3O8W77", situacao: "falhou", em: hrs(119), motivo: "o número não tem WhatsApp", codigo: 131026 },
+    { platform: "payt", pedido: "Y5KA5ZZ", situacao: "enviado", em: hrs(95), motivo: null, codigo: null },
+  ] },
   carbo_esteira_atencao: ATENCAO,
   carbo_esteira_canais_da_plataforma: ["Mercado Livre", "Amazon"],
   // Já tem atendimento? Helena conversa com a atendente; Daniela escreveu e espera resposta.

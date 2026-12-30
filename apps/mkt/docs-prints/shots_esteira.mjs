@@ -110,6 +110,8 @@ export const SHOTS = [
     [3, (p) => p.locator('[data-pago="K8JDW22"] [data-pago-linha]')],
     [4, (p) => p.locator('[data-pago="E3O8W77"] [data-pago-linha]')],
     [5, (p) => p.locator('[data-pago="Y5KA5ZZ"] [data-pago-linha]')],
+    [6, (p) => p.locator('[data-pago="7KQ2XEMP"] [data-pago-aviso]')],
+    [7, (p) => p.locator('[data-pago="E3O8W77"] [data-pago-aviso]')],
   ] },
   // Só os que precisam de atenção: a fila do Pós-venda, por motivo
   { chave: "esteira-atencao", papel: "colaborador", url: "/ecommerce/esteira?atencao=1", viewport: LARGO, marcas: [
