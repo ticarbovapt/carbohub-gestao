@@ -89,6 +89,7 @@ export const SHOTS = [
     [5, (p) => p.locator("[data-coluna-problema]").getByText("Com problema", { exact: true })],
     [6, (p) => card("Helena Duarte")(p).locator("[data-etapa-de-origem]")],
     [7, (p) => card("Helena Duarte")(p).locator("[data-aviso-do-problema]")],
+    [8, (p) => card("Helena Duarte")(p).locator("[data-atendimento]")],
   ] },
   { chave: "esteira-transp-detalhe", papel: "colaborador", url: "/ecommerce/esteira?demo=transp&pedido=9015", viewport: { width: 1440, height: 1100 },
     clip: (p) => [dlg(p).locator("div.sticky").first(), sel("[data-problema-detalhe]")(p), sel("[data-aviso-liberar]")(p)], pad: 12, marcas: [
@@ -97,6 +98,8 @@ export const SHOTS = [
     [3, sel("[data-aviso-estado=segurado]")],
     [4, sel("[data-aviso-liberar]")],
     [5, sel("[data-problema-aviso]")],
+    [6, sel("[data-problema-atendimento]")],
+    [7, sel("[data-problema-conversa]")],
   ] },
   // Coluna Pago: o que o Bling já tem de cada pedido parado, e o botão de tirar
   { chave: "esteira-pago", papel: "colaborador", url: "/ecommerce/esteira?demo=pago&tratados=1", viewport: { width: 1920, height: 1500 }, pad: 10,

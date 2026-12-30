@@ -6,6 +6,11 @@
 -- Supabase → Edge Functions → Secrets, com o nome OPENAI_API_KEY.
 -- ─────────────────────────────────────────────────────────────────────────────
 
+-- A CHAVE fica em Supabase › Edge Functions › Secrets, nunca aqui:
+--   sem custo   GROQ_API_KEY     (console.groq.com › API Keys; plano gratuito, com teto por hora e por dia)
+--   paga        OPENAI_API_KEY   (platform.openai.com; cobra por minuto de áudio)
+-- Com as duas cadastradas, o secret TRANSCRICAO_SERVICO (groq ou openai) escolhe.
+
 -- BLOCO 1 — a migração entrou? Esperado: ok = true, "agendado";
 -- ativo = false (nasce desligada).
 select l.ok, l.detalhe, l.feito_em, c.ativo, c.inicio_em, c.limite_dia

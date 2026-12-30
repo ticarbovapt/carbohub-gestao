@@ -438,4 +438,11 @@ export const RPC_FX: Record<string, unknown> = {
   carbo_esteira_busca: buscaGeral, carbo_esteira_problemas_transp: PROBLEMAS_TRANSP, carbo_esteira_saude: SAUDE,
   carbo_pago_situacao: PAGO_NO_BLING,
   carbo_esteira_atencao: ATENCAO,
+  // Já tem atendimento? Helena conversa com a atendente; Daniela escreveu e espera resposta.
+  carbo_esteira_atendimentos: [
+    { bling_id: 9015, caso: null, conversa: { numero_id: "100000000000002", numero: "CarboZé SAC", wa_id: "5584991231015",
+        status: "em_atendimento", responsavel: "Marina Lopes", cliente_em: hrs(30), resposta_em: hrs(26) } },
+    { bling_id: 9017, caso: null, conversa: { numero_id: "100000000000002", numero: "CarboZé SAC", wa_id: "5585991231017",
+        status: "aberto", responsavel: null, cliente_em: hrs(5), resposta_em: null } },
+  ],
 };
