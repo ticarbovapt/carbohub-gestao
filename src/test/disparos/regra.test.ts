@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  classificarEnvio, primeiroNome, renderizar, suporteDoModelo, variaveisDoCorpo,
+  classificarEnvio, comCabecalhoDeImagem, imagemDoCabecalho, primeiroNome, renderizar, suporteDoModelo, variaveisDoCorpo,
 } from "../../../supabase/functions/_shared/disparoRegra";
 import { montarPayload } from "../../../supabase/functions/_shared/metaTemplate";
 
@@ -56,8 +56,29 @@ describe("disparos: quais modelos a tela consegue enviar", () => {
     expect(suporteDoModelo([{ type: "HEADER", format: "TEXT", text: "Última chamada" }, corpo, { type: "FOOTER", text: "CarboZé" },
       { type: "BUTTONS", buttons: [{ type: "QUICK_REPLY", text: "Quero" }, { type: "URL", text: "Ver", url: "https://carboze.com.br/noronha" }] }]).ok).toBe(true);
   });
+  it("cabeçalho de imagem com a imagem de exemplo: sim, e o envio leva a imagem", () => {
+    const topo = { type: "HEADER", format: "IMAGE", example: { header_handle: ["https://scontent.whatsapp.net/v/abc.jpg?oe=1"] } };
+    expect(suporteDoModelo([topo, corpo]).ok).toBe(true);
+    expect(imagemDoCabecalho([topo, corpo])).toBe("https://scontent.whatsapp.net/v/abc.jpg?oe=1");
+    expect(imagemDoCabecalho([{ type: "HEADER", format: "IMAGE" }, corpo])).toBeNull();
+    expect(imagemDoCabecalho([{ type: "HEADER", format: "IMAGE", example: { header_handle: ["javascript:x"] } }])).toBeNull();
+    expect(imagemDoCabecalho([{ type: "HEADER", format: "TEXT", text: "Oi" }, corpo])).toBeNull();
+    expect(imagemDoCabecalho([corpo])).toBeNull();
+    expect(imagemDoCabecalho(null)).toBeNull();
+    const envio = { to: "5584999990000", type: "template",
+      template: { name: "m", language: { code: "pt_BR" }, components: [{ type: "body", parameters: [{ type: "text", text: "Ana" }] }] } };
+    const com = comCabecalhoDeImagem(envio, { id: "123" });
+    expect(com.template.components).toEqual([
+      { type: "header", parameters: [{ type: "image", image: { id: "123" } }] },
+      { type: "body", parameters: [{ type: "text", text: "Ana" }] },
+    ]);
+    expect(envio.template.components).toHaveLength(1);
+    const semCorpo = comCabecalhoDeImagem({ template: { name: "m", language: { code: "pt_BR" } } } as any, { link: "https://x.y/i.jpg" });
+    expect(semCorpo.template.components).toEqual([{ type: "header", parameters: [{ type: "image", image: { link: "https://x.y/i.jpg" } }] }]);
+  });
   it("cabeçalho com mídia, cabeçalho com variável e link variável: não", () => {
     expect(suporteDoModelo([{ type: "HEADER", format: "IMAGE" }, corpo])).toEqual({ ok: false, motivo: "o cabeçalho é imagem" });
+    expect(suporteDoModelo([{ type: "HEADER", format: "VIDEO", example: { header_handle: ["https://x.y/v.mp4"] } }, corpo]).ok).toBe(false);
     expect(suporteDoModelo([{ type: "HEADER", format: "TEXT", text: "Oi {{1}}" }, corpo]).ok).toBe(false);
     expect(suporteDoModelo([corpo, { type: "BUTTONS", buttons: [{ type: "URL", url: "https://x.com/{{1}}" }] }]).motivo).toBe("tem botão com link variável");
     expect(suporteDoModelo([corpo, { type: "BUTTONS", buttons: [{ type: "COPY_CODE" }] }]).ok).toBe(false);

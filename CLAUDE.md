@@ -8716,8 +8716,14 @@ cron `whatsapp-disparo-1min`      só chama a função quando há disparo `envia
    no texto vivo; não bateu ⇒ `carbo_migracao_log` 20261299 com ok = false, e a
    resposta ao disparo recebe o aviso do SAC e é resolvida sozinha).
 6. ⚠️ **Só modelo com variável no CORPO** (`suporteDoModelo`): cabeçalho com
-   mídia ou variável e botão de link variável aparecem desabilitados com o
-   motivo. As variáveis do corpo têm de bater com as dadas (`criar` recusa:
+   vídeo/documento ou variável e botão de link variável aparecem desabilitados
+   com o motivo. **Cabeçalho de IMAGEM sai** (31/12/2026): o disparo manda a
+   MESMA imagem aprovada com o modelo (`imagemDoCabecalho` = o exemplo que a
+   Meta guarda; `imagemDoModelo` relê o modelo na hora, sobe a imagem ao número
+   e manda o id; se subir falhar, manda o endereço). Sem imagem o disparo PARA
+   (a Meta recusaria a lista inteira). Trocar a imagem = modelo novo.
+   Lista dada à mão (sorteio, aviso a poucos): `publico = 'lista'`, criada por
+   SQL (`supabase/consultas/disparo_para_lista.sql`), sai pelo mesmo robô. As variáveis do corpo têm de bater com as dadas (`criar` recusa:
    é o 132000). Origem = primeiro nome, nome ou texto fixo (o fixo é o
    `fallback` de uma origem que não existe, formato do `montarPayload`).
 7. ⚠️ A lista de modelos é lida da Meta AGORA e regrava o catálogo
