@@ -36,6 +36,12 @@ export function suporteDoModelo(componentes: any[] | null | undefined): { ok: bo
     if (t === "BODY" || t === "FOOTER") continue;
     if (t === "HEADER") {
       const formato = String(c?.format ?? "TEXT").toUpperCase();
+      // Imagem no topo: o disparo manda a MESMA imagem aprovada com o modelo (a
+      // de exemplo, que a Meta guarda). Sem ela não há o que mandar.
+      if (formato === "IMAGE") {
+        if (imagemDoCabecalho(comps)) continue;
+        return { ok: false, motivo: "o cabeçalho é imagem" };
+      }
       if (formato !== "TEXT") return { ok: false, motivo: `o cabeçalho é ${formato === "IMAGE" ? "imagem" : formato === "VIDEO" ? "vídeo" : formato === "DOCUMENT" ? "documento" : formato.toLowerCase()}` };
       if (/\{\{/.test(String(c?.text ?? ""))) return { ok: false, motivo: "o cabeçalho tem variável" };
       continue;
@@ -85,4 +91,38 @@ export function classificarEnvio(status: number, codigo: number | null | undefin
 export function primeiroNome(nome: string | null | undefined): string {
   const p = String(nome ?? "").trim().split(/\s+/)[0] ?? "";
   return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : "";
+}
+
+/**
+ * A imagem do cabeçalho de um modelo com HEADER de imagem: o endereço da
+ * imagem de exemplo aprovada (`example.header_handle[0]`). `null` quando o
+ * modelo não tem cabeçalho de imagem ou a Meta não mandou o exemplo.
+ * ⚠️ O endereço é assinado e vence: quem envia relê o modelo na Meta antes.
+ */
+export function imagemDoCabecalho(componentes: any[] | null | undefined): string | null {
+  for (const c of Array.isArray(componentes) ? componentes : []) {
+    if (String(c?.type ?? "").toUpperCase() !== "HEADER") continue;
+    if (String(c?.format ?? "").toUpperCase() !== "IMAGE") return null;
+    const lista = c?.example?.header_handle;
+    const url = Array.isArray(lista) ? String(lista[0] ?? "").trim() : "";
+    return /^https:\/\//.test(url) ? url : null;
+  }
+  return null;
+}
+
+/**
+ * O corpo do envio com a imagem do cabeçalho. A Meta recusa (132012) o modelo
+ * de cabeçalho com imagem enviado sem ela. `id` = mídia já enviada à Meta;
+ * `link` = endereço que a Meta busca.
+ */
+export function comCabecalhoDeImagem<T extends Record<string, any>>(body: T, imagem: { id: string } | { link: string }): T {
+  const outros = (Array.isArray(body?.template?.components) ? body.template.components : [])
+    .filter((c: any) => String(c?.type ?? "").toLowerCase() !== "header");
+  return {
+    ...body,
+    template: {
+      ...body.template,
+      components: [{ type: "header", parameters: [{ type: "image", image: imagem }] }, ...outros],
+    },
+  };
 }

@@ -38,7 +38,7 @@ import {
 } from "../_shared/waModelos.ts";
 import { comercialPausado } from "../_shared/metaQualidade.ts";
 import {
-  classificarEnvio, primeiroNome, renderizar, suporteDoModelo, variaveisDoCorpo,
+  classificarEnvio, comCabecalhoDeImagem, imagemDoCabecalho, primeiroNome, renderizar, suporteDoModelo, variaveisDoCorpo,
 } from "../_shared/disparoRegra.ts";
 import { validarModelo, variaveisNumeradas } from "../_shared/modeloMeta.ts";
 
@@ -261,6 +261,65 @@ async function modeloDoCatalogo(num: Numero, nome: string, idioma: string) {
   return data as { nome: string; idioma: string; status: string | null; texto: string | null; componentes: any[] | null } | null;
 }
 
+// ── imagem do cabeçalho ───────────────────────────────────────────────
+type Imagem = { id: string } | { link: string };
+
+/** Só busca a imagem em endereço da própria Meta (o que o Graph devolve). */
+function ehEnderecoDaMeta(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && /(^|\.)(whatsapp\.net|fbcdn\.net|fbsbx\.com|facebook\.com)$/i.test(u.hostname);
+  } catch { return false; }
+}
+
+/**
+ * A imagem que acompanha um modelo com cabeçalho de imagem: a MESMA que foi
+ * aprovada com ele (a de exemplo). `nao_tem` = o modelo não tem cabeçalho de
+ * imagem. O endereço do exemplo vence, então o modelo é relido na Meta agora;
+ * a imagem é enviada ao número (vira um id, que vale 30 dias) e, se isso
+ * falhar, vai o próprio endereço para a Meta buscar.
+ */
+async function imagemDoModelo(num: Numero, nome: string, idioma: string):
+  Promise<{ nao_tem: true } | { imagem: Imagem } | { erro: string }> {
+  const waba = String(num.waba_id || WABA_ID);
+  const { data: cat, error: eCat } = await supabase.from("carbo_wa_modelos_meta")
+    .select("componentes").eq("waba_id", waba).eq("nome", nome).eq("idioma", idioma).maybeSingle();
+  if (eCat) return { erro: `catálogo de modelos: ${eCat.message}` };
+  const cabecalho = (Array.isArray((cat as any)?.componentes) ? (cat as any).componentes : [])
+    .find((c: any) => String(c?.type ?? "").toUpperCase() === "HEADER");
+  if (!cabecalho || String(cabecalho?.format ?? "TEXT").toUpperCase() !== "IMAGE") return { nao_tem: true };
+
+  const r = await graphGet(`${waba}/message_templates?name=${encodeURIComponent(nome)}&fields=name,language,components&limit=50`);
+  const lido = r.ok
+    ? ((r.json?.data ?? []) as any[]).find((m) => String(m?.name) === nome && String(m?.language) === idioma)
+    : null;
+  const url = imagemDoCabecalho(lido?.components) ?? imagemDoCabecalho((cat as any)?.componentes);
+  if (!url) return { erro: `o modelo ${nome} tem imagem no cabeçalho e a Meta não devolveu a imagem aprovada` };
+  if (!ehEnderecoDaMeta(url)) return { imagem: { link: url } };
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} ao baixar a imagem`);
+    const tipo = String(res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    const mime = tipo === "image/png" ? "image/png" : "image/jpeg";
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    if (!bytes.length || bytes.length > 5 * 1024 * 1024) throw new Error(`imagem com ${bytes.length} bytes`);
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("type", mime);
+    form.append("file", new Blob([bytes], { type: mime }), mime === "image/png" ? "cabecalho.png" : "cabecalho.jpg");
+    const up = await fetch(`https://graph.facebook.com/${VERSAO}/${num.phone_number_id}/media`, {
+      method: "POST", headers: { "Authorization": `Bearer ${TOKEN}` }, body: form,
+    });
+    const corpo = await up.json().catch(() => ({}));
+    if (!up.ok || !corpo?.id) throw new Error(detalheDoErro(corpo) || `HTTP ${up.status} ao enviar a imagem`);
+    return { imagem: { id: String(corpo.id) } };
+  } catch (e) {
+    console.error("[whatsapp-disparo] imagem do cabeçalho por endereço:", String((e as Error)?.message ?? e));
+    return { imagem: { link: url } };
+  }
+}
+
 // ── testar ──────────────────────────────────────────────────────────────────
 async function acaoTestar(body: any, quem: { id: string; nome: string | null }) {
   const para = normalizarBR(String(body?.para ?? ""));
@@ -288,7 +347,11 @@ async function acaoTestar(body: any, quem: { id: string; nome: string | null }) 
     return { status: 400, corpo: { error: `Falta valor para a variável ${m.faltando.join(", ")}.` } };
   }
 
-  const r = await enviar(m.body, num.phone_number_id);
+  const img = await imagemDoModelo(num, nomeModelo, idioma);
+  if ("erro" in img) return { status: 502, corpo: { error: img.erro } };
+  const corpoEnvio = "imagem" in img ? comCabecalhoDeImagem(m.body!, img.imagem) : m.body!;
+
+  const r = await enviar(corpoEnvio, num.phone_number_id);
   const ok = r.status >= 200 && r.status < 300;
   if (!ok) {
     const cod = r.json?.error?.code;
@@ -306,7 +369,7 @@ async function acaoTestar(body: any, quem: { id: string; nome: string | null }) 
       wamid, wa_id: waId, numero_id: num.phone_number_id, direcao: "saida", tipo: "template",
       texto: renderizar(mod.texto, m.valores ?? {}), status: "enviado",
       ocorrido_em: new Date().toISOString(),
-      payload: { ...m.body, automatico: "campanha_teste", testado_por: quem.nome ?? quem.id },
+      payload: { ...corpoEnvio, automatico: "campanha_teste", testado_por: quem.nome ?? quem.id },
     }, { onConflict: "wamid" });
     naConversa = !error;
     if (error) avisoConversa = `A mensagem saiu, mas não foi gravada na conversa: ${error.message}`;
@@ -366,6 +429,8 @@ async function acaoDrenar() {
   const sobras = new Map<string, string[]>();
   const sobra = (l: Pego) => { const a = sobras.get(l.disparo_id) ?? []; a.push(l.chave); sobras.set(l.disparo_id, a); };
   const cabe = new Map<string, Promise<string | null>>();
+  // A imagem do cabeçalho é resolvida UMA vez por número + modelo na rodada.
+  const imagens = new Map<string, Promise<{ nao_tem: true } | { imagem: Imagem } | { erro: string }>>();
   // ⚠️ Recusas SEGUIDAS da Meta com o mesmo código, sem nenhum envio aceito no
   // meio: não é aquela pessoa, é o disparo (limite do número, conta, modelo).
   // Sem isto, um código que `classificarEnvio` não conhece marcaria a lista
@@ -397,13 +462,25 @@ async function acaoDrenar() {
         continue;
       }
 
-      const r = await enviar(m.body, l.numero_id);
+      const ki = `${l.numero_id}|${l.modelo_nome}|${l.modelo_idioma || "pt_BR"}`;
+      if (!imagens.has(ki)) {
+        imagens.set(ki, numeroDoCadastro(l.numero_id).then((n) => n
+          ? imagemDoModelo(n, l.modelo_nome, l.modelo_idioma || "pt_BR")
+          : { erro: "número de WhatsApp desconhecido" as string })
+          .catch((e) => ({ erro: String((e as Error)?.message ?? e) })));
+      }
+      const img = await imagens.get(ki)!;
+      // Sem a imagem a Meta recusaria a lista inteira: o disparo para.
+      if ("erro" in img) { parados.set(l.disparo_id, img.erro); sobra(l); continue; }
+      const corpoEnvio = "imagem" in img ? comCabecalhoDeImagem(m.body!, img.imagem) : m.body!;
+
+      const r = await enviar(corpoEnvio, l.numero_id);
       const ok = r.status >= 200 && r.status < 300;
       if (ok) {
         const wamid = r.json?.messages?.[0]?.id ?? null;
         const waId = r.json?.contacts?.[0]?.wa_id ?? para;
         const gravou = await registrar(l, "enviado", {
-          wamid, wa_id: waId, texto: renderizar(l.modelo_texto, m.valores ?? {}), payload: m.body,
+          wamid, wa_id: waId, texto: renderizar(l.modelo_texto, m.valores ?? {}), payload: corpoEnvio,
         });
         if (gravou) resumo.enviados++; else resumo.nao_registrados++;
         seguidas.delete(l.disparo_id);
