@@ -4312,6 +4312,10 @@ para dizer o dia em que o atendimento volta, e agenda a volta dos textos de
 antes (`recesso-mensagens-voltar`, meia-noite de Brasília do dia da volta; o
 texto de antes mora no comando do agendamento, que se apaga depois de rodar).
 Não muda quem recebe nem quando.
+Em 01/01/2027 foi aplicado por MIGRAÇÃO (`20261354`, volta em 04/01/2027), porque
+o dono do processo não tinha como rodar os blocos: mesma troca, nunca aborta, e o
+desfecho fica em `carbo_migracao_log`. Recesso novo: a consulta, ou migração nova
+no mesmo molde com a data nova.
 
 ### Saudação de quem chega no SAC (05/12/2026, `20261259`)
 Pedido do Marketing: quem escreve no **CarboZé SAC** não fica sem resposta até
