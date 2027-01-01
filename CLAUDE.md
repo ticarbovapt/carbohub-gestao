@@ -4306,6 +4306,13 @@ uma mensagem padrão com o link do SAC (`carbo_wa_redirecionamento`, texto com
    `marca = false` (molde da limpeza): não conta no Painel como "fechada sem
    resposta" nem tira reclamação do Pós-venda. Escreveu de novo no dia ⇒ reabre.
 
+**Recesso** (31/12/2026, só dado): `supabase/consultas/recesso_mensagens_automaticas.sql`
+troca o TEXTO das duas mensagens automáticas (este aviso e a saudação do SAC)
+para dizer o dia em que o atendimento volta, e agenda a volta dos textos de
+antes (`recesso-mensagens-voltar`, meia-noite de Brasília do dia da volta; o
+texto de antes mora no comando do agendamento, que se apaga depois de rodar).
+Não muda quem recebe nem quando.
+
 ### Saudação de quem chega no SAC (05/12/2026, `20261259`)
 Pedido do Marketing: quem escreve no **CarboZé SAC** não fica sem resposta até
 uma pessoa pegar a conversa. `carbo_wa_saudacao` (texto por número, NASCE
